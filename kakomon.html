@@ -347,6 +347,7 @@
           const rows = await LINK.fitRows(rowsOf(exam, rec));
           await LINK.send(rows);
           message = `点数集計にも送りました（回答者コード ${LINK.profile().code}）。`;
+          if (window.hsFx) window.hsFx.toast("点数を送りました", false, true);   // いいね（ハートが弾む）で、送れたことを知らせる
           if (/^20(2[1-6])-honshi-/.test(exam.id)) ruidai = RUIDAI_PUBLISHED
             ? {before: "この年の共通テストの設問が、類題演習で開きました → ", link: "実践演習へ", href: "enshu/index.html#ruidai"}
             : {before: "類題演習（準備中）は", link: "実践演習のページ", after: "から", href: "enshu/index.html#ruidai"};

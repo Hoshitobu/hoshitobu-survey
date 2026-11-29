@@ -761,7 +761,13 @@
         }, 1000);
       });
     }
-    function problem(text, focus) { ui.msg.textContent = text; if (focus) focus.focus(); return false; }
+    // 入力ミスは、その欄をシェイク（左右に揺らす）して知らせる（sitemap-nav.js の hsFx。無いページでは揺らさない）
+    function problem(text, focus) {
+      ui.msg.textContent = text; if (focus) focus.focus();
+      var fx = window.hsFx, el = focus && (focus.type === "checkbox" ? focus.closest("label") : focus);
+      if (fx && el) fx.shake(el);
+      return false;
+    }
 
     async function send() {
       if (S.busy) return;
@@ -828,6 +834,7 @@
       }
       if (sentAll.length) {
         renderGrid();
+        if (window.hsFx) window.hsFx.toast(sentAll.length + "件の点数を送りました", false, true);   // 結果の表は下に出るので、送れたことを先に短く知らせる
         showResult(sentAll, null);
         var stats = await loadStats(true);
         showResult(sentAll, stats || false);

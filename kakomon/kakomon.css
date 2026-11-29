@@ -439,3 +439,6 @@
   .qk-grid, .qk-more { margin-left: 0; }
 }
 
+/* 押したボタンの手ごたえ（動きを減らす設定では止める） */
+.kk .kk-btn:active:not(:disabled) { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) { .kk .kk-btn:active:not(:disabled) { transform: none; } }

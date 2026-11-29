@@ -91,6 +91,7 @@
   </div>
 </div>
 
+<div class="hs-skel" id="skel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div id="honban"></div>
 <div id="practice"></div>
 
@@ -631,6 +632,7 @@ async function init() {
     if (!STATS.ok) throw new Error(STATS.error);
   } catch (e) {
     $("summary").textContent = "集計サーバーにつながりませんでした。時間をおいて再読み込みしてください。";
+    $("skel").remove();
     return;
   }
   try { const c = await window.surveyApi.get("config"); if (c && c.ok) CONFIG = c; } catch (e) { /* なくても表示できる */ }
@@ -677,6 +679,7 @@ async function init() {
     renderDetail();
   }
   if (location.hash === "#mine" && !$("mineCard").hidden) $("mineCard").scrollIntoView();
+  $("skel").remove();   // 集計を読んで表を描き終えるまでのあいだだけ、表の骨組み（スケルトン）を出しておく
 }
 
 init();

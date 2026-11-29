@@ -498,3 +498,28 @@ html.kk-running body:not(.is-quick) > .sub { display: none; }
   body > header.hd nav .hd-item > a .nm { display: none; }
   body > header.hd nav .hd-item > a .nx { display: inline !important; }
 }
+
+/* ---------- 小さな動き（効く所だけ）：トースト通知・入力欄のシェイク・スケルトン。動きを減らす設定では止める ---------- */
+.hs-toast { position: fixed; left: 50%; bottom: 24px; z-index: 60; transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+  width: max-content; max-width: calc(100vw - 32px); padding: 10px 18px; border-radius: 8px; background: var(--ink); color: var(--bg);
+  font-size: 15px; font-weight: 700; line-height: 1.5; box-shadow: 0 6px 20px rgba(0, 0, 0, .18); transition: opacity .2s, transform .2s; }
+.hs-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+.hs-toast.is-warn { background: var(--warn); color: var(--bg); }
+.hs-heart { display: inline-block; margin-right: 8px; color: #f0507a; font-size: 1.15em; line-height: 1; transform-origin: 50% 60%; }
+.hs-toast.is-on .hs-heart { animation: hs-heart .5s .08s ease-out both; }
+@keyframes hs-heart { 0% { transform: scale(0); } 55% { transform: scale(1.4); } 75% { transform: scale(.9); } 100% { transform: scale(1); } }
+@keyframes hs-shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+.hs-shake { animation: hs-shake .32s ease-in-out; }
+@keyframes hs-pop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.hs-pop { animation: hs-pop .22s ease-out; }
+@keyframes hs-check { 0% { transform: scale(1); } 45% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.hs-check { animation: hs-check .24s ease-out; }
+.hs-skel { display: grid; gap: 12px; padding: 24px 0; }
+.hs-skel i { display: block; height: 14px; border-radius: 4px; background: var(--line); background-image: linear-gradient(90deg, transparent, var(--surface-2), transparent);
+  background-size: 200% 100%; background-repeat: no-repeat; animation: hs-skel 1.2s linear infinite; }
+.hs-skel i:nth-child(3n+1) { width: 92%; } .hs-skel i:nth-child(3n+2) { width: 76%; } .hs-skel i:nth-child(3n) { width: 58%; }
+@keyframes hs-skel { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .hs-toast { transition: none; }
+  .hs-shake, .hs-pop, .hs-check, .hs-skel i, .hs-toast.is-on .hs-heart { animation: none; }
+}

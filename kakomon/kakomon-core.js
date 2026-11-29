@@ -738,6 +738,8 @@
       const keepScroll = window.scrollY;   // 描き直しても、見ている位置を動かさない
       drawOX(); window.scrollTo(0, keepScroll);
       drawMini(); drawReport();
+      // チェックアニメ：つけた ○・× を短く弾ませて、押せたことを知らせる（取り消しのときは動かさない）
+      if (S.marks[i] && window.hsFx) window.hsFx.pop(q(`#kk-ox button[data-i="${i}"][data-m="${S.marks[i]}"]`), "hs-check");
     });
     q("#kk-ox").addEventListener("input", e => {   // 大問ごとの点数・配点
       const n = +(e.target.dataset.wbs || e.target.dataset.wbm || 0); if (!n) return;
@@ -1162,7 +1164,11 @@
     }
 
     // ------------------------------------------------ 記録
-    function flash(msg, warn) { const f = q("#kk-flash"); f.hidden = false; f.classList.toggle("is-warn", !!warn); f.textContent = msg; }
+    // 記録のあとの知らせ：同じ文でも出し直したことが分かるよう、毎回短く出し直す。注意（先に○×を…）はシェイク（sitemap-nav.js の hsFx）
+    function flash(msg, warn) {
+      const f = q("#kk-flash"); f.hidden = false; f.classList.toggle("is-warn", !!warn); f.textContent = msg;
+      if (window.hsFx) window.hsFx[warn ? "shake" : "pop"](f);
+    }
     const needFirst = () => SEC ? "先に大問ごとの点数を入れてください。" : "先に ○× をつけてください。";
     q("#kk-save").addEventListener("click", async () => {
       commit();

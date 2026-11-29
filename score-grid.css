@@ -213,3 +213,7 @@
 .sg .sg-lg-i > .sg-dv4 { background: var(--sg-fill); border-color: var(--sg-fill); }
 .sg .sg-pw-next { flex: 1 1 100%; margin: 4px 0 0; padding-top: 10px; border-top: 1px solid var(--sg-line); font-size: 16px; }
 .sg .sg-pw-next .sg-solve { margin-left: 10px; font-size: 14px; }
+/* 押したボタンの手ごたえ（動きを減らす設定では止める） */
+.sg .sg-btn { transition: background-color .15s, transform .08s; }
+.sg .sg-btn:active:not(:disabled) { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) { .sg .sg-btn:active:not(:disabled) { transform: none; } }

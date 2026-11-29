@@ -219,6 +219,22 @@
     document.body.insertBefore(d, document.body.firstChild);
   }
 
+  // 小さな動き（style.css の .hs-*）：トースト通知と入力欄のシェイク。点数のマス目・演習アプリが使う
+  var toastEl = null, toastT = 0;
+  window.hsFx = {
+    // heart：点数を送れたときの「いいね」（ハートが弾む）。本人「点数を送ったら、いいねを出すのは良いと思う」
+    toast: function (msg, warn, heart) {
+      if (!toastEl) { toastEl = document.createElement("div"); toastEl.className = "hs-toast"; toastEl.setAttribute("role", "status"); toastEl.setAttribute("aria-live", "polite"); document.body.appendChild(toastEl); }
+      toastEl.textContent = msg; toastEl.classList.toggle("is-warn", !!warn);
+      if (heart) { var hs = document.createElement("span"); hs.className = "hs-heart"; hs.setAttribute("aria-hidden", "true"); hs.textContent = "♥"; toastEl.insertBefore(hs, toastEl.firstChild); }
+      requestAnimationFrame(function () { toastEl.classList.add("is-on"); });
+      clearTimeout(toastT); toastT = setTimeout(function () { toastEl.classList.remove("is-on"); }, 2600);
+    },
+    shake: function (el) { replay(el, "hs-shake"); },
+    pop: function (el, cls) { replay(el, cls || "hs-pop"); }
+  };
+  function replay(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(function () { el.classList.remove(cls); }, 400); }
+
   // 応援（OFUSE）の欄：全ページのフッター（地図）の下に、小さく。外のスクリプト（OFUSE の widget.js）は読まず、ふつうのリンクにする。
   // 文は本人の言葉（言いかえない）。時間を計って解いている最中（html.kk-running）は style.css で隠す
   function mountOfuse() {
