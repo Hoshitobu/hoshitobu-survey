@@ -197,23 +197,29 @@
     mountFind();
   }
 
-  // 「みんなで解こう」の告知：全ページの一番上（ヘッダーの上）。UNTIL を過ぎたら出さない。
-  // 解いている最中（html.kk-running）は style.css で隠す。回が変わったら MINNA を書きかえる。
-  var MINNA = {
-    until: "2026-11-29T21:30:00+09:00",
-    title: "今週末、過去問をみんなで解こう！",
-    items: [
-      { tag: "二次試験", when: "11/28（土）8:45〜", what: "東大・京大・科学大", url: "https://youtu.be/VuhEJvX7pUI", img: "img/minna-1128.webp" },
-      { tag: "共通テスト", when: "11/29（日）8:15〜", what: "2026 本試（2日目の科目は 15:10〜）", url: "https://youtu.be/Gcr4PpO0fs4", img: "img/minna-1129.webp" }
-    ]
-  };
+  // 「みんなで解こう」の告知：全ページの一番上（ヘッダーの上）。from〜until の回だけ出す（前の回が終わると、次の回に自動で切りかわる）。
+  // 解いている最中（html.kk-running）は style.css で隠す。回が増えたら MINNAS に足す。img が無い回は文字だけ、url が無い回はチャンネルへ。
+  var MINNAS = [
+    { from: "2026-11-25T00:00:00+09:00", until: "2026-11-29T21:30:00+09:00", title: "今週末、過去問をみんなで解こう！",
+      items: [
+        { tag: "二次試験", when: "11/28（土）8:45〜", what: "東大・京大・科学大", url: "https://youtu.be/VuhEJvX7pUI", img: "img/minna-1128.webp" },
+        { tag: "共通テスト", when: "11/29（日）8:15〜", what: "2026 本試（2日目の科目は 15:10〜）", url: "https://youtu.be/Gcr4PpO0fs4", img: "img/minna-1129.webp" }
+      ] },
+    // 12/6 のプレミアの URL とサムネイルができたら、url と img を入れる（それまではチャンネルへ・文字だけ）
+    { from: "2026-11-29T21:30:00+09:00", until: "2026-12-06T21:30:00+09:00", title: "次の日曜、過去問をみんなで解こう！",
+      items: [
+        { tag: "共通テスト", when: "12/6（日）8:15〜", what: "2025 本試（2日目の科目は 15:10〜）", url: "", img: "" }
+      ] }
+  ];
+  var MINNA_CH = "https://www.youtube.com/channel/UCr70QjMPBkxJ1PT0CQhJvQA";
   function mountMinna() {
-    if ($(".minna") || Date.now() > Date.parse(MINNA.until)) return;
+    var now = Date.now(), MINNA = MINNAS.filter(function (m) { return now >= Date.parse(m.from) && now < Date.parse(m.until); })[0];
+    if ($(".minna") || !MINNA) return;
     var d = document.createElement("aside"); d.className = "minna"; d.setAttribute("aria-label", "みんなで解こう");
     d.innerHTML = '<div class="minna-in"><p class="minna-h">' + esc(MINNA.title) + '</p><ul class="minna-list">' +
       MINNA.items.map(function (it) {
-        return '<li><a class="minna-card" href="' + esc(it.url) + '" target="_blank" rel="noopener">' +
-          '<img src="' + base + esc(it.img) + '" alt="" width="160" height="90" loading="lazy">' +
+        return '<li><a class="minna-card" href="' + esc(it.url || MINNA_CH) + '" target="_blank" rel="noopener">' +
+          (it.img ? '<img src="' + base + esc(it.img) + '" alt="" width="160" height="90" loading="lazy">' : "") +
           '<span class="minna-t"><b>' + esc(it.tag) + '</b><span>' + esc(it.when) + '</span><span class="minna-w">' + esc(it.what) + '</span></span></a></li>';
       }).join("") + "</ul></div>";
     document.body.insertBefore(d, document.body.firstChild);
