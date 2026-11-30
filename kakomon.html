@@ -395,6 +395,7 @@
     hostNote(exam) {
       const where = exam.survey ? `点数集計の「${esc(exam.survey.subject)}・${esc(exam.survey.book)}${exam.survey.round ? `・第${exam.survey.round}回` : ""}」` : "点数集計";
       const local = "記録は、この端末のブラウザに保存されます。";
+      if (exam.own) return "自分で足した問題集（学校専売など）は、点数集計に送らず、ほかの人とは比べません。時間・大問ごとの点数・点数の推移は、ほかの問題集と同じように使えます。" + local;
       if (exam.kind === "workbook") return `予想問題集は、${where}の点数（このサイトの利用者）と比べます。本番換算は、同じ人たちが過去問の本試を解いたときの位置から出しています。` + local;
       if (exam.dist) return `「サイト内の偏差値（目安）」は、${where}から出しています。` + local;
       return `順位・このサイトの中での偏差値（目安）${(exam.items || []).some(it => it[3] === null) ? "・みんなの正答率" : ""}は、${where}から出しています。` +

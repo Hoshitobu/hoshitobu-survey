@@ -318,13 +318,24 @@ function savePng() {
 // ---- 分布と順位カード ----
 function currentCell() { return CELLS.find(c => c.key === $("detailCell").value) || null; }
 
+// 回のプルダウンの並び：本番の自己採点 → 共通テストの過去問（2026本試が一番上）→ センター試験の過去問 → 予想問題集 → 模試 → その他。
+// 同じまとまりの中は集計の並び（過去問は新しい年から、本試→追試）。集計の並びのままだと、予想問題集が一番上に来てしまうため
+const GROUP_ORDER = ["共通テスト過去問", "センター試験過去問", "予想問題集", "模試", "その他"];
+function cellOrder(c) {
+  if (c.book === "") return [0, 0, 0];
+  const books = (CONFIG && CONFIG.books) || [], i = books.findIndex(b => b.name === c.book);
+  const g = i >= 0 ? GROUP_ORDER.indexOf(books[i].group) : /^20\d\d(本試|追試|第[12]日程)/.test(c.book) ? 0 : -1;
+  return [1 + (g < 0 ? GROUP_ORDER.length : g), i < 0 ? 999 : i, c.round || 0];
+}
+const byCellOrder = (a, b) => { const x = cellOrder(a), y = cellOrder(b); for (let k = 0; k < x.length; k++) if (x[k] !== y[k]) return x[k] - y[k]; return 0; };
 function fillCellSelect(subject, selectKey) {
   const sel = $("detailCell");
   sel.innerHTML = "";
-  CELLS.filter(c => c.subject === subject).forEach(c => {
+  CELLS.filter(c => c.subject === subject).sort(byCellOrder).forEach(c => {
     const o = document.createElement("option"); o.value = c.key; o.textContent = cellLabel(c); sel.append(o);
   });
   if (selectKey) sel.value = selectKey;
+  else sel.selectedIndex = 0;
 }
 
 function renderDetail() {
@@ -670,9 +681,9 @@ async function init() {
     $("hist").addEventListener("pointerleave", () => { $("tip").hidden = true; });
     window.addEventListener("resize", () => { const c = currentCell(); if (c) renderChart(c); });
     if (window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { const c = currentCell(); if (c) renderChart(c); });
-    // 自分の記録があればその回、なければ人数の多い回を最初に表示する
+    // 自分の記録があればその回、なければ一番新しい共通テスト（2026本試）のうち人数の多い科目を最初に表示する
     const mineCell = MINE.map(m => CELLS.find(c => c.key === keyOf(m.subject, m.book, m.round))).filter(Boolean).pop();
-    const first = mineCell || [...CELLS].sort((a, b) => b.n - a.n)[0];
+    const first = mineCell || [...CELLS].sort((a, b) => byCellOrder(a, b) || b.n - a.n)[0];
     $("detailCard").hidden = false;
     $("detailSubject").value = first.subject;
     fillCellSelect(first.subject, first.key);

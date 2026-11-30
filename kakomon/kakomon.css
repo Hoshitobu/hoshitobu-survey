@@ -227,7 +227,16 @@
 .kk .kk-ox .kk-o[aria-pressed="true"] { background: var(--kk-ok-soft); color: var(--kk-ok); font-weight: 700; }
 .kk .kk-ox .kk-x[aria-pressed="true"] { background: var(--kk-warn-soft); color: var(--kk-warn); font-weight: 700; }
 .kk .kk-why { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 2px 0 2px 84px; }
-.kk .kk-why span { font-size: 14px; color: var(--kk-faint); margin-right: 4px; }
+.kk .kk-why .kk-whylab { font-size: 14px; color: var(--kk-faint); margin-right: 4px; }
+/* 自分で書いた理由：右に小さな × （選択肢から消す）。「自分で書く」は点線で、選択肢と見分ける */
+.kk .kk-why .kk-whyown { display: inline-flex; align-items: center; }
+.kk .kk-why .kk-whyown > button[data-why] { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.kk .kk-why .kk-whydel { border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; padding: 1px 6px; color: var(--kk-faint); }
+.kk .kk-why .kk-whyadd { border-style: dashed; color: var(--kk-faint); }
+.kk .kk-why .kk-whyform { display: inline-flex; align-items: center; gap: 6px; }
+.kk .kk-why .kk-whyform[hidden] { display: none; }
+.kk .kk-why .kk-whyform input { width: 13em; max-width: 60vw; font-size: 14px; padding: 2px 8px; border: 1px solid var(--kk-line-strong);
+                                border-radius: var(--kk-r); background: var(--kk-field); color: var(--kk-ink); margin: 0; }
 .kk .kk-why button { border: 1px solid var(--kk-line-strong); background: transparent; color: var(--kk-sub); border-radius: var(--kk-r);
                      font-size: 14px; padding: 1px 8px; cursor: pointer; margin: 0; line-height: 1.6; transition: border-color .15s, color .15s; }
 .kk .kk-why button:hover { border-color: var(--kk-ink); color: var(--kk-ink); }
@@ -442,3 +451,10 @@
 /* 押したボタンの手ごたえ（動きを減らす設定では止める） */
 .kk .kk-btn:active:not(:disabled) { transform: scale(.97); }
 @media (prefers-reduced-motion: reduce) { .kk .kk-btn:active:not(:disabled) { transform: none; } }
+
+/* 学校専売などの問題集を自分で足す欄 */
+.kk .kk-ownbook { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--kk-line); }
+.kk .kk-ownbook[hidden], .kk .kk-ownnote[hidden] { display: none; }
+.kk .kk-ownbook .kk-faint { flex-basis: 100%; margin: 0; font-size: 14px; }
+.kk .kk-ownnote { margin: 8px 0 0; font-size: 14px; }
+.kk .kk-linkbtn { border: 0; background: none; padding: 0; margin: 0 0 0 8px; font: inherit; color: var(--kk-fill); text-decoration: underline; cursor: pointer; }

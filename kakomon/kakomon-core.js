@@ -16,7 +16,21 @@
  */
 (function () {
   "use strict";
-  const WHYS = ["計算ミス", "読み落とし", "方針が立たない", "時間切れ"];
+  // 落とした理由の選択肢：科目ごとに変える（前は数学向けの4つだけだった）。自分で書いた理由は、科目のまとまりごとにこの端末に残す
+  const WHY_SETS = {
+    math: ["計算ミス", "読み落とし", "方針が立たない", "公式・定理を忘れた", "時間切れ"],
+    sci: ["知識があいまい", "計算ミス", "図・グラフの読み取り", "読み落とし", "時間切れ"],
+    eng_r: ["単語・熟語・文法", "本文の読み違い", "設問の読み落とし", "選択肢で迷った", "時間切れ"],
+    eng_l: ["聞き取れなかった", "単語・熟語", "先読みが間に合わない", "設問の読み落とし", "選択肢で迷った"],
+    kokugo: ["本文の読み違い", "語句・文法（古文・漢文）", "選択肢で迷った", "設問の読み落とし", "時間切れ"],
+    info: ["知識があいまい", "プログラムの読み違い", "計算ミス", "資料の読み取り", "時間切れ"],
+    soc: ["知識があいまい", "資料・グラフの読み取り", "選択肢で迷った", "読み落とし", "時間切れ"],
+  };
+  const whyGroup = sid => /^math/.test(sid || "") ? "math" : /^(phys|chem|bio|earth)/.test(sid || "") ? "sci"
+    : sid === "eng_r" || sid === "eng_l" || sid === "kokugo" ? sid : sid === "info1" ? "info" : "soc";
+  const WHY_MAX_CUSTOM = 8, WHY_MAX_LEN = 16;
+  // 学校専売などの問題集（自分で一覧に足す）。この端末だけに記録し、点数集計には送らない（同じ本を解いた人と比べられないため）
+  const OWN_ROUNDS = 20;
   const REVIEW_MIN = 6;   // 目安の初期値：見直しに残す分
   // 1分に満たない大問は、その時間で解けたのではなく「たどり着けなかった」とみなす（目安や平均の計算に使わない）
   const REACH_MS = 60000;
@@ -41,20 +55,32 @@
   const wbCode = s => s.part || s.sid;
   function workbookExam(WBD, book, code, round) {
     const b = (WBD.books || []).find(x => x.id === book), s = (WBD.subjects || []).find(x => wbCode(x) === code);
-    if (!b || !s || !(round >= 1 && round <= (WBD.rounds || 6))) return null;
-    return {id: `wb-${book}-${code}-${round}`, kind: "workbook", mode: "sections", book, bookName: b.name, sid: s.sid, part: s.part, round,
+    if (!b || !s || !(round >= 1 && round <= (b.own ? OWN_ROUNDS : WBD.rounds || 6))) return null;
+    return {id: `wb-${book}-${code}-${round}`, kind: "workbook", mode: "sections", book, bookName: b.name, own: !!b.own, sid: s.sid, part: s.part, round,
             subject: s.subject, label: s.label, title: `${b.name}　${s.label}　第${round}回`, minutes: s.minutes, full: s.full,
             required: s.required, optional: s.optional, pick: s.pick, mean: null, sd: null, n: null, dist: null,
             qs: s.max.map((mx, i) => [i + 1, s.names[i] || (s.optional.includes(i + 1) ? "選択" : ""), mx, null]), items: [], videos: {},
-            survey: {subject: s.subject, book: b.name, round, subjectId: s.sid, bookId: b.id}};
+            survey: b.own ? null : {subject: s.subject, book: b.name, round, subjectId: s.sid, bookId: b.id}};
   }
 
   function mount(root, opt) {
     const STAGES = opt.stages || {}, host = opt.host;
     const EXAMS = (opt.exams || []).map(e => Object.assign({mode: "items", full: 100}, e));
-    const WBD = opt.wb || window.KAKOMON_WB || {books: [], subjects: [], rounds: 6};
+    const WBD = Object.assign({books: [], subjects: [], rounds: 6}, opt.wb || window.KAKOMON_WB || {});
     const WB_ON = opt.workbooks !== false && WBD.books.length > 0;   // 予想問題集（点数集計の数字で比べる）を選べるようにするか
     const store = host.store;
+    // 自分で足した問題集（学校専売など）：id は "u" ＋小文字（WB_ID に合わせる）、{id, name}
+    const BASE_BOOKS = WBD.books.slice();
+    const readJSON = (k, d) => { try { const v = JSON.parse(store.get(k) || "null"); return v === null ? d : v; } catch (e) { return d; } };
+    // 外した問題集は hidden にして残す（同じ名前で足し直すと、前の記録がまた見られる）
+    const ownAll = () => readJSON("ownBooks", []).filter(b => b && /^u[a-z]+$/.test(b.id) && b.name);
+    const ownBooks = () => ownAll().filter(b => !b.hidden);
+    const syncBooks = () => { WBD.books = [...BASE_BOOKS, ...ownBooks().map(b => ({id: b.id, name: b.name, own: true}))]; };
+    syncBooks();
+    // 自分で書いた落とした理由（科目のまとまりごと）
+    const customWhys = g => readJSON("whyCustom", {})[g] || [];
+    const setCustomWhys = (g, list) => { const all = readJSON("whyCustom", {}); all[g] = list; store.set("whyCustom", JSON.stringify(all)); };
+    const whysOf = () => { const g = whyGroup(E.sid); return {g, base: WHY_SETS[g], custom: customWhys(g)}; };
     // E＝いまの試験。WB＝予想問題集、SEC＝大問ごとに点数を入れる、NATR＝全国の成績分布がある（全国の順位を出せる）
     let E = null, QMAX = {}, S = null, H = {}, PEERS = null, tick = 0, WB = false, SEC = false, NATR = false, WBS = null;
     const q = sel => root.querySelector(sel);
@@ -81,6 +107,13 @@
         <label class="kk-select-wrap kk-grow"><span>科目</span><select class="kk-select" id="kk-wbsubj"></select></label>
         <label class="kk-select-wrap"><span>回</span><select class="kk-select" id="kk-round"></select></label>
       </div>
+      <div class="kk-ownbook" id="kk-ownadd" hidden>
+        <label class="kk-select-wrap kk-grow"><span>足す問題集の名前</span><input type="text" class="kk-select" id="kk-ownname" maxlength="30" placeholder="例）学校で配られた共通テスト対策問題集" autocomplete="off"></label>
+        <button type="button" class="kk-btn kk-btn-primary" id="kk-ownok">一覧に足す</button>
+        <button type="button" class="kk-btn kk-btn-secondary" id="kk-ownno">やめる</button>
+        <p class="kk-faint">学校専売などの問題集は、この端末だけに記録します。同じ本を解いた人の数字がないので、点数集計には送らず、ほかの人とは比べません。大問の配点は、点数の欄の「配点」で直せます。</p>
+      </div>
+      <p class="kk-faint kk-ownnote" id="kk-ownnote" hidden>自分で足した問題集です。記録はこの端末だけに残ります。<button type="button" class="kk-linkbtn" id="kk-owndel">この問題集を一覧から外す</button></p>
     </div>
     <div class="kk-hero-actions">
       <a class="kk-btn kk-btn-secondary" id="kk-pdf-q" href="#" target="_blank" rel="noopener" hidden>問題（PDF）</a>
@@ -204,7 +237,7 @@
     </div>
     <div class="kk-sec" id="kk-whysec">
       <h4>落とした理由</h4>
-      <p class="kk-muted" id="kk-whynote">今回と、これまでの全部の記録で数えます。</p>
+      <p class="kk-muted" id="kk-whynote">今回と、これまでの同じ教科の記録で数えます。</p>
       <div class="kk-bars" id="kk-whys"></div>
     </div>
   </div>
@@ -342,6 +375,7 @@
             : `<span class="kk-pill">全問 <b>必答</b></span>`,
         NATR ? `<span class="kk-pill">受験者 <b>${comma(E.n)}</b>人・平均 <b>${E.mean}</b>点</span>`
           : NAT() ? `<span class="kk-pill">全国平均 <b>${E.mean}</b>点${E.n ? `・受験者 ${comma(E.n)}人` : ""}</span>`
+          : E.own ? `<span class="kk-pill">自分の記録だけ（ほかの人とは比べません）</span>`
           : `<span class="kk-pill">点数集計（このサイトの利用者）の数字で比べます</span>`,
       ].join("");
       q("#kk-srcnote").textContent = WB
@@ -466,10 +500,12 @@
       q("#kk-tabs").hidden = !WB_ON;
       q("#kk-pickpast").hidden = WB;
       q("#kk-pickwb").hidden = !WB;
+      q("#kk-ownadd").hidden = true;
+      q("#kk-ownnote").hidden = !(WB && E.own);
       if (WB) {
-        q("#kk-book").innerHTML = opts(WBD.books.map(b => [b.id, b.name]), E.book);
+        q("#kk-book").innerHTML = opts(WBD.books.map(b => [b.id, b.name]), E.book) + `<option value="__add">＋ 学校専売などの問題集を足す…</option>`;
         q("#kk-wbsubj").innerHTML = opts(WBD.subjects.map(s => [wbCode(s), s.subject]), wbCode(E));
-        q("#kk-round").innerHTML = opts(Array.from({length: WBD.rounds || 6}, (_, i) => [i + 1, `第${i + 1}回`]), E.round);
+        q("#kk-round").innerHTML = opts(Array.from({length: E.own ? OWN_ROUNDS : WBD.rounds || 6}, (_, i) => [i + 1, `第${i + 1}回`]), E.round);
       } else {
         q("#kk-year").innerHTML = opts(years.map(y => [y, `${y}年${y === 2021 ? "（第1日程）" : ""}`]), E.year);
         q("#kk-kind").innerHTML = opts(KINDS.filter(k => pastOf(E.year, k).length).map(k => [k, E.year === 2021 ? (k === "本試験" ? "本試験（第1日程）" : "追試験（第2日程）") : k]), E.kind);
@@ -489,8 +525,38 @@
     q("#kk-year").addEventListener("change", () => pickPast(+q("#kk-year").value, E.kind));
     q("#kk-kind").addEventListener("change", () => pickPast(E.year, q("#kk-kind").value));
     q("#kk-subj").addEventListener("change", () => go(q("#kk-subj").value));
-    const wbPick = () => go(`wb-${q("#kk-book").value}-${q("#kk-wbsubj").value}-${q("#kk-round").value || 1}`);
+    const wbPick = () => {
+      if (q("#kk-book").value === "__add") {   // 学校専売などを足す：名前を聞く（選んだ表示は元の問題集に戻しておく）
+        q("#kk-book").value = E.book; q("#kk-ownadd").hidden = false; q("#kk-ownname").value = ""; q("#kk-ownname").focus(); return;
+      }
+      const b = WBD.books.find(x => x.id === q("#kk-book").value);
+      const r = Math.min(+q("#kk-round").value || 1, b && b.own ? OWN_ROUNDS : WBD.rounds || 6);
+      go(`wb-${q("#kk-book").value}-${q("#kk-wbsubj").value}-${r}`);
+    };
     ["#kk-book", "#kk-wbsubj", "#kk-round"].forEach(s => q(s).addEventListener("change", wbPick));
+    function addOwnBook() {
+      const name = q("#kk-ownname").value.replace(/\s+/g, " ").trim().slice(0, 30);
+      if (!name) { q("#kk-ownname").focus(); return; }
+      const list = ownAll();
+      let b = list.find(x => x.name === name) || BASE_BOOKS.find(x => x.name === name);
+      if (b && b.hidden) { delete b.hidden; store.set("ownBooks", JSON.stringify(list)); syncBooks(); }
+      if (!b) {
+        // id は u＋小文字。今の時刻から作り、重なったら文字を足す
+        let id = "u" + Date.now().toString(36).replace(/[0-9]/g, d => "abcdefghij"[d]);
+        while (WBD.books.some(x => x.id === id)) id += "a";
+        b = {id, name}; list.push(b);
+        store.set("ownBooks", JSON.stringify(list)); syncBooks();
+      }
+      go(`wb-${b.id}-${q("#kk-wbsubj").value || wbCode(E)}-1`);
+    }
+    q("#kk-ownok").addEventListener("click", addOwnBook);
+    q("#kk-ownname").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); addOwnBook(); } });
+    q("#kk-ownno").addEventListener("click", () => { q("#kk-ownadd").hidden = true; });
+    q("#kk-owndel").addEventListener("click", () => {
+      if (!E.own || !window.confirm(`「${E.bookName}」を一覧から外しますか？（これまでの記録は、この端末に残ります。同じ名前でもう一度足すと、また見られます）`)) return;
+      store.set("ownBooks", JSON.stringify(ownAll().map(x => x.id === E.book ? Object.assign(x, {hidden: true}) : x))); syncBooks();
+      go(`wb-${(BASE_BOOKS.find(x => x.id === "sundai") || BASE_BOOKS[0]).id}-${wbCode(E)}-1`);
+    });
     q("#kk-tabs").addEventListener("click", e => {
       const b = e.target.closest("[data-tab]"); if (!b || (b.dataset.tab === "wb") === WB) return;
       if (b.dataset.tab === "wb") {
@@ -674,6 +740,36 @@
       if (!r) return `<span class="kk-faint">${WBS && WBS.loading ? "読み込み中…" : "正答率は集まり中"}</span>`;
       return `<span class="kk-track"><i style="width:${r.v}%"></i></span>${r.v.toFixed(1)}%${r.src === "みんな" ? `<small class="kk-faint">（みんな${r.n ? " " + r.n + "人" : ""}）</small>` : ""}`;
     };
+    // × の欄の「理由」：科目ごとの選択肢＋自分で書いた理由（× で選択肢から消せる）＋「自分で書く」
+    function whyRow(i) {
+      const {base, custom} = whysOf(), cur = S.why[i];
+      const list = [...base, ...custom.filter(w => !base.includes(w))];
+      if (cur && !list.includes(cur)) list.push(cur);   // 消した自作の理由や、ほかの科目の理由を選んでいた記録も、選んだまま見せる
+      const chip = w => `<button type="button" data-why="${i}" data-w="${esc(w)}" aria-pressed="${cur === w}">${esc(w)}</button>`;
+      return `<div class="kk-why" data-whyrow="${i}"><span class="kk-whylab">理由</span>` +
+        list.map(w => custom.includes(w)
+          ? `<span class="kk-whyown">${chip(w)}<button type="button" class="kk-whydel" data-whydel="${esc(w)}" aria-label="「${esc(w)}」を選択肢から消す" title="選択肢から消す">×</button></span>`
+          : chip(w)).join("") +
+        `<button type="button" class="kk-whyadd" data-whyadd="${i}">＋ 自分で書く</button>` +
+        `<span class="kk-whyform" hidden><input type="text" maxlength="${WHY_MAX_LEN}" placeholder="例）単位の換算" aria-label="落とした理由を書く（${WHY_MAX_LEN}文字まで）">` +
+        `<button type="button" data-whyok="${i}">決める</button></span></div>`;
+    }
+    const redrawWhy = i => { const r = root.querySelector(`[data-whyrow="${i}"]`); if (r) r.outerHTML = whyRow(i); };
+    function addCustomWhy(i, text) {
+      const w = String(text || "").replace(/\s+/g, " ").trim().slice(0, WHY_MAX_LEN);
+      if (!w || w === "理由なし") return;
+      const {g, base, custom} = whysOf();
+      if (!base.includes(w) && !custom.includes(w)) setCustomWhys(g, [...custom, w].slice(-WHY_MAX_CUSTOM));
+      S.why[i] = w;
+      save();
+      root.querySelectorAll("[data-whyrow]").forEach(r => redrawWhy(+r.dataset.whyrow));   // ほかの × の欄にも新しい理由を出す
+      drawReport();
+    }
+    q("#kk-ox").addEventListener("keydown", e => {
+      const inp = e.target.closest(".kk-whyform input"); if (!inp || e.isComposing) return;
+      if (e.key === "Enter") { e.preventDefault(); addCustomWhy(+inp.nextElementSibling.dataset.whyok, inp.value); }
+      else if (e.key === "Escape") { const f = inp.parentNode; f.hidden = true; f.previousElementSibling.hidden = false; f.previousElementSibling.focus(); }
+    });
     function drawOX() {
       if (SEC) {   // 大問ごとに「点数 / 配点」
         q("#kk-onlyprev-wrap").hidden = true;
@@ -697,7 +793,7 @@
               <div class="kk-pts">${m ? `${it[2]}点` : ""}</div>
               <div class="kk-rate">${m ? rateHtml(i) : ""}</div>
               <div class="kk-ox" role="group" aria-label="${esc(it[1])}"><button type="button" class="kk-o" data-i="${i}" data-m="o" aria-pressed="${m === "o"}" aria-label="${esc(it[1])} 正解">○</button><button type="button" class="kk-x" data-i="${i}" data-m="x" aria-pressed="${m === "x"}" aria-label="${esc(it[1])} 不正解">×</button></div>
-              ${m === "x" ? `<div class="kk-why"><span>理由</span>${WHYS.map(w => `<button type="button" data-why="${i}" data-w="${w}" aria-pressed="${S.why[i] === w}">${w}</button>`).join("")}</div>` : ""}
+              ${m === "x" ? whyRow(i) : ""}
             </div>`;
         }).join("");
         if (only && !rows) return "";
@@ -726,8 +822,21 @@
         const i = +w.dataset.why;
         S.why[i] = S.why[i] === w.dataset.w ? undefined : w.dataset.w;
         if (!S.why[i]) delete S.why[i];
-        w.parentNode.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", S.why[i] === x.dataset.w));
+        redrawWhy(i);
         save(); drawReport(); return;
+      }
+      const add = e.target.closest("button[data-whyadd]");
+      if (add) {
+        const f = add.nextElementSibling; add.hidden = true; f.hidden = false; f.querySelector("input").focus(); return;
+      }
+      const ok = e.target.closest("button[data-whyok]");
+      if (ok) { addCustomWhy(+ok.dataset.whyok, ok.previousElementSibling.value); return; }
+      const del = e.target.closest("button[data-whydel]");
+      if (del) {
+        const {g, custom} = whysOf();
+        setCustomWhys(g, custom.filter(x => x !== del.dataset.whydel));
+        root.querySelectorAll("[data-whyrow]").forEach(r => redrawWhy(+r.dataset.whyrow));
+        return;
       }
       const b = e.target.closest("button[data-i]"); if (!b) return;
       const i = +b.dataset.i;
@@ -901,7 +1010,7 @@
     }
     const devNow = (R, rp) => NAT() ? dev(R.total, E.mean, E.sd) : rp && rp.natDev !== null && rp.natDev !== undefined ? rp.natDev : null;
     function siteWhy() {
-      if (!E.survey) return "点数集計の対象外です";
+      if (!E.survey) return E.own ? "自分で足した問題集は、ほかの人と比べません" : "点数集計の対象外です";
       if (!WBS || WBS.loading) return "点数集計を読み込み中…";
       if (WBS.error) return "点数集計を読み込めませんでした";
       return `${WB ? "この問題集・回" : "この試験・科目"}の記録が${(WBS.stats && WBS.stats.minN) || 3}人以上になると出ます`;
@@ -956,7 +1065,7 @@
     let TARGET_BAND = null;   // 選んだ学力帯（ラベル）。null なら自動（自分の1つ上）
     function targetInfo() {
       const L = window.HoshitobuLink;
-      if (!L || !E.survey) return {msg: "点数集計の対象外の試験です。"};
+      if (!L || !E.survey) return {msg: E.own ? "自分で足した問題集は、同じ本を解いた人の数字がないので、目標点・目標時間は出ません。" : "点数集計の対象外の試験です。"};
       if (!WBS || WBS.loading) return {msg: "点数集計を読み込み中…"};
       if (WBS.error) return {msg: "点数集計を読み込めませんでした。"};
       if (!L.hasSent(E.survey.subject, E.survey.book, E.survey.round || null)) {
@@ -1118,15 +1227,18 @@
       const now = {}, all = {};
       const add = (o, w, p) => { const k = w || "理由なし"; o[k] = (o[k] || 0) + p; };
       E.items.forEach((it, i) => { if (S.marks[i] === "x" && chosen().includes(it[0])) add(now, S.why[i], it[2]); });
-      EXAMS.forEach(ex => (H[ex.id] || []).forEach(r => {
+      // これまでの記録は、同じ教科のまとまり（数学・理科・英語R…）だけ数える（選択肢が教科ごとにちがうため）
+      const wg = whysOf();
+      EXAMS.forEach(ex => { if (whyGroup(ex.sid) !== wg.g) return; (H[ex.id] || []).forEach(r => {
         if (!r.marks || r.at === S.savedAt) return;
         Object.keys(r.marks).forEach(i => { if (r.marks[i] === "x" && ex.items[i]) add(all, (r.why || {})[i], ex.items[i][2]); });
-      }));
+      }); });
       Object.keys(now).forEach(k => add(all, k === "理由なし" ? "" : k, now[k]));
-      const wk = [...WHYS, "理由なし"].filter(k => now[k] || all[k]);
+      const rest = Object.keys(all).filter(k => k !== "理由なし" && !wg.base.includes(k)).sort((a, b) => all[b] - all[a]);
+      const wk = [...wg.base, ...rest, "理由なし"].filter(k => now[k] || all[k]);
       const sumAll = Object.values(all).reduce((a, v) => a + v, 0);
       const maxAll = Math.max(0, ...wk.map(k => all[k] || 0));
-      q("#kk-whys").innerHTML = wk.length ? wk.map(k => bar(k, now[k] ? `今回 −${now[k]}点` : "今回 なし",
+      q("#kk-whys").innerHTML = wk.length ? wk.map(k => bar(esc(k), now[k] ? `今回 −${now[k]}点` : "今回 なし",
           [[all[k] || 0, "is-why"]], maxAll, `<b>−${all[k] || 0}</b>（${sumAll ? Math.round((all[k] || 0) / sumAll * 100) : 0}%）`)).join("")
         : `<p class="kk-muted">× をつけて理由を選ぶと、ここに出ます。</p>`;
 
@@ -1389,7 +1501,7 @@
       if (!ks.length) { g.fillStyle = sub; g.font = `18px ${F}`; g.fillText(SEC ? "とくになし" : "× なし", rx, by + 42); }
       ks.slice(0, 6).forEach((w, i) => {
         const y = by + 44 + i * 40;
-        g.fillStyle = ink; g.font = `18px ${F}`; g.fillText(w, rx, y);
+        g.fillStyle = ink; g.font = `18px ${F}`; g.fillText(w.length > 11 ? w.slice(0, 10) + "…" : w, rx, y);   // 自分で書いた長い理由は右の点数と重ならないよう切る
         g.fillStyle = warn; g.font = `800 ${SEC ? 15 : 18}px ${F}`; g.textAlign = "right"; g.fillText(SEC ? now[w] : `−${now[w]}点`, W - 64, y); g.textAlign = "left";
         g.fillStyle = line; g.fillRect(rx, y + 12, W - 64 - rx, 1);
       });

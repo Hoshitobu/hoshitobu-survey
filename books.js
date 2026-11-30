@@ -37,8 +37,17 @@
     + ".bk-compact li{padding:8px 0;display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline}"
     + ".bk-compact .bk-pub{display:inline;margin:0;min-width:7.5em}"
     + ".bk-list.bk-compact .bk-go{display:inline-block;margin:0}"
-    + ".tabs4.has5 a{padding:0 4px;font-size:clamp(12px,3.3vw,17px)}";
+    + ".tabs4.has5 a{padding:0 4px;font-size:clamp(12px,3.3vw,17px)}"
+    // 表紙（各出版社の了承を得て、出版社のサイトの書影を縮めただけで載せる。切り抜き・文字入れ・色の変更はしない）
+    + ".bk-th{flex:none;height:104px;width:auto;border:1px solid var(--line);border-radius:3px;background:#fff}"
+    + ".bk-list li.has-th{display:flex;gap:14px;align-items:flex-start}"
+    + ".bk-rec{display:flex;gap:12px;align-items:center}"
+    + ".bk-rec .bk-th{height:88px}";
 
+  // 表紙の画像の置き場所は、books.js と同じ所からの相対（img/books/…）。年度のページ（kyotsu/年/科目.html）からも同じ画像を指す
+  var BASE = (function () { var c = document.currentScript; return c && c.src ? c.src.replace(/[?#].*$/, "").replace(/[^\/]*$/, "") : ""; })();
+  function imgUrl(p) { return /^(https?:)?\//.test(p) ? p : BASE + p; }
+  function thumb(b, cls) { return b && b.img ? '<img class="' + cls + '" src="' + esc(imgUrl(b.img)) + '" alt="" loading="lazy" decoding="async">' : ""; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
   function link(b) {
     return '<span class="bk-t">' + esc(b.title) + '</span> <a class="bk-go" href="' + esc(b.url) + '" target="_blank" rel="sponsored noopener noreferrer">Amazonで見る ↗</a>';
@@ -68,12 +77,12 @@
     }
     if (rate < 0.8 || !set.zkai) {   // Z会の本がない科目（物理基礎・地学基礎）は、上の帯も駿台
       if (!set.sundai) return "";
-      return '<p class="bk-h">次に解くなら：' + PUB.sundai.name + "</p><p>" + PUB.sundai.why + "</p><p>" + link(set.sundai) + "</p>"
+      return '<p class="bk-h">次に解くなら：' + PUB.sundai.name + "</p><p>" + PUB.sundai.why + '</p><p class="bk-rec">' + thumb(set.sundai, "bk-th") + "<span>" + link(set.sundai) + "</span></p>"
         + '<p class="note">' + MEYASU + "</p>" + ALL + '<p class="bk-notice">' + NOTICE + "</p>";
     }
     if (!set.zkai) return "";
     return '<p class="bk-h">次に解くなら：' + PUB.zkai.name + "</p>"
-      + "<p>" + PUB.zkai.why + "</p><p>" + link(set.zkai) + "</p>"
+      + "<p>" + PUB.zkai.why + '</p><p class="bk-rec">' + thumb(set.zkai, "bk-th") + "<span>" + link(set.zkai) + "</span></p>"
       + '<p class="note">' + MEYASU + "</p>"
       + (set.sundai ? "<p>7〜8割の科目は、" + PUB.sundai.name + "から：" + link(set.sundai) + "</p>" : "")
       + ALL + '<p class="bk-notice">' + NOTICE + "</p>";
@@ -101,7 +110,8 @@
 
   function listHtml(set, why) {
     return '<ul class="bk-list' + (why ? "" : " bk-compact") + '">' + ORDER.filter(function (k) { return set[k]; }).map(function (k) {
-      return '<li><span class="bk-pub">' + PUB[k].name + "</span>" + link(set[k]) + (why ? '<span class="bk-why">' + PUB[k].why + "</span>" : "") + "</li>";
+      var th = why ? thumb(set[k], "bk-th") : "";
+      return '<li' + (th ? ' class="has-th">' + th + "<div>" : ">") + '<span class="bk-pub">' + PUB[k].name + "</span>" + link(set[k]) + (why ? '<span class="bk-why">' + PUB[k].why + "</span>" : "") + (th ? "</div>" : "") + "</li>";
     }).join("") + "</ul>";
   }
   function bodyHtml(set) {
@@ -148,12 +158,15 @@
     + ".bl-tile .bl-go{font-size:.88em;margin:0}"
     + ".bl-notes{margin:12px 0 0;padding-left:1.1em;font-size:.9em;color:var(--sub)}.bl-notes li{margin:4px 0}"
     + ".bl-rows{list-style:none;margin:8px 0 0;padding:0}"
-    + ".bl-rows > li{display:grid;grid-template-columns:9.5em 1fr auto;gap:2px 16px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line)}"
+    + ".bl-rows > li{display:grid;grid-template-columns:9.5em 1fr auto;gap:2px 16px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}"
     + ".bl-rows > li:first-child{border-top:0}"
     + ".bl-s{font-weight:700;color:var(--ink)}"
     + ".bl-t{color:var(--ink);overflow-wrap:anywhere}"
     + ".bl-go{white-space:nowrap;font-size:.9em;margin-left:.6em}"
     + ".bl-alt{display:block;font-size:.82em;color:var(--sub)}"
+    + ".bl-b{display:flex;gap:12px;align-items:center;min-width:0}.bl-bt{min-width:0}"
+    + ".bl-th{flex:none;height:76px;width:auto;border:1px solid var(--line);border-radius:3px;background:#fff}"
+    + ".bl-others li{display:flex;gap:10px;align-items:center}.bl-others .bl-th{height:52px}"
     + ".bl-more{font:inherit;font-size:.82em;padding:2px 8px;width:auto;background:none;border:1px solid var(--line);border-radius:999px;color:var(--sub);cursor:pointer}"
     + ".bl-more[aria-expanded=true]{color:var(--accent);border-color:var(--accent)}"
     + ".bl-others{grid-column:1 / -1;margin:6px 0 0;padding:6px 0 0 12px;border-left:2px solid var(--line);list-style:none}"
@@ -165,7 +178,7 @@
     + ".bl-sep{margin:18px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:.9em;color:var(--sub);font-weight:700}"
     + "@media (max-width:640px){.bl-tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.bl-cover{padding:7px}.bl-tile .bl-go{font-size:.76em}"
     + ".bl-rows > li{grid-template-columns:1fr auto}.bl-s{grid-column:1 / -1;font-size:.9em}"
-    + ".bl-go{display:block;margin:2px 0 0}.bl-others .bl-p{display:block;min-width:0}.bl-more{align-self:end}}"
+    + ".bl-go{display:block;margin:2px 0 0}.bl-others .bl-p{display:block;min-width:0}.bl-more{align-self:end}.bl-th{height:64px}}"
     + "@media (max-width:359px){.bl-tile .bl-go{white-space:normal}}";
 
   function getPub() { try { var v = localStorage.getItem(KEY); return ORDER.indexOf(v) >= 0 ? v : "sundai"; } catch (e) { return "sundai"; } }
@@ -179,10 +192,10 @@
     var alt = use !== pub ? '<span class="bl-alt">' + short(pub) + "の本が無いため" + short(use) + "</span>" : "";
     var others = ORDER.filter(function (k) { return k !== use && set[k]; });
     var id = "bl-o-" + sid;
-    return '<li><span class="bl-s">' + esc(name) + '</span><span class="bl-b"><span class="bl-t">' + esc(set[use].title) + "</span>" + go(set[use].url) + alt + "</span>"
+    return '<li><span class="bl-s">' + esc(name) + '</span><span class="bl-b">' + thumb(set[use], "bl-th") + '<span class="bl-bt"><span class="bl-t">' + esc(set[use].title) + "</span>" + go(set[use].url) + alt + "</span></span>"
       + (others.length ? '<button type="button" class="bl-more" aria-expanded="false" aria-controls="' + id + '">ほかの出版社</button>'
         + '<ul class="bl-others" id="' + id + '" hidden>' + others.map(function (k) {
-          return '<li><span class="bl-p">' + PUB[k].name + '</span><span class="bl-t">' + esc(set[k].title) + "</span>" + go(set[k].url) + "</li>";
+          return "<li>" + thumb(set[k], "bl-th") + '<span><span class="bl-p">' + PUB[k].name + '</span><span class="bl-t">' + esc(set[k].title) + "</span>" + go(set[k].url) + "</span></li>";
         }).join("") + "</ul>" : "<span></span>")
       + "</li>";
   }
@@ -199,7 +212,7 @@
     var pk = ORDER.filter(function (k) { return P[k]; });
     if (packBox) packBox.innerHTML = '<ul class="bl-tiles">' + pk.map(function (k) {
       var c = PACK[k], img = P[k].img;
-      var cover = img ? '<img src="' + esc(img) + '" alt="' + esc(P[k].title) + 'の表紙" loading="lazy">'
+      var cover = img ? '<img src="' + esc(imgUrl(img)) + '" alt="' + esc(P[k].title) + 'の表紙" loading="lazy">'
                       : "<b>" + c[0] + "</b><small>" + esc(P[k].title) + "</small>";
       return '<li class="bl-tile"><a class="bl-cover' + (img ? " has-img" : "") + '" style="border-top-color:' + c[2] + '" href="' + esc(P[k].url)
         + '" target="_blank" rel="sponsored noopener noreferrer" aria-label="' + esc(c[0] + "（" + c[1] + "）をAmazonで見る") + '">' + cover + "</a>"
