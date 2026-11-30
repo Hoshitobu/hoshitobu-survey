@@ -253,6 +253,73 @@
     f.appendChild(d);
   }
 
+  // YouTube の動画はサイトの中の窓で再生する（本人 2026-12-01「YouTube に遷移しないように」）。
+  // 動画へのリンク（watch?v=・youtu.be・shorts・live）の押下をページ全体で受けて、埋め込みの窓を開く。&t= の時刻から始める。
+  // Ctrl/⌘/Shift・中ボタンの押下と、チャンネルへのリンクは今までどおり YouTube へ。窓の中の「YouTubeで開く」も YouTube へ。
+  // 埋め込みは youtube-nocookie.com（プライバシー強化モード。広告は非パーソナライズになる。再生前に何も残さないとは言い切れない）。
+  // 埋め込みで見ても再生回数に数えられ、広告の収益は動画の持ち主に入る（本人 2026-12-01、ふつうの youtube.com には切りかえない）。
+  var YT_CSS = ".yt-dlg{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,10,20,.78)}"
+    + ".yt-dlg[hidden]{display:none}"
+    + ".yt-box{width:min(960px,100%);display:flex;flex-direction:column;gap:8px}"
+    + ".yt-box.is-short{width:min(380px,100%)}"
+    + ".yt-frame{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden}"
+    + ".yt-box.is-short .yt-frame{aspect-ratio:9/16;max-height:80vh}"
+    + ".yt-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}"
+    + ".yt-bar{display:flex;justify-content:space-between;align-items:center;gap:12px}"
+    + ".yt-bar a{color:#dfe3f0;font-size:14px}"
+    + ".yt-x{font:inherit;font-size:15px;width:auto;margin:0;padding:6px 14px;border:1px solid rgba(255,255,255,.5);border-radius:999px;background:transparent;color:#fff;cursor:pointer}"
+    + ".yt-x:hover{background:rgba(255,255,255,.12)}"
+    + "html.yt-open{overflow:hidden}";
+  function ytParse(href) {
+    var u; try { u = new URL(href, location.href); } catch (e) { return null; }
+    var h = u.hostname.replace(/^(www\.|m\.)/, ""), id = null, short = false;
+    if (h === "youtu.be") id = u.pathname.slice(1).split("/")[0];
+    else if (h === "youtube.com" || h === "youtube-nocookie.com") {
+      if (u.pathname === "/watch") id = u.searchParams.get("v");
+      else { var m = u.pathname.match(/^\/(shorts|live|embed)\/([A-Za-z0-9_-]{11})/); if (m) { id = m[2]; short = m[1] === "shorts"; } }
+    }
+    if (!id || !/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
+    var t = u.searchParams.get("t") || u.searchParams.get("start") || "", s = 0;
+    if (/^\d+s?$/.test(t)) s = parseInt(t, 10);
+    else { var mm = t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/); if (mm) s = (+mm[1] || 0) * 3600 + (+mm[2] || 0) * 60 + (+mm[3] || 0); }
+    return {id: id, start: s, short: short, url: u.href};
+  }
+  var ytDlg = null, ytBack = null;
+  function ytClose() {
+    if (!ytDlg || ytDlg.hidden) return;
+    ytDlg.hidden = true; $(".yt-frame", ytDlg).innerHTML = "";   // 窓を閉じたら止める（iframe を外す）
+    document.documentElement.classList.remove("yt-open");
+    if (ytBack && ytBack.focus) ytBack.focus();
+  }
+  function ytOpen(v, from) {
+    if (!ytDlg) {
+      var st = document.createElement("style"); st.textContent = YT_CSS; document.head.appendChild(st);
+      ytDlg = document.createElement("div"); ytDlg.className = "yt-dlg"; ytDlg.hidden = true;
+      ytDlg.setAttribute("role", "dialog"); ytDlg.setAttribute("aria-modal", "true"); ytDlg.setAttribute("aria-label", "動画");
+      ytDlg.innerHTML = '<div class="yt-box"><div class="yt-frame"></div><div class="yt-bar">'
+        + '<a class="yt-out" data-yt-out href="#" target="_blank" rel="noopener">YouTubeで開く ↗</a><button type="button" class="yt-x">閉じる ✕</button></div></div>';
+      document.body.appendChild(ytDlg);
+      ytDlg.addEventListener("click", function (e) { if (e.target === ytDlg || e.target.closest(".yt-x")) ytClose(); });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape") ytClose(); });
+    }
+    ytBack = from || null;
+    $(".yt-box", ytDlg).classList.toggle("is-short", v.short);
+    $(".yt-out", ytDlg).href = v.url;
+    $(".yt-frame", ytDlg).innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + v.id + "?autoplay=1&rel=0&playsinline=1" + (v.start ? "&start=" + v.start : "")
+      + '" title="YouTube の動画" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+    ytDlg.hidden = false; document.documentElement.classList.add("yt-open");
+    $(".yt-x", ytDlg).focus();
+  }
+  document.addEventListener("click", function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (!a || a.hasAttribute("data-yt-out")) return;
+    var v = ytParse(a.getAttribute("href"));
+    if (!v) return;
+    e.preventDefault();
+    ytOpen(v, a);
+  });
+
   function start() {
     if (window.SITE_NAV) { N = window.SITE_NAV; mount(); return; }
     var s = document.createElement("script");
