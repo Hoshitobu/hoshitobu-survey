@@ -111,3 +111,19 @@
   .bx-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .bx-k { padding-top: 0; }
 }
+
+/* 知識の整理のいちばん上：冊子（数学Ⅲ 立体の求積）。見出しはほかの箱と同じ左の列、中身は表紙と説明を横に。狭い画面では表紙を小さく上に */
+.kq h2 .kq-s { display: block; margin-top: 2px; font-size: 14px; font-weight: 400; color: var(--faint); }
+.kq-in { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 0 24px; align-items: start; }
+.kq-cover { width: 150px; height: auto; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-2); }
+.kq-lead { margin: 0 0 12px; }
+.kq-links { display: flex; flex-wrap: wrap; gap: 8px 10px; margin: 0 0 12px; }
+.kq-go { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 8px;
+  text-decoration: none; font-weight: 700; color: var(--accent); background: var(--surface-2); }
+.kq-go:hover { border-color: var(--accent); }
+.kq-src { margin: 0; font-size: 13px; line-height: 1.7; color: var(--faint); }
+@media (max-width: 560px) {
+  .kq-in { grid-template-columns: 1fr; }
+  .kq-cover { width: 110px; margin-bottom: 12px; }
+  .kq-go { width: 100%; box-sizing: border-box; padding: 8px 14px; line-height: 1.5; }
+}
