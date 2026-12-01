@@ -451,7 +451,9 @@
         const urls = Object.values(E.videos || {}), ids = urls.map(u => (/[?&]v=([\w-]+)/.exec(u) || [])[1]);
         const one = ids.length > 1 && ids[0] && ids.every(x => x === ids[0]) ? ids[0] : null;
         q("#kk-examvid").hidden = !one;
-        if (one) q("#kk-examvid").innerHTML = `<a class="kk-vcard" href="https://www.youtube.com/watch?v=${esc(one)}" target="_blank" rel="noopener">` +
+        // 数学は6年分を1本にした動画なので、その年度の最初の大問から開く（理科は 0:00 から）
+        const t0 = Math.min(...Object.values(E.chapters || {}).map(c => c[0][0]), Infinity);
+        if (one) q("#kk-examvid").innerHTML = `<a class="kk-vcard" href="https://www.youtube.com/watch?v=${esc(one)}${isFinite(t0) && t0 > 0 ? `&t=${t0}s` : ""}" target="_blank" rel="noopener">` +
           `<span class="kk-vthumb"><img src="https://i.ytimg.com/vi/${esc(one)}/mqdefault.jpg" alt="" loading="lazy"></span>` +
           `<span class="kk-vt"><small>解説動画</small>${(E.qs || []).length && ids.length >= E.qs.length ? "全問解説" : "解説"}（大問ごとにチャプターつき）</span></a>`;
       }
