@@ -6,19 +6,19 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0a0b0f" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
-<title>共通テスト サイトの集計 — 星飛ぶの勉強部屋</title>
+<title>共通テスト みんなの集計 — 星飛ぶの勉強部屋</title>
 <meta name="description" content="共通テストや予想問題集の点数集計の結果です。これまでに集まった点数の分布と平均、大問ごとの点数の傾向を見られます。">
 <link rel="canonical" href="https://hoshitobu.github.io/hoshitobu-survey/results.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="星飛ぶの勉強部屋">
 <meta property="og:locale" content="ja_JP">
-<meta property="og:title" content="共通テスト サイトの集計 — 星飛ぶの勉強部屋">
+<meta property="og:title" content="共通テスト みんなの集計 — 星飛ぶの勉強部屋">
 <meta property="og:description" content="共通テストや予想問題集の点数集計の結果です。これまでに集まった点数の分布と平均、大問ごとの点数の傾向を見られます。">
 <meta property="og:url" content="https://hoshitobu.github.io/hoshitobu-survey/results.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261126a">
+<link rel="stylesheet" href="style.css?v=20261201a">
 <meta property="og:image" content="https://hoshitobu.github.io/hoshitobu-survey/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -26,7 +26,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="sitemap-nav.js?v=20261126a" defer></script>
+<script src="sitemap-nav.js?v=20261201a" defer></script>
 <script src="kyotsu/toc.js?v=20261124d" defer></script>
 </head>
 <body>
@@ -47,7 +47,7 @@
 <main>
 
 <div class="page-title">
-  <h1>サイトの集計</h1>
+  <h1>みんなの集計</h1>
   <div class="note" id="summary">読み込み中…</div>
 </div>
 
@@ -654,12 +654,14 @@ async function init() {
   for (const subject of new Set(STATS.practice.map(c => c.subject))) ANCHORS[subject] = anchorOf(subject);
   STATS.bandLabels = (STATS.practice[0] || STATS.honban[0] || {bands: []}).bands.map(b => b.band);
   document.querySelectorAll(".minN").forEach(el => { el.textContent = STATS.minN; });
-  const updated = STATS.generatedAt ? new Date(STATS.generatedAt).toLocaleString("ja-JP") : "";
-  // 回答数＝集計に数えている記録の数（除外した行と、同じ人が同じ回・科目を送り直した分は数えない。Code.gs の activity_ の total）
+  // 時点は「2026/12/1 22:46」の形（秒は出さない）
+  const g = STATS.generatedAt ? new Date(STATS.generatedAt) : null;
+  const updated = g ? `${g.getFullYear()}/${g.getMonth() + 1}/${g.getDate()} ${g.getHours()}:${String(g.getMinutes()).padStart(2, "0")}` : "";
+  // 記録された点数＝集計に数えている記録の数（除外した行と、同じ人が同じ回・科目を送り直した分は数えない。Code.gs の activity_ の total）
   const answers = STATS.activity && typeof STATS.activity.total === "number" ? STATS.activity.total : null;
   $("summary").textContent = (STATS.respondents === null
-    ? "回答者数 " + DASH : `回答者数 ${STATS.respondents}人`)
-    + (answers === null ? "" : ` ／ 回答数 ${answers.toLocaleString("ja-JP")}件`)
+    ? "参加者 " + DASH : `参加者 ${STATS.respondents}人`)
+    + (answers === null ? "" : ` ／ 記録された点数 ${answers.toLocaleString("ja-JP")}件`)
     + (updated ? `（${updated} 時点）` : "");
 
   const subjects = [...new Set([...STATS.honban, ...STATS.practice].map(r => r.subject))];
