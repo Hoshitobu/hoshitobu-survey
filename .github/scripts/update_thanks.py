@@ -33,7 +33,39 @@ out = {"respondents": n, "records": total, "at": f"{at.year}/{at.month}/{at.day}
 path = ROOT / "thanks.json"
 old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 if old and old.get("respondents") == n and old.get("records") == total:
-    print("数は変わっていないので、書きかえない：", old)   # 時点だけが変わる記録を、10分ごとに増やさないため
-    sys.exit(0)
-path.write_text(json.dumps(out, ensure_ascii=False) + "\n", encoding="utf-8")
-print("前：", old, "→ 今：", out)
+    print("トップの数は変わっていない：", old)   # 時点だけが変わる記録を、10分ごとに増やさないため
+else:
+    path.write_text(json.dumps(out, ensure_ascii=False) + "\n", encoding="utf-8")
+    print("トップの数：", old, "→", out)
+
+# 集計そのもの（stats.json）：集計ページ・点数のマス目・演習アプリが、集計サーバーより先にこれを読む。
+# 中身が変わったときだけ書きかえる（generatedAt だけの違いは見ない）
+spath = ROOT / "stats.json"
+try:
+    sold = json.loads(spath.read_text(encoding="utf-8")) if spath.exists() else None
+except ValueError:
+    sold = None
+strip = lambda d: {k: v for k, v in (d or {}).items() if k != "generatedAt"}
+if sold and strip(sold) == strip(s):
+    print("集計は変わっていない")
+else:
+    spath.write_text(json.dumps(s, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    print("集計を書きかえた：", s.get("generatedAt"), f"{spath.stat().st_size:,} バイト")
+
+# 科目・問題集・学力帯の決まり（config.json）：ほとんど変わらないが、読むのに数秒かかるので同じように書き出す
+creq = urllib.request.Request(m.group(1) + ("&" if "?" in m.group(1) else "?") + "action=config", headers={"User-Agent": "hoshitobu-survey-thanks"})
+try:
+    with urllib.request.urlopen(creq, timeout=120) as r:
+        c = json.loads(r.read().decode("utf-8"))
+except Exception as ex:   # 読めなかったときは前のまま
+    c = None
+    print("決まりが読めなかった：", ex)
+if c and c.get("ok"):
+    cpath = ROOT / "config.json"
+    cold = cpath.read_text(encoding="utf-8") if cpath.exists() else None
+    cnew = json.dumps(c, ensure_ascii=False, separators=(",", ":")) + "\n"
+    if cold != cnew:
+        cpath.write_text(cnew, encoding="utf-8")
+        print("決まりを書きかえた")
+    else:
+        print("決まりは変わっていない")

@@ -1,4 +1,5 @@
-# トップの参加者数と記録された点数を、10分ごとに新しくする（数が変わったときだけ記録する）。
+# トップの参加者数と記録された点数（thanks.json）と、集計そのもの（stats.json）を、10分ごとに新しくする（変わったときだけ記録する）。
+# 集計ページ・点数のマス目・演習アプリは、集計サーバーより先に stats.json を読む（2026-12-01 本人「サイトの集計側もこうできる？」→「進める」）。
 # 本人の依頼（2026-12-01）：「毎日7:00に更新するプログラムを作っておいてほしい。固定業務で。」→「10分後ごとでもOK？」
 # GitHub の予約は混んでいると数分〜数十分遅れることがある。Actions の画面の「Run workflow」で、いつでも手で動かせる。
 name: トップの参加者数を更新（10分ごと）
@@ -22,17 +23,17 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: 集計サーバーから数を読み、thanks.json に書く
+      - name: 集計サーバーから1回だけ読み、thanks.json と stats.json に書く
         run: python3 .github/scripts/update_thanks.py
       - name: 変わっていれば記録して、サイトを作り直す
         run: |
-          if git diff --quiet -- thanks.json && git ls-files --error-unmatch thanks.json >/dev/null 2>&1; then
-            echo "数は変わっていない"; exit 0
+          if [ -z "$(git status --porcelain -- thanks.json stats.json config.json)" ]; then
+            echo "変わっていない"; exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add thanks.json
-          git commit -m "トップの参加者数を更新（自動）"
+          git add thanks.json stats.json config.json
+          git commit -m "参加者数と集計を更新（自動）"
           git push
           curl -sS -X POST -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${{ github.repository }}/pages/builds" || true

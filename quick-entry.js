@@ -309,7 +309,9 @@ function setupDetailToggle() {   // 詳しい入力（大問ごと・所要時�
 async function init() {
   setupDetailToggle();
   try {
-    CFG = await window.surveyApi.get("config");
+    // 先に config.json（10分ごとに書き出している。速い）、無い・読めないときは集計サーバー
+    const cj = await fetch("config.json", {cache: "no-cache"}).then(r => r.ok ? r.json() : null).catch(() => null);
+    CFG = cj && cj.ok ? cj : await window.surveyApi.get("config");
     if (!CFG.ok) throw new Error(CFG.error);
   } catch (e) {
     $("loadError").textContent = "集計サーバーにつながりませんでした。時間をおいて再読み込みしてください。";

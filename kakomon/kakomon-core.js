@@ -313,7 +313,7 @@
       if (m && WB_ON) { const w = workbookExam(WBD, m[1], m[2], +m[3]); if (w) return w; }
       return EXAMS.find(e => e.id === id) || null;
     }
-    let WB_FRESH = true;   // 次に読むとき、読みおきを使わずに読み直すか（はじめと、記録・送信のあと）
+    let WB_FRESH = false;   // 次に読むとき、集計サーバーから最新を読み直すか（記録・送信のあと）。はじめは stats.json（hoshitobu-link.js。この端末がそのあとに送っていれば最新を読む）
     function loadWB(tries) {   // 予想問題集・追試などは、点数集計（Apps Script）の数字で比べる。過去問の「みんなの正答率」、目標点・目標時間も
       if (!window.HoshitobuLink || !E.survey) { WBS = {error: true}; return; }
       if (WBS && !WBS.error && tries === undefined) return;

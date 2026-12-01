@@ -57,13 +57,32 @@
   }
   var CFGP = null, STATSP = null;
   function getConfig() {
-    if (!CFGP) CFGP = apiGet("config").then(function (c) { if (!c.ok) throw new Error(c.error || "config"); return c; })
+    // 先に config.json（10分ごとに書き出している。速い）、無い・読めないときは集計サーバー
+    if (!CFGP) CFGP = fetch(new URL("config.json", SRC || location.href).href, {cache: "no-cache"})
+      .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      .then(function (c) { return c && c.ok ? c : apiGet("config"); })
+      .then(function (c) { if (!c.ok) throw new Error(c.error || "config"); return c; })
       .catch(function (e) { CFGP = null; throw e; });
     return CFGP;
   }
+  // 集計：送った直後（fresh）は集計サーバーから最新を。それ以外は先に stats.json（10分ごとに書き出している。速い）を読み、
+  // 無い・読めない・この端末がそのあとに点数を送っているときは集計サーバーへ
+  function sentAtLocal() {
+    var t = 0;
+    ["hoshitobu-survey:mine", "hoshitobu-link:mine"].forEach(function (k) {
+      try { JSON.parse(localStorage.getItem(k) || "[]").forEach(function (m) { t = Math.max(t, Date.parse(m && m.at) || 0); }); } catch (e) { /* 読めなくてもよい */ }
+    });
+    return t;
+  }
   function getStats(fresh) {
-    if (fresh || !STATSP) STATSP = apiGet("stats").then(function (s) { if (!s.ok) throw new Error(s.error || "stats"); return s; })
-      .catch(function (e) { STATSP = null; throw e; });
+    if (fresh || !STATSP) {
+      var server = function () { return apiGet("stats").then(function (s) { if (!s.ok) throw new Error(s.error || "stats"); return s; }); };
+      STATSP = (fresh ? server() : fetch(new URL("stats.json", SRC || location.href).href, {cache: "no-cache"})
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; })
+        .then(function (s) { return s && s.ok && !(sentAtLocal() > Date.parse(s.generatedAt)) ? s : server(); }))
+        .catch(function (e) { STATSP = null; throw e; });
+    }
     return STATSP;
   }
 

@@ -25,9 +25,21 @@
   // ------------------------------------------------ 点数集計の読み書き
   let CFG = null, STATS = null;
   L.get = action => fetch(apiUrl() + (apiUrl().includes("?") ? "&" : "?") + "action=" + action).then(r => r.json());
-  L.config = () => CFG || (CFG = L.get("config").then(c => { if (!c.ok) throw new Error(c.error || "config"); return c; }));
-  // 失敗した読み込みは覚えない（次に呼んだとき読み直す）
-  L.stats = (fresh) => (!fresh && STATS) || (STATS = L.get("stats").then(s => { if (!s.ok) throw new Error(s.error || "stats"); return s; })
+  // 科目・問題集の決まり：先に config.json（10分ごとに書き出している。速い）、無い・読めないときは集計サーバー
+  L.config = () => CFG || (CFG = fetch(new URL("../config.json", SELF).href, {cache: "no-cache"})
+    .then(r => r.ok ? r.json() : null).catch(() => null)
+    .then(c => c && c.ok ? c : L.get("config"))
+    .then(c => { if (!c.ok) throw new Error(c.error || "config"); return c; })
+    .catch(err => { CFG = null; throw err; }));
+  // 失敗した読み込みは覚えない（次に呼んだとき読み直す）。
+  // 送った直後（fresh）は集計サーバーから最新を。それ以外は先に stats.json（10分ごとに書き出している。速い）を読み、
+  // 無い・読めない・この端末がそのあとに点数を送っているときは集計サーバーへ
+  const SELF = (document.currentScript && document.currentScript.src) || location.href;
+  const sentAt = () => { try { return Math.max(0, ...["hoshitobu-survey:mine", "hoshitobu-link:mine"].flatMap(k => JSON.parse(localStorage.getItem(k) || "[]")).map(m => Date.parse(m && m.at) || 0)); } catch (e) { return 0; } };
+  const fromServer = () => L.get("stats").then(s => { if (!s.ok) throw new Error(s.error || "stats"); return s; });
+  L.stats = (fresh) => (!fresh && STATS) || (STATS = (fresh ? fromServer()
+    : fetch(new URL("../stats.json", SELF).href, {cache: "no-cache"}).then(r => r.ok ? r.json() : null).catch(() => null)
+      .then(s => s && s.ok && !(sentAt() > Date.parse(s.generatedAt)) ? s : fromServer()))
     .catch(err => { STATS = null; throw err; }));
   L.post = body => fetch(apiUrl(), {
     method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body),
