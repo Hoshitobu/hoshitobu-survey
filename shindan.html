@@ -61,6 +61,7 @@
 <div class="page-title">
   <h1>つまずき診断</h1>
   <div class="note">過去問演習の記録を、全国の受験生の平均点・正答率と比べて、あなたが落としやすい分野を出します。</div>
+  <p class="note" id="sdUsed" style="margin-top:10px"></p>
 </div>
 
 <div id="sdEmpty" class="card" hidden>
@@ -125,11 +126,31 @@
   }
   function subjLabel(E) { return E.subject || E.label || E.sid; }
 
+  // 「点数だけ入れる」で送った記録（大問ごとの点数 sections があるもの）も使う（本人「解いたことがあるはずなのに、出ていない」2026-12-02）
+  function mineAll() {
+    var out = [], seen = {};
+    ["hoshitobu-survey:mine", "hoshitobu-link:mine"].forEach(function (k) {
+      try { (JSON.parse(localStorage.getItem(k) || "[]") || []).forEach(function (m) { var s = JSON.stringify([m.subject, m.book, m.round, m.score, m.at]); if (!seen[s]) { seen[s] = 1; out.push(m); } }); } catch (e) {}
+    });
+    return out;
+  }
+  var byExam = {}, cnt = {kako: 0, mine: 0, noNat: 0, noSec: 0, other: 0};
+  EX.forEach(function (E) { var r = latest(hist(E.id)); if (r) { byExam[E.id] = {E: E, at: r.at, per: r.per || [], marks: r.marks || {}, why: r.why || {}, src: "kako"}; } });
+  mineAll().forEach(function (m) {
+    var E = EX.filter(function (e) { return e.survey && e.survey.subject === m.subject && e.survey.book === m.book && (e.survey.round || null) === (m.round == null ? null : m.round); })[0];
+    if (!E) { cnt.other++; return; }
+    if (!m.sections || !m.sections.length) { cnt.noSec++; return; }
+    var cur = byExam[E.id];
+    if (cur && Date.parse(cur.at || 0) >= Date.parse(m.at || 0)) return;   // 過去問演習の記録のほうが新しければ、そちらを使う
+    byExam[E.id] = {E: E, at: m.at, src: "mine", marks: {}, why: {},
+      per: m.sections.map(function (s) { return {q: +s.q, got: +s.score, max: +s.max, done: 1, all: 1}; })};
+  });
+
   var fields = {}, misses = [], why = {}, used = 0;
-  EX.forEach(function (E) {
-    var h = hist(E.id); if (!h.length) return;
-    var r = latest(h); if (!r) return;
+  Object.keys(byExam).forEach(function (id) {
+    var A = byExam[id], E = A.E, r = A;
     var touched = false;
+    if (!(E.qs || []).some(function (x) { return x[3] != null; }) && !(E.items || []).some(function (it) { return it[3] != null; })) { cnt.noNat++; return; }
     // 大問ごと：全国の平均点と比べる
     (r.per || []).forEach(function (p) {
       var qs = (E.qs || []).filter(function (x) { return x[0] === p.q; })[0];
@@ -149,8 +170,20 @@
       if (r.marks[i] === "x" && r.why && r.why[i]) why[r.why[i]] = (why[r.why[i]] || 0) + 1;
       touched = true;
     });
-    if (touched) used++;
+    if (touched) { used++; cnt[r.src]++; }
   });
+
+  // 使った記録・使えなかった記録を書く（出ないときに理由が分かるように）
+  var useTxt = [];
+  if (cnt.kako) useTxt.push("過去問演習の記録 " + cnt.kako + "回分");
+  if (cnt.mine) useTxt.push("「点数を入れる」で送った記録 " + cnt.mine + "回分");
+  var skip = [];
+  if (cnt.noNat) skip.push("全国の平均点・正答率が公表されていない年度・追試験・予想問題集の記録 " + cnt.noNat + "件");
+  if (cnt.noSec) skip.push("合計点だけで大問ごとの点数がない記録 " + cnt.noSec + "件");
+  if (cnt.other) skip.push("予想問題集などの記録 " + cnt.other + "件");
+  $("sdUsed").innerHTML = (useTxt.length ? "使った記録：" + esc(useTxt.join("、")) + "。" : "この機種には、診断に使える記録がまだありません。") +
+    (skip.length ? "<br>使えなかった記録：" + esc(skip.join("、")) + "。" : "") +
+    "<br>記録は機種ごとに別です。別の機種で解いた記録は、<a href=\"hikitsugi.html\">記録の引き継ぎ</a>で移すと使えます。";
 
   var list = Object.keys(fields).map(function (k) { var f = fields[k]; f.gap = f.nat - f.got; f.youR = f.got / f.max; f.natR = f.nat / f.max; return f; });
   if (!list.length && !misses.length) { $("sdEmpty").hidden = false; return; }
