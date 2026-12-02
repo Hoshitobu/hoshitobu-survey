@@ -274,7 +274,7 @@
     var f = $("footer.ft .ft-in");
     if (!f || $(".ft-hk", f)) return;
     var p = document.createElement("p"); p.className = "ft-src ft-hk";
-    p.innerHTML = '<a href="' + base + 'kiroku.html">勉強時間の記録</a>　記録は、使っている機種のブラウザに保存しています。<a href="' + base + 'hikitsugi.html">別の機種（スマホ・パソコン）へ記録を引き継ぐ</a>　<a href="' + base + 'app.html">ホーム画面に置いてアプリのように使う</a>';
+    p.innerHTML = '<a href="' + base + 'shindan.html">つまずき診断</a>　<a href="' + base + 'kiroku.html">勉強時間の記録</a>　記録は、使っている機種のブラウザに保存しています。<a href="' + base + 'hikitsugi.html">別の機種（スマホ・パソコン）へ記録を引き継ぐ</a>　<a href="' + base + 'app.html">ホーム画面に置いてアプリのように使う</a>';
     f.appendChild(p);
   }
 

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0b0f" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>つまずき診断 — 星飛ぶの勉強部屋</title>
+<meta name="description" content="過去問演習の記録を全国の平均点・正答率と比べて、落としやすい分野を出します。">
+<link rel="canonical" href="https://hoshitobu.github.io/hoshitobu-survey/shindan.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css?v=20261201a">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="sitemap-nav.js?v=20261201a" defer></script>
+<style>
+/* つまずき診断のページだけの見た目 */
+.sd-list { margin: 0; padding: 0; list-style: none; }
+.sd-item { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.sd-item:first-child { border-top: 1px solid var(--line); }
+.sd-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.sd-subj { font-size: 13px; color: var(--sub); }
+.sd-name { font-size: 16px; font-weight: 700; }
+.sd-gap { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--warn); white-space: nowrap; }
+.sd-gap.is-good { color: var(--ok); }
+.sd-bars { display: grid; grid-template-columns: 3.6em minmax(0, 1fr) 3.4em; gap: 4px 8px; align-items: center; margin-top: 8px; font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; }
+.sd-bar { height: 8px; border-radius: 4px; background: var(--bar-track); overflow: hidden; }
+.sd-bar i { display: block; height: 100%; background: var(--bar); }
+.sd-bar.is-you i { background: var(--accent-fill); }
+.sd-links { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; }
+.sd-why { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; font-size: 15px; }
+.sd-why b { font-variant-numeric: tabular-nums; }
+.sd-miss { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.sd-miss small { grid-column: 1 / -1; color: var(--sub); font-size: 13px; }
+.sd-miss em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sd-empty { font-size: 16px; line-height: 1.9; }
+</style>
+</head>
+<body>
+<header class="hd hd-a">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.1 7.4 7.4 2.1-7.4 2.1L12 21.5l-2.1-7.4L2.5 12l7.4-2.1z" fill="currentColor"/></svg>
+    <div><a class="sitename" href="index.html">星飛ぶの勉強部屋</a></div>
+  </div>
+  <nav class="hd-nav" aria-label="サイトのメニュー">
+    <div class="hd-item has-kids"><a href="kakomon.html">解く<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="kakomon.html">過去問演習<small>時間を計って、1年分を解く</small></a><a href="ruidai/index.html">類題演習<small>テーマごとに、同じ型の問題を解く</small></a></div></div>
+    <div class="hd-item has-kids"><a href="kakomon.html?view=quick"><span class="nm">点数と集計</span><span class="nx" aria-hidden="true" style="display:none">点数</span><i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="kakomon.html?view=quick">点数を入れる<small>偏差値と順位が出る</small></a><a href="kyotsu/index.html">平均点・正答率<small>2021〜2026・年度×科目</small></a><a href="results.html">サイトの集計<small>送られた点数の分布とランキング</small></a></div></div>
+    <div class="hd-item has-kids"><a href="seiri/index.html"><span class="nm">知識の整理</span><span class="nx" aria-hidden="true" style="display:none">整理</span><i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="seiri/index.html#today">今日の10分<small>まちがえた問い・早押し・類題</small></a><a href="seiri/index.html#muki">無機化学<small>化学｜早押し・類題演習・流れをつかむ・辞書</small></a><a href="seiri/index.html#zukei">図形の性質<small>数学ⅠA｜早押し・類題演習・流れをつかむ</small></a><a href="seiri/index.html#keiryo">図形と計量<small>数学ⅠA｜早押し・類題演習</small></a></div></div>
+    <div class="hd-item"><a href="videos.html">解説動画</a></div>
+    <div class="hd-item"><a href="books.html"><span class="nl">予想問題集</span><span class="ns" aria-hidden="true" style="display:none">問題集</span></a></div>
+    <button type="button" class="hd-find" data-focus="1" aria-expanded="false" aria-controls="fd"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.8 12.8L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>検索・地図</span></button>
+  </nav>
+</header>
+<main>
+
+<div class="page-title">
+  <h1>つまずき診断</h1>
+  <div class="note">過去問演習の記録を、全国の受験生の平均点・正答率と比べて、あなたが落としやすい分野を出します。</div>
+</div>
+
+<div id="sdEmpty" class="card" hidden>
+  <h2>まだ診断できません</h2>
+  <div class="sd-empty">
+    <p>診断には、2023年以降の本試験を、過去問演習で解いて記録した点数が要ります。大問ごとの点数か、設問ごとの ○× を入れて記録してください。</p>
+    <p><a href="kakomon.html">過去問演習へ</a></p>
+  </div>
+</div>
+
+<div class="card" id="sdWeak" hidden>
+  <h2>全国と比べて落としている分野</h2>
+  <ul class="sd-list" id="sdWeakList"></ul>
+  <p class="note">全国の平均点との差を、大問の配点で点数に直した大きい順です。同じ分野を何年分か解くほど、確かな結果になります。</p>
+</div>
+
+<div class="card" id="sdMiss" hidden>
+  <h2>みんなが取れているのに落とした問題</h2>
+  <div id="sdMissList"></div>
+  <p class="note">全国の正答率が 70％以上なのに × だった設問です。ここがいちばん取り返しやすい所です。</p>
+</div>
+
+<div class="card" id="sdWhy" hidden>
+  <h2>落とした理由</h2>
+  <div class="sd-why" id="sdWhyList"></div>
+  <p class="note">過去問演習で × を付けたときに選んだ理由を数えています。</p>
+</div>
+
+<div class="card" id="sdGood" hidden>
+  <h2>全国より取れている分野</h2>
+  <ul class="sd-list" id="sdGoodList"></ul>
+</div>
+
+<div class="card" id="sdHow">
+  <h2>出し方</h2>
+  <ul class="ap-list" style="margin:0;padding-left:1.2em;line-height:1.9">
+    <li>使うのは、この機種に記録した過去問演習のうち、それぞれの年度・科目のいちばん新しい記録です。</li>
+    <li>比べる相手は、大学入試センターが公表した全国の大問ごとの平均点と、設問ごとの正答率（2023年以降の本試験）です。</li>
+    <li>計算はこの機種の中だけで行い、記録はどこにも送りません。</li>
+  </ul>
+</div>
+
+</main>
+<script src="kakomon/kakomon-data.js"></script>
+<script>
+// つまずき診断（2026-12-02 本人「AIみたいなものを搭載するか。他の人と比較したときに、躓きが見られる分野を提示する」）。
+// AI は使わず、計算で出す：過去問演習の記録（localStorage kakomon.<試験id>.history のいちばん新しいもの）を、
+// センター公表の大問ごとの全国平均点（qs[3]）・設問ごとの正答率（items[3]）と比べる。
+// 分野の名前は、解説動画の章（chapters）→ 大問の名前（qs[1]）→「第n問」の順に使う。同じ科目・同じ名前の分野は年度をまたいで足す。
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); };
+  var EX = window.KAKOMON_EXAMS || [];
+  function hist(id) { try { var h = JSON.parse(localStorage.getItem("kakomon." + id + ".history") || "[]"); return Array.isArray(h) ? h : []; } catch (e) { return []; } }
+  function latest(h) { return h.slice().sort(function (a, b) { return Date.parse(a.at || 0) - Date.parse(b.at || 0); }).pop(); }
+  function fieldName(E, q) {
+    var ch = E.chapters && E.chapters[q];
+    if (ch && ch.length) return ch.map(function (c) { return c[2]; }).filter(Boolean).join("／");
+    var qs = (E.qs || []).filter(function (x) { return x[0] === q; })[0];
+    return qs && qs[1] ? qs[1] : "";
+  }
+  function subjLabel(E) { return E.subject || E.label || E.sid; }
+
+  var fields = {}, misses = [], why = {}, used = 0;
+  EX.forEach(function (E) {
+    var h = hist(E.id); if (!h.length) return;
+    var r = latest(h); if (!r) return;
+    var touched = false;
+    // 大問ごと：全国の平均点と比べる
+    (r.per || []).forEach(function (p) {
+      var qs = (E.qs || []).filter(function (x) { return x[0] === p.q; })[0];
+      if (!qs || qs[3] == null || !qs[2] || !p.max || !p.done || p.done < p.all) return;   // 全部に ○× を付けた大問だけ（途中までだと点が低く出る）
+      var nat = qs[3] / qs[2], you = p.got / p.max, nm = fieldName(E, p.q) || ("第" + p.q + "問");
+      var key = E.sid + "|" + (fieldName(E, p.q) ? nm : E.id + "|" + p.q);
+      var f = fields[key] || (fields[key] = {sid: E.sid, subj: subjLabel(E), name: nm, max: 0, got: 0, nat: 0, n: 0, latest: null});
+      f.max += p.max; f.got += p.got; f.nat += nat * p.max; f.n++;
+      var link = E.videos && E.videos[p.q];
+      if (!f.latest || E.year > f.latest.year) f.latest = {year: E.year, id: E.id, kind: E.kind, q: p.q, video: link};
+      touched = true;
+    });
+    // 設問ごと：全国の正答率 70％以上なのに ×
+    Object.keys(r.marks || {}).forEach(function (i) {
+      var it = E.items && E.items[+i]; if (!it) return;
+      if (r.marks[i] === "x" && it[3] != null && it[3] >= 70) misses.push({E: E, it: it, rate: it[3], why: r.why && r.why[i]});
+      if (r.marks[i] === "x" && r.why && r.why[i]) why[r.why[i]] = (why[r.why[i]] || 0) + 1;
+      touched = true;
+    });
+    if (touched) used++;
+  });
+
+  var list = Object.keys(fields).map(function (k) { var f = fields[k]; f.gap = f.nat - f.got; f.youR = f.got / f.max; f.natR = f.nat / f.max; return f; });
+  if (!list.length && !misses.length) { $("sdEmpty").hidden = false; return; }
+
+  function item(f) {
+    var bad = f.gap > 0;
+    return '<li class="sd-item"><div class="sd-head"><span class="sd-subj">' + esc(f.subj) + '</span><span class="sd-name">' + esc(f.name) + "</span>" +
+      '<span class="sd-gap' + (bad ? "" : " is-good") + '">全国平均より ' + Math.abs(f.gap).toFixed(1) + "点" + (bad ? "低い" : "高い") + "</span></div>" +
+      '<div class="sd-bars"><span>あなた</span><span class="sd-bar is-you"><i style="width:' + (f.youR * 100).toFixed(1) + '%"></i></span><span>' + Math.round(f.youR * 100) + "％</span>" +
+      '<span>全国</span><span class="sd-bar"><i style="width:' + (f.natR * 100).toFixed(1) + '%"></i></span><span>' + Math.round(f.natR * 100) + "％</span></div>" +
+      '<div class="sd-links"><span class="note" style="margin:0">' + f.n + "回分</span>" +
+      (f.latest && f.latest.video ? '<a href="' + esc(f.latest.video) + '">▶ ' + f.latest.year + " 第" + f.latest.q + "問の解説</a>" : "") +
+      (f.latest ? '<a href="kakomon.html?exam=' + encodeURIComponent(f.latest.id) + '">' + f.latest.year + "年を解き直す</a>" : "") + "</div></li>";
+  }
+  var weak = list.filter(function (f) { return f.gap > 0.5; }).sort(function (a, b) { return b.gap - a.gap; }).slice(0, 6);
+  var good = list.filter(function (f) { return f.gap < -0.5; }).sort(function (a, b) { return a.gap - b.gap; }).slice(0, 3);
+  if (weak.length) { $("sdWeakList").innerHTML = weak.map(item).join(""); $("sdWeak").hidden = false; }
+  else if (list.length) { $("sdWeakList").innerHTML = '<li class="sd-item">記録した分野は、どれも全国の平均と同じか、それより取れています。</li>'; $("sdWeak").hidden = false; }
+  if (good.length) { $("sdGoodList").innerHTML = good.map(item).join(""); $("sdGood").hidden = false; }
+
+  if (misses.length) {
+    misses.sort(function (a, b) { return b.rate - a.rate; });
+    $("sdMissList").innerHTML = misses.slice(0, 15).map(function (m) {
+      var E = m.E, v = E.videos && E.videos[m.it[0]];
+      return '<div class="sd-miss"><span>' + esc(E.year + " " + subjLabel(E)) + "　第" + m.it[0] + "問 " + esc(m.it[1]) + "</span><em>全国 " + m.rate.toFixed(0) + "％</em>" +
+        "<small>" + esc(fieldName(E, m.it[0]) || "") + (m.why ? "　理由：" + esc(m.why) : "") + (v ? '　<a href="' + esc(v) + '">▶ 解説</a>' : "") + "</small></div>";
+    }).join("") + (misses.length > 15 ? '<p class="note">ほかに ' + (misses.length - 15) + " 問あります。</p>" : "");
+    $("sdMiss").hidden = false;
+  }
+  var wk = Object.keys(why).sort(function (a, b) { return why[b] - why[a]; });
+  if (wk.length) { $("sdWhyList").innerHTML = wk.map(function (k) { return "<span>" + esc(k) + "</span><b>" + why[k] + "問</b>"; }).join(""); $("sdWhy").hidden = false; }
+})();
+</script>
+</body>
+</html>

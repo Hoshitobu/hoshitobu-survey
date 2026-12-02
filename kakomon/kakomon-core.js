@@ -244,7 +244,7 @@
 
   <div class="kk-sec">
     <h4 id="kk-misstitle">落とした所</h4>
-    <p class="kk-muted" id="kk-missnote">全国の正答率（2023年以降の本試験）が 70％以上なのに × だった所が、いちばん取り返しやすい所です。</p>
+    <p class="kk-muted" id="kk-missnote">全国の正答率（2023年以降の本試験）が 70％以上なのに × だった所が、いちばん取り返しやすい所です。<a href="shindan.html">解いた年度・科目をまとめた「つまずき診断」</a></p>
     <ul class="kk-miss" id="kk-miss"></ul>
   </div>
 
