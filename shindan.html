@@ -39,6 +39,10 @@
 .sd-miss small { grid-column: 1 / -1; color: var(--sub); font-size: 13px; }
 .sd-miss em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sd-empty { font-size: 16px; line-height: 1.9; }
+.sd-tabs { display: flex; gap: 0; margin: 8px 0 0; border-bottom: 1px solid var(--line-strong); }
+.sd-tabs button { flex: 0 1 auto; border: 0; background: transparent; color: var(--sub); font: 700 15px var(--sans); padding: 12px 16px; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.sd-tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent-fill); }
+@media (max-width: 760px) { .sd-tabs button { flex: 1 1 0; padding: 12px 6px; font-size: 14px; } }
 </style>
 </head>
 <body>
@@ -60,46 +64,62 @@
 
 <div class="page-title">
   <h1>つまずき診断</h1>
-  <div class="note">過去問演習の記録を、全国の受験生の平均点・正答率と比べて、あなたが落としやすい分野を出します。</div>
+  <div class="note">あなたの点数を、全国の受験生やこのサイトで同じ問題を解いた人の平均と比べて、落としやすい所を出します。</div>
   <p class="note" id="sdUsed" style="margin-top:10px"></p>
 </div>
 
-<div id="sdEmpty" class="card" hidden>
-  <h2>まだ診断できません</h2>
-  <div class="sd-empty">
-    <p>診断には、2023年以降の本試験を、過去問演習で解いて記録した点数が要ります。大問ごとの点数か、設問ごとの ○× を入れて記録してください。</p>
-    <p><a href="kakomon.html">過去問演習へ</a></p>
+<div class="sd-tabs" role="tablist" aria-label="比べ方">
+  <button type="button" role="tab" id="tabT" aria-controls="paneT" aria-selected="true">1回分ごと（合計点）</button>
+  <button type="button" role="tab" id="tabF" aria-controls="paneF" aria-selected="false">大問・分野ごと</button>
+</div>
+
+<div id="paneT" role="tabpanel" aria-labelledby="tabT">
+  <div class="card" id="sdSubj" hidden>
+    <h2>科目ごと</h2>
+    <ul class="sd-list" id="sdSubjList"></ul>
+    <p class="note">過去問は全国の平均点と、予想問題集はこのサイトで同じ回を解いた人の平均点と比べています。科目の差は、100点満点に直した平均です。</p>
+  </div>
+  <div class="card" id="sdEmptyT" hidden>
+    <h2>まだ比べられません</h2>
+    <div class="sd-empty"><p>過去問や予想問題集の点数を記録すると、1回分ごとに平均と比べられます。</p><p><a href="kakomon.html">過去問演習へ</a>　<a href="kakomon.html?view=quick">点数を入れる</a></p></div>
   </div>
 </div>
 
-<div class="card" id="sdWeak" hidden>
-  <h2>全国と比べて落としている分野</h2>
-  <ul class="sd-list" id="sdWeakList"></ul>
-  <p class="note">全国の平均点との差を、大問の配点で点数に直した大きい順です。同じ分野を何年分か解くほど、確かな結果になります。</p>
-</div>
-
-<div class="card" id="sdMiss" hidden>
-  <h2>みんなが取れているのに落とした問題</h2>
-  <div id="sdMissList"></div>
-  <p class="note">全国の正答率が 70％以上なのに × だった設問です。ここがいちばん取り返しやすい所です。</p>
-</div>
-
-<div class="card" id="sdWhy" hidden>
-  <h2>落とした理由</h2>
-  <div class="sd-why" id="sdWhyList"></div>
-  <p class="note">過去問演習で × を付けたときに選んだ理由を数えています。</p>
-</div>
-
-<div class="card" id="sdGood" hidden>
-  <h2>全国より取れている分野</h2>
-  <ul class="sd-list" id="sdGoodList"></ul>
+<div id="paneF" role="tabpanel" aria-labelledby="tabF" hidden>
+  <div class="card" id="sdWeak" hidden>
+    <h2>全国と比べて落としている分野</h2>
+    <ul class="sd-list" id="sdWeakList"></ul>
+    <p class="note">全国の平均点との差を、大問の配点で点数に直した大きい順です。同じ分野を何年分か解くほど、確かな結果になります。</p>
+  </div>
+  <div class="card" id="sdMiss" hidden>
+    <h2>みんなが取れているのに落とした問題</h2>
+    <div id="sdMissList"></div>
+    <p class="note">全国の正答率が 70％以上なのに × だった設問です。ここがいちばん取り返しやすい所です。</p>
+  </div>
+  <div class="card" id="sdWhy" hidden>
+    <h2>落とした理由</h2>
+    <div class="sd-why" id="sdWhyList"></div>
+    <p class="note">過去問演習で × を付けたときに選んだ理由を数えています。</p>
+  </div>
+  <div class="card" id="sdGood" hidden>
+    <h2>全国より取れている分野</h2>
+    <ul class="sd-list" id="sdGoodList"></ul>
+  </div>
+  <div id="sdEmpty" class="card" hidden>
+    <h2>まだ診断できません</h2>
+    <div class="sd-empty">
+      <p>分野ごとの診断には、2023年以降の本試験の大問ごとの点数が要ります。過去問演習で解くか、「点数を入れる」で大問ごとの点数まで入れて記録してください。</p>
+      <p><a href="kakomon.html">過去問演習へ</a>　<a href="kakomon.html?view=quick">点数を入れる</a></p>
+    </div>
+  </div>
 </div>
 
 <div class="card" id="sdHow">
   <h2>出し方</h2>
-  <ul class="ap-list" style="margin:0;padding-left:1.2em;line-height:1.9">
-    <li>使うのは、この機種に記録した過去問演習のうち、それぞれの年度・科目のいちばん新しい記録です。</li>
-    <li>比べる相手は、大学入試センターが公表した全国の大問ごとの平均点と、設問ごとの正答率（2023年以降の本試験）です。</li>
+  <ul style="margin:0;padding-left:1.2em;line-height:1.9">
+    <li>使うのは、この機種の記録のうち、それぞれの年度・科目（問題集は回）のいちばん新しいものです。</li>
+    <li>過去問の比べる相手は、大学入試センターが公表した全国の平均点（大問ごとの平均点と設問ごとの正答率は2023年以降の本試験）です。</li>
+    <li>予想問題集の比べる相手は、<a href="results.html">みんなの集計</a>で同じ回を解いた人の平均点です。</li>
     <li>計算はこの機種の中だけで行い、記録はどこにも送りません。</li>
   </ul>
 </div>
@@ -177,15 +197,73 @@
   var useTxt = [];
   if (cnt.kako) useTxt.push("過去問演習の記録 " + cnt.kako + "回分");
   if (cnt.mine) useTxt.push("「点数を入れる」で送った記録 " + cnt.mine + "回分");
-  var skip = [];
-  if (cnt.noNat) skip.push("全国の平均点・正答率が公表されていない年度・追試験・予想問題集の記録 " + cnt.noNat + "件");
-  if (cnt.noSec) skip.push("合計点だけで大問ごとの点数がない記録 " + cnt.noSec + "件");
-  if (cnt.other) skip.push("予想問題集などの記録 " + cnt.other + "件");
-  $("sdUsed").innerHTML = (useTxt.length ? "使った記録：" + esc(useTxt.join("、")) + "。" : "この機種には、診断に使える記録がまだありません。") +
-    (skip.length ? "<br>使えなかった記録：" + esc(skip.join("、")) + "。" : "") +
-    "<br>記録は機種ごとに別です。別の機種で解いた記録は、<a href=\"hikitsugi.html\">記録の引き継ぎ</a>で移すと使えます。";
+  function writeUsed(nTotals) {
+    var skip = [];
+    if (cnt.noNat) skip.push("全国の平均点・正答率が公表されていない年度・追試験の記録 " + cnt.noNat + "件");
+    if (cnt.noSec) skip.push("合計点だけで大問ごとの点数がない記録 " + cnt.noSec + "件");
+    if (cnt.other) skip.push("予想問題集などの記録 " + cnt.other + "件");
+    $("sdUsed").innerHTML = (useTxt.length ? "分野ごとの診断に使った記録：" + esc(useTxt.join("、")) + "。" : "分野ごとの診断に使える記録は、まだありません。") +
+      (nTotals ? "<br>科目ごとの点数の比較に使った記録：" + nTotals + "件。" : "") +
+      (skip.length ? "<br>分野ごとの診断に使えなかった記録：" + esc(skip.join("、")) + "。" : "") +
+      "<br>記録は機種ごとに別です。別の機種で解いた記録は、<a href=\"hikitsugi.html\">記録の引き継ぎ</a>で移すと使えます。";
+  }
+  writeUsed(0);
 
   var list = Object.keys(fields).map(function (k) { var f = fields[k]; f.gap = f.nat - f.got; f.youR = f.got / f.max; f.natR = f.nat / f.max; return f; });
+  // 合計点で比べる（大問ごとの点数がない記録・予想問題集も使える）：過去問は全国平均（E.mean）、予想問題集はサイトの集計（stats.json）の同じ回の平均
+  var totals = [];
+  Object.keys(byExam).forEach(function (id) {
+    var A = byExam[id], E = A.E, got = (A.per || []).reduce(function (s, p) { return s + (+p.got || 0); }, 0);
+    if (A.src === "kako") { var h = latest(hist(E.id)); if (h && typeof h.total === "number") got = h.total; }
+    if (E.mean != null && E.full) totals.push({subj: subjLabel(E), name: E.year + " " + (E.kind || ""), you: got, ref: E.mean, max: E.full, refKind: "全国"});
+  });
+  var doneTotals = {}; totals.forEach(function (t) { doneTotals[t.subj + "|" + t.name] = 1; });
+  function addSiteTotals(stats) {
+    var cells = (stats && stats.practice) || [], minN = (stats && stats.minN) || 2;
+    mineAll().forEach(function (m) {
+      if (typeof m.score !== "number") return;
+      var E = EX.filter(function (e) { return e.survey && e.survey.subject === m.subject && e.survey.book === m.book && (e.survey.round || null) === (m.round == null ? null : m.round); })[0];
+      if (E && E.mean != null) {   // 過去問の合計点だけの記録：全国平均と比べる（上でまだ入れていなければ）
+        var key = subjLabel(E) + "|" + E.year + " " + (E.kind || "");
+        if (!doneTotals[key]) { doneTotals[key] = 1; totals.push({subj: subjLabel(E), name: E.year + " " + (E.kind || ""), you: m.score, ref: E.mean, max: E.full || 100, refKind: "全国"}); }
+        return;
+      }
+      var c = cells.filter(function (x) { return x.subject === m.subject && x.book === m.book && (x.round == null ? null : x.round) === (m.round == null ? null : m.round); })[0];
+      if (!c || c.mean == null || (c.n || 0) < minN || !c.max) return;
+      var nm = m.book + (m.round ? " 第" + m.round + "回" : ""), key2 = m.subject + "|" + nm;
+      if (doneTotals[key2]) return; doneTotals[key2] = 1;
+      totals.push({subj: m.subject, name: nm, you: m.score, ref: c.mean, max: c.max, refKind: "このサイトの " + c.n + "人"});
+    });
+  }
+  function drawTotals() {
+    if (!totals.length) return false;
+    var by = {};
+    totals.forEach(function (t) { var s = by[t.subj] || (by[t.subj] = {subj: t.subj, rows: [], gap: 0}); s.rows.push(t); s.gap += (t.you - t.ref) / t.max * 100; });
+    var subs = Object.keys(by).map(function (k) { var s = by[k]; s.gap /= s.rows.length; return s; }).sort(function (a, b) { return a.gap - b.gap; });
+    $("sdSubjList").innerHTML = subs.map(function (s) {
+      var bad = s.gap < 0;
+      return '<li class="sd-item"><div class="sd-head"><span class="sd-name">' + esc(s.subj) + '</span><span class="sd-gap' + (bad ? "" : " is-good") + '">平均より ' + Math.abs(s.gap).toFixed(1) + "点" + (bad ? "低い" : "高い") + "</span></div>" +
+        s.rows.map(function (t) { return '<div class="sd-bars" style="grid-template-columns:minmax(0,1fr) auto"><span>' + esc(t.name) + "</span><span>あなた " + t.you + "点 ／ " + esc(t.refKind) + " " + (+t.ref).toFixed(1) + "点（" + t.max + "点満点）</span></div>"; }).join("") + "</li>";
+    }).join("");
+    $("sdSubj").hidden = false;
+    return true;
+  }
+  // タブ：1回分ごと（合計点）と大問・分野ごと（本人「大問単位と、過去問単位でやるものを分けたほうがよくねぇか」）
+  function tab(which) {
+    var f = which === "F";
+    $("tabT").setAttribute("aria-selected", String(!f)); $("tabF").setAttribute("aria-selected", String(f));
+    $("paneT").hidden = f; $("paneF").hidden = !f;
+    try { history.replaceState(null, "", f ? "#bunya" : location.pathname); } catch (e) {}
+  }
+  $("tabT").addEventListener("click", function () { tab("T"); });
+  $("tabF").addEventListener("click", function () { tab("F"); });
+  var hasField = list.length > 0 || misses.length > 0;
+  fetch("stats.json", {cache: "no-cache"}).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (s) {
+    addSiteTotals(s);
+    var any = drawTotals();
+    if (any) writeUsed(totals.length); else $("sdEmptyT").hidden = false;
+    tab(location.hash === "#bunya" || (hasField && !any) ? "F" : "T");
+  });
   if (!list.length && !misses.length) { $("sdEmpty").hidden = false; return; }
 
   function item(f) {
