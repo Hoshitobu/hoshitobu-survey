@@ -13,11 +13,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261201a">
+<link rel="stylesheet" href="style.css?v=20261203a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="sitemap-nav.js?v=20261201a" defer></script>
+<script src="sitemap-nav.js?v=20261203a" defer></script>
 <style>
 /* つまずき診断のページだけの見た目 */
 .sd-list { margin: 0; padding: 0; list-style: none; }
@@ -38,6 +38,8 @@
 .sd-miss { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
 .sd-miss small { grid-column: 1 / -1; color: var(--sub); font-size: 13px; }
 .sd-miss em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* 取り返しやすい問題を予定に入れるボタン（2026-12-03） */
+.sd-miss .sd-plan { grid-column: 1 / -1; justify-self: start; margin: 4px 0 0; width: auto; min-height: 36px; padding: 0 14px; font-size: 14px; }
 .sd-empty { font-size: 16px; line-height: 1.9; }
 .sd-tabs { display: flex; gap: 0; margin: 8px 0 0; border-bottom: 1px solid var(--line-strong); }
 .sd-tabs button { flex: 0 1 auto; border: 0; background: transparent; color: var(--sub); font: 700 15px var(--sans); padding: 12px 16px; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; }
@@ -51,15 +53,16 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.1 7.4 7.4 2.1-7.4 2.1L12 21.5l-2.1-7.4L2.5 12l7.4-2.1z" fill="currentColor"/></svg>
     <div><a class="sitename" href="index.html">星飛ぶの勉強部屋</a></div>
   </div>
-  <nav class="hd-nav" aria-label="サイトのメニュー">
-    <div class="hd-item has-kids"><a href="kakomon.html">解く<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="kakomon.html">過去問演習<small>時間を計って、1年分を解く</small></a><a href="ruidai/index.html">類題演習<small>テーマごとに、同じ型の問題を解く</small></a></div></div>
-    <div class="hd-item has-kids"><a href="kakomon.html?view=quick"><span class="nm">点数と集計</span><span class="nx" aria-hidden="true" style="display:none">点数</span><i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="kakomon.html?view=quick">点数を入れる<small>偏差値と順位が出る</small></a><a href="kyotsu/index.html">平均点・正答率<small>2021〜2026・年度×科目</small></a><a href="results.html">サイトの集計<small>送られた点数の分布とランキング</small></a></div></div>
-    <div class="hd-item has-kids"><a href="seiri/index.html"><span class="nm">知識の整理</span><span class="nx" aria-hidden="true" style="display:none">整理</span><i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="seiri/index.html#today">今日の10分<small>まちがえた問い・早押し・類題</small></a><a href="seiri/index.html#muki">無機化学<small>化学｜早押し・類題演習・流れをつかむ・辞書</small></a><a href="seiri/index.html#zukei">図形の性質<small>数学ⅠA｜早押し・類題演習・流れをつかむ</small></a><a href="seiri/index.html#keiryo">図形と計量<small>数学ⅠA｜早押し・類題演習</small></a></div></div>
-    <div class="hd-item"><a href="videos.html">解説動画</a></div>
-    <div class="hd-item"><a href="books.html"><span class="nl">予想問題集</span><span class="ns" aria-hidden="true" style="display:none">問題集</span></a></div>
+  <nav class="hd-nav" aria-label="サイトのメニュー" data-nav="20261203">
+    <div class="hd-item has-kids"><a href="yotei.html">今日<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="yotei.html">今日やること<small>過去問・解き直し・早押し</small></a><a href="yotei.html#ytSetupCard">予定を組む<small>本番までの過去問を割りふる</small></a><a href="kaijo.html">みんなで解こう<small>週末に、同じ時刻でいっしょに解く</small></a><a href="jikosaiten.html">本番の自己採点<small>1月16日・17日</small></a></div></div>
+    <div class="hd-item has-kids"><a href="kakomon.html">解く<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="kakomon.html">過去問演習<small>時間を計って、1年分を解く</small></a><a href="ruidai/index.html">類題演習<small>テーマごとに、同じ型の問題を解く</small></a><a href="marksheet.html">マークシートを印刷<small>A4 で印刷して、紙で解く</small></a><a href="books.html">予想問題集<small>パックと科目別の本の選び方</small></a></div></div>
+    <div class="hd-item has-kids"><a href="kakomon.html?view=quick" aria-current="true">記録<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="kakomon.html?view=quick">点数を入れる<small>偏差値と順位が出る</small></a><a href="kiroku.html">勉強時間<small>日ごと・参考書ごとに見る</small></a><a href="shindan.html">つまずき診断<small>全国と比べて、落としやすい分野を出す</small></a><a href="kyotsu/index.html">平均点・正答率<small>2021〜2026・年度×科目</small></a><a href="results.html">みんなの集計<small>送られた点数の分布とランキング</small></a></div></div>
+    <div class="hd-item has-kids"><a href="seiri/index.html">知識<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="seiri/index.html#today">今日の10分<small>まちがえた問い・早押し・類題</small></a><a href="seiri/index.html#muki">無機化学<small>化学｜早押し・類題演習・流れをつかむ・辞書</small></a><a href="seiri/index.html#zukei">図形の性質<small>数学ⅠA｜早押し・類題演習・流れをつかむ</small></a><a href="seiri/index.html#keiryo">図形と計量<small>数学ⅠA｜早押し・類題演習</small></a></div></div>
+    <div class="hd-item"><a href="videos.html">動画</a></div>
     <button type="button" class="hd-find" data-focus="1" aria-expanded="false" aria-controls="fd"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.8 12.8L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>検索・地図</span></button>
   </nav>
 </header>
+<nav class="sub" aria-label="「記録」の中" data-nav="20261203"><div class="sub-in"><a href="kakomon.html?view=quick">点数を入れる</a><a href="kiroku.html">勉強時間</a><a href="shindan.html" aria-current="page">つまずき診断</a><a href="kyotsu/index.html">平均点・正答率</a><a href="results.html">みんなの集計</a></div></nav>
 <main>
 
 <div class="page-title">
@@ -124,8 +127,16 @@
   </ul>
 </div>
 
+<!-- ページの終わりの「次に」：1つだけ大きく、ほかは小さなリンク（2026-12-03 ナビの組み直し、本人「この形で入れる」） -->
+<section class="hs-next" aria-label="次に">
+  <h2>次に</h2>
+  <a class="hs-next-go" href="yotei.html">今日やること<small>予定に入れた解き直しも、ここに並びます</small></a>
+  <ul class="hs-next-more"><li><a href="kakomon.html">過去問演習</a></li><li><a href="kiroku.html">勉強時間</a></li><li><a href="kyotsu/index.html">平均点・正答率</a></li></ul>
+</section>
+
 </main>
 <script src="kakomon/kakomon-data.js"></script>
+<script src="plan-store.js?v=20261202a"></script>
 <script>
 // つまずき診断（2026-12-02 本人「AIみたいなものを搭載するか。他の人と比較したときに、躓きが見られる分野を提示する」）。
 // AI は使わず、計算で出す：過去問演習の記録（localStorage kakomon.<試験id>.history のいちばん新しいもの）を、
@@ -186,7 +197,7 @@
     // 設問ごと：全国の正答率 70％以上なのに ×
     Object.keys(r.marks || {}).forEach(function (i) {
       var it = E.items && E.items[+i]; if (!it) return;
-      if (r.marks[i] === "x" && it[3] != null && it[3] >= 70) misses.push({E: E, it: it, rate: it[3], why: r.why && r.why[i]});
+      if (r.marks[i] === "x" && it[3] != null && it[3] >= 70) misses.push({E: E, it: it, i: +i, rate: it[3], why: r.why && r.why[i]});
       if (r.marks[i] === "x" && r.why && r.why[i]) why[r.why[i]] = (why[r.why[i]] || 0) + 1;
       touched = true;
     });
@@ -266,6 +277,17 @@
   });
   if (!list.length && !misses.length) { $("sdEmpty").hidden = false; return; }
 
+  // 同じ試験・大問の、まだの解き直しの予定に、この設問が入っているか
+  function planned(exam, q, i) {
+    var P = window.HSPlan; if (!P) return false;
+    return P.all().some(function (x) { return x.type === "review" && x.state === "todo" && x.exam === exam && x.q === q && (!x.items || x.items.indexOf(i) >= 0); });
+  }
+  function sdPaint() {
+    [].forEach.call(document.querySelectorAll("#sdMissList .sd-plan"), function (b) {
+      var on = planned(b.dataset.exam, +b.dataset.q, +b.dataset.i);
+      b.textContent = on ? "予定に入っています" : "予定に入れる"; b.disabled = on;
+    });
+  }
   function item(f) {
     var bad = f.gap > 0;
     return '<li class="sd-item"><div class="sd-head"><span class="sd-subj">' + esc(f.subj) + '</span><span class="sd-name">' + esc(f.name) + "</span>" +
@@ -287,11 +309,22 @@
     $("sdMissList").innerHTML = misses.slice(0, 15).map(function (m) {
       var E = m.E, v = E.videos && E.videos[m.it[0]];
       return '<div class="sd-miss"><span>' + esc(E.year + " " + subjLabel(E)) + "　第" + m.it[0] + "問 " + esc(m.it[1]) + "</span><em>全国 " + m.rate.toFixed(0) + "％</em>" +
-        "<small>" + esc(fieldName(E, m.it[0]) || "") + (m.why ? "　理由：" + esc(m.why) : "") + (v ? '　<a href="' + esc(v) + '">▶ 解説</a>' : "") + "</small></div>";
+        "<small>" + esc(fieldName(E, m.it[0]) || "") + (m.why ? "　理由：" + esc(m.why) : "") + (v ? '　<a href="' + esc(v) + '">▶ 解説</a>' : "") + "</small>" +
+        (window.HSPlan ? '<button type="button" class="secondary sd-plan" data-exam="' + esc(E.id) + '" data-q="' + m.it[0] + '" data-i="' + m.i + '">' + (planned(E.id, m.it[0], m.i) ? "予定に入っています" : "予定に入れる") + "</button>" : "") + "</div>";
     }).join("") + (misses.length > 15 ? '<p class="note">ほかに ' + (misses.length - 15) + " 問あります。</p>" : "");
     $("sdMiss").hidden = false;
+    sdPaint();
   }
   var wk = Object.keys(why).sort(function (a, b) { return why[b] - why[a]; });
+  $("sdMissList").addEventListener("click", function (e) {
+    var b = e.target.closest(".sd-plan"), P = window.HSPlan; if (!b || !P || b.disabled) return;
+    var E = EX.filter(function (x) { return x.id === b.dataset.exam; })[0]; if (!E) return;
+    var q = +b.dataset.q, i = +b.dataset.i, d = P.addDays(P.today(), 1), it = E.items[i];
+    P.add({type: "review", exam: E.id, q: q, items: [i], date: d, how: "manual",
+           title: P.examTitle(E) + " 第" + q + "問 " + (it ? it[1] : "") + "の解き直し"});
+    if (window.hsFx) window.hsFx.toast(P.md(d) + "の予定に入れました");
+    sdPaint();
+  });
   if (wk.length) { $("sdWhyList").innerHTML = wk.map(function (k) { return "<span>" + esc(k) + "</span><b>" + why[k] + "問</b>"; }).join(""); $("sdWhy").hidden = false; }
 })();
 </script>

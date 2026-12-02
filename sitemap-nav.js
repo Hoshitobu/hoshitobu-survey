@@ -1,6 +1,10 @@
 // ナビの動き（全ページで読まれる）：ヘッダーの「検索・地図」ボタンで、検索の欄と木の形の地図が1つの箱で開く。
 // 子の行（ヘッダーのすぐ下）とフッターの地図は、生成した HTML にあればそれを使い、無いページ（手で書いたページ・別の生成元のページ）にはここで足す。
-// ナビの定義は site-nav.js（_横断/サイト_入口ページ/site_header.py が書き出す window.SITE_NAV）。検索の索引は search-index.json（build_pages.py が作る。箱を初めて開いたときに読む）。
+// ナビの定義は site-nav.js（_横断/サイト_入口ページ/site_header.py が書き出す window.SITE_NAV）。同じものを下の EMBED（SITE_NAV の印の間）にも書きこむ（site_header.write_site_nav_js）。
+// 検索の索引は search-index.json（build_pages.py が作る。箱を初めて開いたときに読む）。
+// 2026-12-03 本人「この形で入れる」：ヘッダーは「今日／解く／記録／知識／動画」の5つ。HTML に古い形のヘッダー・子の行・フッターがあるページ
+// （ほかの生成元のページ・前に書き出したページ）は、ここで新しい定義に作り直す（nav の data-nav が定義の rev と同じなら、そのまま使う）。
+// いま全ページの一番上に出していた「みんなで解こう」の大きな告知は、ヘッダーのすぐ下の「時期の1行」に置きかえた（mountSeason）。
 (function () {
   var me = document.currentScript;
   var src = me ? me.src : "";
@@ -13,6 +17,22 @@
 
   // ホーム画面に置ける形（PWA。2026-12-02 本人「PWAだな」）：全ページに manifest と iPhone 用の印を足し、sw.js（電波がなくても開ける）を登録する。
   // 手で書いたページにも、生成したページにも、ここ1か所で入る。案内は app.html
+  // アプリとして入れた印（2026-12-03 本人「アプリ版を使っているか、それを既に実行したことが分かるところでは表示しないでほしい」）：
+  //   localStorage の hoshitobu-app:installed に、入れたとき（appinstalled）と、ホーム画面のアプリとして開いたときに印を残す。
+  //   トップの「アプリで使う」は、この印があるとき・アプリとして開いているときは出さない。
+  //   iPhone は、Safari とホーム画面のアプリで記録（localStorage）が別なので、Safari で開いたときには、入れたかどうか分からないことがある（仕方ない）。
+  var APP_KEY = "hoshitobu-app:installed";
+  function isStandalone() { return !!((window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true); }
+  function markApp() { try { localStorage.setItem(APP_KEY, new Date().toISOString()); } catch (e) { /* 保存できない機種 */ } }
+  if (isStandalone()) markApp();
+  window.addEventListener("appinstalled", markApp);
+  // 入れたことが分かるか：done(true)＝分かる（アプリで開いている・印がある）。Android の Chrome などは getInstalledRelatedApps でも確かめる
+  window.hsAppKnown = function (done) {
+    var known = isStandalone();
+    try { known = known || !!localStorage.getItem(APP_KEY); } catch (e) { /* 読めない機種 */ }
+    if (known || !navigator.getInstalledRelatedApps) { done(known); return; }
+    navigator.getInstalledRelatedApps().then(function (list) { if (list && list.length) { markApp(); done(true); } else done(false); }).catch(function () { done(false); });
+  };
   (function mountPwa() {
     var h = document.head;
     if (!h || !base) return;
@@ -28,7 +48,6 @@
       window.addEventListener("load", function () { navigator.serviceWorker.register(base + "sw.js", {scope: base}).catch(function () {}); });
     }
   })();
-
   // 勉強時間のタイマー（右下の札。中身は study-timer.js）
   (function mountStudy() {
     if (!base || window.HSStudy || $('script[src*="study-timer.js"]')) return;
@@ -36,66 +55,83 @@
     document.head.appendChild(s);
   })();
 
-  // いまいる所：[親の鍵, 子の鍵]
+  // いまいる所：[親の鍵, 子の鍵]（鍵は site_header.py の nav() と同じ。2026-12-03 の5つ：today_p・solve・record・seiri・videos）
   function where() {
     var bp = base.replace(/^[a-z]+:\/\/[^/]*/i, "");
     var rel = decodeURIComponent(location.pathname);
     rel = rel.indexOf(bp) === 0 ? rel.slice(bp.length) : rel.replace(/^\//, "");
-    if (rel === "" || /\/$/.test(rel) && !/^(muki|seiri|kyotsu|ruidai|enshu)\/$/.test(rel)) rel = rel + "index.html";
-    if (/^(muki|seiri|kyotsu|ruidai|enshu|hayaoshi)\/$/.test(rel)) rel += "index.html";
+    if (rel === "" || /\/$/.test(rel)) rel = rel + "index.html";
     if (rel === "index.html") return ["top", null];
-    if (rel === "kakomon.html") return /[?&]view=quick/.test(location.search) ? ["score", "quick"] : ["solve", "kakomon"];
+    if (rel === "kakomon.html") return /[?&]view=quick/.test(location.search) ? ["record", "quick"] : ["solve", "kakomon"];
     if (rel === "enshu/index.html") return ["solve", "kakomon"];
     if (/^ruidai\//.test(rel)) return ["solve", "ruidai"];
-    if (rel === "results.html") return ["score", "results"];
-    if (/^kyotsu\//.test(rel)) return ["score", "kyotsu"];
+    if (rel === "marksheet.html") return ["solve", "marksheet"];
+    if (rel === "books.html") return ["solve", "books"];
+    if (rel === "yotei.html") return ["today_p", "yotei"];
+    if (rel === "kaijo.html") return ["today_p", "kaijo"];
+    if (rel === "jikosaiten.html" || /^jikosaiten\//.test(rel)) return ["today_p", "jikosaiten"];
+    if (rel === "kiroku.html") return ["record", "kiroku"];
+    if (rel === "shindan.html") return ["record", "shindan"];
+    if (rel === "results.html") return ["record", "results"];
+    if (/^kyotsu\//.test(rel)) return ["record", "kyotsu"];
     if (rel === "videos.html") return ["videos", null];
+    if (rel === "app.html") return [null, "app"];
+    if (rel === "hikitsugi.html") return [null, "hikitsugi"];
     if (/^muki\//.test(rel)) return ["seiri", "muki"];
     if (rel === "seiri/zukei.html" || /^seiri\/(hansha|kusari)/.test(rel)) return ["seiri", "zukei"];
     if (/^seiri\/keiryo/.test(rel)) return ["seiri", "keiryo"];
     if (/^hayaoshi\/muki/.test(rel)) return ["seiri", "muki"];
     if (/^hayaoshi\/zukei/.test(rel)) return ["seiri", "zukei"];
     if (/^hayaoshi\/keiryo/.test(rel)) return ["seiri", "keiryo"];
-    if (/^hayaoshi\//.test(rel)) return ["seiri", "today"];
-    if (/^seiri\//.test(rel)) return ["seiri", null];
+    if (/^hayaoshi\//.test(rel)) return ["seiri", "today_10"];
+    if (/^(seiri|yuki)\//.test(rel)) return ["seiri", null];
     return [null, null];
   }
 
+  // ナビの定義：site_header.py が下の SITE_NAV の印の間に書きこむ（site-nav.js と同じもの）。window.SITE_NAV が新しければそれを使う
+  var EMBED = /*SITE_NAV*/{"rev":"20261203","nav":[["today_p","今日","yotei.html",[["今日やること","yotei.html","過去問・解き直し・早押し","yotei"],["予定を組む","yotei.html#ytSetupCard","本番までの過去問を割りふる","setup"],["みんなで解こう","kaijo.html","週末に、同じ時刻でいっしょに解く","kaijo"],["本番の自己採点","jikosaiten.html","1月16日・17日","jikosaiten"]]],["solve","解く","kakomon.html",[["過去問演習","kakomon.html","時間を計って、1年分を解く","kakomon"],["類題演習","ruidai/index.html","テーマごとに、同じ型の問題を解く","ruidai"],["マークシートを印刷","marksheet.html","A4 で印刷して、紙で解く","marksheet"],["予想問題集","books.html","パックと科目別の本の選び方","books"]]],["record","記録","kakomon.html?view=quick",[["点数を入れる","kakomon.html?view=quick","偏差値と順位が出る","quick"],["勉強時間","kiroku.html","日ごと・参考書ごとに見る","kiroku"],["つまずき診断","shindan.html","全国と比べて、落としやすい分野を出す","shindan"],["平均点・正答率","kyotsu/index.html","2021〜2026・年度×科目","kyotsu"],["みんなの集計","results.html","送られた点数の分布とランキング","results"]]],["seiri","知識","seiri/index.html",[["今日の10分","seiri/index.html#today","まちがえた問い・早押し・類題","today_10"],["無機化学","seiri/index.html#muki","化学｜早押し・類題演習・流れをつかむ・辞書","muki"],["図形の性質","seiri/index.html#zukei","数学ⅠA｜早押し・類題演習・流れをつかむ","zukei"],["図形と計量","seiri/index.html#keiryo","数学ⅠA｜早押し・類題演習","keiryo"]]],["videos","動画","videos.html",[]]],"foot":[["トップ","index.html","top",false],["ホーム画面に置く","app.html","app",false],["記録を別の端末へ","hikitsugi.html","hikitsugi",false],["動画","videos.html","videos",false],["YouTube「星飛ぶ」↗","https://www.youtube.com/channel/UCr70QjMPBkxJ1PT0CQhJvQA","",true],["大学入試センター（問題・正解PDF）↗","https://www.dnc.ac.jp/kyotsu/kakomondai/","",true]],"boxes":{"muki":[["早押し","無機化学の早押し","hayaoshi/muki.html"],["類題演習","化学の類題","ruidai/index.html#subj2"],["流れをつかむ","粒で見る","muki/card.html"],["辞書","無機化学の辞書","muki/index.html"]],"zukei":[["早押し","図形の性質の早押し","hayaoshi/zukei.html"],["類題演習","図形の性質の類題","ruidai/index.html#subj1"],["流れをつかむ","誘導をたどる","seiri/kusari.html"]],"keiryo":[["早押し","図形と計量の早押し","hayaoshi/keiryo.html"],["類題演習","図形と計量の類題","ruidai/math-keiryo-1.html"]]},"tiers":{"muki":["早押し","hayaoshi/muki.html","辞書","muki/index.html"],"zukei":["早押し","hayaoshi/zukei.html","辞書",null],"keiryo":["早押し","hayaoshi/keiryo.html","辞書",null]},"yt":"https://www.youtube.com/channel/UCr70QjMPBkxJ1PT0CQhJvQA","dnc":"https://www.dnc.ac.jp/kyotsu/kakomondai/","site":"星飛ぶの勉強部屋","src":"平均点・正答率などの数値の出典：大学入試センター『実施結果の概要』『科目別成績分布』『設問別得点率及び正答率』"}/*/SITE_NAV*/;
   var N = null, W = where();
 
+  function headerNavHtml() {
+    return N.nav.map(function (p) {
+      var kids = p[3], drop = "";
+      if (kids.length) drop = '<div class="hd-drop">' + kids.map(function (k) {
+        return k[1] ? '<a href="' + base + k[1] + '">' + k[0] + "<small>" + k[2] + "</small></a>" : '<span class="soon">' + k[0] + "<small>" + k[2] + "</small></span>";
+      }).join("") + "</div>";
+      return '<div class="hd-item' + (kids.length ? " has-kids" : "") + '"><a href="' + base + p[2] + '"' + (p[0] === W[0] ? ' aria-current="true"' : "") + ">" + p[1] +
+        (kids.length ? '<i class="cv" aria-hidden="true"></i>' : "") + "</a>" + drop + "</div>";
+    }).join("") + '<button type="button" class="hd-find" data-focus="1" aria-expanded="false" aria-controls="fd">' + I_FIND + "<span>検索・地図</span></button>";
+  }
   function subHtml() {
     for (var i = 0; i < N.nav.length; i++) {
       var p = N.nav[i];
       if (p[0] !== W[0] || !p[3].length) continue;
-      return '<nav class="sub" aria-label="「' + p[1] + '」の中"><div class="sub-in">' + p[3].map(function (k) {
+      return '<nav class="sub" aria-label="「' + p[1] + '」の中" data-nav="' + N.rev + '"><div class="sub-in">' + p[3].map(function (k) {
         return k[1] ? '<a href="' + base + k[1] + '"' + (k[3] === W[1] ? ' aria-current="page"' : "") + ">" + k[0] + "</a>"
                     : '<span class="soon">' + k[0] + "<small>Coming soon</small></span>";
       }).join("") + "</div></nav>";
     }
     return "";
   }
+  // サイトの地図（木の形）：ヘッダーと同じ並びの列（今日・解く・記録・知識）＋「このサイト」。site_header.py の tree_html と同じ形
   function treeHtml() {
-    var here = W[1] || W[0], T = N.tiers, B = N.boxes;
-    function cur(k) { return k === here ? ' aria-current="page"' : ""; }
-    function soon(n) { return '<li><span class="soon">' + n + "<small>Coming soon</small></span></li>"; }
-    var lis = ['<li><a class="t-p" href="' + base + 'index.html"' + cur("top") + '>トップ</a><ul><li><a href="' + base + 'index.html#pick">年度と科目を選ぶ</a></li></ul></li>'];
+    var here = W[1] || W[0], B = N.boxes || {};
+    function cur(k) { return k && k === here ? ' aria-current="page"' : ""; }
+    var lis = [];
     N.nav.forEach(function (p) {
+      if (!p[3].length) return;
       var rows = p[3].map(function (k) {
         var extra = "";
         if (k[3] === "kyotsu") extra = "<ul><li><span>各年度・科目のページ</span></li></ul>";
-        if (B && B[k[3]]) {        // 知識の整理の分野：練習の箱（早押し・類題演習・流れをつかむ・辞書のうち、中身のあるもの）
-          extra = "<ul>" + B[k[3]].map(function (b) { return '<li><a href="' + base + b[2] + '">' + b[0] + "<small>" + b[1] + "</small></a></li>"; }).join("") + "</ul>";
-        } else if (T && T[k[3]]) {  // 古い形（site-nav.js が古いまま残っているとき）
-          var t = T[k[3]];
-          extra = "<ul>" + (t[1] ? '<li><a href="' + base + t[1] + '">' + t[0] + "</a></li>" : soon(t[0])) + (t[3] ? '<li><a href="' + base + t[3] + '">' + t[2] + "</a></li>" : soon(t[2])) + "</ul>";
-        }
-        return k[1] ? '<li><a href="' + base + k[1] + '"' + cur(k[3]) + ">" + k[0] + "</a>" + extra + "</li>" : soon(k[0]);
+        if (B[k[3]]) extra = "<ul>" + B[k[3]].map(function (b) { return '<li><a href="' + base + b[2] + '">' + b[0] + "<small>" + b[1] + "</small></a></li>"; }).join("") + "</ul>";
+        return k[1] ? '<li><a href="' + base + k[1] + '"' + cur(k[3]) + ">" + k[0] + "</a>" + extra + "</li>" : '<li><span class="soon">' + k[0] + "<small>Coming soon</small></span></li>";
       });
-      if (p[0] === "videos") rows.push('<li><a href="' + N.yt + '" target="_blank" rel="noopener">YouTube ↗</a></li>');
-      lis.push('<li><a class="t-p" href="' + base + p[2] + '"' + cur(p[0]) + ">" + p[1] + "</a>" + (rows.length ? "<ul>" + rows.join("") + "</ul>" : "") + "</li>");
+      lis.push('<li><a class="t-p" href="' + base + p[2] + '"' + cur(p[0]) + ">" + p[1] + "</a><ul>" + rows.join("") + "</ul></li>");
     });
-    lis.push('<li class="t-ext"><span class="t-p">外のサイト</span><ul><li><a href="' + N.dnc + '" target="_blank" rel="noopener">大学入試センター（問題・正解PDF）↗</a></li><li><a href="' + N.yt + '" target="_blank" rel="noopener">YouTube「星飛ぶ」↗</a></li></ul></li>');
-    return '<ul class="tree">' + lis.join("") + "</ul>";
+    lis.push('<li><span class="t-p">このサイト</span><ul>' + (N.foot || []).map(function (f) {
+      return f[3] ? '<li><a href="' + f[1] + '" target="_blank" rel="noopener">' + f[0] + "</a></li>" : '<li><a href="' + base + f[1] + '"' + cur(f[2]) + ">" + f[0] + "</a></li>";
+    }).join("") + "</ul></li>");
+    return '<ul class="tree" data-nav="' + N.rev + '">' + lis.join("") + "</ul>";
   }
   var I_FIND = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.8 12.8L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
   var I_MAP = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5l5-2 6 2 5-2v12l-5 2-6-2-5 2z M7 3v12 M13 5v12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
@@ -110,23 +146,24 @@
       .catch(function () { INDEX = []; loading = false; done(); });
   }
   function crumb(u) {
-    // 練習の箱の名前（早押し｜類題演習｜流れをつかむ｜辞書、2026-11-25）にそろえる
-    if (/^muki\/card/.test(u)) return "知識の整理 › 無機化学 › 粒で見る";
-    if (/^muki\//.test(u)) return "知識の整理 › 無機化学 › 辞書";
-    if (/^seiri\/zukei/.test(u)) return "知識の整理 › 図形の性質 › 辞書";
-    if (/^seiri\/hansha/.test(u)) return "知識の整理 › 図形の性質 › 早押し";
-    if (/^seiri\/kusari/.test(u)) return "知識の整理 › 図形の性質 › 誘導をたどる";
-    if (/^seiri\/keiryo/.test(u)) return "知識の整理 › 図形と計量 › 早押し";
-    if (/^hayaoshi\/muki/.test(u)) return "知識の整理 › 無機化学 › 早押し";
-    if (/^hayaoshi\/zukei/.test(u)) return "知識の整理 › 図形の性質 › 早押し";
-    if (/^hayaoshi\/keiryo/.test(u)) return "知識の整理 › 図形と計量 › 早押し";
-    if (/^hayaoshi\//.test(u)) return "知識の整理 › 早押し";
+    // ヘッダーの名前（今日・解く・記録・知識・動画、2026-12-03）と、練習の箱の名前（早押し｜類題演習｜流れをつかむ｜辞書、2026-11-25）にそろえる
+    if (/^muki\/card/.test(u)) return "知識 › 無機化学 › 粒で見る";
+    if (/^muki\//.test(u)) return "知識 › 無機化学 › 辞書";
+    if (/^seiri\/zukei/.test(u)) return "知識 › 図形の性質 › 辞書";
+    if (/^seiri\/hansha/.test(u)) return "知識 › 図形の性質 › 早押し";
+    if (/^seiri\/kusari/.test(u)) return "知識 › 図形の性質 › 誘導をたどる";
+    if (/^seiri\/keiryo/.test(u)) return "知識 › 図形と計量 › 早押し";
+    if (/^hayaoshi\/muki/.test(u)) return "知識 › 無機化学 › 早押し";
+    if (/^hayaoshi\/zukei/.test(u)) return "知識 › 図形の性質 › 早押し";
+    if (/^hayaoshi\/keiryo/.test(u)) return "知識 › 図形と計量 › 早押し";
+    if (/^hayaoshi\//.test(u)) return "知識 › 早押し";
     if (/^ruidai\//.test(u)) return "解く › 類題演習";
-    if (/^seiri\//.test(u)) return "知識の整理";
-    if (/^kyotsu\//.test(u)) return "点数と集計 › 平均点・正答率";
+    if (/^seiri\//.test(u)) return "知識";
+    if (/^kyotsu\//.test(u)) return "記録 › 平均点・正答率";
     if (/^kakomon/.test(u)) return "解く › 過去問演習";
-    if (/^results/.test(u)) return "点数と集計 › サイトの集計";
-    if (/^videos/.test(u)) return "解説動画";
+    if (/^results/.test(u)) return "記録 › みんなの集計";
+    if (/^books/.test(u)) return "解く › 予想問題集";
+    if (/^videos/.test(u)) return "動画";
     return "トップ";
   }
   function hl(s, words) { s = esc(s); words.forEach(function (w) { s = s.split(esc(w)).join("<mark>" + esc(w) + "</mark>"); }); return s; }
@@ -200,55 +237,88 @@
   function mount() {
     var hd = $("body > header");
     if (!hd) return;
-    // 点数を入れる画面（kakomon.html?view=quick）では、ナビの現在地を「点数と集計」にする
-    if (W[0] === "score" && W[1] === "quick") {
+    // 古い形のヘッダー（nav の data-nav が定義の rev でない）は、新しい定義で作り直す（ほかの生成元のページ・前に書き出したページ）。
+    // style.css が、作り直すまで古いメニューを隠している（ちらつかないように。JS が動かなくても 1.2 秒で出る）
+    var nv = $("nav.hd-nav", hd) || $("nav", hd);
+    if (nv && nv.getAttribute("data-nav") !== N.rev) {
+      nv.className = "hd-nav"; nv.setAttribute("aria-label", "サイトのメニュー");
+      nv.innerHTML = headerNavHtml();
+      nv.setAttribute("data-nav", N.rev);
+      if (!hd.classList.contains("hd")) hd.classList.add("hd", "hd-a");
+    }
+    // 点数を入れる画面（kakomon.html?view=quick）では、ナビの現在地を「記録」にする（HTML は過去問演習＝解く で書いてある）
+    if (W[0] === "record" && W[1] === "quick") {
       $$(".hd-item > a[aria-current]", hd).forEach(function (a) { a.removeAttribute("aria-current"); });
       var li = $$(".hd-item > a", hd).filter(function (a) { return /view=quick/.test(a.getAttribute("href") || ""); })[0];
       if (li) li.setAttribute("aria-current", "true");
     }
     var s = $("nav.sub");
-    if (!s && W[0]) { var h = subHtml(); if (h) hd.insertAdjacentHTML("afterend", h); }
-    if (s && W[0] === "score" && W[1] === "quick") {   // 生成した子の行の下線も合わせる
-      $$("a", s).forEach(function (a) { if (/view=quick/.test(a.getAttribute("href") || "")) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    if (s && (s.getAttribute("data-nav") !== N.rev || (W[0] === "record" && W[1] === "quick"))) {   // 古い形の子の行、または点数を入れる画面
+      var h0 = subHtml();
+      if (h0) { s.insertAdjacentHTML("afterend", h0); s.parentNode.removeChild(s); s = $("nav.sub"); }
     }
-    if (!$("footer.ft")) {
+    if (!s && W[0]) { var h = subHtml(); if (h) hd.insertAdjacentHTML("afterend", h); }
+    var ft = $("footer.ft"), tr = ft && $(".tree", ft);
+    if (tr && tr.getAttribute("data-nav") !== N.rev) {   // 古い形のフッターの地図
+      tr.outerHTML = treeHtml();
+      $$(".ft-hk", ft).forEach(function (x) { x.parentNode.removeChild(x); });
+    }
+    if (!ft) {
       var f = document.createElement("footer"); f.className = "ft";
       f.innerHTML = '<div class="ft-in"><p class="ft-h">' + I_MAP + "サイトの地図</p>" + treeHtml() +
         '<p class="ft-src">' + esc(N.src) + '（<a href="https://www.dnc.ac.jp/" rel="noopener">大学入試センター</a>）。名前やメールアドレスは聞きません。<a href="' + base + 'kakomon.html?view=quick">送る内容について</a></p></div>';
       document.body.appendChild(f);
     }
-    mountMinna();
-    mountHikitsugi();
+    mountSeason();
     mountOfuse();
     mountFind();
   }
 
-  // 「みんなで解こう」の告知：全ページの一番上（ヘッダーの上）。from〜until の回だけ出す（前の回が終わると、次の回に自動で切りかわる）。
-  // 解いている最中（html.kk-running）は style.css で隠す。回が増えたら MINNAS に足す。img が無い回は文字だけ、url が無い回はチャンネルへ。
-  var MINNAS = [
-    { from: "2026-11-25T00:00:00+09:00", until: "2026-11-29T21:30:00+09:00", title: "今週末、過去問をみんなで解こう！",
-      items: [
-        { tag: "二次試験", when: "11/28（土）8:45〜", what: "東大・京大・科学大", url: "https://youtu.be/VuhEJvX7pUI", img: "img/minna-1128.webp" },
-        { tag: "共通テスト", when: "11/29（日）8:15〜", what: "2026 本試（2日目の科目は 15:10〜）", url: "https://youtu.be/Gcr4PpO0fs4", img: "img/minna-1129.webp" }
-      ] },
-    // 12/6 のプレミアの URL とサムネイルができたら、url と img を入れる（それまではチャンネルへ・文字だけ）
-    { from: "2026-11-29T21:30:00+09:00", until: "2026-12-06T21:30:00+09:00", title: "次の日曜、過去問をみんなで解こう！",
-      items: [
-        { tag: "共通テスト", when: "12/6（日）8:15〜", what: "2025 本試（2日目の科目は 15:10〜）", url: "", img: "" }
-      ] }
-  ];
-  var MINNA_CH = "https://www.youtube.com/channel/UCr70QjMPBkxJ1PT0CQhJvQA";
-  function mountMinna() {
-    var now = Date.now(), MINNA = MINNAS.filter(function (m) { return now >= Date.parse(m.from) && now < Date.parse(m.until); })[0];
-    if ($(".minna") || !MINNA) return;
-    var d = document.createElement("aside"); d.className = "minna"; d.setAttribute("aria-label", "みんなで解こう");
-    d.innerHTML = '<div class="minna-in"><p class="minna-h">' + esc(MINNA.title) + '</p><ul class="minna-list">' +
-      MINNA.items.map(function (it) {
-        return '<li><a class="minna-card" href="' + esc(it.url || MINNA_CH) + '" target="_blank" rel="noopener">' +
-          (it.img ? '<img src="' + base + esc(it.img) + '" alt="" width="160" height="90" loading="lazy">' : "") +
-          '<span class="minna-t"><b>' + esc(it.tag) + '</b><span>' + esc(it.when) + '</span><span class="minna-w">' + esc(it.what) + '</span></span></a></li>';
-      }).join("") + "</ul></div>";
-    document.body.insertBefore(d, document.body.firstChild);
+  // ---------- 時期の1行（ヘッダーのすぐ下。2026-12-03 本人「この形で入れる」） ----------
+  // 出すのは2つの時期だけ：
+  //   1. 「みんなで解こう」の当日（kaijo-data.js の window.KAIJO_ROUNDS の date）。会場（kaijo.html?r=<回の id>）へ
+  //   2. 共通テストの本番の 2027-01-16・17。自己採点（jikosaiten.html）へ
+  // ほかの日は何も出さない。解いている最中（html.kk-running）は style.css で隠す。
+  // 前の大きな告知（MINNAS）の回はどれも終わったか KAIJO_ROUNDS にある（11/29・12/6）ので、回の表をここで読みなおす形にした。
+  var HONBAN = {"2027-01-16": "1日目", "2027-01-17": "2日目"};
+  var SEASON_END = "2027-01-17";   // これより後は、回の表（kaijo-data.js）を読みにいかない
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function ymdNow(d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+  function toMin(s) { var m = /^(\d{1,2}):(\d{2})$/.exec(s || ""); return m ? +m[1] * 60 + +m[2] : 0; }
+  function hm(s) { return String(s || "").replace(/^0/, ""); }
+  function seasonLine() {
+    var now = new Date(), t = ymdNow(now), mins = now.getHours() * 60 + now.getMinutes();
+    if (HONBAN[t]) return {k: "honban", h: "本番" + HONBAN[t], w: "終わった科目から", go: "自己採点へ", href: "jikosaiten.html"};   // スマホ幅（375px）で1行に収まる長さ
+    var R = (window.KAIJO_ROUNDS || []).filter(function (r) { return r.date === t; })[0];
+    if (!R) return null;
+    var T = (window.KAIJO_TIMES && (window.KAIJO_TIMES[R.course] || window.KAIJO_TIMES["new"])) || {};
+    var vs = R.videos || [], v1 = vs.filter(function (v) { return v.part === 1; })[0] || {}, v2 = vs.filter(function (v) { return v.part === 2; })[0] || {};
+    var d2 = T[2] || [], end = d2.length ? toMin(d2[d2.length - 1].to) : 22 * 60;
+    var when, go = "会場へ";
+    if (v1.start && mins < toMin(v1.start)) when = "今日" + hm(v1.start) + "から";
+    else if (v2.start && mins < toMin(v2.start)) when = "いま1日目";
+    else if (mins < end) when = "いま2日目";
+    else { when = "今日の回"; go = "点数を送る"; }
+    return {k: "kaijo", h: when, w: "みんなで解こう " + R.title, go: go, href: "kaijo.html?r=" + encodeURIComponent(R.id)};
+  }
+  function drawSeason() {
+    var old = $(".hs-season"), L = seasonLine();
+    if (!L) { if (old) old.parentNode.removeChild(old); return; }
+    var hd = $("body > header"); if (!hd) return;
+    var d = old || document.createElement("aside");
+    d.className = "hs-season is-" + L.k; d.setAttribute("aria-label", "お知らせ");
+    d.innerHTML = '<a class="hs-season-in" href="' + base + L.href + '"><span class="hs-season-t"><b>' + esc(L.h) + "</b>" + esc(L.w) + '</span><span class="hs-season-go">' + esc(L.go) + " →</span></a>";
+    if (!old) hd.insertAdjacentElement("afterend", d);
+  }
+  function mountSeason() {
+    var t = ymdNow(new Date());
+    if (t > SEASON_END) return;
+    setInterval(drawSeason, 5 * 60 * 1000);   // 開いたままでも、時刻が進めば文を変える
+    if (HONBAN[t] || window.KAIJO_ROUNDS) { drawSeason(); return; }
+    var s = document.createElement("script");
+    s.src = base + "kaijo-data.js" + (ver ? "?" + ver : "");
+    s.onload = drawSeason;
+    document.head.appendChild(s);
   }
 
   // 小さな動き（style.css の .hs-*）：トースト通知と入力欄のシェイク。点数のマス目・演習アプリが使う
@@ -269,15 +339,6 @@
 
   // 応援（OFUSE）の欄：全ページのフッター（地図）の下に、小さく。外のスクリプト（OFUSE の widget.js）は読まず、ふつうのリンクにする。
   // 文は本人の言葉（言いかえない）。時間を計って解いている最中（html.kk-running）は style.css で隠す
-  // 記録の引き継ぎ（hikitsugi.html）への入口：全ページのフッター（地図）の出典の行の下に1行
-  function mountHikitsugi() {
-    var f = $("footer.ft .ft-in");
-    if (!f || $(".ft-hk", f)) return;
-    var p = document.createElement("p"); p.className = "ft-src ft-hk";
-    p.innerHTML = '<a href="' + base + 'yotei.html">共通テストまでの予定</a>　<a href="' + base + 'jikosaiten.html">自己採点</a>　<a href="' + base + 'kaijo.html">みんなで解こう（会場）</a>　<a href="' + base + 'shindan.html">つまずき診断</a>　<a href="' + base + 'kiroku.html">勉強時間の記録</a>　記録は、使っている機種のブラウザに保存しています。<a href="' + base + 'hikitsugi.html">別の機種（スマホ・パソコン）へ記録を引き継ぐ</a>　<a href="' + base + 'app.html">ホーム画面に置いてアプリのように使う</a>';
-    f.appendChild(p);
-  }
-
   function mountOfuse() {
     var f = $("footer.ft");
     if (!f || $(".ft-ofuse", f)) return;
@@ -356,10 +417,12 @@
   });
 
   function start() {
-    if (window.SITE_NAV) { N = window.SITE_NAV; mount(); return; }
+    // 書きこんだ定義（EMBED）と site-nav.js の新しいほう。どちらもなければ site-nav.js を読む
+    N = window.SITE_NAV && window.SITE_NAV.rev && (!EMBED || window.SITE_NAV.rev >= EMBED.rev) ? window.SITE_NAV : EMBED;
+    if (N && N.rev) { mount(); return; }
     var s = document.createElement("script");
     s.src = base + "site-nav.js" + (ver ? "?" + ver : "");
-    s.onload = function () { N = window.SITE_NAV; mount(); };
+    s.onload = function () { N = window.SITE_NAV; if (N && N.rev) mount(); };
     document.head.appendChild(s);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();

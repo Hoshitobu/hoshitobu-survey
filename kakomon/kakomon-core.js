@@ -1335,8 +1335,13 @@
         const res = await host.saveRecord(E, rec, extras);
         H[E.id] = res.history;
         S.savedAt = at; save(); if (E.survey) { WBS = null; WB_FRESH = true; loadWB(); } if (NATR) loadPeers();
+        const planMsg = planAfterSave(rec);
         flash(`記録しました（${R.total}点）。` + (prev ? `前回より ${R.total - prev.total >= 0 ? "+" : ""}${R.total - prev.total}点。` : "") +
-          (res.message || "") + planAfterSave(rec));
+          (res.message || "") + planMsg);
+        if (planMsg) {   // 次に：予定に入れたら、今日の残りへ（2026-12-03 ナビの組み直し「各ページの終わりの次に」）
+          const a = document.createElement("a"); a.href = "yotei.html"; a.textContent = "今日の残りを見る →";
+          q("#kk-flash").append(" ", a);
+        }
         if (res.ruidai) {   // 点数集計に送れた年は、類題演習の案内を1行（host が文と行き先を持つ）
           const a = document.createElement("a"); a.href = res.ruidai.href; a.textContent = res.ruidai.link;
           const f = q("#kk-flash"); f.append(document.createElement("br"), res.ruidai.before, a, res.ruidai.after || "");
@@ -1353,7 +1358,8 @@
       try {
         const r = window.HSPlan.onRecord(E, rec);
         if (!r.reviews.length) return r.done ? " 予定を「できた」にしました。" : "";
-        return ` 第${r.reviews.join("・")}問の解き直しを、${r.days.join("・")}日後の予定に入れました（「これからの予定」のページで見られます）。`;
+        const P = window.HSPlan, t0 = P.ymd(new Date(rec.at || Date.now()));
+        return ` 第${r.reviews.join("・")}問の解き直しを、${r.days.map(k => P.md(P.addDays(t0, k))).join("・")}に入れました。`;
       } catch (e) { return ""; }
     }
     // 試験を開いている画面の「予定に入れる」：日付を選んで、その日に過去問の予定を足す
