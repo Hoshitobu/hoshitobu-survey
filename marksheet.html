@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0b0f" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>印刷用マークシート — 星飛ぶの勉強部屋</title>
+<meta name="description" content="過去問を紙で解くためのマークシートを A4 で印刷できます。塗った用紙をスマホで撮ると、自己採点のページで読み取れます。">
+<link rel="canonical" href="https://hoshitobu.github.io/hoshitobu-survey/marksheet.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css?v=20261201a">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="sitemap-nav.js?v=20261201a" defer></script>
+<style>
+/* 印刷用マークシートのページだけの見た目（ほかは style.css の .card・.note・button.primary/secondary・.okbox/.warnbox） */
+.ms-steps { margin: 0; padding-left: 1.3em; }
+.ms-steps li { font-size: 16px; line-height: 1.8; }
+.ms-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.ms-acts button, .ms-acts a.ms-btn { width: auto; margin: 0; min-height: 44px; padding: 0 18px; }
+a.ms-btn { display: inline-flex; align-items: center; border: 1px solid var(--line-strong); border-radius: var(--radius);
+           color: var(--ink); font-size: 16px; font-weight: 700; text-decoration: none; }
+a.ms-btn:hover { border-color: var(--ink); }
+.ms-pick label { display: block; font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+.ms-sheets { display: grid; gap: 24px; margin: 8px 0 0; }
+.ms-page { background: #fff; border: 1px solid var(--line-strong); max-width: 1040px; width: 100%; margin: 0 auto; line-height: 0; }
+.ms-page svg { display: block; width: 100%; height: auto; }
+.ms-cap { font-size: 14px; color: var(--sub); text-align: center; margin: 6px 0 0; line-height: 1.5; }
+.ms-credit { font-size: 14px; color: var(--sub); margin: 12px 0 0; line-height: 1.7; }
+@page { size: A4 landscape; margin: 0; }
+@media print {
+  body > *:not(main), .hs-st, .hs-toast, main > *:not(.ms-sheets), .ms-cap { display: none !important; }
+  html, body { background: #fff !important; margin: 0; padding: 0; }
+  main { max-width: none; margin: 0; padding: 0 !important; }
+  .ms-sheets { display: block; margin: 0; }
+  .ms-page { width: 297mm; height: 210mm; max-width: none; margin: 0; border: 0; overflow: hidden;
+             break-after: page; page-break-after: always; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .ms-page:last-of-type { break-after: auto; page-break-after: auto; }
+  .ms-page svg { width: 297mm; height: 210mm; }
+}
+</style>
+</head>
+<body>
+<header class="hd hd-a">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.1 7.4 7.4 2.1-7.4 2.1L12 21.5l-2.1-7.4L2.5 12l7.4-2.1z" fill="currentColor"/></svg>
+    <div><a class="sitename" href="index.html">星飛ぶの勉強部屋</a></div>
+  </div>
+  <nav class="hd-nav" aria-label="サイトのメニュー">
+    <div class="hd-item has-kids"><a href="kakomon.html">解く<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="kakomon.html">過去問演習<small>時間を計って、1年分を解く</small></a><a href="ruidai/index.html">類題演習<small>テーマごとに、同じ型の問題を解く</small></a></div></div>
+    <div class="hd-item has-kids"><a href="kakomon.html?view=quick"><span class="nm">点数と集計</span><span class="nx" aria-hidden="true" style="display:none">点数</span><i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="kakomon.html?view=quick">点数を入れる<small>偏差値と順位が出る</small></a><a href="kyotsu/index.html">平均点・正答率<small>2021〜2026・年度×科目</small></a><a href="results.html">サイトの集計<small>送られた点数の分布とランキング</small></a></div></div>
+    <div class="hd-item has-kids"><a href="seiri/index.html"><span class="nm">知識の整理</span><span class="nx" aria-hidden="true" style="display:none">整理</span><i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="seiri/index.html#today">今日の10分<small>まちがえた問い・早押し・類題</small></a><a href="seiri/index.html#muki">無機化学<small>化学｜早押し・類題演習・流れをつかむ・辞書</small></a><a href="seiri/index.html#zukei">図形の性質<small>数学ⅠA｜早押し・類題演習・流れをつかむ</small></a><a href="seiri/index.html#keiryo">図形と計量<small>数学ⅠA｜早押し・類題演習</small></a></div></div>
+    <div class="hd-item"><a href="videos.html">解説動画</a></div>
+    <div class="hd-item"><a href="books.html"><span class="nl">予想問題集</span><span class="ns" aria-hidden="true" style="display:none">問題集</span></a></div>
+    <button type="button" class="hd-find" data-focus="1" aria-expanded="false" aria-controls="fd"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.8 12.8L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>検索・地図</span></button>
+  </nav>
+</header>
+<main>
+
+<div class="page-title">
+  <h1>印刷用マークシート</h1>
+  <div class="note">過去問を紙で解くための解答用紙です。塗り終わった用紙をスマホで撮ると、自己採点のページで答えを読み取って採点できます。写真はどこにも送らず、この機種の中だけで読み取ります。</div>
+</div>
+
+<section class="card">
+  <h2>科目を選ぶ</h2>
+  <div class="ms-pick">
+    <label for="msExam">年度と科目</label>
+    <select id="msExam"><option value="">読みこんでいます…</option></select>
+  </div>
+  <p class="note" style="margin-top:12px">2027年の本番は、マークシートが回収されます。本番の自己採点は、問題冊子に書き写した答えを、自己採点のページで画面から入れてください。</p>
+</section>
+
+<section class="card">
+  <h2>印刷と読み取り</h2>
+  <ol class="ms-steps">
+    <li>A4・横で印刷します。倍率は「実際のサイズ（100%）」、余白は「なし」か「最小」にしてください。四隅の小さな黒い四角が切れなければ、少し縮んでも読み取れます。カラーで印刷すると本番と同じ色になります（白黒でも読み取れます）。</li>
+    <li>HB か B の鉛筆で、丸の中を濃く塗ります。消すときは、消しゴムできれいに消してください。</li>
+    <li>机の上に平らに置き、四隅の小さな黒い四角が4つとも写るように、真上から撮ります。横向きのまま撮っても、縦にして撮ってもかまいません。影がかからない明るい所が向いています。</li>
+    <li>自己採点のページで「塗った用紙を撮って読み取る」を押し、その写真を選びます。色が付いた所だけ、見直してください。</li>
+  </ol>
+  <div class="ms-acts">
+    <button type="button" class="primary" id="msPrint" disabled>印刷する</button>
+    <a class="ms-btn" id="msJiko" href="jikosaiten.html">自己採点のページへ</a>
+  </div>
+  <p class="note" id="msStatus" style="margin-top:12px"></p>
+  <p class="ms-credit">用紙の形は、大学入試センターが公表している解答用紙の見本（令和8年度）に寄せた練習用のものです。本物の解答用紙ではありません。受験番号欄と氏名欄は見た目のためのもので、読み取りには使いません。<br>解答用紙の寸法は KKTeX さんの再現テンプレート（MIT License）を参考にしました。</p>
+</section>
+
+<div class="ms-sheets" id="msSheets"></div>
+
+</main>
+<script src="jikosaiten/jikosaiten-config.js?v=20261202a"></script>
+<script src="jikosaiten/sheet-layout.js?v=20261202b"></script>
+<script>
+/* 印刷用マークシート（本人の言葉 2026-12-02「マークシートは、紙に書き込むのも、画面に入力するのも、両方ともできるようにしておいた方がいい」
+ *   「本番そっくりのものにしてください」）。
+ * - 見た目は大学入試センターの解答用紙の見本（令和8年度）に寄せた。解答用紙の寸法は KKTeX さんの再現テンプレート（MIT License）を参考にしました。
+ *   クレジットは印刷される用紙には入れず、画面の説明（.ms-credit）とコメントにだけ書く（本人 2026-12-02「解答用紙そのものには書かずに、ウェブサイトに書こうね」）。
+ * - 用紙の位置はすべて jikosaiten/sheet-layout.js の表（HSSheet.build）から描く。読み取り（omr.js）も同じ表を使う。
+ * - 開き方：marksheet.html?exam=<試験id>（id は jikosaiten/answers/index.json の id）
+ * - 本番（2027）はマークシートが回収されるので、練習の年度だけを出す。
+ */
+(function () {
+  "use strict";
+  var S = window.HSSheet, CFG = window.JIKOSAITEN;
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]; }); };
+  var f1 = function (x) { return Math.round(x * 100) / 100; };
+  var FONT = "'Noto Sans JP','Hiragino Sans','Yu Gothic UI','Meiryo',sans-serif";
+
+  // 作図は jikosaiten/sheet-layout.js の表（HSSheet.build）の部品をそのまま SVG にするだけ（読み取りと同じ表）
+  function prim(o) {
+    if (o.t === "rect") return '<rect x="' + f1(o.x) + '" y="' + f1(o.y) + '" width="' + f1(o.w) + '" height="' + f1(o.h) + '"' + (o.rx ? ' rx="' + o.rx + '"' : "") + ' fill="' + o.fill + '" stroke="' + o.stroke + '" stroke-width="' + o.sw + '"/>';
+    if (o.t === "line") return '<line x1="' + f1(o.x1) + '" y1="' + f1(o.y1) + '" x2="' + f1(o.x2) + '" y2="' + f1(o.y2) + '" stroke="' + o.stroke + '" stroke-width="' + o.sw + '"/>';
+    if (o.t === "ell") return '<ellipse cx="' + f1(o.cx) + '" cy="' + f1(o.cy) + '" rx="' + o.rx + '" ry="' + o.ry + '" fill="' + o.fill + '" stroke="' + o.stroke + '" stroke-width="' + o.sw + '"/>';
+    if (o.t === "path") return '<path d="' + o.d + '" fill="' + o.fill + '" stroke="' + o.stroke + '" stroke-width="' + o.sw + '"/>';
+    if (o.t === "text") return '<text x="' + f1(o.x) + '" y="' + f1(o.y) + '" font-size="' + o.size + '" fill="' + o.fill + '"' + (o.anchor !== "start" ? ' text-anchor="' + o.anchor + '"' : "") +
+      (o.bold ? ' font-weight="700"' : "") + (o.ls ? ' letter-spacing="' + o.ls + '"' : "") + ">" + esc(o.s) + "</text>";
+    return "";
+  }
+  function pageSvg(J, lay, p) {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 297 210" width="297mm" height="210mm" font-family="' + FONT + '" role="img" aria-label="' + esc(J.title + " マークシート " + (p + 1) + "面") + '">' +
+      '<rect width="297" height="210" fill="#fff"/>' + lay.pages[p].draw.map(prim).join("") + "</svg>";
+  }
+
+  var INDEX = null, J = null;
+  function drawPick(cur) {
+    var xs = (INDEX ? INDEX.exams : []).filter(function (x) { return CFG.rehearsalYears.indexOf(x.year) >= 0; });
+    $("msExam").innerHTML = '<option value="">選んでください</option>' + CFG.rehearsalYears.map(function (y) {
+      return '<optgroup label="' + y + ' 本試験">' + xs.filter(function (x) { return x.year === y; }).map(function (x) {
+        return '<option value="' + esc(x.id) + '"' + (x.id === cur ? " selected" : "") + ">" + esc(CFG.names[x.sid] || x.title) + "</option>";
+      }).join("") + "</optgroup>";
+    }).join("");
+  }
+  function open(id) {
+    $("msSheets").innerHTML = ""; $("msPrint").disabled = true; J = null;
+    $("msJiko").href = "jikosaiten.html" + (id ? "?id=" + encodeURIComponent(id) : "");
+    if (!id) { $("msStatus").textContent = "上で年度と科目を選ぶと、用紙が出ます。"; return; }
+    $("msStatus").textContent = "用紙を作っています…";
+    fetch("jikosaiten/answers/" + encodeURIComponent(id) + ".json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (j) {
+      if (!j) { $("msStatus").textContent = "この科目の用紙を作れませんでした。電波の良いところで開き直してください。"; return; }
+      J = j;
+      var lay = S.build(J);
+      $("msSheets").innerHTML = lay.pages.map(function (_, p) {
+        return '<div class="ms-page">' + pageSvg(J, lay, p) + "</div>" + '<p class="ms-cap">' + esc(J.title) + "　第" + (p + 1) + "面（" + (p + 1) + " / " + lay.pages.length + " 枚）</p>";
+      }).join("");
+      $("msPrint").disabled = false;
+      $("msStatus").textContent = J.title + "：解答番号 " + J.keys.length + " 個・用紙 " + lay.pages.length + " 枚" + (lay.pages.length > 1 ? "（読み取るときは、1枚ずつ撮ってください）" : "") + "。";
+      document.title = J.title + " マークシート — 星飛ぶの勉強部屋";
+    });
+  }
+  $("msExam").addEventListener("change", function () {
+    var id = this.value;
+    history.replaceState(null, "", id ? "?exam=" + encodeURIComponent(id) : location.pathname);
+    open(id);
+  });
+  $("msPrint").addEventListener("click", function () { window.print(); });
+
+  var want = new URLSearchParams(location.search).get("exam") || "";
+  fetch("jikosaiten/answers/index.json", {cache: "no-cache"}).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (idx) {
+    INDEX = idx || {exams: []};
+    drawPick(want);
+    open(want);
+  });
+  // 読み取りの試し（omr.js の確かめ）にも使えるよう、用紙の SVG を返す関数を出しておく
+  window.HSMarksheet = {svg: function (J2, p) { return pageSvg(J2, S.build(J2), p || 0); }};
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,271 @@
+{
+ "exams": [
+  {
+   "id": "2026-IA",
+   "year": 2026,
+   "sid": "math1a",
+   "title": "2026 本試験　数学Ⅰ・数学Ａ",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2026-IIBC",
+   "year": 2026,
+   "sid": "math2bc",
+   "title": "2026 本試験　数学Ⅱ・数学Ｂ・数学Ｃ",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2026-honshi-kokugo",
+   "year": 2026,
+   "sid": "kokugo",
+   "title": "2026 本試験　国語",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2026-honshi-eng_r",
+   "year": 2026,
+   "sid": "eng_r",
+   "title": "2026 本試験　英語リーディング",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2026-honshi-eng_l",
+   "year": 2026,
+   "sid": "eng_l",
+   "title": "2026 本試験　英語リスニング",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2026-honshi-phys",
+   "year": 2026,
+   "sid": "phys",
+   "title": "2026 本試験　物理",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2026-honshi-chem",
+   "year": 2026,
+   "sid": "chem",
+   "title": "2026 本試験　化学",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2026-honshi-bio",
+   "year": 2026,
+   "sid": "bio",
+   "title": "2026 本試験　生物",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2026-honshi-earth",
+   "year": 2026,
+   "sid": "earth",
+   "title": "2026 本試験　地学",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2026-honshi-phys_basic",
+   "year": 2026,
+   "sid": "phys_basic",
+   "title": "2026 本試験　物理基礎",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2026-honshi-chem_basic",
+   "year": 2026,
+   "sid": "chem_basic",
+   "title": "2026 本試験　化学基礎",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2026-honshi-bio_basic",
+   "year": 2026,
+   "sid": "bio_basic",
+   "title": "2026 本試験　生物基礎",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2026-honshi-earth_basic",
+   "year": 2026,
+   "sid": "earth_basic",
+   "title": "2026 本試験　地学基礎",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2026-honshi-info1",
+   "year": 2026,
+   "sid": "info1",
+   "title": "2026 本試験　情報Ⅰ",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2026-honshi-geo",
+   "year": 2026,
+   "sid": "geo",
+   "title": "2026 本試験　地理総合・地理探究",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2026-honshi-jhist",
+   "year": 2026,
+   "sid": "jhist",
+   "title": "2026 本試験　歴史総合・日本史探究",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2026-honshi-whist",
+   "year": 2026,
+   "sid": "whist",
+   "title": "2026 本試験　歴史総合・世界史探究",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2026-honshi-ethics",
+   "year": 2026,
+   "sid": "ethics",
+   "title": "2026 本試験　公共・倫理",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2026-honshi-polieco",
+   "year": 2026,
+   "sid": "polieco",
+   "title": "2026 本試験　公共・政治経済",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2025-IA",
+   "year": 2025,
+   "sid": "math1a",
+   "title": "2025 本試験　数学Ⅰ・数学Ａ",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2025-IIBC",
+   "year": 2025,
+   "sid": "math2bc",
+   "title": "2025 本試験　数学Ⅱ・数学Ｂ・数学Ｃ",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2025-honshi-kokugo",
+   "year": 2025,
+   "sid": "kokugo",
+   "title": "2025 本試験　国語",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2025-honshi-eng_r",
+   "year": 2025,
+   "sid": "eng_r",
+   "title": "2025 本試験　英語リーディング",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2025-honshi-eng_l",
+   "year": 2025,
+   "sid": "eng_l",
+   "title": "2025 本試験　英語リスニング",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2025-honshi-phys",
+   "year": 2025,
+   "sid": "phys",
+   "title": "2025 本試験　物理",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2025-honshi-chem",
+   "year": 2025,
+   "sid": "chem",
+   "title": "2025 本試験　化学",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2025-honshi-bio",
+   "year": 2025,
+   "sid": "bio",
+   "title": "2025 本試験　生物",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2025-honshi-earth",
+   "year": 2025,
+   "sid": "earth",
+   "title": "2025 本試験　地学",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2025-honshi-phys_basic",
+   "year": 2025,
+   "sid": "phys_basic",
+   "title": "2025 本試験　物理基礎",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2025-honshi-chem_basic",
+   "year": 2025,
+   "sid": "chem_basic",
+   "title": "2025 本試験　化学基礎",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2025-honshi-bio_basic",
+   "year": 2025,
+   "sid": "bio_basic",
+   "title": "2025 本試験　生物基礎",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2025-honshi-earth_basic",
+   "year": 2025,
+   "sid": "earth_basic",
+   "title": "2025 本試験　地学基礎",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2025-honshi-info1",
+   "year": 2025,
+   "sid": "info1",
+   "title": "2025 本試験　情報Ⅰ",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2025-honshi-geo",
+   "year": 2025,
+   "sid": "geo",
+   "title": "2025 本試験　地理総合・地理探究",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2025-honshi-jhist",
+   "year": 2025,
+   "sid": "jhist",
+   "title": "2025 本試験　歴史総合・日本史探究",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2025-honshi-whist",
+   "year": 2025,
+   "sid": "whist",
+   "title": "2025 本試験　歴史総合・世界史探究",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2025-honshi-ethics",
+   "year": 2025,
+   "sid": "ethics",
+   "title": "2025 本試験　公共・倫理",
+   "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2025-honshi-polieco",
+   "year": 2025,
+   "sid": "polieco",
+   "title": "2025 本試験　公共・政治経済",
+   "built": "2026-12-02T23:17+09:00"
+  }
+ ],
+ "updated": "2026-12-02T23:17+09:00"
+}

@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0b0f" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>みんなで解こう 会場 — 星飛ぶの勉強部屋</title>
+<meta name="description" content="同じ時刻に、同じ過去問を解く会場です。時計の動画に合わせて解き、終わったら点数とひとことを送れます。">
+<link rel="canonical" href="https://hoshitobu.github.io/hoshitobu-survey/kaijo.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css?v=20261201a">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="sitemap-nav.js?v=20261201a" defer></script>
+<style>
+/* 会場のページだけの見た目（ほかは style.css の .card・.note・button.primary/secondary・.okbox/.warnbox） */
+.kj-parts { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 12px; }
+.kj-parts button { border: 1px solid var(--line-strong); background: transparent; color: var(--ink); border-radius: var(--radius);
+  min-height: 44px; padding: 6px 14px; font-size: 15px; cursor: pointer; text-align: left; line-height: 1.4; }
+.kj-parts button small { display: block; font-size: 14px; color: var(--sub); }
+.kj-parts button[aria-pressed="true"] { border-color: var(--accent-fill); box-shadow: inset 0 0 0 1px var(--accent-fill); }
+.kj-stage { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 24px; align-items: start; margin-bottom: 8px; }
+.kj-vslot { position: relative; min-height: 1px; }
+.kj-vslot.has-video { aspect-ratio: 16 / 9; }
+.kj-vbox { position: absolute; inset: 0; background: #000; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
+.kj-vframe { position: relative; flex: 1 1 auto; min-height: 0; }
+.kj-vframe iframe, .kj-vframe > div { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.kj-minibar { display: none; background: var(--surface); color: var(--ink); font-size: 14px; padding: 6px 36px 6px 10px; line-height: 1.4;
+  font-variant-numeric: tabular-nums; border-top: 1px solid var(--line); }
+.kj-vclose { display: none; position: absolute; right: 4px; bottom: 2px; width: 32px; height: 32px; border: 0; background: transparent;
+  color: var(--sub); font-size: 18px; cursor: pointer; }
+.kj-vbox.is-mini { position: fixed; inset: auto 12px 12px auto; width: min(320px, 56vw); height: auto; z-index: 60;
+  border: 1px solid var(--line-strong); box-shadow: 0 6px 24px rgba(0, 0, 0, .28); }
+.kj-vbox.is-mini .kj-vframe { flex: none; aspect-ratio: 16 / 9; }
+.kj-vbox.is-mini .kj-minibar, .kj-vbox.is-mini .kj-vclose { display: block; }
+.kj-prep { border: 1px solid var(--line-strong); border-radius: 6px; padding: 20px; }
+.kj-prep p { margin: 0 0 8px; }
+.kj-prep a { font-size: 16px; }
+.kj-clock { border: 1px solid var(--line); border-radius: 6px; padding: 16px; }
+.kj-cl-src { margin: 0; font-size: 14px; color: var(--faint); }
+.kj-cl-now { margin: 6px 0 0; font-size: 16px; font-weight: 700; }
+.kj-cl-big { margin: 2px 0 0; font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.kj-cl-sub { margin: 0; font-size: 14px; color: var(--sub); }
+.kj-tt { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.kj-tt li { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line);
+  font-size: 14px; font-variant-numeric: tabular-nums; }
+.kj-tt li > span:first-child { white-space: nowrap; }
+.kj-tt li.is-done { color: var(--faint); }
+.kj-tt li.is-now { font-weight: 700; color: var(--ink); box-shadow: inset 3px 0 0 var(--accent-fill); padding-left: 8px; }
+.kj-people { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; margin: 16px 0 24px; }
+.kj-people button.primary { width: auto; margin: 0; padding: 10px 22px; }
+.kj-num { font-size: 16px; }
+.kj-num b { font-size: 22px; font-variant-numeric: tabular-nums; margin: 0 2px; }
+.kj-num small { display: block; font-size: 14px; color: var(--faint); }
+.kj-slot { margin: 0 0 16px; }
+.kj-slot h3 { margin: 0 0 4px; font-size: 15px; }
+.kj-slot h3 span { font-weight: 400; color: var(--faint); font-variant-numeric: tabular-nums; margin-left: 6px; }
+.kj-ex { list-style: none; margin: 0; padding: 0; }
+.kj-ex li { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
+.kj-ex li b { min-width: 8em; }
+.kj-ex a { font-size: 15px; }
+.kj-form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0 16px; }
+.kj-secs { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 0 12px; }
+.kj-secs label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kj-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.kj-btns button { width: auto; margin: 0; min-height: 44px; padding: 0 18px; }
+.kj-go { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--line-strong);
+  border-radius: var(--radius); text-decoration: none; color: var(--ink); font-weight: 700; font-size: 16px; }
+.kj-go:hover { border-color: var(--ink); }
+.kj-dist { display: grid; gap: 3px; align-items: end; height: 120px; margin: 12px 0 4px; }
+.kj-dist span { display: block; background: var(--accent-fill); border-radius: 2px 2px 0 0; min-height: 1px; opacity: .75; }
+.kj-dist span.is-zero { background: var(--bar-track); min-height: 3px; opacity: 1; }
+.kj-dist span.is-me { background: var(--warn); opacity: 1; }
+.kj-axis { display: flex; justify-content: space-between; font-size: 14px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.kj-says { display: flex; flex-wrap: wrap; gap: 8px; }
+.kj-says button { border: 1px solid var(--line-strong); background: transparent; color: var(--ink); border-radius: 999px;
+  min-height: 40px; padding: 6px 14px; font-size: 15px; cursor: pointer; }
+.kj-says button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.kj-res { list-style: none; margin: 16px 0 0; padding: 0; }
+.kj-res li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.kj-res .kj-rt { display: flex; justify-content: space-between; gap: 12px; font-size: 16px; }
+.kj-res .kj-rt em { font-style: normal; font-variant-numeric: tabular-nums; color: var(--sub); white-space: nowrap; }
+.kj-bar { height: 6px; border-radius: 3px; background: var(--bar-track); margin: 6px 0; overflow: hidden; }
+.kj-bar i { display: block; height: 100%; background: var(--accent-fill); }
+.kj-stamps { display: flex; flex-wrap: wrap; gap: 6px; }
+.kj-stamps button { border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 999px;
+  min-height: 34px; padding: 2px 12px; font-size: 14px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.kj-stamps button[aria-pressed="true"] { border-color: var(--accent-fill); color: var(--accent-ink); }
+.kj-stamps button:disabled { cursor: default; }
+.kj-chat { width: 100%; height: 480px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); }
+.kj-list { list-style: none; margin: 0; padding: 0; }
+.kj-list li { display: grid; grid-template-columns: 7.4em minmax(0, 1fr); gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
+.kj-list li.is-past { color: var(--faint); }
+.kj-list li.is-here a { font-weight: 700; }
+.kj-list .kj-d { font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  .kj-stage { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .kj-cl-big { font-size: 30px; }
+  .kj-form { grid-template-columns: minmax(0, 1fr); }
+  .kj-chat { height: 420px; }
+  .kj-ex li { gap: 2px 16px; }
+  .kj-ex li b { flex: 1 1 100%; min-width: 0; }
+  .kj-vbox.is-mini { width: min(240px, 60vw); }
+}
+</style>
+</head>
+<body>
+<header class="hd hd-a">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.1 7.4 7.4 2.1-7.4 2.1L12 21.5l-2.1-7.4L2.5 12l7.4-2.1z" fill="currentColor"/></svg>
+    <div><a class="sitename" href="index.html">星飛ぶの勉強部屋</a></div>
+  </div>
+  <nav class="hd-nav" aria-label="サイトのメニュー">
+    <div class="hd-item has-kids"><a href="kakomon.html">解く<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="kakomon.html">過去問演習<small>時間を計って、1年分を解く</small></a><a href="ruidai/index.html">類題演習<small>テーマごとに、同じ型の問題を解く</small></a></div></div>
+    <div class="hd-item has-kids"><a href="kakomon.html?view=quick"><span class="nm">点数と集計</span><span class="nx" aria-hidden="true" style="display:none">点数</span><i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="kakomon.html?view=quick">点数を入れる<small>偏差値と順位が出る</small></a><a href="kyotsu/index.html">平均点・正答率<small>2021〜2026・年度×科目</small></a><a href="results.html">サイトの集計<small>送られた点数の分布とランキング</small></a></div></div>
+    <div class="hd-item has-kids"><a href="seiri/index.html"><span class="nm">知識の整理</span><span class="nx" aria-hidden="true" style="display:none">整理</span><i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="seiri/index.html#today">今日の10分<small>まちがえた問い・早押し・類題</small></a><a href="seiri/index.html#muki">無機化学<small>化学｜早押し・類題演習・流れをつかむ・辞書</small></a><a href="seiri/index.html#zukei">図形の性質<small>数学ⅠA｜早押し・類題演習・流れをつかむ</small></a><a href="seiri/index.html#keiryo">図形と計量<small>数学ⅠA｜早押し・類題演習</small></a></div></div>
+    <div class="hd-item"><a href="videos.html">解説動画</a></div>
+    <div class="hd-item"><a href="books.html"><span class="nl">予想問題集</span><span class="ns" aria-hidden="true" style="display:none">問題集</span></a></div>
+    <button type="button" class="hd-find" data-focus="1" aria-expanded="false" aria-controls="fd"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.8 12.8L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>検索・地図</span></button>
+  </nav>
+</header>
+<main>
+
+<div class="page-title">
+  <h1 id="kjTitle">みんなで解こう　共通テスト</h1>
+  <div class="note" id="kjLead">同じ時刻に、同じ過去問を解く会場です。YouTube の時計の動画に合わせて解き、終わったら点数とひとことを送れます。</div>
+</div>
+
+<section id="kjRoom" hidden aria-label="会場">
+  <div class="kj-parts" id="kjParts" role="group" aria-label="時計の動画"></div>
+  <div class="kj-stage">
+    <div class="kj-vslot" id="kjVslot">
+      <div class="kj-vbox" id="kjVbox" hidden>
+        <div class="kj-vframe"><div id="kjPlayer"></div></div>
+        <div class="kj-minibar" id="kjMinibar"></div>
+        <button type="button" class="kj-vclose" id="kjVclose" aria-label="小さい動画をしまう">×</button>
+      </div>
+      <div class="kj-prep" id="kjPrep" hidden></div>
+    </div>
+    <div class="kj-clock" id="kjClock" aria-live="off"></div>
+  </div>
+  <div class="kj-people" id="kjPeople" hidden>
+    <button type="button" class="primary" id="kjJoin">参加する</button>
+    <div class="kj-num" id="kjJoinN"></div>
+    <div class="kj-num" id="kjNowN"></div>
+  </div>
+  <p class="note" id="kjRule">試験中のチャットは応援だけ。答えの話は、終わってからにしましょう。</p>
+</section>
+
+<div class="card" id="kjSolve" hidden>
+  <h2>解く</h2>
+  <div id="kjSolveBody"></div>
+  <!-- 解答欄の差しこみ口（2026-12-02）。
+       本番のマークシート風の入力と採点は、別の担当が jikosaiten.html に作っている。できたら、このページでその部品を読みこみ、
+       次の約束の関数で入れる（このページは、読みこまれていれば呼ぶだけ）：
+         window.KaijoSheet.mount(el, {round, exams})
+           el    … この div（#kaijoSheet）
+           round … kaijo-data.js の KAIJO_ROUNDS の1件
+           exams … この回の試験（kakomon-data.js の KAKOMON_EXAMS の行。パック・逃した回は空の配列）
+       採点がすんだら window.HSKaijo.setScore(sid, total, sections) を呼ぶと、下の「点数を送る」の欄に点が入る
+       （sections は大問ごとの点の配列、入れていない大問は null。送るのは本人が確かめてから）。 -->
+  <div id="kaijoSheet"></div>
+</div>
+
+<div class="card" id="kjScore" hidden>
+  <h2>点数を送る</h2>
+  <p class="note">解き終えたら、自己採点の点数を送ってください。この回の会場で送られた点数の分布と、その中の自分の位置が見られます。送るのは科目と点数だけで、名前は送りません。同じ科目を送り直すと、新しい点数に置きかわります。</p>
+  <div class="kj-form">
+    <div><label for="kjSid">科目</label><select id="kjSid"></select></div>
+    <div><label for="kjTotal">合計点</label><input type="number" id="kjTotal" inputmode="numeric" min="0" step="1"></div>
+  </div>
+  <div id="kjSecWrap" hidden>
+    <label class="kj-seclab" id="kjSecLab">大問ごとの点数（入れなくても送れます）</label>
+    <div class="kj-secs" id="kjSecs"></div>
+  </div>
+  <div class="kj-btns"><button type="button" class="primary" id="kjCheck">確かめて送る</button></div>
+  <div class="okbox" id="kjConfirm" hidden>
+    <p id="kjConfirmText"></p>
+    <div class="kj-btns"><button type="button" class="primary" id="kjSend">この内容で送る</button><button type="button" class="secondary" id="kjFix">直す</button></div>
+  </div>
+  <div class="warnbox" id="kjScoreErr" hidden></div>
+  <div id="kjDist"></div>
+</div>
+
+<div class="card" id="kjSay" hidden>
+  <h2>ひとこと</h2>
+  <p class="note">解いてみてどうだったか、近いものを1つ選んでください（あとから選び直せます）。ほかの人が選んだひとことに、スタンプを押せます。</p>
+  <div class="kj-says" id="kjSays"></div>
+  <p class="note" id="kjSayN"></p>
+  <ul class="kj-res" id="kjRes"></ul>
+</div>
+
+<div class="card" id="kjChatCard" hidden>
+  <h2>チャット欄</h2>
+  <p class="note">YouTube のチャット欄です。プレミア公開のあいだだけ出ます。出ないときは <a id="kjChatLink" href="#" target="_blank" rel="noopener">YouTube で開く</a>。</p>
+  <iframe class="kj-chat" id="kjChat" title="YouTube のチャット欄" loading="lazy"></iframe>
+</div>
+
+<div class="card" id="kjNext" hidden>
+  <h2>次の回</h2>
+  <div id="kjNextBody"></div>
+</div>
+
+<div class="card" id="kjListCard">
+  <h2>会場の一覧</h2>
+  <p class="note">11/29〜1/9 の週末を中心に、本番と同じ時間割で解きます。動画はプレミア公開で流すので、同じ時刻に解いている人がいます。</p>
+  <ul class="kj-list" id="kjList"></ul>
+</div>
+
+</main>
+<script src="app-config.js?v=20261123a"></script>
+<script src="kakomon/kakomon-data.js?v=20261201a"></script>
+<script src="kakomon/kakomon-pdf.js?v=20261126a"></script>
+<script src="plan-store.js?v=20261202a"></script>
+<script src="social.js?v=20261202a"></script>
+<script src="kaijo-data.js?v=20261202a"></script>
+<script src="jikosaiten/jikosaiten-config.js?v=20261202a"></script>
+<script src="jikosaiten/jiko-core.js?v=20261202b"></script>
+<script>
+// 「みんなで解こう 共通テスト」の会場（2026-12-02）。
+// 本人「人とのつながりが、こういうサービスには最も重要だと思っていて」「会場ページを作って、そこで解かせるのはいかがでしょう。Youtube と連携可能だし」
+// 芯は「同じ時刻に、同じ問題を、同じように解いている人がいると分かること」。
+// - 上：YouTube の時計の動画（IFrame Player API・youtube-nocookie）。下へずらすと右下に小さく残る。動画の再生位置から残り時間を出す
+// - 参加する・いま解いている人（social.js の window.HSSocial。集計サーバーが古いときは部品ごと出さない）
+// - 解く（問題の PDF と過去問演習への入口。マークシート風の解答欄は #kaijoSheet に、あとから入る）
+// - 点数を送る → この回の分布と自分の位置／ひとこと・スタンプ／次の回を予定に入れる
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]; }); }
+  function toast(msg, warn) { if (window.hsFx) window.hsFx.toast(msg, warn); }
+  var ROUNDS = (window.KAIJO_ROUNDS || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  var TIMES = window.KAIJO_TIMES || {};
+  var EXAMS = window.KAKOMON_EXAMS || [];
+  var PDF = window.KAKOMON_PDF || {};
+  var SO = window.HSSocial || null;
+  var WD = ["日", "月", "火", "水", "木", "金", "土"];
+
+  // ---- 日付と時刻（端末の時刻。日本で使われる前提。plan-store.js と同じ）
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function today() { return ymd(new Date()); }
+  function mdw(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); var d = new Date(+m[1], +m[2] - 1, +m[3]); return (d.getMonth() + 1) + "/" + d.getDate() + "（" + WD[d.getDay()] + "）"; }
+  function toMin(s) { var m = /^(\d{1,2}):(\d{2})$/.exec(s || ""); return m ? +m[1] * 60 + +m[2] : 0; }
+  function mmss(sec) { sec = Math.max(0, Math.floor(sec)); var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return (h ? h + ":" + pad(m) : String(m)) + ":" + pad(s); }
+  function stamp(iso) { var d = iso ? new Date(iso) : new Date(); if (isNaN(d)) d = new Date(); return (d.getMonth() + 1) + "/" + d.getDate() + " " + d.getHours() + ":" + pad(d.getMinutes()) + " 時点"; }
+
+  // ---- 会場の一覧（どのページでも下に出す）
+  var rid = new URLSearchParams(location.search).get("r") || "";
+  var R = ROUNDS.filter(function (x) { return x.id === rid; })[0] || null;
+  (function drawList() {
+    var t = today();
+    $("kjList").innerHTML = ROUNDS.map(function (x) {
+      var cls = (x.date < t ? "is-past" : "") + (R && x.id === R.id ? " is-here" : "");
+      return '<li class="' + cls + '"><span class="kj-d">' + esc(mdw(x.date)) + '</span><span><a href="kaijo.html?r=' + encodeURIComponent(x.id) + '">' + esc(x.title) + "</a>" +
+        (x.date === t ? "（きょう）" : x.date < t ? "（終わった回）" : "") + "</span></li>";
+    }).join("");
+  })();
+  if (!R) {
+    if (rid) $("kjLead").textContent = "この回は見つかりませんでした。下の一覧から選んでください。";
+    return;
+  }
+
+  // ---- この回の試験
+  var SLOTS = TIMES[R.course] || TIMES["new"] || {};
+  var REXAMS = R.kind === "pack" || R.kind === "free" ? [] : EXAMS.filter(function (e) { return e.year === R.year && e.kind === R.kind; });
+  var ORDER = [];
+  [1, 2].forEach(function (p) { (SLOTS[p] || []).forEach(function (s) { s.sids.forEach(function (sid) { if (ORDER.indexOf(sid) < 0) ORDER.push(sid); }); }); });
+  REXAMS.sort(function (a, b) { return ORDER.indexOf(a.sid) - ORDER.indexOf(b.sid); });
+  var past = R.date < today();
+  document.title = "みんなで解こう " + R.title + " — 星飛ぶの勉強部屋";
+  $("kjTitle").textContent = "みんなで解こう　" + R.title;
+  $("kjLead").textContent = mdw(R.date) + "　" + R.videos.map(function (v) { return (v.part === 1 ? "1日目の科目 " : "2日目の科目 ") + v.start + "〜"; }).join("・") +
+    "。同じ時刻に、同じ問題を解く会場です。" + (past ? "この回は終わりましたが、動画に合わせて解き、点数を送ることはできます。" : "") + (R.note ? R.note : "");
+  $("kjRoom").hidden = false;
+
+  // ---- 時計の動画の切りかえ（1日目の科目・2日目の科目）
+  var part = 1;
+  (function autoPart() {
+    var p1 = SLOTS[1] || [];
+    if (R.date === today() && p1.length) {
+      var n = new Date(), nowMin = n.getHours() * 60 + n.getMinutes();
+      if (nowMin >= toMin(p1[p1.length - 1].to)) part = 2;
+    }
+  })();
+  function vid() { return R.videos.filter(function (v) { return v.part === part; })[0] || {part: part, id: "", start: "", at: null}; }
+  function drawParts() {
+    $("kjParts").innerHTML = R.videos.map(function (v) {
+      var s = SLOTS[v.part] || [];
+      return '<button type="button" data-part="' + v.part + '" aria-pressed="' + (v.part === part) + '">' + (v.part === 1 ? "1日目の科目" : "2日目の科目") +
+        "<small>" + esc(v.start) + "〜　" + esc(s.map(function (x) { return x.name.replace(/（.*?）/, ""); }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join("・")) + "</small></button>";
+    }).join("");
+  }
+  $("kjParts").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-part]"); if (!b) return;
+    part = +b.dataset.part; drawParts(); showVideo(); tick(); drawChat();
+  });
+
+  // ---- YouTube（IFrame Player API。外のライブラリはこれだけ）
+  var player = null, playerOk = false, apiAsked = false, fallback = false;
+  function showVideo() {
+    var v = vid();
+    $("kjVslot").classList.toggle("has-video", !!v.id);
+    $("kjVbox").hidden = !v.id;
+    $("kjPrep").hidden = !!v.id;
+    if (!v.id) {
+      if (player && playerOk) { try { player.stopVideo(); } catch (e) {} }
+      $("kjPrep").innerHTML = "<p><b>時計の動画は準備中です。</b></p><p class=\"note\">動画ができたら、ここに出ます。それまでは、チャンネルの予告を見てください。当日は、下の時計がいまの時刻で動きます。</p>" +
+        '<p><a href="' + esc(window.KAIJO_CHANNEL) + '" target="_blank" rel="noopener">星飛ぶの YouTube チャンネルへ ↗</a></p>';
+      return;
+    }
+    if (player && playerOk) { try { player.cueVideoById(v.id); } catch (e) {} return; }
+    if (fallback) { plainFrame(v.id); return; }
+    loadApi();
+  }
+  function plainFrame(id) {
+    $("kjPlayer").outerHTML = '<iframe id="kjPlayer" src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) +
+      '?playsinline=1&rel=0" title="時計の動画" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+  }
+  function loadApi() {
+    if (apiAsked) return; apiAsked = true;
+    var prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = function () {
+      if (typeof prev === "function") try { prev(); } catch (e) {}
+      var v = vid(); if (!v.id) return;
+      try {
+        player = new YT.Player("kjPlayer", {
+          host: "https://www.youtube-nocookie.com", videoId: v.id, width: "100%", height: "100%",
+          playerVars: {playsinline: 1, rel: 0},
+          events: {onReady: function () { playerOk = true; tick(); }, onStateChange: function () { tick(); }}
+        });
+      } catch (e) { fallback = true; plainFrame(v.id); }
+    };
+    var s = document.createElement("script");
+    s.src = "https://www.youtube.com/iframe_api"; s.async = true;
+    s.onerror = function () { fallback = true; if (vid().id) plainFrame(vid().id); };
+    document.head.appendChild(s);
+    // 読みこめない（遮断・電波）ときは、ふつうの埋めこみで動画だけ出す（時計はいまの時刻で動く）
+    setTimeout(function () { if (!playerOk && !fallback && !player) { fallback = true; if (vid().id) plainFrame(vid().id); } }, 10000);
+  }
+
+  // 下へずらすと、右下に小さく残す（× でしまうと、上に戻るまで出さない）
+  var miniOff = false;
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (es) {
+      var out = !es[0].isIntersecting && es[0].boundingClientRect.top < 0;
+      if (!out) miniOff = false;
+      $("kjVbox").classList.toggle("is-mini", out && !miniOff && !!vid().id);
+    }, {threshold: 0}).observe($("kjVslot"));
+  }
+  $("kjVclose").addEventListener("click", function () { miniOff = true; $("kjVbox").classList.remove("is-mini"); });
+
+  // ---- 時計：動画の再生位置（途中から入っても合う）→ 当日はいまの時刻 → それ以外は時間割だけ
+  function relNow() {
+    var v = vid(), slots = SLOTS[part] || [];
+    if (!slots.length) return null;
+    if (player && playerOk && typeof v.at === "number") {
+      var st = -1; try { st = player.getPlayerState(); } catch (e) {}
+      if (st === 1 || st === 2 || st === 3) {
+        var t = 0; try { t = player.getCurrentTime(); } catch (e) {}
+        // 動画を見ているときは、動画の時程どおりに（流している時刻と合わなくてもよい）
+        return {rel: t - v.at, src: "動画の再生位置に合わせています"};
+      }
+    }
+    if (R.date === today()) {
+      var n = new Date(), sec = n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds();
+      return {rel: sec - toMin(slots[0].from) * 60, src: "いまの時刻に合わせています（本番と同じ時間割）"};
+    }
+    return null;
+  }
+  function where(slots, rel) {
+    var t = toMin(slots[0].from) * 60 + rel;
+    for (var i = 0; i < slots.length; i++) {
+      var f = toMin(slots[i].from) * 60, e = toMin(slots[i].to) * 60;
+      if (t < f) return {mode: "wait", i: i, left: f - t};
+      if (t < e) return {mode: "exam", i: i, left: e - t};
+    }
+    return {mode: "end", i: slots.length};
+  }
+  function tick() {
+    var slots = SLOTS[part] || [], r = relNow(), w = r ? where(slots, r.rel) : null, h = "", mini = "";
+    if (!slots.length) { $("kjClock").innerHTML = ""; return; }
+    if (!w) {
+      h += '<p class="kj-cl-src">' + (past ? "この回は終わりました。動画を流すと、その再生位置で残り時間が出ます。" : "当日は、ここに残り時間が出ます。") + "</p>";
+      h += '<p class="kj-cl-now">' + (part === 1 ? "1日目の科目" : "2日目の科目") + "の時間割</p>";
+    } else if (w.mode === "exam") {
+      var s = slots[w.i];
+      h += '<p class="kj-cl-src">' + esc(r.src) + '</p><p class="kj-cl-now">いま：' + esc(s.name) + '</p><p class="kj-cl-big">残り ' + mmss(w.left) + '</p><p class="kj-cl-sub">' + s.from + "〜" + s.to + "</p>";
+      mini = esc(s.name.replace(/（.*?）/, "")) + "　残り " + mmss(w.left);
+    } else if (w.mode === "wait") {
+      var nx = slots[w.i];
+      h += '<p class="kj-cl-src">' + esc(r.src) + '</p><p class="kj-cl-now">' + (w.i === 0 ? "試験開始まで" : "休み時間。次は " + esc(nx.name)) +
+        '</p><p class="kj-cl-big">あと ' + mmss(w.left) + '</p><p class="kj-cl-sub">' + esc(nx.name) + "は " + nx.from + " から</p>";
+      mini = (w.i === 0 ? "開始まで " : "次の試験まで ") + mmss(w.left);
+    } else {
+      h += '<p class="kj-cl-src">' + esc(r.src) + '</p><p class="kj-cl-now">' + (part === 1 ? "1日目の科目" : "2日目の科目") + "は、すべて終わりました。おつかれさまでした。</p>";
+      mini = "おつかれさまでした";
+    }
+    h += '<ol class="kj-tt">' + slots.map(function (s, i) {
+      var cls = w && w.mode === "exam" && w.i === i ? "is-now" : w && i < w.i ? "is-done" : "";
+      return '<li class="' + cls + '"><span>' + s.from + "〜" + s.to + "</span><span>" + esc(s.name) + "</span></li>";
+    }).join("") + "</ol>";
+    var el = $("kjClock");
+    if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
+    $("kjMinibar").textContent = mini || "時計の動画";
+  }
+  drawParts(); showVideo(); tick();
+  setInterval(tick, 1000);
+
+  // ---- 解く：問題の PDF と過去問演習への入口
+  (function drawSolve() {
+    var h = "";
+    var pdfUrl = function (u) { return !u ? "" : /^https?:/.test(u) ? u : "kakomon/" + u; };
+    if (R.kind === "pack") {
+      h = '<p class="note">' + esc(R.note || "") + "解き終えたら、下の欄に点数を入れてください。</p>";
+    } else if (R.kind === "free") {
+      h = '<p class="note">' + esc(R.note || "") + '</p><ul class="kj-list">' + ROUNDS.filter(function (x) { return x.year; }).map(function (x) {
+        return '<li><span class="kj-d">' + esc(mdw(x.date)) + '</span><span><a href="kaijo.html?r=' + encodeURIComponent(x.id) + '">' + esc(x.title) + "の会場</a></span></li>";
+      }).join("") + "</ul>";
+    } else {
+      h = '<p class="note">問題はセンターの PDF です。「過去問演習で解く」から開くと、大問ごとに時間を計り、○×をつけて記録できます。</p>';
+      [1, 2].forEach(function (p) {
+        (SLOTS[p] || []).forEach(function (s, i, arr) {
+          // 第1・第2解答科目の枠は、科目の一覧を1回だけ出す
+          if (i > 0 && arr[i - 1].sids.join() === s.sids.join() && s.sids.length) return;
+          var two = i + 1 < arr.length && arr[i + 1].sids.join() === s.sids.join() && s.sids.length;
+          var name = two ? s.name.replace(/（.*?）/, "") : s.name, time = two ? s.from + "〜" + arr[i + 1].to : s.from + "〜" + s.to;
+          var ex = REXAMS.filter(function (e) { return s.sids.indexOf(e.sid) >= 0; });
+          h += '<div class="kj-slot"><h3>' + esc(name) + "<span>" + time + "</span></h3>";
+          if (!ex.length) {
+            h += '<p class="note">この年度は、過去問演習にまだありません。問題は <a href="https://www.dnc.ac.jp/kyotsu/kakomondai/" target="_blank" rel="noopener">大学入試センターのサイト ↗</a> にあります。</p></div>';
+            return;
+          }
+          h += '<ul class="kj-ex">' + ex.map(function (e) {
+            var P = PDF[e.id] || {};
+            return "<li><b>" + esc(e.label || e.subject) + "</b>" +
+              (P.mondai ? '<a href="' + esc(pdfUrl(P.mondai)) + '" target="_blank" rel="noopener">問題（PDF）</a>' : "") +
+              (P.audio ? '<a href="' + esc(pdfUrl(P.audio)) + '" target="_blank" rel="noopener">音声</a>' : "") +
+              '<a href="kakomon.html?exam=' + encodeURIComponent(e.id) + '">過去問演習で解く</a></li>';
+          }).join("") + "</ul></div>";
+        });
+      });
+    }
+    $("kjSolveBody").innerHTML = h;
+    $("kjSolve").hidden = false;
+    // マークシート風の解答欄（別の担当が作る。読みこまれていれば入れる）
+    if (window.KaijoSheet && typeof window.KaijoSheet.mount === "function") {
+      try { window.KaijoSheet.mount($("kaijoSheet"), {round: R, exams: REXAMS}); } catch (e) { /* 解答欄が出なくても会場は動かす */ }
+    }
+  })();
+
+  // ---- 次の回（予定に入れる：plan-store.js の HSPlan があるときだけ）
+  (function drawNext() {
+    var t = today(), base = R.date > t ? R.date : t;
+    var nx = ROUNDS.filter(function (x) { return x.id !== R.id && x.date > base; })[0] || ROUNDS.filter(function (x) { return x.id !== R.id && x.date >= t; })[0];
+    if (!nx) return;
+    var title = "みんなで解こう " + nx.title;
+    var P = window.HSPlan;
+    var has = function () { return P && P.onDate(nx.date).some(function (x) { return x.title === title; }); };
+    $("kjNextBody").innerHTML = '<p class="kj-num"><b style="font-size:18px">' + esc(mdw(nx.date)) + "　" + esc(nx.title) + "</b></p>" +
+      '<div class="kj-btns"><a class="kj-go" href="kaijo.html?r=' + encodeURIComponent(nx.id) + '">次の回の会場へ</a>' +
+      (P ? '<button type="button" class="primary" id="kjPlan"></button>' : "") + "</div>";
+    $("kjNext").hidden = false;
+    if (!P) return;
+    var btn = $("kjPlan");
+    var paint = function () { var on = has(); btn.textContent = on ? "予定に入っています" : "次の回を予定に入れる"; btn.disabled = on; };
+    paint();
+    btn.addEventListener("click", function () {
+      if (has()) return;
+      P.add({type: "free", date: nx.date, title: title, how: "manual"});
+      paint(); toast(P.md(nx.date) + "の予定に入れました");
+    });
+  })();
+
+  // ---- チャット欄（動画 id があり、プレミアの前後の時間だけ。出なければ消す）
+  var chatTimer = 0;
+  function drawChat() {
+    var v = vid(), slots = SLOTS[part] || [], card = $("kjChatCard"), f = $("kjChat");
+    var on = false;
+    if (v.id && R.date === today() && slots.length) {
+      var n = new Date(), m = n.getHours() * 60 + n.getMinutes();
+      on = m >= toMin(v.start) - 30 && m <= toMin(slots[slots.length - 1].to) + 60;
+    }
+    clearTimeout(chatTimer);
+    if (!on) { card.hidden = true; f.removeAttribute("src"); return; }
+    var src = "https://www.youtube.com/live_chat?v=" + encodeURIComponent(v.id) + "&embed_domain=hoshitobu.github.io";
+    $("kjChatLink").href = "https://www.youtube.com/live_chat?v=" + encodeURIComponent(v.id);
+    if (f.getAttribute("src") !== src) {
+      var loaded = false;
+      f.onload = function () { loaded = true; };
+      f.setAttribute("src", src);
+      // 15秒たっても読みこめなければ、欄ごと消す（中身の「チャットは無効です」などは外から確かめられない）
+      chatTimer = setTimeout(function () { if (!loaded) { card.hidden = true; f.removeAttribute("src"); } }, 15000);
+    }
+    card.hidden = false;
+  }
+  drawChat();
+  setInterval(drawChat, 5 * 60 * 1000);
+
+  // ================================================================ つながり（集計サーバーが使えるときだけ）
+  if (!SO) return;
+  var TGT = {round: R.id}, KEY = "r:" + R.id, SUM = null;
+
+  // 点数の欄の科目
+  var SUBJ = REXAMS.length ? REXAMS.map(function (e) { return {sid: e.sid, name: e.label || e.subject, full: e.full, exam: e}; })
+    : R.kind === "pack" ? (window.KAIJO_PACK_SUBJECTS || []).map(function (s) { return {sid: s.sid, name: s.name, full: s.full, exam: null}; }) : [];
+
+  SO.summary().then(function (s) {
+    if (!s) return;   // 古いサーバー・つながらない：部品ごと出さない
+    SUM = s;
+    $("kjPeople").hidden = false;
+    drawPeople();
+    if (SUBJ.length) { setupScore(); $("kjScore").hidden = false; }
+    if (s.tableOk) { $("kjSay").hidden = false; drawSay(); }
+    SO.ping(TGT).then(drawNow);
+    // 開いているあいだは10分ごとに知らせる（サーバーは同じ端末を90分のあいだ二重に数えない）
+    setInterval(function () { if (document.visibilityState === "visible") SO.ping(TGT).then(drawNow); }, 10 * 60 * 1000);
+  });
+  function refresh() { return SO.summary(true).then(function (s) { if (s) { SUM = s; drawPeople(); drawSay(); drawDist(); } }); }
+
+  // ---- 参加する・いま解いている人
+  function drawPeople() {
+    var n = (SUM.join && SUM.join[KEY]) || 0, joined = !!SO.mine()["join:" + R.id];
+    $("kjJoin").textContent = joined ? "参加しています" : "参加する";
+    $("kjJoin").disabled = joined;
+    $("kjJoinN").innerHTML = "参加する人 <b>" + n + "</b>人<small>このサイトで「参加する」を押した人の数（" + esc(stamp(SUM.at)) + "）</small>";
+    if (!$("kjNowN").innerHTML) drawNow(null);
+  }
+  function drawNow(r) {
+    var n = r && r.ok ? r.n : (SUM && SUM.now && SUM.now[KEY]) || 0;
+    $("kjNowN").innerHTML = "いま解いている人 <b>" + n + "</b>人<small>直近90分にこの会場を開いた人の数（このサイトだけ・" + esc(stamp(r && r.ok ? null : SUM && SUM.at)) + "）</small>";
+  }
+  $("kjJoin").addEventListener("click", function () {
+    var b = $("kjJoin"); b.disabled = true;
+    SO.join(R.id).then(function (r) {
+      if (r && r.ok) { toast("参加しました。当日、同じ時刻に解きましょう"); refresh(); }
+      else { b.disabled = false; toast(r && r.error ? r.error : "いまは送れませんでした。時間をおいてもう一度押してください", true); }
+    });
+  });
+
+  // ---- 点数を送る
+  var lastSid = null;
+  try { lastSid = localStorage.getItem("hoshitobu-social:kaijo-sid"); } catch (e) {}
+  function cur() { return SUBJ.filter(function (s) { return s.sid === $("kjSid").value; })[0] || SUBJ[0]; }
+  function setupScore() {
+    $("kjSid").innerHTML = SUBJ.map(function (s) { return '<option value="' + esc(s.sid) + '">' + esc(s.name) + "（" + s.full + "点）</option>"; }).join("");
+    if (lastSid && SUBJ.some(function (s) { return s.sid === lastSid; })) $("kjSid").value = lastSid;
+    drawSecs();
+    $("kjSid").addEventListener("change", function () {
+      try { localStorage.setItem("hoshitobu-social:kaijo-sid", $("kjSid").value); } catch (e) {}
+      $("kjConfirm").hidden = true; $("kjScoreErr").hidden = true; drawSecs(); drawDist();
+    });
+    drawDist();
+  }
+  function drawSecs() {
+    var s = cur(), e = s.exam, qs = e && e.qs ? e.qs : [];
+    var mine = SO.mine()["score:" + R.id + ":" + s.sid];
+    $("kjTotal").max = s.full; $("kjTotal").value = mine ? mine.score : "";
+    $("kjSecWrap").hidden = !qs.length;
+    var opt = e && e.optional && e.optional.length ? "（選択問題は、解いた大問だけ入れてください）" : "";
+    $("kjSecLab").textContent = "大問ごとの点数（入れなくても送れます）" + opt;
+    $("kjSecs").innerHTML = qs.map(function (q, k) {
+      var v = mine && mine.sections && mine.sections[k] != null ? mine.sections[k] : "";
+      return '<div><label for="kjSec' + k + '">第' + q[0] + "問（" + q[2] + "点）</label>" +
+        '<input type="number" id="kjSec' + k + '" data-k="' + k + '" data-max="' + q[2] + '" inputmode="numeric" min="0" max="' + q[2] + '" step="1" value="' + esc(v) + '"></div>';
+    }).join("");
+  }
+  // 大問を入れたら、合計を自動で出す
+  $("kjSecs").addEventListener("input", function () {
+    var sum = 0, any = false;
+    Array.prototype.forEach.call($("kjSecs").querySelectorAll("input"), function (i) { if (i.value !== "") { any = true; sum += Number(i.value) || 0; } });
+    if (any) $("kjTotal").value = sum;
+  });
+  function readForm() {
+    var s = cur(), full = s.full, tv = $("kjTotal").value.trim();
+    var secs = [], any = false, sum = 0, bad = "";
+    Array.prototype.forEach.call($("kjSecs").querySelectorAll("input"), function (i) {
+      var v = i.value.trim();
+      if (v === "") { secs.push(null); return; }
+      var n = Number(v), mx = Number(i.dataset.max);
+      if (!/^\d+$/.test(v) || n > mx) bad = "大問ごとの点数は、0〜その大問の配点の整数で入れてください";
+      secs.push(n); any = true; sum += n;
+    });
+    if (bad) return {err: bad};
+    if (tv === "") return {err: "合計点を入れてください"};
+    if (!/^\d+$/.test(tv) || Number(tv) > full) return {err: "合計点は 0〜" + full + " の整数で入れてください"};
+    var total = Number(tv);
+    if (any && sum !== total) return {err: "大問ごとの点数の合計（" + sum + "点）が、合計点（" + total + "点）と合いません。大問をすべて入れるか、合計だけを入れてください"};
+    return {s: s, total: total, sections: any ? secs : null};
+  }
+  var pending = null;
+  $("kjCheck").addEventListener("click", function () {
+    var f = readForm(); $("kjScoreErr").hidden = true;
+    if (f.err) { $("kjScoreErr").textContent = f.err; $("kjScoreErr").hidden = false; if (window.hsFx) window.hsFx.shake($("kjTotal")); return; }
+    pending = f;
+    var secTxt = f.sections ? "（" + f.sections.map(function (v, k) { return v === null ? null : "第" + f.s.exam.qs[k][0] + "問 " + v + "点"; }).filter(Boolean).join("・") + "）" : "";
+    $("kjConfirmText").textContent = R.title + "の会場に「" + f.s.name + " " + f.total + "点" + secTxt + "」を送ります。よければ「この内容で送る」を押してください。";
+    $("kjConfirm").hidden = false;
+  });
+  $("kjFix").addEventListener("click", function () { $("kjConfirm").hidden = true; pending = null; $("kjTotal").focus(); });
+  $("kjSend").addEventListener("click", function () {
+    if (!pending) return;
+    var f = pending, b = $("kjSend"); b.disabled = true;
+    SO.kaijoScore(R.id, f.s.sid, f.total, f.sections).then(function (r) {
+      b.disabled = false;
+      if (r && r.ok) { $("kjConfirm").hidden = true; pending = null; toast("点数を送りました。おつかれさまでした"); refresh(); }
+      else { $("kjScoreErr").textContent = r && r.error ? r.error : "いまは送れませんでした。時間をおいてもう一度押してください"; $("kjScoreErr").hidden = false; }
+    });
+  });
+  function drawDist() {
+    if (!SUM || !SUBJ.length) return;
+    var s = cur(), cell = SUM.score && SUM.score[KEY] && SUM.score[KEY][s.sid];
+    var mine = SO.mine()["score:" + R.id + ":" + s.sid];
+    var h = "<h3>" + esc(s.name) + "の分布</h3>";
+    if (!cell || !cell.dist) {
+      var n = cell ? cell.n : 0;
+      h += '<p class="note">2人以上そろうと、分布が出ます（いま ' + n + "人。このサイトでこの回の会場に点数を送った人の数・" + esc(stamp(SUM.at)) + "）。</p>";
+      $("kjDist").innerHTML = h; return;
+    }
+    var top = Math.max.apply(null, cell.dist) || 1, me = mine ? Math.min(cell.dist.length - 1, Math.floor(mine.score / cell.bin)) : -1;
+    h += '<div class="kj-dist" style="grid-template-columns:repeat(' + cell.dist.length + ',minmax(0,1fr))" role="img" aria-label="' + esc(s.name) + 'の点数の分布">' +
+      cell.dist.map(function (c, i) {
+        return '<span class="' + (c ? "" : "is-zero") + (i === me ? " is-me" : "") + '" style="height:' + (c ? Math.max(4, c / top * 100) : 0) + '%" title="' +
+          (i * cell.bin) + "〜" + Math.min(cell.max, i * cell.bin + cell.bin - 1 + (i === cell.dist.length - 1 ? 1 : 0)) + "点：" + c + '人"></span>';
+      }).join("") + "</div>";
+    h += '<div class="kj-axis"><span>0点</span><span>' + Math.round(cell.max / 2) + "点</span><span>" + cell.max + "点</span></div>";
+    h += '<p class="note">このサイトでこの回の会場に点数を送った人 ' + cell.n + "人（" + esc(stamp(SUM.at)) + "）。平均 " + cell.mean + "点。</p>";
+    if (mine && me >= 0) {
+      var above = cell.dist.slice(me + 1).reduce(function (a, x) { return a + x; }, 0), same = cell.dist[me];
+      var lo = me * cell.bin, hi = me === cell.dist.length - 1 ? cell.max : lo + cell.bin - 1;
+      h += '<p class="okbox">あなたの ' + mine.score + "点は、" + lo + "〜" + hi + "点の帯（赤い棒）。この帯より上に " + above + "人、同じ帯に " + same + "人（あなたを含む）います。</p>";
+    }
+    if (cell.sec && cell.sec.some(function (x) { return x !== null; }) && s.exam && s.exam.qs) {
+      h += '<p class="note">大問ごとの平均：' + cell.sec.map(function (v, k) { return v === null || !s.exam.qs[k] ? null : "第" + s.exam.qs[k][0] + "問 " + v + "点"; }).filter(Boolean).join("・") + "</p>";
+    }
+    $("kjDist").innerHTML = h;
+  }
+
+  // ---- ひとこと・スタンプ（決まった表から選ぶだけ。自由な文字は打たない）
+  function drawSay() {
+    if (!SUM || !SUM.tableOk) return;
+    var mineAll = SO.mine(), my = mineAll["say:" + KEY];
+    $("kjSays").innerHTML = SO.SAYS.map(function (t, i) { return '<button type="button" data-say="' + i + '" aria-pressed="' + (my === i) + '">' + esc(t) + "</button>"; }).join("");
+    var c = SUM.say && SUM.say[KEY], st = (SUM.stamp && SUM.stamp[KEY]) || {};
+    if (!c || !c.n) { $("kjSayN").textContent = "まだ、ひとことはありません。最初の1人になりましょう。"; $("kjRes").innerHTML = ""; return; }
+    $("kjSayN").textContent = "ひとことを選んだ人 " + c.n + "人（このサイトでこの回の会場に送った人の数・" + stamp(SUM.at) + "）";
+    var order = c.c.map(function (v, i) { return i; }).filter(function (i) { return c.c[i] > 0; }).sort(function (a, b) { return c.c[b] - c.c[a]; });
+    $("kjRes").innerHTML = order.map(function (i) {
+      var pct = Math.round(c.c[i] / c.n * 100), sc = st[i] || [];
+      return '<li><div class="kj-rt"><span>' + esc(SO.SAYS[i]) + "</span><em>" + c.c[i] + "人・" + pct + '%</em></div><div class="kj-bar"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="kj-stamps">' + SO.STAMPS.map(function (t, j) {
+          var done = !!mineAll["stamp:" + KEY + ":" + i + ":" + j];
+          return '<button type="button" data-s="' + i + '" data-st="' + j + '" aria-pressed="' + done + '"' + (done ? " disabled" : "") + ">" + esc(t) + " " + (sc[j] || 0) + "</button>";
+        }).join("") + "</div></li>";
+    }).join("");
+  }
+  $("kjSays").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-say]"); if (!b) return;
+    var i = +b.dataset.say;
+    SO.say(TGT, i).then(function (r) {
+      if (r && r.ok) { toast("ひとことを送りました"); refresh(); }
+      else toast(r && r.error ? r.error : "いまは送れませんでした", true);
+    });
+  });
+  $("kjRes").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-st]"); if (!b || b.disabled) return;
+    b.disabled = true;
+    SO.stamp(TGT, +b.dataset.s, +b.dataset.st).then(function (r) {
+      if (r && r.ok) { b.setAttribute("aria-pressed", "true"); refresh(); }
+      else { b.disabled = false; toast(r && r.error ? r.error : "いまは押せませんでした", true); }
+    });
+  });
+
+  // 解答欄（jikosaiten の部品）から点数を入れるための約束の関数
+  window.HSKaijo = {
+    round: R,
+    setScore: function (sid, total, sections) {
+      if ($("kjScore").hidden || !SUBJ.some(function (s) { return s.sid === sid; })) return false;
+      $("kjSid").value = sid; drawSecs();
+      (sections || []).forEach(function (v, k) { var i = $("kjSec" + k); if (i && v != null) i.value = v; });
+      $("kjTotal").value = total;
+      $("kjScore").scrollIntoView({behavior: "smooth", block: "start"});
+      return true;
+    }
+  };
+})();
+</script>
+</body>
+</html>

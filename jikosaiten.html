@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0b0f" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>自己採点 — 星飛ぶの勉強部屋</title>
+<meta name="description" content="共通テストのマークを入れると、その場で採点します。2027年の本番は、正解が公表されたらすぐに採点できます。2025・2026年の本試験で練習もできます。">
+<link rel="canonical" href="https://hoshitobu.github.io/hoshitobu-survey/jikosaiten.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css?v=20261201a">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="sitemap-nav.js?v=20261201a" defer></script>
+</head>
+<body>
+<header class="hd hd-a">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.1 7.4 7.4 2.1-7.4 2.1L12 21.5l-2.1-7.4L2.5 12l7.4-2.1z" fill="currentColor"/></svg>
+    <div><a class="sitename" href="index.html">星飛ぶの勉強部屋</a></div>
+  </div>
+  <nav class="hd-nav" aria-label="サイトのメニュー">
+    <div class="hd-item has-kids"><a href="kakomon.html">解く<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="kakomon.html">過去問演習<small>時間を計って、1年分を解く</small></a><a href="ruidai/index.html">類題演習<small>テーマごとに、同じ型の問題を解く</small></a></div></div>
+    <div class="hd-item has-kids"><a href="kakomon.html?view=quick"><span class="nm">点数と集計</span><span class="nx" aria-hidden="true" style="display:none">点数</span><i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="kakomon.html?view=quick">点数を入れる<small>偏差値と順位が出る</small></a><a href="kyotsu/index.html">平均点・正答率<small>2021〜2026・年度×科目</small></a><a href="results.html">サイトの集計<small>送られた点数の分布とランキング</small></a></div></div>
+    <div class="hd-item has-kids"><a href="seiri/index.html"><span class="nm">知識の整理</span><span class="nx" aria-hidden="true" style="display:none">整理</span><i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="seiri/index.html#today">今日の10分<small>まちがえた問い・早押し・類題</small></a><a href="seiri/index.html#muki">無機化学<small>化学｜早押し・類題演習・流れをつかむ・辞書</small></a><a href="seiri/index.html#zukei">図形の性質<small>数学ⅠA｜早押し・類題演習・流れをつかむ</small></a><a href="seiri/index.html#keiryo">図形と計量<small>数学ⅠA｜早押し・類題演習</small></a></div></div>
+    <div class="hd-item"><a href="videos.html">解説動画</a></div>
+    <div class="hd-item"><a href="books.html"><span class="nl">予想問題集</span><span class="ns" aria-hidden="true" style="display:none">問題集</span></a></div>
+    <button type="button" class="hd-find" data-focus="1" aria-expanded="false" aria-controls="fd"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.8 12.8L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>検索・地図</span></button>
+  </nav>
+</header>
+<main>
+
+<div class="page-title">
+  <h1>自己採点</h1>
+  <div class="note">問題冊子に書き写した答えを、マークシートと同じように入れると、その場で採点します。入れた答えは、この機種のブラウザにだけ保存します。正解が公表される前でも入れておけます。練習の年度は、印刷したマークシートに塗って、撮って読み取ることもできます。</div>
+</div>
+
+<section class="card" id="jsPickCard">
+  <h2>科目を選ぶ</h2>
+  <div class="tabs" role="group" aria-label="本番か練習か">
+    <button type="button" data-tab="honban" aria-pressed="true">2027 本番</button>
+    <button type="button" data-tab="rehearsal" aria-pressed="false">練習（2025・2026 本試験）</button>
+  </div>
+  <div id="jsPick"></div>
+  <p class="note" id="jsPickNote"></p>
+</section>
+
+<div id="jsHost"></div>
+
+<section class="card" id="jsSetCard">
+  <h2>設定</h2>
+  <label class="js-opt"><input type="checkbox" id="jsHide" checked><span><b>1日目の夜は点数を見ない</b><br><span class="note" id="jsHideNote"></span></span></label>
+  <p class="note" style="margin-top:12px">予想平均点や合否の見込みは出しません。出願を考えるときは、高校や予備校の先生と、公表される平均点・各大学のボーダーを見て決めてください。</p>
+</section>
+
+</main>
+<script src="app-config.js?v=20261123a"></script>
+<script src="kakomon/hoshitobu-link.js?v=20261202a"></script>
+<script src="jikosaiten/jikosaiten-config.js?v=20261202a"></script>
+<script src="jikosaiten/jiko-core.js?v=20261202b"></script>
+<script>
+/* 共通テストの自己採点（本人の要望 2026-12-02「本番当日の自己採点」）。
+ * - このページは「科目を選ぶ」と「設定」だけ。入力・紙の読み取り・採点は jikosaiten/jiko-core.js の部品（HSJiko.mount）。
+ *   同じ部品を、会場ページ（kaijo.html）からも使う。
+ * - 紙のマークシート（本人の言葉 2026-12-02「紙に書き込むのも、画面に入力するのも、両方ともできるようにしておいた方がいい」）：
+ *   練習の年度だけ「用紙を印刷する」（marksheet.html）と「塗った用紙を撮って読み取る」（omr.js）を出す。本番はマークシートが回収されるので出さない。
+ * - 予想平均点・合否の判定は出さない。サイト内の集計を出すときは、人数・時刻・かたよりの注意を必ず添える。
+ */
+(function () {
+  "use strict";
+  var CFG = window.JIKOSAITEN, HON = CFG.honban;
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]; }); };
+  var toast = function (m, warn) { if (window.hsFx) window.hsFx.toast(m, warn); };
+  var getS = function () { try { return JSON.parse(localStorage.getItem("hoshitobu-jikosaiten:settings") || "null") || {}; } catch (e) { return {}; } };
+  var setS = function (k, v) { var s = getS(); s[k] = v; try { localStorage.setItem("hoshitobu-jikosaiten:settings", JSON.stringify(s)); } catch (e) {} };
+  var HIDE_UNTIL = Date.parse(HON.hideUntil);
+  var hideText = function () { var d = new Date(HIDE_UNTIL); return (d.getMonth() + 1) + "月" + d.getDate() + "日 " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
+
+  var tab = "honban", INDEX = null, CURID = null, CTRL = null;
+  function examsOfTab() {
+    if (tab === "honban") return HON.exams.map(function (e) { return {id: e.id, sid: e.sid, day: e.day}; });
+    return (INDEX ? INDEX.exams : []).filter(function (x) { return CFG.rehearsalYears.indexOf(x.year) >= 0; }).map(function (x) { return {id: x.id, sid: x.sid, year: x.year}; });
+  }
+  function drawPick() {
+    document.querySelectorAll("#jsPickCard .tabs button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.tab === tab)); });
+    var list = examsOfTab(), groups = [];
+    if (tab === "honban") [1, 2].forEach(function (d) { groups.push({h: d + "日目　" + HON.days[d], xs: list.filter(function (e) { return e.day === d; })}); });
+    else CFG.rehearsalYears.forEach(function (y) { groups.push({h: y + " 本試験", xs: list.filter(function (e) { return e.year === y; })}); });
+    $("jsPick").innerHTML = groups.filter(function (g) { return g.xs.length; }).map(function (g) {
+      return '<div class="js-days"><h3>' + esc(g.h) + '</h3><div class="js-pick">' + g.xs.map(function (e) {
+        var n = window.HSJiko.inputCount(e.id);
+        return '<button type="button" class="secondary" data-id="' + esc(e.id) + '"' + (CURID === e.id ? ' aria-current="true"' : "") + ">" +
+          esc(CFG.names[e.sid]) + "<small>" + (n ? "入力 " + n + " 個" : "まだ入れていない") + "</small></button>";
+      }).join("") + "</div></div>";
+    }).join("") || '<p class="note">練習に使える年度を読みこんでいます…</p>';
+    $("jsPickNote").textContent = tab === "honban"
+      ? "正解は、大学入試センターが試験の日の夜に公表します。公表されるまでは入力だけでき、公表されたらこのページで採点できます。本番のマークシートは回収されるので、問題冊子に書き写した答えを入れてください。"
+      : "本番と同じ流れを、2025・2026年の本試験で試せます。問題と正解の PDF は「過去問演習」から開けます。紙で解くときは、科目を選ぶと出る「用紙を印刷する」から、マークシートを印刷できます。";
+  }
+  $("jsPickCard").addEventListener("click", function (e) {
+    var t = e.target.closest("button[data-tab]");
+    if (t) { tab = t.dataset.tab; drawPick(); return; }
+    var b = e.target.closest("button[data-id]");
+    if (b) openExam(b.dataset.id);
+  });
+  function openExam(id, noScroll) {
+    var isHon = HON.exams.some(function (e) { return e.id === id; });
+    var inIdx = INDEX && INDEX.exams.some(function (x) { return x.id === id; });
+    if (!isHon && !inIdx) return;
+    if (CTRL) CTRL.destroy();
+    CURID = id; tab = isHon ? "honban" : "rehearsal";
+    drawPick();
+    CTRL = window.HSJiko.mount($("jsHost"), id, {noScroll: noScroll, onChange: function () { drawPick(); }});
+  }
+
+  // ------------------------------------------------ 設定
+  function drawHideNote() {
+    $("jsHideNote").textContent = "本番の点数を、2日目が終わる " + hideText() + " まで出さずに、入力と保存だけにします。1日目の点数に気持ちを引っぱられずに、2日目に向かうためです（練習の年度には使いません）。";
+  }
+  $("jsHide").checked = getS().hide !== false;
+  $("jsHide").addEventListener("change", function () {
+    setS("hide", this.checked); drawHideNote();
+    if (CTRL) CTRL.refresh();
+    toast(this.checked ? "2日目が終わるまで、本番の点数を出しません" : "本番の点数を、採点したらすぐ出します");
+  });
+  drawHideNote();
+
+  // ------------------------------------------------ はじめ
+  drawPick();
+  fetch("jikosaiten/answers/index.json", {cache: "no-cache"}).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (idx) {
+    INDEX = idx || {exams: []};
+    var want = new URLSearchParams(location.search).get("id");
+    var last = null; try { last = localStorage.getItem("hoshitobu-jikosaiten:last"); } catch (e) {}
+    drawPick();
+    if (want) openExam(want);
+    else if (last) openExam(last, true);
+  });
+})();
+</script>
+</body>
+</html>

@@ -114,7 +114,7 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
 (function () {
   "use strict";
   // 引き継ぐ記録の鍵（このサイトの記録だけ。同じ hoshitobu.github.io の別のアプリの記録は運ばない）
-  var PREFIXES = ["kakomon.", "ruidai.", "hoshitobu-survey:", "hoshitobu-link:", "hoshitobu-hayaoshi:", "hoshitobu-study:", "hansha_zukei_", "keiryo_card_"];
+  var PREFIXES = ["kakomon.", "ruidai.", "hoshitobu-survey:", "hoshitobu-link:", "hoshitobu-hayaoshi:", "hoshitobu-study:", "hoshitobu-plan:", "hoshitobu-jikosaiten:", "hansha_zukei_", "keiryo_card_"];
   var EXACT = ["hoshitobu-books-pub", "sendScheduler"];
   var BACKUP = "hoshitobu-hikitsugi:backup";
   var QR_MAX = 2300;      // QR に入れるリンクの長さの上限（これより長いと、カメラで読みにくい）
@@ -132,13 +132,14 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
 
   // 中身の数え方（人に見せる要約）
   function summary(d) {
-    var kako = 0, kakoExams = 0, rui = 0, sent = 0, wrong = 0, other = 0, study = 0;
+    var kako = 0, kakoExams = 0, rui = 0, sent = 0, wrong = 0, other = 0, study = 0, plan = 0;
     Object.keys(d).forEach(function (k) {
       var v = parse(d[k]);
       if (/^kakomon\..+\.history$/.test(k)) { var n = Array.isArray(v) ? v.length : 0; if (n) { kako += n; kakoExams++; } }
       else if (/^ruidai\.[^@]+\.[^@]+$/.test(k) && k.indexOf(".@") < 0) rui++;
       else if (k === "hoshitobu-survey:mine" || k === "hoshitobu-link:mine") sent += Array.isArray(v) ? v.length : 0;
       else if (k === "hoshitobu-hayaoshi:wrong") wrong += v && typeof v === "object" ? Object.keys(v).length : 0;
+      else if (k === "hoshitobu-plan:items") other += 0, plan += Array.isArray(v) ? v.length : 0;
       else if (k === "hoshitobu-study:log") study += Array.isArray(v) ? v.reduce(function (s, x) { return s + (Array.isArray(x) && x[1] > x[0] ? (x[1] - x[0]) / 1000 : 0); }, 0) : 0;
       else other++;
     });
@@ -146,6 +147,7 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
     if (kako) out.push(["過去問演習の記録", kako + "回分（" + kakoExams + "冊・年度）"]);
     if (rui) out.push(["類題演習で解いた問題", rui + "問"]);
     if (wrong) out.push(["早押しのまちがえた問い", wrong + "問"]);
+    if (plan) out.push(["予定", plan + "件"]);
     if (study) out.push(["勉強時間", (study >= 3600 ? Math.floor(study / 3600) + "時間" : "") + Math.floor(study % 3600 / 60) + "分"]);
     if (sent) out.push(["送った点数の控え", sent + "件"]);
     if (other) out.push(["そのほかの設定・途中経過", other + "件"]);

@@ -42,10 +42,26 @@
     now = now || Date.now();
     var m = byDay(now), today = m[dayKey(now)] || 0, week = 0, total = 0, ws = weekStart(now);
     Object.keys(m).forEach(function (k) { total += m[k]; var p = k.split("-"); if (new Date(+p[0], p[1] - 1, +p[2]).getTime() >= ws) week += m[k]; });
-    var streak = 0, d = new Date(now); d.setHours(12, 0, 0, 0);
-    if (!m[dayKey(d.getTime())]) d.setDate(d.getDate() - 1);   // 今日まだなら、きのうまでの連続を数える
-    while (m[dayKey(d.getTime())] >= 60) { streak++; d.setDate(d.getDate() - 1); }
-    return {today: today, week: week, total: total, streak: streak, days: m};
+    // 続けて勉強した日（2026-12-02、国外の調べ：条件は軽く、切れても立て直せる形）：
+    //   1分でもタイマーを動かした日・予定を「できた」にした日・過去問を記録した日は「勉強した日」。
+    //   お休み券：週（月曜から）に1枚、勉強しなかった日を1日だけ自動で埋める。共通テストの前日・当日（1/15〜1/17）は休みでも切れない
+    var did = {};
+    Object.keys(m).forEach(function (k) { if (m[k] >= 60) did[k] = 1; });
+    try { (JSON.parse(localStorage.getItem("hoshitobu-plan:items") || "[]") || []).forEach(function (x) { if (x && x.state === "done" && x.doneAt) did[dayKey(Date.parse(x.doneAt))] = 1; }); } catch (e) {}
+    try { for (var i = 0; i < localStorage.length; i++) { var lk = localStorage.key(i); if (/^kakomon\..+\.history$/.test(lk)) (JSON.parse(localStorage.getItem(lk) || "[]") || []).forEach(function (r) { if (r && r.at) did[dayKey(Date.parse(r.at))] = 1; }); } } catch (e) {}
+    var rest = function (k) { return /-01-1[567]$/.test(k); };
+    var streak = 0, used = {}, d = new Date(now); d.setHours(12, 0, 0, 0);
+    if (!did[dayKey(d.getTime())]) d.setDate(d.getDate() - 1);   // 今日まだなら、きのうまでの連続を数える
+    for (var guard = 0; guard < 400; guard++) {
+      var k = dayKey(d.getTime()), wk = dayKey(weekStart(d.getTime()));
+      if (did[k]) streak++;
+      else if (rest(k)) { /* 本番の前後は数えずに通す */ }
+      else if (!used[wk] && streak > 0) used[wk] = k;   // その週のお休み券を使う
+      else break;
+      d.setDate(d.getDate() - 1);
+    }
+    var thisWeek = dayKey(weekStart(now));
+    return {today: today, week: week, total: total, streak: streak, ticket: used[thisWeek] ? 0 : 1, days: m};
   }
   function hms(sec, withSec) {
     sec = Math.max(0, Math.floor(sec)); var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
@@ -175,7 +191,7 @@
       big.textContent = hms(s.today, true);
       go.textContent = r ? "止める" : "勉強を始める";
       root.querySelector('[data-k="week"]').textContent = hms(s.week);
-      root.querySelector('[data-k="streak"]').textContent = s.streak + "日";
+      root.querySelector('[data-k="streak"]').textContent = s.streak + "日" + (s.ticket ? "（お休み券 1枚）" : "");
     }
   }
   // 過去問演習・類題演習の下の帯（スマホ）と重ならないよう、帯の高さだけ上げる

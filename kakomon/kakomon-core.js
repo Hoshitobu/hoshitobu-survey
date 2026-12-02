@@ -601,6 +601,7 @@
       // 解いている最中は、周りの説明を控えめにする（kakomon.css の .is-running）
       root.classList.toggle("is-running", !!S.since);
       document.documentElement.classList.toggle("kk-running", !!S.since);
+      socialTick();
       const keys = [...chosen(), "rev"];
       const list = q("#kk-qlist");
       const sig = keys.map(k => k + ':' + (QMAX[k] || '')).join();
@@ -625,6 +626,34 @@
           const inp = row.querySelector("input");
           if (document.activeElement !== inp) inp.value = S.goals[k];
         }
+      }
+    }
+    // ---- いま解いている人（social.js の window.HSSocial があるときだけ。2026-12-02 本人「人とのつながりが、こういうサービスには最も重要だと思っていて」）
+    // 時間を計り始めたら（kk-running が付いたら）その試験で1回だけ知らせ、「この90分で同じ問題を始めた人」を時計の下に出す
+    let SOC_PINGED = "", SOC_SHOWN = "";
+    function socialTick() {
+      const SO = window.HSSocial; if (!SO || !E) return;
+      let el = q("#kk-peersnow");
+      if (!el) {
+        const now = q("#kk-now"); if (!now) return;
+        el = document.createElement("p"); el.id = "kk-peersnow"; el.className = "kk-faint"; el.hidden = true;
+        el.style.cssText = "margin:4px 0 0;font-size:14px";
+        now.parentNode.insertBefore(el, now.nextSibling);
+      }
+      const show = (n, at) => {
+        if (!(n > 0)) { el.hidden = true; return; }
+        const d = at ? new Date(at) : new Date();
+        el.textContent = `この90分で同じ問題を始めた人 ${n}人（このサイトで時間を計り始めた人の数・${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")} 時点）`;
+        el.hidden = false;
+      };
+      if (S.since && SOC_PINGED !== E.id) {
+        SOC_PINGED = SOC_SHOWN = E.id;
+        const id = E.id;
+        SO.ping({exam: id}).then(r => { if (r && r.ok && E && E.id === id) show(r.n, null); });
+      } else if (SOC_SHOWN !== E.id) {
+        SOC_SHOWN = E.id; el.hidden = true;
+        const id = E.id;
+        SO.summary().then(s => { if (s && s.now && E && E.id === id && SOC_PINGED !== id) show(s.now["e:" + id] || 0, s.at); });
       }
     }
     q("#kk-qlist").addEventListener("click", e => {
@@ -1307,7 +1336,7 @@
         H[E.id] = res.history;
         S.savedAt = at; save(); if (E.survey) { WBS = null; WB_FRESH = true; loadWB(); } if (NATR) loadPeers();
         flash(`記録しました（${R.total}点）。` + (prev ? `前回より ${R.total - prev.total >= 0 ? "+" : ""}${R.total - prev.total}点。` : "") +
-          (res.message || ""));
+          (res.message || "") + planAfterSave(rec));
         if (res.ruidai) {   // 点数集計に送れた年は、類題演習の案内を1行（host が文と行き先を持つ）
           const a = document.createElement("a"); a.href = res.ruidai.href; a.textContent = res.ruidai.link;
           const f = q("#kk-flash"); f.append(document.createElement("br"), res.ruidai.before, a, res.ruidai.after || "");
@@ -1317,6 +1346,45 @@
         flash("記録できませんでした：" + (err && err.message ? err.message : err), true);
       } finally { btn.disabled = false; btn.textContent = "この結果を記録する"; }
     });
+    // ---- 予定とのつなぎ（plan-store.js の window.HSPlan があるときだけ動く。2026-12-02 本人「この過去問をいつやるとか、決められたら受験生凄く楽」）
+    // 記録したら：この試験の今日までの予定を「できた」にし、× の設問の解き直しを 1・3・7・14日後に入れる。失敗しても記録の保存は止めない
+    function planAfterSave(rec) {
+      if (!window.HSPlan) return "";
+      try {
+        const r = window.HSPlan.onRecord(E, rec);
+        if (!r.reviews.length) return r.done ? " 予定を「できた」にしました。" : "";
+        return ` 第${r.reviews.join("・")}問の解き直しを、${r.days.join("・")}日後の予定に入れました（「これからの予定」のページで見られます）。`;
+      } catch (e) { return ""; }
+    }
+    // 試験を開いている画面の「予定に入れる」：日付を選んで、その日に過去問の予定を足す
+    function planButton() {
+      if (!window.HSPlan || q("#kk-plan")) return;
+      const P = window.HSPlan, acts = q(".kk-hero-actions"); if (!acts) return;
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "kk-btn kk-btn-secondary"; btn.id = "kk-plan"; btn.textContent = "予定に入れる";
+      acts.insertBefore(btn, acts.firstChild);
+      const row = document.createElement("div");
+      row.id = "kk-planrow"; row.hidden = true;
+      row.style.cssText = "display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:0 0 6px;flex:1 1 100%;width:100%";
+      row.innerHTML = `<label style="margin:0;display:block"><span class="kk-faint" style="display:block;font-size:14px;margin-bottom:4px" id="kk-planlab"></span>` +
+        `<input type="date" class="kk-select" id="kk-plandate" style="width:100%;font-size:16px;font-weight:400"></label>` +
+        `<button type="button" class="kk-btn kk-btn-primary" id="kk-planok">この日に入れる</button>` +
+        `<a class="kk-btn kk-btn-ghost" href="yotei.html">予定を見る</a>`;
+      acts.insertBefore(row, btn.nextSibling);   // 押したボタンのすぐ下に出す
+      btn.addEventListener("click", () => {
+        row.hidden = !row.hidden; if (row.hidden) return;
+        q("#kk-planlab").textContent = `「${P.examTitle(E)}」をいつ解く？`;
+        const d = q("#kk-plandate"); d.min = P.today(); if (!d.value || d.value < P.today()) d.value = P.today();
+        d.focus();
+      });
+      q("#kk-planok").addEventListener("click", () => {
+        const v = q("#kk-plandate").value;
+        if (!P.parse(v)) { if (window.hsFx) window.hsFx.toast("日付を選んでください", true); return; }
+        P.add({type: "kakomon", exam: E.id, date: v, title: P.examTitle(E), how: "manual"});
+        row.hidden = true;
+        if (window.hsFx) window.hsFx.toast(`${P.md(v)}の予定に入れました`);
+      });
+    }
     // ---- 点数の推移（この科目の、全部の年度・試験・予想問題集の記録を、解いた日の順に）
     let TREND = "dev";
     const trendRows = () => Object.entries(H).flatMap(([id, h]) => {
@@ -1524,7 +1592,19 @@
     const refreshWB = () => { if (E && E.survey) { WBS = null; WB_FRESH = true; loadWB(); } };
     const want = (opt.initialExam) || store.get("lastExam") || (EXAMS[0] && EXAMS[0].id);
     const startId = examById(want) ? want : EXAMS[0].id;
-    Promise.resolve(host.loadHistory ? host.loadHistory() : {}).catch(() => ({})).then(h => { H = h || {}; loadExam(startId); });
+    Promise.resolve(host.loadHistory ? host.loadHistory() : {}).catch(() => ({})).then(h => {
+      H = h || {}; loadExam(startId);
+      // 予定の「解き直す」（?fix=1）から来たときは、前回 × だった所だけを出す（plan-store.js があるときだけ。2026-12-02）
+      if (window.HSPlan) {
+        planButton();
+        if (/[?&]fix=1(&|$)/.test(location.search)) {
+          // 前の回をもう記録してあれば、「リセット」と同じく新しい回にする（そうしないと、記録した回の ○× が「前回」にならない）
+          if (S && S.savedAt) { const goals = S.goals, sel = S.sel; S = fresh(); S.goals = goals; S.sel = sel; save(); drawAll(); }
+          const only = q("#kk-onlyprev");
+          if (only && !q("#kk-onlyprev-wrap").hidden) { only.checked = true; only.dispatchEvent(new Event("change")); }
+        }
+      }
+    });
     // 開いた直後（まだ最初の試験を読み込んでいないとき）に呼ばれても、描き直しは読み込みのあとにまかせる
     return {reload: () => Promise.resolve(host.loadHistory()).then(h => { H = h || {}; if (E) drawAll(); }), current: () => E && E.id, refreshWB};
   }
