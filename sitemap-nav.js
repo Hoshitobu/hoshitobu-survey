@@ -29,6 +29,13 @@
     }
   })();
 
+  // 勉強時間のタイマー（右下の札。中身は study-timer.js）
+  (function mountStudy() {
+    if (!base || window.HSStudy || $('script[src*="study-timer.js"]')) return;
+    var s = document.createElement("script"); s.src = base + "study-timer.js" + (ver ? "?" + ver : ""); s.defer = true;
+    document.head.appendChild(s);
+  })();
+
   // いまいる所：[親の鍵, 子の鍵]
   function where() {
     var bp = base.replace(/^[a-z]+:\/\/[^/]*/i, "");
@@ -267,7 +274,7 @@
     var f = $("footer.ft .ft-in");
     if (!f || $(".ft-hk", f)) return;
     var p = document.createElement("p"); p.className = "ft-src ft-hk";
-    p.innerHTML = '記録は、使っている機種のブラウザに保存しています。<a href="' + base + 'hikitsugi.html">別の機種（スマホ・パソコン）へ記録を引き継ぐ</a>　<a href="' + base + 'app.html">ホーム画面に置いてアプリのように使う</a>';
+    p.innerHTML = '<a href="' + base + 'kiroku.html">勉強時間の記録</a>　記録は、使っている機種のブラウザに保存しています。<a href="' + base + 'hikitsugi.html">別の機種（スマホ・パソコン）へ記録を引き継ぐ</a>　<a href="' + base + 'app.html">ホーム画面に置いてアプリのように使う</a>';
     f.appendChild(p);
   }
 
