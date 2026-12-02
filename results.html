@@ -640,10 +640,10 @@ function renderList() {
 async function init() {
   try {
     // 先に、10分ごとに書き出している stats.json を読む（速い・集計サーバーを呼ばない）。
-    // 無い・読めない・この端末がそのあとに点数を送っているときは、集計サーバーから最新を読む
+    // 無い・読めない・30分より古い（10分ごとの自動の更新が止まっている、またはしばらく新しい点数がない）・この端末がそのあとに点数を送っているときは、集計サーバーから最新を読む
     const sj = await fetch("stats.json", {cache: "no-cache"}).then(r => r.ok ? r.json() : null).catch(() => null);
     const sentAt = (() => { try { return Math.max(0, ...["hoshitobu-survey:mine", "hoshitobu-link:mine"].flatMap(k => JSON.parse(localStorage.getItem(k) || "[]")).map(m => Date.parse(m && m.at) || 0)); } catch (e) { return 0; } })();
-    STATS = sj && sj.ok && !(sentAt > Date.parse(sj.generatedAt)) ? sj : await window.surveyApi.get("stats");
+    STATS = sj && sj.ok && Date.now() - Date.parse(sj.generatedAt) < 30 * 60 * 1000 && !(sentAt > Date.parse(sj.generatedAt)) ? sj : await window.surveyApi.get("stats");
     if (!STATS.ok) throw new Error(STATS.error);
   } catch (e) {
     $("summary").textContent = "集計サーバーにつながりませんでした。時間をおいて再読み込みしてください。";

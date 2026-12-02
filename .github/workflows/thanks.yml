@@ -1,12 +1,14 @@
 # トップの参加者数と記録された点数（thanks.json）と、集計そのもの（stats.json）を、10分ごとに新しくする（変わったときだけ記録する）。
 # 集計ページ・点数のマス目・演習アプリは、集計サーバーより先に stats.json を読む（2026-12-01 本人「サイトの集計側もこうできる？」→「進める」）。
 # 本人の依頼（2026-12-01）：「毎日7:00に更新するプログラムを作っておいてほしい。固定業務で。」→「10分後ごとでもOK？」
-# GitHub の予約は混んでいると数分〜数十分遅れることがある。Actions の画面の「Run workflow」で、いつでも手で動かせる。
+# GitHub の予約は混むと何時間も遅れたり飛ばされたりする（登録から3時間、1回も来なかった）。
+# そこで、Apps Script の時計（survey/gas/kick_actions.gs）が10分ごとに Run workflow を押す（2026-12-02 本人「じゃあそれにしよう」）。
+# 下の予約は、その時計が止まったときの予備（1時間に1回、混む0分をさける）。Actions の画面の「Run workflow」でも、いつでも手で動かせる。
 name: トップの参加者数を更新（10分ごと）
 
 on:
   schedule:
-    - cron: "*/10 * * * *"   # 10分ごと（混んでいると遅れたり、とばされたりする）
+    - cron: "17 * * * *"   # 予備：毎時17分（ふだんは Apps Script の時計が10分ごとに押す）
   workflow_dispatch:
 
 permissions:
@@ -22,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: main   # 押した時点ではなく、いちばん新しい状態から始める（前の回や手での公開が先に記録していても重ならないように）
       - name: 集計サーバーから1回だけ読み、thanks.json と stats.json に書く

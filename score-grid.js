@@ -66,7 +66,7 @@
     return CFGP;
   }
   // 集計：送った直後（fresh）は集計サーバーから最新を。それ以外は先に stats.json（10分ごとに書き出している。速い）を読み、
-  // 無い・読めない・この端末がそのあとに点数を送っているときは集計サーバーへ
+  // 無い・読めない・30分より古い（10分ごとの自動の更新が止まっている、またはしばらく新しい点数がない）・この端末がそのあとに点数を送っているときは集計サーバーへ
   function sentAtLocal() {
     var t = 0;
     ["hoshitobu-survey:mine", "hoshitobu-link:mine"].forEach(function (k) {
@@ -80,7 +80,7 @@
       STATSP = (fresh ? server() : fetch(new URL("stats.json", SRC || location.href).href, {cache: "no-cache"})
         .then(function (r) { return r.ok ? r.json() : null; })
         .catch(function () { return null; })
-        .then(function (s) { return s && s.ok && !(sentAtLocal() > Date.parse(s.generatedAt)) ? s : server(); }))
+        .then(function (s) { return s && s.ok && Date.now() - Date.parse(s.generatedAt) < 30 * 60 * 1000 && !(sentAtLocal() > Date.parse(s.generatedAt)) ? s : server(); }))
         .catch(function (e) { STATSP = null; throw e; });
     }
     return STATSP;

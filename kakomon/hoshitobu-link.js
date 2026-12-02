@@ -33,13 +33,13 @@
     .catch(err => { CFG = null; throw err; }));
   // 失敗した読み込みは覚えない（次に呼んだとき読み直す）。
   // 送った直後（fresh）は集計サーバーから最新を。それ以外は先に stats.json（10分ごとに書き出している。速い）を読み、
-  // 無い・読めない・この端末がそのあとに点数を送っているときは集計サーバーへ
+  // 無い・読めない・30分より古い（10分ごとの自動の更新が止まっている、またはしばらく新しい点数がない）・この端末がそのあとに点数を送っているときは集計サーバーへ
   const SELF = (document.currentScript && document.currentScript.src) || location.href;
   const sentAt = () => { try { return Math.max(0, ...["hoshitobu-survey:mine", "hoshitobu-link:mine"].flatMap(k => JSON.parse(localStorage.getItem(k) || "[]")).map(m => Date.parse(m && m.at) || 0)); } catch (e) { return 0; } };
   const fromServer = () => L.get("stats").then(s => { if (!s.ok) throw new Error(s.error || "stats"); return s; });
   L.stats = (fresh) => (!fresh && STATS) || (STATS = (fresh ? fromServer()
     : fetch(new URL("../stats.json", SELF).href, {cache: "no-cache"}).then(r => r.ok ? r.json() : null).catch(() => null)
-      .then(s => s && s.ok && !(sentAt() > Date.parse(s.generatedAt)) ? s : fromServer()))
+      .then(s => s && s.ok && Date.now() - Date.parse(s.generatedAt) < 30 * 60 * 1000 && !(sentAt() > Date.parse(s.generatedAt)) ? s : fromServer()))
     .catch(err => { STATS = null; throw err; }));
   L.post = body => fetch(apiUrl(), {
     method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body),
