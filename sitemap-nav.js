@@ -11,6 +11,24 @@
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
 
+  // ホーム画面に置ける形（PWA。2026-12-02 本人「PWAだな」）：全ページに manifest と iPhone 用の印を足し、sw.js（電波がなくても開ける）を登録する。
+  // 手で書いたページにも、生成したページにも、ここ1か所で入る。案内は app.html
+  (function mountPwa() {
+    var h = document.head;
+    if (!h || !base) return;
+    function add(tag, attrs) { var e = document.createElement(tag); for (var k in attrs) e.setAttribute(k, attrs[k]); h.appendChild(e); }
+    if (!$('link[rel="manifest"]')) add("link", {rel: "manifest", href: base + "manifest.webmanifest"});
+    if (!$('meta[name="apple-mobile-web-app-capable"]')) {
+      add("meta", {name: "apple-mobile-web-app-capable", content: "yes"});
+      add("meta", {name: "mobile-web-app-capable", content: "yes"});
+      add("meta", {name: "apple-mobile-web-app-title", content: "星飛ぶ"});
+      add("meta", {name: "apple-mobile-web-app-status-bar-style", content: "default"});
+    }
+    if ("serviceWorker" in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/.test(base)) {
+      window.addEventListener("load", function () { navigator.serviceWorker.register(base + "sw.js", {scope: base}).catch(function () {}); });
+    }
+  })();
+
   // いまいる所：[親の鍵, 子の鍵]
   function where() {
     var bp = base.replace(/^[a-z]+:\/\/[^/]*/i, "");
@@ -249,7 +267,7 @@
     var f = $("footer.ft .ft-in");
     if (!f || $(".ft-hk", f)) return;
     var p = document.createElement("p"); p.className = "ft-src ft-hk";
-    p.innerHTML = '記録は、使っている機種のブラウザに保存しています。<a href="' + base + 'hikitsugi.html">別の機種（スマホ・パソコン）へ記録を引き継ぐ</a>';
+    p.innerHTML = '記録は、使っている機種のブラウザに保存しています。<a href="' + base + 'hikitsugi.html">別の機種（スマホ・パソコン）へ記録を引き継ぐ</a>　<a href="' + base + 'app.html">ホーム画面に置いてアプリのように使う</a>';
     f.appendChild(p);
   }
 
