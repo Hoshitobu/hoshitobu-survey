@@ -193,6 +193,7 @@
       document.body.appendChild(f);
     }
     mountMinna();
+    mountHikitsugi();
     mountOfuse();
     mountFind();
   }
@@ -243,6 +244,15 @@
 
   // 応援（OFUSE）の欄：全ページのフッター（地図）の下に、小さく。外のスクリプト（OFUSE の widget.js）は読まず、ふつうのリンクにする。
   // 文は本人の言葉（言いかえない）。時間を計って解いている最中（html.kk-running）は style.css で隠す
+  // 記録の引き継ぎ（hikitsugi.html）への入口：全ページのフッター（地図）の出典の行の下に1行
+  function mountHikitsugi() {
+    var f = $("footer.ft .ft-in");
+    if (!f || $(".ft-hk", f)) return;
+    var p = document.createElement("p"); p.className = "ft-src ft-hk";
+    p.innerHTML = '記録は、使っている機種のブラウザに保存しています。<a href="' + base + 'hikitsugi.html">別の機種（スマホ・パソコン）へ記録を引き継ぐ</a>';
+    f.appendChild(p);
+  }
+
   function mountOfuse() {
     var f = $("footer.ft");
     if (!f || $(".ft-ofuse", f)) return;

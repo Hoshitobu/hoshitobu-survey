@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0b0f" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>記録の引き継ぎ — 星飛ぶの勉強部屋</title>
+<meta name="description" content="過去問演習・類題演習・早押しなどの記録を、別の機種（スマホ・パソコン）へ移します。">
+<link rel="canonical" href="https://hoshitobu.github.io/hoshitobu-survey/hikitsugi.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css?v=20261201a">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="sitemap-nav.js?v=20261201a" defer></script>
+<style>
+/* 引き継ぎのページだけの見た目（ほかは style.css の .card・button.primary/secondary・.okbox/.warnbox） */
+.hk-sum { margin: 0 0 4px; padding: 0; list-style: none; }
+.hk-sum li { font-size: 16px; line-height: 1.8; }
+.hk-sum b { font-variant-numeric: tabular-nums; }
+.hk-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.hk-btns button { margin: 0; width: auto; min-height: 44px; padding: 0 18px; font-size: 15px; cursor: pointer; border-radius: var(--radius); }
+.hk-btns button.primary { border: 1px solid var(--accent-fill); }
+.hk-qr { margin-top: 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.hk-qr svg { width: 180px; height: 180px; background: #fff; padding: 8px; border-radius: 6px; border: 1px solid var(--line-strong); }
+.hk-qr p { margin: 0; flex: 1 1 200px; }
+.hk-code { font-family: var(--mono); font-size: 12px; height: 96px; resize: vertical; word-break: break-all; }
+.hk-step { margin: 0 0 10px; padding-left: 1.4em; }
+.hk-step li { font-size: 16px; line-height: 1.8; }
+details.hk-more { margin-top: 20px; }
+details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
+#hkIn .okbox, #hkIn .warnbox, #hkOut .warnbox { margin-top: 16px; }
+@media (max-width: 760px) {
+  .hk-qr svg { width: 150px; height: 150px; }
+}
+</style>
+</head>
+<body>
+<header class="hd hd-a">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.1 7.4 7.4 2.1-7.4 2.1L12 21.5l-2.1-7.4L2.5 12l7.4-2.1z" fill="currentColor"/></svg>
+    <div><a class="sitename" href="index.html">星飛ぶの勉強部屋</a></div>
+  </div>
+  <nav class="hd-nav" aria-label="サイトのメニュー">
+    <div class="hd-item has-kids"><a href="kakomon.html">解く<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="kakomon.html">過去問演習<small>時間を計って、1年分を解く</small></a><a href="ruidai/index.html">類題演習<small>テーマごとに、同じ型の問題を解く</small></a></div></div>
+    <div class="hd-item has-kids"><a href="kakomon.html?view=quick"><span class="nm">点数と集計</span><span class="nx" aria-hidden="true" style="display:none">点数</span><i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="kakomon.html?view=quick">点数を入れる<small>偏差値と順位が出る</small></a><a href="kyotsu/index.html">平均点・正答率<small>2021〜2026・年度×科目</small></a><a href="results.html">サイトの集計<small>送られた点数の分布とランキング</small></a></div></div>
+    <div class="hd-item has-kids"><a href="seiri/index.html"><span class="nm">知識の整理</span><span class="nx" aria-hidden="true" style="display:none">整理</span><i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="seiri/index.html#today">今日の10分<small>まちがえた問い・早押し・類題</small></a><a href="seiri/index.html#muki">無機化学<small>化学｜早押し・類題演習・流れをつかむ・辞書</small></a><a href="seiri/index.html#zukei">図形の性質<small>数学ⅠA｜早押し・類題演習・流れをつかむ</small></a><a href="seiri/index.html#keiryo">図形と計量<small>数学ⅠA｜早押し・類題演習</small></a></div></div>
+    <div class="hd-item"><a href="videos.html">解説動画</a></div>
+    <div class="hd-item"><a href="books.html"><span class="nl">予想問題集</span><span class="ns" aria-hidden="true" style="display:none">問題集</span></a></div>
+    <button type="button" class="hd-find" data-focus="1" aria-expanded="false" aria-controls="fd"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.8 12.8L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>検索・地図</span></button>
+  </nav>
+</header>
+<main>
+
+<div class="page-title">
+  <h1>記録の引き継ぎ</h1>
+  <div class="note">記録は、使っている機種のブラウザに保存しています。ここで書き出して別の機種で読みこむと、スマホとパソコンで同じ記録を使えます。</div>
+</div>
+
+<div class="card" id="hkOut">
+  <h2>この機種の記録を送る</h2>
+  <ul class="hk-sum" id="hkSum"><li>記録を数えています…</li></ul>
+  <div class="hk-btns">
+    <button type="button" class="primary" id="hkShare">リンクを送る（LINE・メールなど）</button>
+    <button type="button" class="secondary" id="hkCopy">リンクをコピー</button>
+    <button type="button" class="secondary" id="hkSave">ファイルに保存</button>
+  </div>
+  <div id="hkOutMsg"></div>
+  <div class="hk-qr" id="hkQr" hidden></div>
+  <p class="note">送ったリンクには、この機種の記録が入っています。自分の機種どうしで使い、ほかの人には送らないでください。リンクは、このサイトのサーバーを通りません（ページの中だけで読み書きします）。</p>
+  <details class="hk-more">
+    <summary>コードを見る（リンクが使えないとき）</summary>
+    <textarea class="hk-code" id="hkCode" readonly aria-label="この機種の記録のコード"></textarea>
+  </details>
+</div>
+
+<div class="card" id="hkIn">
+  <h2>この機種に読みこむ</h2>
+  <div id="hkFromLink" hidden>
+    <p class="okbox" id="hkLinkSum"></p>
+    <div class="hk-btns"><button type="button" class="primary" id="hkLinkGo">この機種に読みこむ</button></div>
+  </div>
+  <ol class="hk-step" id="hkInSteps">
+    <li>前の機種で、上の「この機種の記録を送る」から送ったリンクを、この機種で開きます。</li>
+    <li>リンクが開けないときは、コード（「H1.」で始まる文字列）を下の欄に貼ります。</li>
+  </ol>
+  <textarea class="hk-code" id="hkPaste" placeholder="ここにリンクかコードを貼る" aria-label="引き継ぎのリンクかコード"></textarea>
+  <div class="hk-btns">
+    <button type="button" class="primary" id="hkPasteGo">貼ったものを読みこむ</button>
+    <button type="button" class="secondary" id="hkFileBtn">ファイルから読みこむ</button>
+    <input type="file" id="hkFile" accept=".txt,text/plain" hidden>
+  </div>
+  <div id="hkInMsg"></div>
+  <p class="note">読みこんでも、この機種の記録は消えません。両方の記録を合わせます（同じ記録は1つにまとめます）。</p>
+</div>
+
+<div class="card" id="hkUndoCard" hidden>
+  <h2>読みこむ前に戻す</h2>
+  <p class="note" id="hkUndoNote"></p>
+  <div class="hk-btns"><button type="button" class="secondary" id="hkUndo">読みこむ前の記録に戻す</button></div>
+</div>
+
+</main>
+<script>
+// 記録の引き継ぎ（2026-12-02、視聴者のコメント「別の機種での使用でデータを反映することって出来ますか？」→ 本人「引き継ぎコードで作る」）。
+// サーバーには何も送らない。記録をまとめて圧縮し、URL の # の後ろ（サーバーに届かない）かコードの文字列にして、別の機種で読みこむ。
+// iPhone → パソコン：共有メニュー（LINE・メール・メモ・AirDrop）でリンクを自分に送る。パソコン → iPhone：QR をカメラで読む。
+// 読みこみは「合わせる」：配列は和（同じものは1つ）、数は大きいほう、オブジェクトは中身ごとに合わせる。上書きの前に今の値を控え、1回だけ戻せる。
+(function () {
+  "use strict";
+  // 引き継ぐ記録の鍵（このサイトの記録だけ。同じ hoshitobu.github.io の別のアプリの記録は運ばない）
+  var PREFIXES = ["kakomon.", "ruidai.", "hoshitobu-survey:", "hoshitobu-link:", "hoshitobu-hayaoshi:", "hansha_zukei_", "keiryo_card_"];
+  var EXACT = ["hoshitobu-books-pub", "sendScheduler"];
+  var BACKUP = "hoshitobu-hikitsugi:backup";
+  var QR_MAX = 2300;      // QR に入れるリンクの長さの上限（これより長いと、カメラで読みにくい）
+  var LINE_MAX = 9000;    // LINE の1通に入る長さの目安（これより長いと、切れることがある）
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]; }); };
+  var ours = function (k) { return !!k && k !== BACKUP && (EXACT.indexOf(k) >= 0 || PREFIXES.some(function (p) { return k.indexOf(p) === 0; })); };
+
+  function collect() {
+    var d = {};
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (ours(k)) d[k] = localStorage.getItem(k); } } catch (e) { /* 使えない機種 */ }
+    return d;
+  }
+  function parse(v) { try { return JSON.parse(v); } catch (e) { return undefined; } }
+
+  // 中身の数え方（人に見せる要約）
+  function summary(d) {
+    var kako = 0, kakoExams = 0, rui = 0, sent = 0, wrong = 0, other = 0;
+    Object.keys(d).forEach(function (k) {
+      var v = parse(d[k]);
+      if (/^kakomon\..+\.history$/.test(k)) { var n = Array.isArray(v) ? v.length : 0; if (n) { kako += n; kakoExams++; } }
+      else if (/^ruidai\.[^@]+\.[^@]+$/.test(k) && k.indexOf(".@") < 0) rui++;
+      else if (k === "hoshitobu-survey:mine" || k === "hoshitobu-link:mine") sent += Array.isArray(v) ? v.length : 0;
+      else if (k === "hoshitobu-hayaoshi:wrong") wrong += v && typeof v === "object" ? Object.keys(v).length : 0;
+      else other++;
+    });
+    var out = [];
+    if (kako) out.push(["過去問演習の記録", kako + "回分（" + kakoExams + "冊・年度）"]);
+    if (rui) out.push(["類題演習で解いた問題", rui + "問"]);
+    if (wrong) out.push(["早押しのまちがえた問い", wrong + "問"]);
+    if (sent) out.push(["送った点数の控え", sent + "件"]);
+    if (other) out.push(["そのほかの設定・途中経過", other + "件"]);
+    return out;
+  }
+  function sumHtml(rows) { return rows.map(function (r) { return "<li>" + esc(r[0]) + "：<b>" + esc(r[1]) + "</b></li>"; }).join(""); }
+
+  // 文字列 ⇄ コード（H1. は deflate-raw で圧縮、H0. は圧縮なし。どちらも URL に入る base64url）
+  function b64(bytes) { var s = ""; for (var i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function unb64(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var bin = atob(s), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+  function pipe(bytes, stream) { return new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer().then(function (b) { return new Uint8Array(b); }); }
+  function encode(obj) {
+    var raw = new TextEncoder().encode(JSON.stringify(obj));
+    if (typeof CompressionStream === "function") {
+      try { return pipe(raw, new CompressionStream("deflate-raw")).then(function (z) { return "H1." + b64(z); }); } catch (e) { /* 下へ */ }
+    }
+    return Promise.resolve("H0." + b64(raw));
+  }
+  function decode(code) {
+    var m = /(H[01])\.([A-Za-z0-9_-]+)/.exec(code || "");
+    if (!m) return Promise.reject(new Error("引き継ぎのコードが見つかりません。リンクかコードを、全部そのまま貼ってください。"));
+    var bytes;
+    try { bytes = unb64(m[2]); } catch (e) { return Promise.reject(new Error("コードが途中で切れているようです。")); }
+    var p;
+    if (m[1] === "H1") {
+      if (typeof DecompressionStream !== "function") return Promise.reject(new Error("このブラウザは古くて読みこめません。ブラウザを新しくしてから開いてください。"));
+      p = pipe(bytes, new DecompressionStream("deflate-raw"));
+    } else p = Promise.resolve(bytes);
+    return p.then(function (u) {
+      var o = JSON.parse(new TextDecoder().decode(u));
+      if (!o || o.v !== 1 || !o.d || typeof o.d !== "object") throw new Error("形がちがいます");
+      return o;
+    }).catch(function (e) { throw new Error("コードが途中で切れているか、形がちがいます。前の機種で、もう一度送り直してください。"); });
+  }
+
+  // 合わせ方：配列は和（同じものは1つ、時刻があれば古い順）、数は大きいほう、オブジェクトは鍵ごとに合わせる、文字はふつう読みこむほう
+  function mergeAny(a, b) {
+    if (a === undefined || a === null) return b;
+    if (b === undefined || b === null) return a;
+    if (Array.isArray(a) && Array.isArray(b)) {
+      var seen = {}, out = [];
+      a.concat(b).forEach(function (x) { var s = JSON.stringify(x); if (!seen[s]) { seen[s] = 1; out.push(x); } });
+      var t = function (x) { return x && typeof x === "object" ? (Date.parse(x.at || x.date || x.savedAt || x.finishedAt || "") || null) : null; };
+      if (out.length && out.every(function (x) { return t(x) !== null; })) out.sort(function (p, q) { return t(p) - t(q); });
+      return out;
+    }
+    if (typeof a === "number" && typeof b === "number") return Math.max(a, b);
+    if (typeof a === "object" && typeof b === "object" && !Array.isArray(a) && !Array.isArray(b)) {
+      var o = {}; Object.keys(a).forEach(function (k) { o[k] = a[k]; });
+      Object.keys(b).forEach(function (k) { o[k] = mergeAny(a[k], b[k]); });
+      return o;
+    }
+    if (typeof a === "string" && typeof b === "string" && a.length > b.length && a.indexOf(b) === 0) return a;   // 類題の "ok+t" を "ok" で下げない
+    return b;
+  }
+  function mergeRaw(cur, inc) {
+    if (cur === null || cur === undefined) return inc;
+    if (cur === inc) return cur;
+    var a = parse(cur), b = parse(inc);
+    if (a === undefined || b === undefined) return cur.length > inc.length && cur.indexOf(inc) === 0 ? cur : inc;   // JSON でない文字（類題の "ok+t" など）
+    return JSON.stringify(mergeAny(a, b));
+  }
+
+  function applyImport(o) {
+    var before = {}, n = 0;
+    try {
+      Object.keys(o.d).forEach(function (k) {
+        if (!ours(k)) return;   // このサイトの記録だけを書く
+        var cur = localStorage.getItem(k), next = mergeRaw(cur, String(o.d[k]));
+        if (next !== cur) { before[k] = cur; localStorage.setItem(k, next); n++; }
+      });
+      localStorage.setItem(BACKUP, JSON.stringify({at: new Date().toISOString(), d: before}));
+    } catch (e) {
+      throw new Error("この機種のブラウザに書きこめませんでした（プライベートブラウズでは保存できません）。");
+    }
+    return n;
+  }
+
+  function showIn(html, warn) { $("hkInMsg").innerHTML = '<p class="' + (warn ? "warnbox" : "okbox") + '">' + html + "</p>"; }
+  function doImport(o) {
+    var n = applyImport(o);
+    showIn(n ? "読みこみました。" + esc(String(n)) + "件の記録を合わせました。過去問演習や類題演習を開くと、前の機種の記録も見られます。"
+             : "読みこみました。この機種には、もう同じ記録が入っていました。");
+    if (window.hsFx) window.hsFx.toast("記録を読みこみました");
+    $("hkFromLink").hidden = true; $("hkPaste").value = "";
+    refreshOut(); showUndo();
+  }
+  function tryImport(text) {
+    return decode(text).then(function (o) {
+      var rows = summary(o.d);
+      if (!rows.length) { showIn("このコードには、記録が入っていませんでした。", true); return; }
+      var when = o.at ? new Date(o.at) : null;
+      var msg = (when ? when.getMonth() + 1 + "/" + when.getDate() + " " + when.getHours() + ":" + String(when.getMinutes()).padStart(2, "0") + " に書き出した記録です。\n" : "") +
+        rows.map(function (r) { return "・" + r[0] + "：" + r[1]; }).join("\n") + "\n\nこの機種の記録と合わせます。よろしいですか？";
+      if (window.confirm(msg)) doImport(o);
+    }).catch(function (e) { showIn(esc(e.message), true); if (window.hsFx) window.hsFx.shake($("hkPaste")); });
+  }
+
+  // 書き出し
+  var LINK = "", CODE = "";
+  function linkOf(code) { return location.href.split("#")[0].split("?")[0] + "#c=" + code; }
+  function refreshOut() {
+    var d = collect(), rows = summary(d);
+    $("hkSum").innerHTML = rows.length ? sumHtml(rows) : "<li>この機種には、まだ記録がありません。</li>";
+    ["hkShare", "hkCopy", "hkSave"].forEach(function (id) { $(id).disabled = !rows.length; });
+    $("hkQr").hidden = true; $("hkOutMsg").innerHTML = "";
+    if (!rows.length) { LINK = CODE = ""; $("hkCode").value = ""; return Promise.resolve(); }
+    return encode({v: 1, at: new Date().toISOString(), d: d}).then(function (code) {
+      CODE = code; LINK = linkOf(code); $("hkCode").value = code;
+      if (LINK.length > LINE_MAX) $("hkOutMsg").innerHTML = '<p class="warnbox">記録が多いので、LINE では途中で切れることがあります。メール・メモ・AirDrop か「ファイルに保存」で送ってください。</p>';
+      drawQr();
+    });
+  }
+  function drawQr() {
+    var box = $("hkQr");
+    if (!LINK || LINK.length > QR_MAX) {
+      if (LINK) { box.innerHTML = '<p class="note">記録が多いので、QR コードには入りきりません。リンクかファイルで送ってください。</p>'; box.hidden = false; }
+      return;
+    }
+    loadQrLib().then(function () {
+      var qr = window.qrcode(0, "L"); qr.addData(LINK); qr.make();
+      box.innerHTML = qr.createSvgTag({cellSize: 4, margin: 2, scalable: true}) +
+        '<p class="note">パソコンからスマホへ移すときは、スマホのカメラでこの QR コードを読みます。出てきたリンクを開くと、読みこむ画面になります。</p>';
+      box.hidden = false;
+    }).catch(function () { /* QR が出せなくても、リンクとファイルで送れる */ });
+  }
+  var qrP = null;
+  function loadQrLib() {
+    if (window.qrcode) return Promise.resolve();
+    return qrP || (qrP = new Promise(function (ok, ng) {
+      var s = document.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js";
+      s.onload = ok; s.onerror = function () { qrP = null; ng(); };
+      document.head.appendChild(s);
+    }));
+  }
+  function copyText(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t);
+    var ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } finally { ta.remove(); }
+    return Promise.resolve();
+  }
+  $("hkCopy").addEventListener("click", function () {
+    copyText(LINK).then(function () { if (window.hsFx) window.hsFx.toast("リンクをコピーしました"); })
+      .catch(function () { $("hkOutMsg").innerHTML = '<p class="warnbox">コピーできませんでした。「コードを見る」を開いて、コードを長押し（右クリック）でコピーしてください。</p>'; });
+  });
+  $("hkShare").addEventListener("click", function () {
+    if (navigator.share) {
+      navigator.share({title: "星飛ぶの勉強部屋の記録", text: "星飛ぶの勉強部屋の記録の引き継ぎ（自分の別の機種で開く）", url: LINK})
+        .catch(function (e) { if (e && e.name !== "AbortError") $("hkCopy").click(); });
+    } else {
+      $("hkCopy").click();
+      $("hkOutMsg").innerHTML = '<p class="okbox">リンクをコピーしました。メールや LINE で自分に送り、別の機種で開いてください。</p>';
+    }
+  });
+  $("hkSave").addEventListener("click", function () {
+    var now = new Date(), ymd = now.getFullYear() + String(now.getMonth() + 1).padStart(2, "0") + String(now.getDate()).padStart(2, "0");
+    var blob = new Blob(["星飛ぶの勉強部屋の記録（別の機種で、このリンクを開くか、記録の引き継ぎのページでこのファイルを読みこむ）\n\n" + LINK + "\n"], {type: "text/plain"});
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "hoshitobu-kiroku-" + ymd + ".txt";
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  });
+
+  // 読みこみ（貼る・ファイル・リンク）
+  $("hkPasteGo").addEventListener("click", function () { tryImport($("hkPaste").value.trim()); });
+  $("hkFileBtn").addEventListener("click", function () { $("hkFile").click(); });
+  $("hkFile").addEventListener("change", function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    f.text().then(tryImport); this.value = "";
+  });
+  var pending = null;
+  (function fromHash() {
+    var m = /[#&]c=(H[01]\.[A-Za-z0-9_-]+)/.exec(location.hash);
+    if (!m) return;
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}   // 記録の入ったリンクを、履歴とアドレス欄に残さない
+    decode(m[1]).then(function (o) {
+      var rows = summary(o.d);
+      if (!rows.length) { showIn("このリンクには、記録が入っていませんでした。", true); return; }
+      pending = o;
+      $("hkLinkSum").innerHTML = "前の機種の記録が届いています。<br>" + rows.map(function (r) { return esc(r[0]) + "：<b>" + esc(r[1]) + "</b>"; }).join("<br>");
+      $("hkFromLink").hidden = false; $("hkInSteps").hidden = true;
+      $("hkIn").scrollIntoView({block: "start"});
+    }).catch(function (e) { showIn(esc(e.message), true); });
+  })();
+  $("hkLinkGo").addEventListener("click", function () {
+    if (!pending) return;
+    try { doImport(pending); pending = null; } catch (e) { showIn(esc(e.message), true); }
+  });
+
+  // 戻す（読みこむ前の値を1回分だけ控えている）
+  function showUndo() {
+    var b = parse(localStorage.getItem(BACKUP) || "null");
+    if (!b || !b.d || !Object.keys(b.d).length) { $("hkUndoCard").hidden = true; return; }
+    var t = new Date(b.at);
+    $("hkUndoNote").textContent = (t.getMonth() + 1) + "/" + t.getDate() + " " + t.getHours() + ":" + String(t.getMinutes()).padStart(2, "0") + " の読みこみで変わった記録を、読みこむ前に戻します。";
+    $("hkUndoCard").hidden = false;
+  }
+  $("hkUndo").addEventListener("click", function () {
+    var b = parse(localStorage.getItem(BACKUP) || "null"); if (!b || !b.d) return;
+    if (!window.confirm("読みこむ前の記録に戻します。よろしいですか？")) return;
+    try {
+      Object.keys(b.d).forEach(function (k) { if (!ours(k)) return; if (b.d[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, b.d[k]); });
+      localStorage.removeItem(BACKUP);
+    } catch (e) { return; }
+    showIn("読みこむ前の記録に戻しました。");
+    refreshOut(); showUndo();
+  });
+
+  try { showUndo(); } catch (e) {}
+  refreshOut().catch(function () { $("hkSum").innerHTML = "<li>記録を書き出せませんでした。</li>"; });
+})();
+</script>
+</body>
+</html>
