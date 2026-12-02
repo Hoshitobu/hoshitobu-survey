@@ -27,6 +27,14 @@
 .ap-share { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.15em; }
 .ap-list { margin: 0; padding-left: 1.2em; }
 .ap-list li { font-size: 16px; line-height: 1.9; }
+.pk-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.pk-row:first-child { border-top: 1px solid var(--line); }
+.pk-name { font-size: 16px; font-weight: 700; }
+.pk-sub { grid-column: 1; font-size: 14px; color: var(--sub); font-variant-numeric: tabular-nums; }
+.pk-row button { grid-column: 2; grid-row: 1 / span 2; margin: 0; min-height: 40px; padding: 0 14px; font-size: 14px; cursor: pointer; border-radius: var(--radius); background: transparent; color: var(--ink); border: 1px solid var(--line-strong); white-space: nowrap; }
+.pk-row button.is-get { background: var(--accent-fill); color: var(--on-accent); border-color: var(--accent-fill); }
+.pk-row button:disabled { opacity: .5; cursor: default; }
+.pk-sub.is-done { color: var(--ok); }
 </style>
 </head>
 <body>
@@ -59,9 +67,17 @@
   <ul class="ap-list">
     <li>ホーム画面のアイコンから、すぐに開けます。</li>
     <li>ブラウザの枠のない、全画面で使えます。</li>
-    <li>一度開いたページは、電波がないときにも開けます（過去問演習・早押しなど）。</li>
+    <li>主なページ（過去問演習・早押し・類題演習など）は、電波がないときにも開けます。ほかのページや過去問の PDF も、下の「電波がなくても使う」でまとめて取りこめます。</li>
   </ul>
   <p class="note">点数を送る・みんなの集計・動画・人どうしの早押しは、つながっているときだけ使えます。</p>
+</div>
+
+<div class="card" id="offline">
+  <h2>電波がなくても使う</h2>
+  <p class="note">ホーム画面に置くと、主なページと部品（約2MB）は自動で取りこみます。ほかのページ・類題演習の問題・過去問の PDF は、ここで選んで取りこめます。量が多いので、Wi-Fi のときがおすすめです。</p>
+  <p class="warnbox" id="pkIos" hidden>iPhone・iPad では、ホーム画面のアイコンから開いたこのページで取りこんでください（Safari で取りこんだものは、ホーム画面のアプリでは使えません）。</p>
+  <div id="pkList"><p class="note">取りこめるものを調べています…</p></div>
+  <p class="note" id="pkUse"></p>
 </div>
 
 <div class="card" id="apIos">
@@ -97,6 +113,115 @@
 </div>
 
 </main>
+<script>
+// 電波がなくても使う：まとめて取りこむ（2026-12-02 本人「一度開いたことが無ければ、結構きついのでは」）。
+// 取りこむものの一覧は、公開リポジトリのファイル一覧（GitHub の API、ログイン不要）から、そのときの最新を作る。取りこんだものは sw.js の hoshitobu-pack の箱に入る
+(function () {
+  "use strict";
+  var PACK = "hoshitobu-pack";
+  var BASE = location.href.replace(/[?#].*$/, "").replace(/[^/]*$/, "");
+  var TREE = "https://api.github.com/repos/Hoshitobu/hoshitobu-survey/git/trees/main?recursive=1";
+  var SKIP = /^(\.|sw\.js$|stats\.json$|thanks\.json$|config\.json$|CNAME$|README)/;
+  var SUBJ = [["数学ⅠA", /(^|-)(IA|math1a)$/], ["数学ⅡB・ⅡBC", /(^|-)(IIB|math2bc)$/], ["物理", /-phys$/], ["物理基礎", /-phys_basic$/],
+              ["化学", /-chem$/], ["化学基礎", /-chem_basic$/], ["生物", /-bio$/], ["生物基礎", /-bio_basic$/], ["地学", /-earth$/], ["地学基礎", /-earth_basic$/]];
+  var $ = function (id) { return document.getElementById(id); };
+  var mb = function (b) { return b >= 1e6 ? (b / 1e6).toFixed(b >= 1e7 ? 0 : 1) + "MB" : Math.max(1, Math.round(b / 1e3)) + "KB"; };
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+  if (ios && !standalone) $("pkIos").hidden = false;
+  if (!("caches" in window) || !("serviceWorker" in navigator)) { $("pkList").innerHTML = '<p class="note">このブラウザでは使えません。</p>'; return; }
+
+  function packsOf(files) {
+    var pages = [], rui = [], pdf = {}, kyu = [];
+    files.forEach(function (f) {
+      var p = f.path;
+      if (SKIP.test(p)) return;
+      if (/\.pdf$/i.test(p)) {
+        if (/^seiri\/kyuseki\//.test(p)) { kyu.push(f); return; }
+        var stem = p.replace(/^.*\//, "").replace(/_(mondai|seikai)\.pdf$/i, "");
+        for (var i = 0; i < SUBJ.length; i++) if (SUBJ[i][1].test(stem)) { (pdf[SUBJ[i][0]] = pdf[SUBJ[i][0]] || []).push(f); return; }
+        return;
+      }
+      if (/^ruidai\/.+\.json$/.test(p)) { rui.push(f); return; }
+      if (/\.(html|js|css|json|webmanifest|svg|png|jpe?g|webp|gif|ico)$/i.test(p)) pages.push(f);
+    });
+    var out = [{id: "pages", name: "全部のページと絵", note: "データの説明・解説動画の一覧・知識の整理など", files: pages},
+               {id: "ruidai", name: "類題演習の問題", note: "類題演習の全部のテーマ", files: rui}];
+    SUBJ.forEach(function (s) {
+      if (!pdf[s[0]]) return;
+      var ys = pdf[s[0]].map(function (f) { return +(/(\d{4})-/.exec(f.path.replace(/^.*\//, "")) || [0, 0])[1]; }).filter(Boolean);
+      var y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+      out.push({id: "pdf-" + s[0], name: "過去問の PDF：" + s[0], note: "問題と正解（" + (y0 === y1 ? y0 : y0 + "〜" + y1) + "）", files: pdf[s[0]]});
+    });
+    if (kyu.length) out.push({id: "kyuseki", name: "求積の冊子（PDF）", note: "数学Ⅲ 求積のノートと解答用紙", files: kyu});
+    return out.filter(function (k) { return k.files.length; });
+  }
+
+  var PACKS = [], have = {};
+  function readHave() {
+    return caches.keys().then(function (names) {
+      return Promise.all(names.filter(function (n) { return /^hoshitobu-(pack|core-)/.test(n); }).map(function (n) {
+        return caches.open(n).then(function (c) { return c.keys(); }).then(function (ks) { ks.forEach(function (r) { have[r.url.replace(/[?#].*$/, "")] = 1; }); });
+      }));
+    });
+  }
+  function row(k) {
+    var done = k.files.filter(function (f) { return have[BASE + f.path]; }).length, all = k.files.length;
+    var bytes = k.files.reduce(function (s, f) { return s + (f.size || 0); }, 0);
+    var full = done === all;
+    return '<div class="pk-row" data-id="' + k.id + '"><span class="pk-name">' + k.name + '</span>' +
+      '<button type="button" class="' + (full ? "" : "is-get") + '" data-act="' + (full ? "del" : "get") + '">' + (full ? "消す" : "取りこむ") + "</button>" +
+      '<span class="pk-sub' + (full ? " is-done" : "") + '">' + (full ? "取りこみずみ" : done ? "一部だけ取りこみずみ（" + done + "/" + all + "）" : "まだ") + "　" + mb(bytes) + "　" + k.note + "</span></div>";
+  }
+  function draw() {
+    $("pkList").innerHTML = PACKS.map(row).join("");
+    if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(function (e) { $("pkUse").textContent = "この機種で使っている量：" + mb(e.usage || 0); });
+  }
+  function load() {
+    fetch(TREE).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (t) {
+      PACKS = packsOf((t.tree || []).filter(function (x) { return x.type === "blob"; }));
+      return readHave();
+    }).then(draw).catch(function () {
+      $("pkList").innerHTML = '<p class="note">取りこめるものの一覧を読めませんでした。少し時間をおいて、もう一度開いてください。</p>';
+    });
+  }
+
+  function get(k, btn, sub) {
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});   // 取りこんだものを、ブラウザが勝手に消さないように頼む
+    var todo = k.files.filter(function (f) { return !have[BASE + f.path]; }), i = 0, ok = 0, ng = 0, total = todo.length;
+    btn.disabled = true;
+    return caches.open(PACK).then(function (c) {
+      function next() {
+        if (i >= todo.length) return Promise.resolve();
+        var f = todo[i++], u = BASE + f.path;
+        return fetch(u, {cache: "no-cache"}).then(function (r) {
+          if (!r.ok) throw new Error(r.status);
+          return c.put(u, r).then(function () { have[u] = 1; ok++; });
+        }).catch(function () { ng++; }).then(function () {
+          sub.textContent = "取りこみ中… " + (ok + ng) + "/" + total;
+          return next();
+        });
+      }
+      return Promise.all([next(), next(), next(), next()]);
+    }).then(function () {
+      draw();
+      if (window.hsFx) window.hsFx.toast(ng ? "一部は取りこめませんでした（" + ng + "件）" : "「" + k.name + "」を取りこみました", !!ng);
+    }).catch(function () { btn.disabled = false; sub.textContent = "この機種に保存できませんでした（空き容量・プライベートブラウズを確かめてください）"; });
+  }
+  function del(k) {
+    return caches.open(PACK).then(function (c) {
+      return Promise.all(k.files.map(function (f) { return c.delete(BASE + f.path, {ignoreSearch: true}).then(function () { delete have[BASE + f.path]; }); }));
+    }).then(function () { have = {}; return readHave(); }).then(draw);
+  }
+  $("pkList").addEventListener("click", function (e) {
+    var btn = e.target.closest && e.target.closest("button[data-act]"); if (!btn) return;
+    var id = btn.closest(".pk-row").getAttribute("data-id"), k = PACKS.filter(function (x) { return x.id === id; })[0]; if (!k) return;
+    if (btn.getAttribute("data-act") === "get") get(k, btn, btn.parentNode.querySelector(".pk-sub"));
+    else if (window.confirm("「" + k.name + "」の取りこんだものを、この機種から消します。よろしいですか？")) del(k);
+  });
+  load();
+})();
+</script>
 <script>
 // ホーム画面に置く案内（2026-12-02 本人「PWAだな」）。Android・パソコンの Chrome では、置ける状態ならボタンを出す
 (function () {
