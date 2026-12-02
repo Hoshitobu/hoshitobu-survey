@@ -1,17 +1,34 @@
 /* 予定の置き場（window.HSPlan）。予定の読み書きは、ここ1か所に集める（2026-12-02）。
  * 本人「これからの予定を決めるとかできたらいいよね。すごく」「この過去問をいつやるとか、決められたら受験生凄く楽」
- * → 開いたとき「今日やることが決まっている」状態にする。予定表は書きこむ道具ではなく、自動で埋まり、動かせるもの。
  *
- * 記録はこの端末の localStorage だけ（名前・メールは聞かない。サーバーには送らない）。
- *   hoshitobu-plan:items … 予定の配列。1件＝{id, date:"YYYY-MM-DD", type:"kakomon"|"review"|"free", exam, q, items, title,
- *                                          state:"todo"|"done"|"skip", how:"auto"|"manual", at, from?, src?}
- *   hoshitobu-plan:setup … {sids:[科目id], days:[使える曜日 0〜6], reserve:予備の曜日, examDate:"2027-01-16"}
+ * 2026-12-03 組み直し。本人「予定は、自分で組んだ方がいいよ。AI にいれさせるんじゃなくて。
+ *   個人的なお勧めは日曜日に全部解いて、それで復習を平日にすること。そうしたら、僕の動画にも会うしね。」
+ *   本人「一番、受験生が自分で考えて入れられる方法をね」
+ * → 予定は本人が「何を・いつ・（なぜ）」を選んで入れる。自動で全部を埋める処理（autoFill）と、遅れた予定を予備の曜日へ回す処理は外した。
+ *   日曜に過去問を入れた直後だけ、平日の復習の下書き（reviewDraft。大問ごと）を本人が開けば見せ、× で外してから applyDraft で入れる。
+ *   残す自動：過去問演習で記録したときの × の解き直し（1・3・7・14日後。本人が解いた記録から入るもの）。
+ *
+ * 記録はこの端末の localStorage だけ（名前・メールは聞かない。サーバーには送らない）。鍵は全部 hoshitobu-plan: で始める（hikitsugi.html が運ぶ）。
+ *   hoshitobu-plan:items … 予定の配列。1件＝{id, date:"YYYY-MM-DD", type:"kakomon"|"review"|"nijii"|"free", exam, q, items, title,
+ *                                          state:"todo"|"done"|"skip", how, at, from?, src?, kaijo?, qs?, why?, start?, end?}
+ *       how … "manual"（自分で入れた）／"osusume"（平日の復習の下書きから入れた）／"auto"（解き直しの自動。前の版の自動の割りふりも "auto"）
+ *       nijii … 二次試験の対策。qs … 復習する大問の番号。why … なぜ入れたか（WHY の鍵。省ける）
+ *       start・end … "HH:MM"。あってもなくてもよい（週の表で使う。時刻のない予定は、その日の「終日」の段に出る）
+ *       kaijo … みんなで解こうの回の id（kaijo.html?r=<id>）
+ *   hoshitobu-plan:setup … {sids:[受ける科目id], examDate:"2027-01-16"}。前の版の days・reserve が残っていても、そのまま置いておく（消さない）
+ *   hoshitobu-plan:fixed … 毎週くり返す固定の予定（学校・塾・通学・部活など）。週の表（yotei.html の「週」）で使う
+ *       1件＝{id, title, kind:"school"|"juku"|"commute"|"club"|"other", days:[0〜6], start, end, ex?:{もとの日: {off:true}|{date, start?, end?}}, uid?}
+ *       ex … その日だけ消した（off）・その日だけ動かした（date・時刻）例外。uid … Google カレンダーから読みこんだもの（同じものを2回入れない）
+ *   hoshitobu-plan:periods … 期間の予定（冬期講習など）。2026-12-03 本人「冬休みの講習とかをまとめて入れられるようにしてもいいかもね」
+ *       1件＝{id, title, kind, from:"YYYY-MM-DD", to, days, start, end, ex?, uid?}（ex は固定の予定と同じ。休みの日は {off:true}）
+ *   hoshitobu-plan:ui … {noReview:[日曜], view:"day"|"week"|"month", hide:[週の表で隠す色の種類]}
  * 日付は端末の時刻の日付（日本で使われる前提。UTC に直さない）。
- * 過去問の名前・解説動画は kakomon/kakomon-data.js（window.KAKOMON_EXAMS）があるときだけ引く。なくても予定の読み書きはできる。
+ * 過去問の名前・解説動画は kakomon/kakomon-data.js（window.KAKOMON_EXAMS）、みんなで解こうの回は kaijo-data.js（window.KAIJO_ROUNDS）があるときだけ引く。
  */
 (function () {
   "use strict";
   var KEY = "hoshitobu-plan:items", SETUP = "hoshitobu-plan:setup";
+  var FIXED = "hoshitobu-plan:fixed", UI = "hoshitobu-plan:ui", PERIODS = "hoshitobu-plan:periods";   // 名前は hoshitobu-plan: の頭にそろえる（記録の引き継ぎ hikitsugi.html がこの頭で運ぶ）
   var EXAM_DATE = "2027-01-16";          // 2027年度の共通テスト（1日目）
   var REVIEW_DAYS = [1, 3, 7, 14];       // 解き直しを入れる日（記録した日から）
   var WD = ["日", "月", "火", "水", "木", "金", "土"];
@@ -25,26 +42,38 @@
   function diffDays(a, b) { return Math.round((parse(b) - parse(a)) / 86400000); }   // b − a（日）
   function wday(s) { return parse(s).getDay(); }
   function md(s) { var d = parse(s); return (d.getMonth() + 1) + "/" + d.getDate() + "（" + WD[d.getDay()] + "）"; }
+  // 今週の日曜（週は月曜から数える。今日が日曜なら今日）
+  function thisSunday(s) { s = s || today(); var w = wday(s); return w === 0 ? s : addDays(s, 7 - w); }
 
   // ---- 読み書き（使えない機種・容量いっぱいでも止まらない）
   function readJSON(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v === null ? d : v; } catch (e) { return d; } }
   function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   function changed() { try { window.dispatchEvent(new CustomEvent("hsplan:change")); } catch (e) { /* 古いブラウザ */ } }
   function all() { var a = readJSON(KEY, []); return Array.isArray(a) ? a.filter(function (x) { return x && x.id && parse(x.date); }) : []; }
+  var TYPE_ORDER = {kakomon: 0, review: 1, nijii: 2, free: 3};
   function saveAll(list) {
-    list.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : TYPE_ORDER[a.type] - TYPE_ORDER[b.type]; });
+    list.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (TYPE_ORDER[a.type] || 0) - (TYPE_ORDER[b.type] || 0); });
     var ok = writeJSON(KEY, list); changed(); return ok;
   }
-  var TYPE_ORDER = {kakomon: 0, review: 1, free: 2};
+  // なぜ入れたか（省ける。予定のカードに小さく出す）
+  var WHY = {mada: "まだ解いていない", weak: "弱い分野がある", minna: "みんなで解く", again: "もう一度"};
+  function hm(s) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(s || "") ? s : null; }   // "HH:MM"
   var seq = 0;
   function newId() { return "p" + Date.now().toString(36) + (seq++).toString(36) + Math.random().toString(36).slice(2, 6); }
-  function add(it) {
-    var list = all();
+  function make(it) {
     var x = {id: newId(), date: it.date || today(), type: it.type || "free", exam: it.exam || null, q: it.q == null ? null : it.q,
              items: it.items || null, title: String(it.title || "").slice(0, 80), state: "todo", how: it.how || "manual", at: new Date().toISOString()};
     if (it.src) x.src = it.src;
-    list.push(x); saveAll(list); return x;
+    if (it.kaijo) x.kaijo = it.kaijo;
+    if (Array.isArray(it.qs) && it.qs.length) x.qs = it.qs.map(Number);
+    if (WHY[it.why]) x.why = it.why;
+    if (hm(it.start)) x.start = it.start;     // 時刻は、あってもなくてもよい（週の表で使う。update では消えない）
+    if (hm(it.end)) x.end = it.end;
+    return x;
   }
+  function add(it) { var list = all(), x = make(it); list.push(x); saveAll(list); return x; }
+  // まとめて入れる（1回の書きこみで）
+  function addMany(arr) { var list = all(), out = arr.map(make); list.push.apply(list, out); saveAll(list); return out; }
   function update(id, patch) {
     var list = all(), hit = null;
     list.forEach(function (x) { if (x.id === id) { Object.keys(patch).forEach(function (k) { x[k] = patch[k]; }); hit = x; } });
@@ -55,19 +84,30 @@
   // 別の日へ（最初の日を from に残す。遅れて回したことが分かるように）
   function move(id, date) { var x = all().filter(function (y) { return y.id === id; })[0]; if (!x || !parse(date)) return null; return update(id, {date: date, from: x.from || x.date}); }
   function onDate(s) { return all().filter(function (x) { return x.date === s; }); }
+  // 遅れた予定（今日より前で、まだのもの）。回すのは本人がボタンで（2026-12-03 本人「自分で組んだ方がいい」）
+  function late() { var t = today(); return all().filter(function (x) { return x.state === "todo" && x.date < t; }); }
 
   function setup() {
     var s = readJSON(SETUP, null);
     if (!s || !Array.isArray(s.sids)) return null;
-    return {sids: s.sids, days: Array.isArray(s.days) ? s.days : [], reserve: s.reserve == null ? 0 : +s.reserve, examDate: parse(s.examDate) ? s.examDate : EXAM_DATE};
+    s.examDate = parse(s.examDate) ? s.examDate : EXAM_DATE;
+    return s;
   }
-  function saveSetup(s) { var ok = writeJSON(SETUP, {sids: s.sids || [], days: s.days || [], reserve: s.reserve == null ? 0 : +s.reserve, examDate: s.examDate || EXAM_DATE}); changed(); return ok; }
+  // 前の版の days・reserve などは消さずに、渡したところだけ書きかえる
+  function saveSetup(p) {
+    var s = readJSON(SETUP, null) || {};
+    Object.keys(p || {}).forEach(function (k) { s[k] = p[k]; });
+    if (!Array.isArray(s.sids)) s.sids = [];
+    if (!parse(s.examDate)) s.examDate = EXAM_DATE;
+    var ok = writeJSON(SETUP, s); changed(); return ok;
+  }
   function examDate() { var s = setup(); return s ? s.examDate : EXAM_DATE; }
   function daysLeft() { return diffDays(today(), examDate()); }
 
   // ---- 過去問の名前（kakomon-data.js があるとき）
   function exams() { return window.KAKOMON_EXAMS || []; }
   function examById(id) { var E = exams(); for (var i = 0; i < E.length; i++) if (E[i].id === id) return E[i]; return null; }
+  function examFor(year, kind, sid) { var E = exams(); for (var i = 0; i < E.length; i++) if (E[i].year === year && E[i].kind === kind && E[i].sid === sid) return E[i]; return null; }
   // 科目の短い名前：数学は「数学ⅠA」「数学ⅡBC」（旧課程は「数学ⅡB」）、ほかはデータの正式名（「（旧課程）」は外す）
   function subjName(e) {
     if (!e) return "";
@@ -80,6 +120,7 @@
     if (e.kind === "workbook") return e.title || "";
     return e.year + (e.kind === "追試験" ? " 追試" : "") + " " + subjName(e);
   }
+  function yearTitle(year, kind) { return year + (kind === "追試験" ? " 追試" : " 本試"); }
   // 解き直しの設問の名前（「ア–ウ」など）
   function itemLabels(x) {
     var e = examById(x.exam);
@@ -94,6 +135,7 @@
     var e = examById(x.exam);
     if (!e || !e.videos) return null;
     if (x.q != null && e.videos[x.q]) return e.videos[x.q];
+    if (x.qs && x.qs.length && e.videos[x.qs[0]]) return e.videos[x.qs[0]];
     return x.type === "kakomon" ? e.videos["1"] || null : null;
   }
   function minutesOf(x) { var e = examById(x.exam); return e && x.type === "kakomon" ? e.minutes : null; }
@@ -103,57 +145,231 @@
     try { var h = JSON.parse(localStorage.getItem("kakomon." + id + ".history") || "[]"); return Array.isArray(h) && h.length > 0; } catch (e) { return false; }
   }
 
-  // ---- 次の予備の曜日（from の日をふくむ。共通テストの前日まで）
-  function nextReserve(from) {
-    var s = setup(), last = addDays(examDate(), -1);
-    if (!s) return null;
-    for (var d = from; d <= last; d = addDays(d, 1)) if (wday(d) === s.reserve) return d;
+  // ---- みんなで解こうの回（kaijo-data.js があるとき）
+  function kaijoOn(date) { var R = window.KAIJO_ROUNDS || []; for (var i = 0; i < R.length; i++) if (R[i].date === date) return R[i]; return null; }
+  function kaijoById(id) { var R = window.KAIJO_ROUNDS || []; for (var i = 0; i < R.length; i++) if (R[i].id === id) return R[i]; return null; }
+
+  // 前の版の「自動の割りふり」で入った、今日から先のまだの過去問（予定のページから、まとめて消せるようにする）
+  function isOldAuto(x, t) { return x.type === "kakomon" && x.how === "auto" && x.state === "todo" && x.date >= (t || today()); }
+  function oldAuto() { var t = today(); return all().filter(function (x) { return isOldAuto(x, t); }); }
+  function removeOldAuto() { var t = today(), list = all(), n = list.length; list = list.filter(function (x) { return !isOldAuto(x, t); }); saveAll(list); return n - list.length; }
+
+  // ---- 記録の点数（過去問演習の最後の記録の合計点。なければ null）
+  function score(id) {
+    try { var h = JSON.parse(localStorage.getItem("kakomon." + id + ".history") || "[]"); var r = Array.isArray(h) && h.length ? h[h.length - 1] : null; return r && typeof r.total === "number" ? r.total : null; } catch (e) { return null; }
+  }
+  // 共通テストの前日までに残っている日曜の数（今日が日曜なら今日も数える）
+  function sundaysLeft() { var n = 0, last = addDays(examDate(), -1); for (var d = thisSunday(); d <= last; d = addDays(d, 7)) n++; return n; }
+
+  /* 平日の復習の下書き（2026-12-03 本人「個人的なお勧めは日曜日に全部解いて、それで復習を平日にすること」）
+   *   日曜に過去問を入れた直後に、本人が「並べてみる」を押したときだけ作る。ここでは入れない（画面で × を外してから applyDraft）。
+   *   その日曜に入っている過去問の大問（kakomon-data.js の qs）を、科目の順に、月曜から土曜（共通テストの前日まで）へ等しく分ける。
+   *   1件＝{date, type:"review", exam, qs:[大問], title}。1日に2つの科目がまたがるときは、科目ごとに別の件にする。 */
+  function reviewDraft(sunday) {
+    var last = addDays(examDate(), -1), days = [];
+    for (var i = 1; i <= 6; i++) { var d = addDays(sunday, i); if (d <= last) days.push(d); }
+    var pairs = [];
+    onDate(sunday).forEach(function (x) {
+      if (x.type !== "kakomon" || x.state === "skip") return;
+      var e = examById(x.exam); if (!e) return;
+      (e.qs || []).forEach(function (q) { pairs.push({e: e, q: q[0]}); });
+    });
+    if (!days.length || !pairs.length) return [];
+    var out = [], k = 0, base = Math.floor(pairs.length / days.length), extra = pairs.length % days.length;
+    days.forEach(function (d, di) {
+      var n = base + (di < extra ? 1 : 0), byExam = [];
+      for (var j = 0; j < n; j++, k++) {
+        var p = pairs[k], g = byExam.filter(function (b) { return b.e === p.e; })[0];
+        if (!g) { g = {e: p.e, qs: []}; byExam.push(g); }
+        g.qs.push(p.q);
+      }
+      byExam.forEach(function (g) {
+        out.push({date: d, type: "review", exam: g.e.id, qs: g.qs, title: examTitle(g.e) + " 第" + g.qs.join("・") + "問の復習"});
+      });
+    });
+    return out;
+  }
+  // 下書きから本人が残した分を入れる
+  function applyDraft(items) {
+    var list = all(), add2 = (items || []).map(function (it) { var o = {}; Object.keys(it).forEach(function (k) { o[k] = it[k]; }); o.how = "osusume"; return make(o); });
+    list.push.apply(list, add2); saveAll(list);
+    return add2.length;
+  }
+  // 「平日の復習も並べてみる？」を断った日曜（その週は、もう聞かない）
+  function declined(sunday) { var u = readJSON(UI, {}); return !!(u && Array.isArray(u.noReview) && u.noReview.indexOf(sunday) >= 0); }
+  function decline(sunday) { var u = readJSON(UI, {}) || {}; u.noReview = (Array.isArray(u.noReview) ? u.noReview : []).filter(function (d) { return d >= today(); }); if (u.noReview.indexOf(sunday) < 0) u.noReview.push(sunday); writeJSON(UI, u); }
+
+  /* 毎週くり返す固定の予定（学校・塾・通学・部活など）。2026-12-03 本人「塾の時間や、学校の時間、通学時間も含めて、Google calendar みたいにやるべき」
+   * 時間つきの週の表（yotei.html の「週」）で使う。その週だけ消す・ずらすは ex（例外）に持つ（2026-12-03）。
+   *   hoshitobu-plan:fixed … [{id, title, kind:"school"|"juku"|"commute"|"club"|"other", days:[0〜6], start:"HH:MM", end:"HH:MM", ex?, uid?}] */
+  var FIXED_KINDS = ["school", "juku", "commute", "club", "other"];
+  function cleanEx(ex) {
+    var out = {};
+    if (ex && typeof ex === "object") Object.keys(ex).forEach(function (d) {
+      var v = ex[d];
+      if (!parse(d) || !v) return;
+      if (v.off) out[d] = {off: true};
+      else if (parse(v.date)) { var o = {date: v.date}; if (hm(v.start)) o.start = v.start; if (hm(v.end)) o.end = v.end; out[d] = o; }
+    });
+    return out;
+  }
+  function cleanRep(x) {
+    var days = [];
+    (x.days || []).map(Number).forEach(function (w) { if (w >= 0 && w <= 6 && days.indexOf(w) < 0) days.push(w); });
+    days.sort();
+    var o = {id: x.id || newId(), title: String(x.title || "").slice(0, 40), kind: FIXED_KINDS.indexOf(x.kind) >= 0 ? x.kind : "other",
+             days: days, start: hm(x.start), end: hm(x.end), ex: cleanEx(x.ex)};
+    if (x.uid) o.uid = String(x.uid).slice(0, 200);
+    return o;
+  }
+  function fixed() {
+    var a = readJSON(FIXED, []);
+    return Array.isArray(a) ? a.filter(function (x) { return x && x.id && Array.isArray(x.days); }) : [];
+  }
+  function saveFixed(list) {
+    var ok = writeJSON(FIXED, (list || []).filter(Boolean).map(cleanRep)); changed(); return ok;
+  }
+  function addFixed(x) { var list = fixed(), y = cleanRep(x); list.push(y); saveFixed(list); return y; }
+  function updateFixed(id, patch) { var list = fixed(); list.forEach(function (x) { if (x.id === id) Object.keys(patch).forEach(function (k) { x[k] = patch[k]; }); }); saveFixed(list); }
+  function removeFixed(id) { saveFixed(fixed().filter(function (x) { return x.id !== id; })); }
+
+  /* 期間の予定（冬期講習など）。2026-12-03 本人「冬休みの講習とかをまとめて入れられるようにしてもいいかもね」
+   *   名前・期間（from〜to）・曜日・時刻を1回入れると、その期間に並ぶ。休みの日は ex[日] = {off:true} で外す */
+  function periods() {
+    var a = readJSON(PERIODS, []);
+    return Array.isArray(a) ? a.filter(function (x) { return x && x.id && Array.isArray(x.days) && parse(x.from) && parse(x.to); }) : [];
+  }
+  function cleanPeriod(x) {
+    var o = cleanRep(x), f = parse(x.from) ? x.from : today(), t = parse(x.to) ? x.to : f;
+    o.from = f <= t ? f : t; o.to = f <= t ? t : f;
+    return o;
+  }
+  function savePeriods(list) {
+    var ok = writeJSON(PERIODS, (list || []).filter(Boolean).map(cleanPeriod)); changed(); return ok;
+  }
+  function addPeriod(x) { var list = periods(), y = cleanPeriod(x); list.push(y); savePeriods(list); return y; }
+  function updatePeriod(id, patch) { var list = periods(); list.forEach(function (x) { if (x.id === id) Object.keys(patch).forEach(function (k) { x[k] = patch[k]; }); }); savePeriods(list); }
+  function removePeriod(id) { savePeriods(periods().filter(function (x) { return x.id !== id; })); }
+  // その日だけの例外（which："fixed"｜"period"。v：null で元にもどす／{off:true}／{date, start, end}）
+  function setEx(which, id, orig, v) {
+    var list = which === "fixed" ? fixed() : periods();
+    list.forEach(function (x) {
+      if (x.id !== id) return;
+      x.ex = x.ex || {};
+      if (v) x.ex[orig] = v; else delete x.ex[orig];
+    });
+    if (which === "fixed") saveFixed(list); else savePeriods(list);
+  }
+
+  // ---- 色の種類（週の表の帯の色・色の一覧の並び。2026-12-03）
+  var CATS = [["school", "学校"], ["juku", "塾・講習"], ["commute", "通学"], ["club", "部活"],
+              ["kakomon", "共テの過去問"], ["review", "復習"], ["nijii", "二次の対策"], ["free", "そのほか"]];
+  var KIND_NAME = {school: "学校", juku: "塾・講習", commute: "通学", club: "部活", other: "そのほか"};
+  function catOfItem(x) { return TYPE_ORDER[x.type] != null ? x.type : "free"; }
+  function catOfKind(k) { return KIND_NAME[k] && k !== "other" ? k : "free"; }
+
+  // ---- 時刻（"HH:MM" ⇔ 分）
+  function mins(s) { var m = /^(\d\d):(\d\d)$/.exec(s || ""); return m ? +m[1] * 60 + +m[2] : null; }
+  function fromMins(n) { n = Math.max(0, Math.min(n, 23 * 60 + 59)); return pad(Math.floor(n / 60)) + ":" + pad(n % 60); }
+  function hmText(s) { var n = mins(s); return n == null ? "" : Math.floor(n / 60) + ":" + pad(n % 60); }   // 表に出す形（8:30）
+  // 終わりの分（終わりがなければ1時間、始まりより前なら24時まで）
+  function endMins(s, e) { var a = mins(s), b = mins(e); if (a == null) return null; if (b == null) return Math.min(a + 60, 1440); return b <= a ? 1440 : b; }
+
+  /* 表に出す1件（予定・毎週の予定・期間の予定を同じ形に）。a〜b の日（"YYYY-MM-DD"）の分
+   *   {key, src:"item"|"fixed"|"period", id, date, orig?, start, end, title, cat, state?, moved?, item?, rep?} */
+  function repOcc(x, src, a, b, out) {
+    var lo = a, hi = b, ex = x.ex || {};
+    if (src === "period") { if (x.from > lo) lo = x.from; if (x.to < hi) hi = x.to; }
+    for (var d = lo; d <= hi; d = addDays(d, 1)) {
+      if (x.days.indexOf(wday(d)) < 0) continue;
+      var e = ex[d];
+      if (e && (e.off || e.date)) continue;   // その日だけ消した日・動かした日（動かした先は下で出す）
+      out.push(occ(x, src, d, d, x.start, x.end, false));
+    }
+    Object.keys(ex).forEach(function (o) {
+      var e = ex[o];
+      if (!e || !e.date || e.date < a || e.date > b || !parse(o) || x.days.indexOf(wday(o)) < 0) return;
+      if (src === "period" && (o < x.from || o > x.to)) return;
+      out.push(occ(x, src, e.date, o, e.start || x.start, e.end || x.end, true));
+    });
+  }
+  function occ(x, src, date, orig, s, e, moved) {
+    return {key: (src === "fixed" ? "f:" : "p:") + x.id + ":" + orig, src: src, id: x.id, date: date, orig: orig,
+            start: hm(s), end: hm(e), title: x.title || KIND_NAME[x.kind] || "予定", cat: catOfKind(x.kind), moved: moved, rep: x};
+  }
+  function itemOcc(x) {
+    return {key: "i:" + x.id, src: "item", id: x.id, date: x.date, start: hm(x.start), end: hm(x.end), title: x.title, cat: catOfItem(x), state: x.state, item: x};
+  }
+  function occurrences(a, b) {
+    var out = [];
+    all().forEach(function (x) { if (x.date >= a && x.date <= b) out.push(itemOcc(x)); });
+    fixed().forEach(function (x) { repOcc(x, "fixed", a, b, out); });
+    periods().forEach(function (x) { repOcc(x, "period", a, b, out); });
+    return out;
+  }
+  // 週の時間の内訳（月曜から7日。時刻のある予定だけ。見送ったものは数えない）。2026-12-03 共テと二次のつり合いを自分で見て決めるため
+  function weekMinutes(monday) {
+    var r = {kakomon: 0, review: 0, nijii: 0}, sun = addDays(monday, 6);
+    all().forEach(function (x) {
+      if (x.date < monday || x.date > sun || x.state === "skip" || !hm(x.start) || r[x.type] == null) return;
+      r[x.type] += endMins(x.start, x.end) - mins(x.start);
+    });
+    return r;
+  }
+  function mondayOf(s) { return addDays(s, -((wday(s) + 6) % 7)); }
+
+  // ---- Google カレンダーへ（ログインなし。Google カレンダーの「予定を作る」画面へのリンク）。2026-12-03 本人「1段目がいい」
+  var SITE = "https://hoshitobu.github.io/hoshitobu-survey/";
+  var BYDAY = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
+  function dts(d, n) { return n >= 1440 ? addDays(d, 1).replace(/-/g, "") + "T000000" : d.replace(/-/g, "") + "T" + fromMins(n).replace(":", "") + "00"; }
+  function dd(d) { return d.replace(/-/g, ""); }
+  // 予定の説明（過去問のページと解説動画）
+  function detailsOf(x) {
+    var L = [], href = hrefOf(x), vid = videoOf(x);
+    if (href) L.push((x.type === "review" ? "解き直す：" : "解く：") + SITE + href);
+    if (vid) L.push("解説動画：" + vid);
+    L.push("星飛ぶの勉強部屋の予定から：" + SITE + "yotei.html");
+    return L.join("\n");
+  }
+  // くり返しの最初の日（今日から先。期間の予定は期間の中）
+  function firstDay(rep, src) {
+    var d = today();
+    if (src === "period" && rep.from > d) d = rep.from;
+    for (var i = 0; i < 7; i++, d = addDays(d, 1)) {
+      if (src === "period" && d > rep.to) return null;
+      if (rep.days.indexOf(wday(d)) >= 0) return d;
+    }
     return null;
   }
-
-  /* 自動の割りふり：共通テストの前日までの「使える曜日」（予備の曜日は除く）に、まだ記録のない本試験を新しい年度から順に入れる。
-   * 1日1つが基本。年度の中では、選んだ科目の順にかわるがわる（2026 数学ⅠA → 2026 化学 → … → 2025 数学ⅠA …）。
-   * 前に自動で入れたまだの予定（今日から先）は組み直す。自分で入れた予定・解き直し・終わった予定はそのまま。 */
-  function autoFill() {
-    var s = setup();
-    if (!s) return {placed: 0, left: 0};
-    var t = today(), last = addDays(s.examDate, -1);
-    var list = all().filter(function (x) { return !(x.type === "kakomon" && x.how === "auto" && x.state === "todo" && x.date >= t); });
-    var planned = {}, busy = {};
-    list.forEach(function (x) {
-      if (x.type !== "kakomon" || x.state === "skip") return;
-      planned[x.exam] = true;
-      if (x.state === "todo") busy[x.date] = true;
-    });
-    var order = s.sids.slice();
-    var cand = exams().filter(function (e) { return e.kind === "本試験" && order.indexOf(e.sid) >= 0 && !solved(e.id) && !planned[e.id]; })
-      .sort(function (a, b) { return b.year - a.year || order.indexOf(a.sid) - order.indexOf(b.sid); });
-    var slots = [];
-    for (var d = t; d <= last; d = addDays(d, 1)) {
-      var w = wday(d);
-      if (s.days.indexOf(w) >= 0 && w !== s.reserve && !busy[d]) slots.push(d);
-    }
-    var n = Math.min(slots.length, cand.length);
-    for (var i = 0; i < n; i++) {
-      list.push({id: newId(), date: slots[i], type: "kakomon", exam: cand[i].id, q: null, items: null, title: examTitle(cand[i]),
-                 state: "todo", how: "auto", at: new Date().toISOString()});
-    }
-    saveAll(list);
-    return {placed: n, left: cand.length - n, slots: slots.length};
+  // UNTIL（期間の最後の日の終わり。時刻つきは UTC で書く決まり：日本時間の 23:59:59 ＝ 同じ日の 14:59:59Z）
+  function untilOf(rep) { return rep.start ? dd(rep.to) + "T145959Z" : dd(rep.to); }
+  function rruleOf(rep, src) {
+    return "FREQ=WEEKLY;BYDAY=" + rep.days.map(function (w) { return BYDAY[w]; }).join(",") + (src === "period" ? ";UNTIL=" + untilOf(rep) : "");
+  }
+  function gcalLink(title, d, s, e, details, rule) {
+    var q = ["action=TEMPLATE", "text=" + encodeURIComponent(title || "予定")];
+    if (hm(s)) q.push("dates=" + dts(d, mins(s)) + "/" + dts(d, endMins(s, e)), "ctz=Asia%2FTokyo");
+    else q.push("dates=" + dd(d) + "/" + dd(addDays(d, 1)));
+    if (rule) q.push("recur=" + encodeURIComponent("RRULE:" + rule));
+    if (details) q.push("details=" + encodeURIComponent(details));
+    return "https://calendar.google.com/calendar/render?" + q.join("&");
+  }
+  function gcalItem(x) { return gcalLink(x.title, x.date, x.start, x.end, detailsOf(x)); }
+  // 毎週の予定・期間の予定は、くり返しのまま入れる（その日だけの例外は入らない）
+  function gcalRep(rep, src) {
+    var d = firstDay(rep, src);
+    return d ? gcalLink(rep.title || KIND_NAME[rep.kind], d, rep.start, rep.end, "", rruleOf(rep, src)) : null;
   }
 
-  /* 遅れた予定は翌日に積まず、次の予備の曜日にまとめて回す（毎日に積みあがると、開かなくなるため）。
-   * 予備の曜日が共通テストまでに残っていなければ、動かさない。戻り値：{n, to} */
-  function rollOver() {
-    var t = today(), to = nextReserve(t);
-    if (!to) return {n: 0, to: null};
-    var list = all(), n = 0;
-    list.forEach(function (x) { if (x.state === "todo" && x.date < t) { x.from = x.from || x.date; x.date = to; n++; } });
-    if (n) saveAll(list);
-    return {n: n, to: to};
-  }
+  // ---- 画面の覚え（表示の切りかえ・隠す色。hoshitobu-plan:ui）
+  function ui() { var u = readJSON(UI, {}); return u && typeof u === "object" ? u : {}; }
+  function saveUi(p) { var u = ui(); Object.keys(p || {}).forEach(function (k) { u[k] = p[k]; }); writeJSON(UI, u); }
 
-  // 今日の予定（まだのもの。過去問 → 解き直し → 自分の予定の順）
+  // 前の版の「遅れた予定を予備の曜日へまとめて回す」は 2026-12-03 にやめた（本人が「別の日へ」「今週の日曜へ」で動かす）。
+  // 古いページ（キャッシュに残ったトップなど）が呼んでも止まらないよう、名前だけ残す。何も動かさない
+  function rollOver() { return {n: 0, to: null}; }
+
+  // 今日の予定（まだのもの。過去問 → 解き直し・復習 → 二次の対策 → そのほかの順）
   function todayTodo(max) {
     var t = today();
     var a = all().filter(function (x) { return x.date === t && x.state === "todo"; });
@@ -161,8 +377,9 @@
   }
 
   /* 過去問演習で記録を保存したとき（kakomon-core.js から呼ぶ）。
-   *   1. その試験の今日以前の過去問の予定（まだのもの）を「できた」にする。自動で入れた先の予定も（前倒しで解いた）
-   *   2. 今日以前の、その試験の解き直しの予定で、今回 ○× をつけた大問のものも「できた」にする
+   *   1. その試験の今日以前の過去問の予定（まだのもの）を「できた」にする。前の版の自動で入れた先の予定も（前倒しで解いた）
+   *   2. 今日以前の、その試験の解き直しの予定で、今回 ○× をつけた大問のものも「できた」にする。
+   *      大問をいくつか決めた復習（qs）は、そのどれかに ○× をつけたら。大問を決めていない復習は、その試験を記録したら「できた」
    *   3. × の設問があれば、大問ごとに 1・3・7・14 日後へ解き直しを入れる（同じ大問のまだの解き直しは、新しい × で入れ直す）
    *      大問ごとに点数を入れる試験（設問の ○× がない）は、満点でない大問を解き直す
    * 戻り値：{done, reviews:[大問番号], days} */
@@ -184,7 +401,7 @@
     list.forEach(function (x) {
       if (x.exam !== exam.id || x.state !== "todo") return;
       if (x.type === "kakomon" && (x.date <= t || x.how === "auto")) { x.state = "done"; x.doneAt = rec.at; done++; }
-      else if (x.type === "review" && x.date <= t && markedQ[x.q]) { x.state = "done"; x.doneAt = rec.at; done++; }
+      else if (x.type === "review" && x.date <= t && (markedQ[x.q] || (x.qs && x.qs.some(function (q) { return markedQ[q]; })) || (x.q == null && !x.qs))) { x.state = "done"; x.doneAt = rec.at; done++; }
     });
     var qs = Object.keys(wrong).map(Number).sort(function (a, b) { return a - b; });
     // 同じ記録を記録し直したとき（replaces）や、同じ大問のまだの解き直しは、今回の × で入れ直す
@@ -209,32 +426,171 @@
     return {done: done, reviews: days.length ? qs : [], days: days};
   }
 
-  // ---- 端末のカレンダーへ（.ics。終日の予定）
+  /* ---- カレンダーのファイル（.ics）に書き出す。2026-12-03 時刻つき・毎週の予定・期間の予定も書けるように直した
+   *   list … 予定（items）。opt.reps … 毎週の予定・期間の予定も入れる（Google カレンダーから読みこんだもの uid つきは、同じものが2つにならないよう入れない）
+   *   時刻つきは Asia/Tokyo の時刻で書く（VTIMEZONE をつける）。時刻のない予定は終日 */
   function icsEsc(s) { return String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n"); }
-  function toICS(list, base) {
+  // 1行75オクテットで折り返す（続きの行は空白1つで始める）。日本語は1文字3オクテット
+  function fold(line) {
+    var out = [], cur = "", n = 0;
+    for (var i = 0; i < line.length; i++) {
+      var c = line.charCodeAt(i), ch = line[i], b = c < 0x80 ? 1 : c < 0x800 ? 2 : 3;
+      if (c >= 0xd800 && c <= 0xdbff && i + 1 < line.length) { ch += line[++i]; b = 4; }
+      if (n + b > 75) { out.push(cur); cur = " "; n = 1; }
+      cur += ch; n += b;
+    }
+    out.push(cur);
+    return out.join("\r\n");
+  }
+  function icsTime(prop, d, n) { return n == null ? prop + ";VALUE=DATE:" + dd(d) : prop + ";TZID=Asia/Tokyo:" + dts(d, n); }
+  function icsEvent(L, stamp, uid, title, d, s, e, more) {
+    L.push("BEGIN:VEVENT", "UID:" + uid + "@hoshitobu-yotei", "DTSTAMP:" + stamp);
+    if (hm(s)) {
+      var en = endMins(s, e);
+      L.push(icsTime("DTSTART", d, mins(s)), en >= 1440 ? "DTEND;TZID=Asia/Tokyo:" + dts(d, 1440) : icsTime("DTEND", d, en));
+    } else {
+      L.push("DTSTART;VALUE=DATE:" + dd(d), "DTEND;VALUE=DATE:" + dd(addDays(d, 1)));
+    }
+    L.push("SUMMARY:" + icsEsc(title || "予定"));
+    (more || []).forEach(function (m) { L.push(m); });
+    L.push("END:VEVENT");
+  }
+  function toICS(list, base, opt) {
+    opt = opt || {};
     var stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
-    var L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//hoshitobu//yotei//JA", "CALSCALE:GREGORIAN", "X-WR-CALNAME:共通テストの予定"];
+    var L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//hoshitobu//yotei//JA", "CALSCALE:GREGORIAN", "X-WR-CALNAME:共通テストの予定", "X-WR-TIMEZONE:Asia/Tokyo",
+             "BEGIN:VTIMEZONE", "TZID:Asia/Tokyo", "BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:+0900", "TZOFFSETTO:+0900", "TZNAME:JST", "END:STANDARD", "END:VTIMEZONE"];
     list.forEach(function (x) {
-      var href = hrefOf(x);
-      L.push("BEGIN:VEVENT", "UID:" + x.id + "@hoshitobu-yotei", "DTSTAMP:" + stamp,
-             "DTSTART;VALUE=DATE:" + x.date.replace(/-/g, ""), "DTEND;VALUE=DATE:" + addDays(x.date, 1).replace(/-/g, ""),
-             "SUMMARY:" + icsEsc(x.title || "予定"));
-      if (href && base) L.push("URL:" + new URL(href, base).href);
-      L.push("TRANSP:TRANSPARENT", "END:VEVENT");
+      var href = hrefOf(x), more = ["DESCRIPTION:" + icsEsc(detailsOf(x))];
+      if (href) more.push("URL:" + SITE + href);
+      if (!hm(x.start)) more.push("TRANSP:TRANSPARENT");
+      icsEvent(L, stamp, x.id, x.title, x.date, x.start, x.end, more);
     });
+    if (opt.reps) {
+      var t = today();
+      [["fixed", fixed()], ["period", periods()]].forEach(function (pair) {
+        pair[1].forEach(function (rep) {
+          if (rep.uid || !rep.days.length) return;
+          var d = firstDay(rep, pair[0]);
+          if (!d) return;
+          var more = ["RRULE:" + rruleOf(rep, pair[0])], ex = rep.ex || {};
+          Object.keys(ex).sort().forEach(function (o) {
+            if (o < d || rep.days.indexOf(wday(o)) < 0) return;
+            more.push(icsTime("EXDATE", o, hm(rep.start) ? mins(rep.start) : null));
+          });
+          icsEvent(L, stamp, rep.id, rep.title || KIND_NAME[rep.kind], d, rep.start, rep.end, more);
+          // その日だけ動かした分は、別の予定として書く
+          Object.keys(ex).forEach(function (o) {
+            var e = ex[o];
+            if (e && e.date && e.date >= t) icsEvent(L, stamp, rep.id + "-" + dd(o), rep.title || KIND_NAME[rep.kind], e.date, e.start || rep.start, e.end || rep.end);
+          });
+        });
+      });
+    }
     L.push("END:VCALENDAR");
-    // 1行75オクテットで折り返す決まりは、日本語の短い題なので超えにくい。念のため長い題は切ってある（add の slice）
-    return L.join("\r\n") + "\r\n";
+    return L.map(fold).join("\r\n") + "\r\n";
+  }
+
+  /* ---- カレンダーのファイル（.ics）を読む（Google カレンダーから書き出したもの）。2026-12-03
+   *   読むのはこのページの中だけ。どこにも送らない。
+   *   読む：VEVENT の DTSTART・DTEND・SUMMARY・UID・RRULE（WEEKLY の BYDAY・UNTIL・COUNT、DAILY）・EXDATE・RECURRENCE-ID・STATUS
+   *   戻り値：{rows:[{uid, title, as:"fixed"|"period", days, start, end, from?, to?, ex, kind, note?}], skip:{past, cancelled, other}}
+   *     くり返しで終わりのないもの → 毎週の予定（fixed）。終わりのあるくり返し・1回だけの予定 → 期間の予定（period） */
+  function icsUnesc(s) { return String(s).replace(/\\n/gi, " ").replace(/\\([,;\\])/g, "$1"); }
+  // 値の日付と時刻（Z つきは日本時間に直す。TZID つき・何もないものは、そのまま日本の時刻として読む）
+  function icsWhen(v) {
+    var m = /^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)?(Z)?)?$/.exec(String(v || "").trim());
+    if (!m) return null;
+    if (!m[4]) return {date: m[1] + "-" + m[2] + "-" + m[3], time: null};
+    if (m[7]) {
+      var u = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] + 9, +m[5]));
+      return {date: u.getUTCFullYear() + "-" + pad(u.getUTCMonth() + 1) + "-" + pad(u.getUTCDate()), time: pad(u.getUTCHours()) + ":" + pad(u.getUTCMinutes())};
+    }
+    return {date: m[1] + "-" + m[2] + "-" + m[3], time: m[4] + ":" + m[5]};
+  }
+  function guessKind(t) {
+    t = String(t || "");
+    if (/通学|登校|下校|電車|バス/.test(t)) return "commute";
+    if (/塾|講習|予備校|ゼミ|講座|模試/.test(t)) return "juku";
+    if (/部活|練習|試合|大会/.test(t)) return "club";
+    if (/学校|授業|高校|ホームルーム|補習/.test(t)) return "school";
+    return "other";
+  }
+  function parseICS(text) {
+    var lines = String(text || "").replace(/\r\n[ \t]/g, "").replace(/\n[ \t]/g, "").split(/\r?\n/);
+    var evs = [], cur = null;
+    lines.forEach(function (ln) {
+      if (ln === "BEGIN:VEVENT") { cur = {ex: []}; return; }
+      if (ln === "END:VEVENT") { if (cur) evs.push(cur); cur = null; return; }
+      if (!cur) return;
+      var i = ln.indexOf(":"); if (i < 0) return;
+      var head = ln.slice(0, i), val = ln.slice(i + 1), name = head.split(";")[0].toUpperCase();
+      if (name === "DTSTART" || name === "DTEND" || name === "RECURRENCE-ID") cur[name] = icsWhen(val);
+      else if (name === "SUMMARY") cur.title = icsUnesc(val).trim().slice(0, 40);
+      else if (name === "UID") cur.uid = val.trim();
+      else if (name === "RRULE") cur.rrule = val.trim();
+      else if (name === "STATUS") cur.status = val.trim().toUpperCase();
+      else if (name === "EXDATE") val.split(",").forEach(function (v) { var w = icsWhen(v); if (w) cur.ex.push(w.date); });
+    });
+    var t = today(), rows = [], skip = {past: 0, cancelled: 0, other: 0}, byUid = {};
+    var overrides = evs.filter(function (e) { return e["RECURRENCE-ID"]; });
+    evs.forEach(function (e) {
+      if (e["RECURRENCE-ID"]) return;
+      if (e.status === "CANCELLED") { skip.cancelled++; return; }
+      var s = e.DTSTART; if (!s) { skip.other++; return; }
+      var en = e.DTEND, start = s.time, end = en && en.time ? en.time : null;
+      if (start && en && en.date !== s.date) end = en.date > s.date ? "23:59" : null;   // 日をまたぐ予定は、その日の終わりまで
+      var row = {uid: e.uid || null, title: e.title || "予定", start: start, end: end, ex: {}, kind: guessKind(e.title)};
+      e.ex.forEach(function (d) { row.ex[d] = {off: true}; });
+      var r = {};
+      (e.rrule || "").split(";").forEach(function (p) { var kv = p.split("="); if (kv[0]) r[kv[0].toUpperCase()] = kv[1] || ""; });
+      var freq = r.FREQ, iv = +(r.INTERVAL || 1);
+      if (e.rrule && (freq === "WEEKLY" || freq === "DAILY") && iv === 1) {
+        var days = freq === "DAILY" ? [0, 1, 2, 3, 4, 5, 6]
+          : (r.BYDAY ? r.BYDAY.split(",").map(function (b) { return BYDAY.indexOf(b.replace(/^[+-]?\d+/, "").toUpperCase()); }).filter(function (w) { return w >= 0; }) : [wday(s.date)]);
+        row.days = days;
+        var until = r.UNTIL ? icsWhen(r.UNTIL) : null, to = until ? until.date : null;
+        if (!to && r.COUNT) {   // 回数で終わるくり返しは、最後の日を数えて出す
+          var n = +r.COUNT, d = s.date;
+          for (var k = 0; k < 3700 && n > 0; k++, d = addDays(d, 1)) if (days.indexOf(wday(d)) >= 0) { n--; if (!n) to = d; }
+        }
+        if (to) { row.as = "period"; row.from = s.date; row.to = to; if (to < t) { skip.past++; return; } }
+        else row.as = "fixed";
+      } else {
+        // 1回だけの予定（終日で何日かにまたがるものは、その日数の期間）。読めない形のくり返しは、最初の1回だけ
+        if (e.rrule) row.note = "くり返しの形が読めないため、最初の1回だけ入れます";
+        var last = s.date;
+        if (!start && en && en.date > s.date) last = addDays(en.date, -1);
+        row.as = "period"; row.from = s.date; row.to = last;
+        row.days = last === s.date ? [wday(s.date)] : [0, 1, 2, 3, 4, 5, 6];
+        if (last < t) { skip.past++; return; }
+      }
+      if (row.uid) byUid[row.uid] = row;
+      rows.push(row);
+    });
+    // その回だけ動かした・消した分（RECURRENCE-ID）は、もとの予定の例外にする
+    overrides.forEach(function (e) {
+      var row = e.uid && byUid[e.uid], o = e["RECURRENCE-ID"];
+      if (!row || !row.days || !o) return;
+      if (e.status === "CANCELLED") row.ex[o.date] = {off: true};
+      else if (e.DTSTART) row.ex[o.date] = {date: e.DTSTART.date, start: e.DTSTART.time || row.start, end: (e.DTEND && e.DTEND.time) || row.end};
+    });
+    return {rows: rows, skip: skip};
   }
 
   window.HSPlan = {
-    KEY: KEY, SETUP_KEY: SETUP, EXAM_DATE: EXAM_DATE, REVIEW_DAYS: REVIEW_DAYS, WD: WD,
-    today: today, addDays: addDays, diffDays: diffDays, wday: wday, md: md, parse: parse, ymd: ymd,
-    all: all, add: add, update: update, remove: remove, move: move, onDate: onDate,
+    KEY: KEY, SETUP_KEY: SETUP, FIXED_KEY: FIXED, EXAM_DATE: EXAM_DATE, REVIEW_DAYS: REVIEW_DAYS, WD: WD, WHY: WHY,
+    today: today, addDays: addDays, diffDays: diffDays, wday: wday, md: md, parse: parse, ymd: ymd, thisSunday: thisSunday, sundaysLeft: sundaysLeft,
+    all: all, add: add, addMany: addMany, update: update, remove: remove, move: move, onDate: onDate, late: late,
     setup: setup, saveSetup: saveSetup, examDate: examDate, daysLeft: daysLeft,
-    examById: examById, examTitle: examTitle, subjName: subjName, itemLabels: itemLabels,
-    hrefOf: hrefOf, videoOf: videoOf, minutesOf: minutesOf, solved: solved,
-    nextReserve: nextReserve, autoFill: autoFill, rollOver: rollOver, todayTodo: todayTodo,
-    onRecord: onRecord, toICS: toICS
+    examById: examById, examFor: examFor, examTitle: examTitle, yearTitle: yearTitle, subjName: subjName, itemLabels: itemLabels,
+    hrefOf: hrefOf, videoOf: videoOf, minutesOf: minutesOf, solved: solved, score: score, kaijoOn: kaijoOn, kaijoById: kaijoById,
+    oldAuto: oldAuto, removeOldAuto: removeOldAuto, reviewDraft: reviewDraft, applyDraft: applyDraft, declined: declined, decline: decline,
+    fixed: fixed, saveFixed: saveFixed, addFixed: addFixed, updateFixed: updateFixed, removeFixed: removeFixed,
+    PERIODS_KEY: PERIODS, periods: periods, savePeriods: savePeriods, addPeriod: addPeriod, updatePeriod: updatePeriod, removePeriod: removePeriod, setEx: setEx,
+    CATS: CATS, KIND_NAME: KIND_NAME, catOfItem: catOfItem, catOfKind: catOfKind, hm: hm, mins: mins, fromMins: fromMins, hmText: hmText, endMins: endMins,
+    occurrences: occurrences, itemOcc: itemOcc, weekMinutes: weekMinutes, mondayOf: mondayOf, firstDay: firstDay,
+    gcalItem: gcalItem, gcalRep: gcalRep, ui: ui, saveUi: saveUi, parseICS: parseICS, guessKind: guessKind,
+    rollOver: rollOver, todayTodo: todayTodo, onRecord: onRecord, toICS: toICS
   };
 })();

@@ -7,10 +7,10 @@
 // 本人「一度開いたことが無ければ、結構きついのでは」→ 主なページと部品は自動で、残りは app.html でまとめて取りこめるようにした。
 // ?v= の版がちがっても、つながらないときは ? より前が同じ写しを出す（部品の版が上がっても、前の写しで動く）。
 // 運ぶのはこのサイト（/hoshitobu-survey/）の中だけ。集計サーバー・YouTube・フォントなど外のものには触らない。
-var CORE = "hoshitobu-core-v6", RUN = "hoshitobu-run", PACK = "hoshitobu-pack";
+var CORE = "hoshitobu-core-v7", RUN = "hoshitobu-run", PACK = "hoshitobu-pack";
 var MAX = 400;   // 開いたページの写しの上限
 var SHELL = [
-  "./", "index.html", "kakomon.html", "app.html", "hikitsugi.html", "kiroku.html", "shindan.html", "yotei.html", "plan-store.js", "jikosaiten.html", "jikosaiten/jiko-core.js", "jikosaiten/jikosaiten-config.js", "jikosaiten/sheet-layout.js", "omr.js", "marksheet.html", "kaijo.html", "kaijo-data.js", "social.js", "study-timer.js", "results.html", "books.html", "videos.html",
+  "./", "index.html", "kakomon.html", "app.html", "hikitsugi.html", "kiroku.html", "shindan.html", "yotei.html", "plan-store.js", "yotei-week.js", "jikosaiten.html", "jikosaiten/jiko-core.js", "jikosaiten/jikosaiten-config.js", "jikosaiten/sheet-layout.js", "omr.js", "marksheet.html", "kaijo.html", "kaijo-data.js", "social.js", "study-timer.js", "results.html", "books.html", "videos.html",
   "seiri/index.html", "ruidai/index.html", "hayaoshi/index.html", "hayaoshi/muki.html", "hayaoshi/zukei.html", "hayaoshi/keiryo.html", "kyotsu/index.html",
   "manifest.webmanifest", "img/app/icon-192.png", "config.json",
   "app-config.js", "books-data.js", "books.js", "firebase-config.js", "home.css", "hub.css", "national-stats.js", "pick-data.js", "pick.js",

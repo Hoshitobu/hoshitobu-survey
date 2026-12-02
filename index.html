@@ -45,8 +45,8 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.1 7.4 7.4 2.1-7.4 2.1L12 21.5l-2.1-7.4L2.5 12l7.4-2.1z" fill="currentColor"/></svg>
     <div><a class="sitename" href="index.html">星飛ぶの勉強部屋</a></div>
   </div>
-  <nav class="hd-nav" aria-label="サイトのメニュー" data-nav="20261203">
-    <div class="hd-item has-kids"><a href="yotei.html">今日<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="yotei.html">今日やること<small>過去問・解き直し・早押し</small></a><a href="yotei.html#ytSetupCard">予定を組む<small>本番までの過去問を割りふる</small></a><a href="kaijo.html">みんなで解こう<small>週末に、同じ時刻でいっしょに解く</small></a><a href="jikosaiten.html">本番の自己採点<small>1月16日・17日</small></a></div></div>
+  <nav class="hd-nav" aria-label="サイトのメニュー" data-nav="20261203b">
+    <div class="hd-item has-kids"><a href="yotei.html"><span class="nl">今日の予定</span><span class="ns" aria-hidden="true" style="display:none">予定</span><i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="yotei.html">今日やること<small>過去問・解き直し・早押し</small></a><a href="yotei.html#ytSetupCard">予定を組む<small>何を・いつを自分で決める</small></a><a href="kaijo.html">みんなで解こう<small>週末に、同じ時刻でいっしょに解く</small></a><a href="jikosaiten.html">本番の自己採点<small>1月16日・17日</small></a></div></div>
     <div class="hd-item has-kids"><a href="kakomon.html">解く<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="kakomon.html">過去問演習<small>時間を計って、1年分を解く</small></a><a href="ruidai/index.html">類題演習<small>テーマごとに、同じ型の問題を解く</small></a><a href="marksheet.html">マークシートを印刷<small>A4 で印刷して、紙で解く</small></a><a href="books.html">予想問題集<small>パックと科目別の本の選び方</small></a></div></div>
     <div class="hd-item has-kids"><a href="kakomon.html?view=quick">記録<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="kakomon.html?view=quick">点数を入れる<small>偏差値と順位が出る</small></a><a href="kiroku.html">勉強時間<small>日ごと・参考書ごとに見る</small></a><a href="shindan.html">つまずき診断<small>全国と比べて、落としやすい分野を出す</small></a><a href="kyotsu/index.html">平均点・正答率<small>2021〜2026・年度×科目</small></a><a href="results.html">みんなの集計<small>送られた点数の分布とランキング</small></a></div></div>
     <div class="hd-item has-kids"><a href="seiri/index.html">知識<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="seiri/index.html#today">今日の10分<small>まちがえた問い・早押し・類題</small></a><a href="seiri/index.html#muki">無機化学<small>化学｜早押し・類題演習・流れをつかむ・辞書</small></a><a href="seiri/index.html#zukei">図形の性質<small>数学ⅠA｜早押し・類題演習・流れをつかむ</small></a><a href="seiri/index.html#keiryo">図形と計量<small>数学ⅠA｜早押し・類題演習</small></a></div></div>
@@ -91,11 +91,15 @@
   <p class="hm-more"><a href="yotei.html">予定の全部を見る →</a></p>
 </section>
 <script>
-// 今日やることのカード（2026-12-03。手本 home-mihon.html）。過去問1つ・解き直し1つ・早押し5分。今日の過去問がないときは「予定」のカード
+// 今日やることのカード（2026-12-03。手本 home-mihon.html）。今日の予定（過去問・解き直し・そのほか）から2つまで＋早押し5分。今日の予定が空の日は「予定を入れる」の1枚だけ
 (function () {
   "use strict";
-  var su = null; try { su = localStorage.getItem("hoshitobu-plan:setup"); } catch (e) { /* 読めない機種 */ }
-  if (!su) return;
+  var has = false;
+  try {
+    var t0 = new Date(), td = t0.getFullYear() + "-" + ("0" + (t0.getMonth() + 1)).slice(-2) + "-" + ("0" + t0.getDate()).slice(-2);
+    has = (JSON.parse(localStorage.getItem("hoshitobu-plan:items") || "[]") || []).some(function (x) { return x && (x.state === "todo" || x.date >= td); });
+  } catch (e) { /* 読めない機種 */ }
+  if (!has) return;
   var sec = document.getElementById("hmToday"); sec.hidden = false;
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]; }); };
   var NUM = ["", "1つ", "2つ", "3つ", "4つ"];
@@ -108,14 +112,20 @@
     var P = window.HSPlan; if (!P) return;
     var n = P.daysLeft();
     document.getElementById("hmCount").innerHTML = n > 0 ? "共通テストまであと<b>" + n + "</b>日" : n === 0 ? "今日が共通テストです" : "今日やること";
-    var todo = P.todayTodo(), cards = [];
+    var todo = P.todayTodo(), cards = [], t = P.today();
     var ka = todo.filter(function (x) { return x.type === "kakomon"; })[0];
     var rv = todo.filter(function (x) { return x.type === "review"; })[0];
+    var ot = todo.filter(function (x) { return x.type === "nijii" || x.type === "free"; })[0];
     if (ka) { var m = P.minutesOf(ka); cards.push(card("過去問", "kakomon", ka.title, (m ? m + "分・" : "") + "時間を計って解く", P.hrefOf(ka), ka.id)); }
-    if (rv) { var labs = P.itemLabels(rv); cards.push(card("解き直し", "review", rv.title, labs.length ? "× だった所：" + labs.join("、") : "前回 × だった所だけを解く", P.hrefOf(rv), rv.id)); }
-    if (!ka && !rv) {
-      var next = P.all().filter(function (x) { return x.state === "todo" && x.date > P.today(); })[0];
-      cards.push(card("予定", "plan", "今日の過去問はお休み", next ? "次は " + P.md(next.date) + "「" + next.title + "」" : "予定を見て、足したい日を選ぶ", "yotei.html"));
+    if (rv) { var labs = P.itemLabels(rv); cards.push(card(rv.how === "auto" && rv.q != null ? "解き直し" : "復習", "review", rv.title, labs.length ? "× だった所：" + labs.join("、") : "前回 × だった所を解き直す", P.hrefOf(rv), rv.id)); }
+    if (ot && cards.length < 2) cards.push(card(ot.type === "nijii" ? "二次の対策" : "そのほか", "plan", ot.title, "今日の予定", "yotei.html", ot.id));
+    if (!cards.length) {
+      // 今日の予定が空の日は、入口の1枚だけ（空の表は見せない）
+      var fin = P.onDate(t).some(function (x) { return x.state === "done"; });
+      cards.push(card("予定", "plan", fin ? "今日の予定は終わりました" : "今日の予定はまだありません", fin ? "おつかれさまでした。明日の分は予定のページで" : "何を・いつ解くかを、自分で決めて入れる", fin ? "yotei.html" : "yotei.html#ytSetupCard"));
+      document.getElementById("hmCards").innerHTML = cards.join("");
+      document.getElementById("hmLead").textContent = fin ? "今日の分は済みました" : "今日の予定を入れる";
+      return;
     }
     cards.push(card("早押し", "hayaoshi", "早押し5分", "まちがえた問い・知識の早押し", "seiri/index.html#today"));
     document.getElementById("hmCards").innerHTML = cards.join("");
@@ -128,8 +138,8 @@
     draw();
   });
   var left = 2;
-  function loaded() { if (--left) return; if (window.HSPlan) window.HSPlan.rollOver(); draw(); }
-  ["kakomon/kakomon-data.js?v=20261203a", "plan-store.js?v=20261203a"].forEach(function (src) {
+  function loaded() { if (--left) return; draw(); }   // 遅れた予定は自動で動かさない（2026-12-03）
+  ["kakomon/kakomon-data.js?v=20261203a", "plan-store.js?v=20261203y"].forEach(function (src) {
     var s = document.createElement("script"); s.src = src; s.async = false; s.onload = loaded; s.onerror = loaded; document.body.appendChild(s);
   });
 })();
@@ -180,7 +190,7 @@
 </main>
 <footer class="ft"><div class="ft-in">
   <p class="ft-h"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5l5-2 6 2 5-2v12l-5 2-6-2-5 2z M7 3v12 M13 5v12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>サイトの地図</p>
-  <ul class="tree" data-nav="20261203"><li><a class="t-p" href="yotei.html">今日</a><ul><li><a href="yotei.html">今日やること</a></li><li><a href="yotei.html#ytSetupCard">予定を組む</a></li><li><a href="kaijo.html">みんなで解こう</a></li><li><a href="jikosaiten.html">本番の自己採点</a></li></ul></li><li><a class="t-p" href="kakomon.html">解く</a><ul><li><a href="kakomon.html">過去問演習</a></li><li><a href="ruidai/index.html">類題演習</a></li><li><a href="marksheet.html">マークシートを印刷</a></li><li><a href="books.html">予想問題集</a></li></ul></li><li><a class="t-p" href="kakomon.html?view=quick">記録</a><ul><li><a href="kakomon.html?view=quick">点数を入れる</a></li><li><a href="kiroku.html">勉強時間</a></li><li><a href="shindan.html">つまずき診断</a></li><li><a href="kyotsu/index.html">平均点・正答率</a><ul><li><span>各年度・科目のページ</span></li></ul></li><li><a href="results.html">みんなの集計</a></li></ul></li><li><a class="t-p" href="seiri/index.html">知識</a><ul><li><a href="seiri/index.html#today">今日の10分</a></li><li><a href="seiri/index.html#muki">無機化学</a><ul><li><a href="hayaoshi/muki.html">早押し<small>無機化学の早押し</small></a></li><li><a href="ruidai/index.html#subj2">類題演習<small>化学の類題</small></a></li><li><a href="muki/card.html">流れをつかむ<small>粒で見る</small></a></li><li><a href="muki/index.html">辞書<small>無機化学の辞書</small></a></li></ul></li><li><a href="seiri/index.html#zukei">図形の性質</a><ul><li><a href="hayaoshi/zukei.html">早押し<small>図形の性質の早押し</small></a></li><li><a href="ruidai/index.html#subj1">類題演習<small>図形の性質の類題</small></a></li><li><a href="seiri/kusari.html">流れをつかむ<small>誘導をたどる</small></a></li></ul></li><li><a href="seiri/index.html#keiryo">図形と計量</a><ul><li><a href="hayaoshi/keiryo.html">早押し<small>図形と計量の早押し</small></a></li><li><a href="ruidai/math-keiryo-1.html">類題演習<small>図形と計量の類題</small></a></li></ul></li></ul></li><li><span class="t-p">このサイト</span><ul><li><a href="index.html" aria-current="page">トップ</a></li><li><a href="app.html">ホーム画面に置く</a></li><li><a href="hikitsugi.html">記録を別の端末へ</a></li><li><a href="videos.html">動画</a></li><li><a href="https://www.youtube.com/channel/UCr70QjMPBkxJ1PT0CQhJvQA" target="_blank" rel="noopener">YouTube「星飛ぶ」↗</a></li><li><a href="https://www.dnc.ac.jp/kyotsu/kakomondai/" target="_blank" rel="noopener">大学入試センター（問題・正解PDF）↗</a></li></ul></li></ul>
+  <ul class="tree" data-nav="20261203b"><li><a class="t-p" href="yotei.html">今日の予定</a><ul><li><a href="yotei.html">今日やること</a></li><li><a href="yotei.html#ytSetupCard">予定を組む</a></li><li><a href="kaijo.html">みんなで解こう</a></li><li><a href="jikosaiten.html">本番の自己採点</a></li></ul></li><li><a class="t-p" href="kakomon.html">解く</a><ul><li><a href="kakomon.html">過去問演習</a></li><li><a href="ruidai/index.html">類題演習</a></li><li><a href="marksheet.html">マークシートを印刷</a></li><li><a href="books.html">予想問題集</a></li></ul></li><li><a class="t-p" href="kakomon.html?view=quick">記録</a><ul><li><a href="kakomon.html?view=quick">点数を入れる</a></li><li><a href="kiroku.html">勉強時間</a></li><li><a href="shindan.html">つまずき診断</a></li><li><a href="kyotsu/index.html">平均点・正答率</a><ul><li><span>各年度・科目のページ</span></li></ul></li><li><a href="results.html">みんなの集計</a></li></ul></li><li><a class="t-p" href="seiri/index.html">知識</a><ul><li><a href="seiri/index.html#today">今日の10分</a></li><li><a href="seiri/index.html#muki">無機化学</a><ul><li><a href="hayaoshi/muki.html">早押し<small>無機化学の早押し</small></a></li><li><a href="ruidai/index.html#subj2">類題演習<small>化学の類題</small></a></li><li><a href="muki/card.html">流れをつかむ<small>粒で見る</small></a></li><li><a href="muki/index.html">辞書<small>無機化学の辞書</small></a></li></ul></li><li><a href="seiri/index.html#zukei">図形の性質</a><ul><li><a href="hayaoshi/zukei.html">早押し<small>図形の性質の早押し</small></a></li><li><a href="ruidai/index.html#subj1">類題演習<small>図形の性質の類題</small></a></li><li><a href="seiri/kusari.html">流れをつかむ<small>誘導をたどる</small></a></li></ul></li><li><a href="seiri/index.html#keiryo">図形と計量</a><ul><li><a href="hayaoshi/keiryo.html">早押し<small>図形と計量の早押し</small></a></li><li><a href="ruidai/math-keiryo-1.html">類題演習<small>図形と計量の類題</small></a></li></ul></li></ul></li><li><span class="t-p">このサイト</span><ul><li><a href="index.html" aria-current="page">トップ</a></li><li><a href="app.html">ホーム画面に置く</a></li><li><a href="hikitsugi.html">記録を別の端末へ</a></li><li><a href="videos.html">動画</a></li><li><a href="https://www.youtube.com/channel/UCr70QjMPBkxJ1PT0CQhJvQA" target="_blank" rel="noopener">YouTube「星飛ぶ」↗</a></li><li><a href="https://www.dnc.ac.jp/kyotsu/kakomondai/" target="_blank" rel="noopener">大学入試センター（問題・正解PDF）↗</a></li></ul></li></ul>
   <p class="ft-src">平均点・正答率などの数値の出典：大学入試センター『実施結果の概要』『科目別成績分布』『設問別得点率及び正答率』（<a href="https://www.dnc.ac.jp/" rel="noopener">大学入試センター</a>）。
   名前やメールアドレスは聞きません。<a href="kakomon.html?view=quick">送る内容について</a></p>
 </div></footer>
