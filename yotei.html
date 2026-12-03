@@ -49,12 +49,26 @@ button.yt-cell.is-done { cursor: pointer; }
 .yt-cell.is-plan { color: var(--faint); }
 .yt-cell[aria-pressed="true"] { border: 1px solid var(--accent); background: var(--accent-soft); color: var(--ink); font-weight: 700; }
 .yt-cell.is-na { border: 0; color: var(--faint); cursor: default; }
-/* 入れる流れ（何を・いつ・なぜ） */
-.yt-flow { margin-top: 20px; padding-top: 8px; border-top: 1px solid var(--line); }
+/* 予定を入れる・直す画面（1つにまとめた。2026-12-03）：種類 → 中身 → 日付 → 時刻 → くり返し → なぜ */
+.yt-flow { margin-top: 0; }
 .yt-step { margin: 18px 0 8px; font-size: 16px; font-weight: 700; color: var(--ink); }
 .yt-step small { font-weight: 400; color: var(--sub); font-size: 14px; margin-left: 6px; }
-.yt-flow .tabs { margin-bottom: 12px; }
+.yt-step small button.link { font-size: 14px; }
+.yt-step label { display: inline; margin: 0; padding: 0; font: inherit; color: inherit; }
 .yt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 8px; font-size: 15px; color: var(--sub); }
+.ed-cats { display: flex; flex-wrap: wrap; gap: 8px; }
+.ed-cat i { width: 12px; height: 12px; border-radius: 3px; background: var(--c); flex: none; }
+.yt-chip.ed-cat[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, var(--bg)); font-weight: 700; }
+.yt-flow input.ed-date { display: block; width: 100%; max-width: 15em; margin: 0; font-size: 16px; }
+.yt-flow input.ed-text { margin: 0; font-size: 16px; }
+.ed-quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+.ed-quick button { width: auto; margin: 0; min-height: 40px; padding: 0 14px; font-size: 15px; }
+.ed-quick button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 700; }
+.ed-dnote { margin: 6px 0 0; font-size: 14px; color: var(--sub); min-height: 1.5em; }
+.ed-once { margin: 0 0 4px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 8px; }
+.ed-once .wk-in input[type="date"] { width: 100%; max-width: 15em; }
+.ed-head { margin: 0 0 4px; }
+.ed-foot { margin: 12px 0 0; font-size: 15px; }
 .yt-row button.link { font-size: 15px; }
 .yt-seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; }
 .yt-seg button { margin: 0; min-height: 36px; padding: 0 12px; border: 0; background: transparent; color: var(--sub); font: inherit; font-size: 14px; cursor: pointer; }
@@ -65,22 +79,6 @@ button.yt-cell.is-done { cursor: pointer; }
            font-size: 15px; color: var(--ink); cursor: pointer; min-height: 40px; background: transparent; font-family: inherit; }
 .yt-chip input { width: 16px; height: 16px; margin: 0; flex: none; }
 .yt-chip:has(input:checked), .yt-chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
-.yt-flow label.yt-text { margin: 10px 0 0; font-size: 14px; color: var(--sub); }
-.yt-flow input[type="text"], .yt-flow input[type="date"] { font-size: 16px; margin-top: 4px; }
-/* いつ：2週間ぶん。月曜から並べ、日曜の列は少し大きく */
-.yt-dates { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 1.4fr); gap: 4px; }
-.yt-dates .yt-wd { text-align: center; font-size: 14px; color: var(--faint); }
-.yt-dates .yt-wd.is-sun { color: var(--ink); font-weight: 700; }
-.yt-date { min-width: 0; min-height: 48px; margin: 0; padding: 4px 0; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--ink);
-           font: inherit; font-size: 15px; font-variant-numeric: tabular-nums; cursor: pointer; line-height: 1.3; }
-.yt-date:hover { border-color: var(--faint); }
-.yt-date.is-sun { font-size: 17px; font-weight: 700; min-height: 56px; }
-.yt-date.is-kaijo { border-style: dashed; border-color: var(--ok); }
-.yt-date small { display: block; font-size: 14px; font-weight: 400; color: var(--faint); }
-.yt-date[aria-pressed="true"] { background: var(--accent-soft); border: 1px solid var(--accent); }
-.yt-other { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; color: var(--sub); }
-.yt-other input { width: auto; max-width: 100%; margin: 0; }
-.yt-kaijo-note { margin: 8px 0 0; font-size: 14px; color: var(--sub); }
 .yt-acts2 { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .yt-acts2 button { margin: 0; width: auto; min-height: 44px; padding: 0 18px; }
 /* 予定の1件 */
@@ -161,9 +159,6 @@ a.yt-go:hover { background: var(--accent-fill-hover); color: var(--on-accent); }
   .yt-hints { grid-template-columns: minmax(0, 1fr); }
   .yt-week { gap: 4px; }
   .yt-day b { font-size: 16px; }
-  .yt-dates { gap: 3px; }
-  .yt-date { font-size: 14px; }
-  .yt-date.is-sun { font-size: 16px; }
 }
 .yt-views { margin: 8px 0 0; }
 .yt-views button { min-width: 44px; min-height: 40px; font-size: 17px; }
@@ -269,12 +264,6 @@ dialog.wk-dlg::backdrop { background: rgba(8, 10, 20, .5); }
 .wk-dlg-h h2 { margin: 0; font-size: 18px; }
 .wk-dlg-h button.secondary { width: auto; margin: 0; min-height: 40px; padding: 0 14px; font-size: 15px; }
 dialog.wk-dlg .yt-flow { margin-top: 0; padding-top: 0; border-top: 0; }
-.wk-ek { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; font-weight: 700; color: var(--sub); }
-.wk-ek i { width: 12px; height: 12px; border-radius: 3px; background: var(--c); }
-.wk-et { margin: 4px 0 2px; font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
-.wk-ed { margin: 0; font-size: 15px; color: var(--sub); }
-.wk-box { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
-.wk-box > p.yt-step { margin-top: 0; }
 .wk-in { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; color: var(--sub); }
 .wk-in input { width: auto; max-width: 100%; margin: 0; font-size: 16px; }
 .wk-in input[type="time"] { width: 7.2em; }
@@ -288,11 +277,8 @@ dialog.wk-dlg .yt-flow { margin-top: 0; padding-top: 0; border-top: 0; }
 .wk-rep .wk-ra { display: flex; gap: 6px; }
 .wk-rep .wk-ra button { width: auto; margin: 0; min-height: 36px; padding: 0 10px; font-size: 14px; }
 .wk-rep .wk-ra button.yt-del { color: var(--warn); }
-.wk-edit { margin: 8px 0 16px; padding: 4px 0 0; }
-.wk-edit .yt-step:first-child { margin-top: 4px; }
-.wk-edit input[type="text"] { font-size: 16px; }
-.wk-days { display: flex; flex-wrap: wrap; gap: 6px; }
-.wk-days button { width: 44px; min-height: 40px; margin: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: 6px; background: transparent; color: var(--ink); font: inherit; font-size: 15px; cursor: pointer; }
+.wk-days { display: grid; grid-template-columns: repeat(7, minmax(0, 44px)); gap: 6px; }
+.wk-days button { width: 100%; min-height: 40px; margin: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: 6px; background: transparent; color: var(--ink); font: inherit; font-size: 15px; cursor: pointer; }
 .wk-days button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); font-weight: 700; }
 .wk-offs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
 .wk-offs li { display: inline-flex; align-items: center; gap: 2px; padding: 0 0 0 10px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 14px; }
@@ -360,8 +346,7 @@ label.wk-file input { font-size: 15px; padding: 6px; }
   <div>
     <p class="yt-lead">下の4つを見て、まず1つ入れてみよう。</p>
     <div class="yt-hints" id="ytHintsA"></div>
-    <button type="button" class="primary" id="ytSelf" aria-expanded="false">自分で決める</button>
-    <div id="ytHomeA"></div>
+    <button type="button" class="primary" id="ytSelf" aria-haspopup="dialog">自分で決める</button>
     <details class="yt-fold" style="margin-top:20px">
       <summary>星飛ぶのおすすめは、日曜に1年分・平日に復習</summary>
       <ul class="yt-hl">
@@ -411,7 +396,7 @@ label.wk-file input { font-size: 15px; padding: 6px; }
       </div>
       <p class="wk-sum" id="wkSum"></p>
       <div class="wk-grid" id="wkGrid"></div>
-      <p class="yt-hnote" id="wkNote">空いている時間を押すと、その時刻から予定を入れられます。帯を押すと、時刻を変える・別の日へ・消すができます。</p>
+      <p class="yt-hnote" id="wkNote">空いている時間を押すと、その日のその時刻から予定を入れられます。帯を押すと、同じ画面で直せます。</p>
     </div>
   </div>
 </section>
@@ -426,8 +411,7 @@ label.wk-file input { font-size: 15px; padding: 6px; }
   <div>
     <div class="yt-sunday" id="ytSunday" hidden></div>
     <div class="yt-week" id="ytWeek"></div>
-    <button type="button" class="secondary" id="ytPlus" aria-expanded="false">＋入れる</button>
-    <div id="ytHomeB"></div>
+    <button type="button" class="secondary" id="ytPlus" aria-haspopup="dialog">＋入れる</button>
   </div>
 </div>
 
@@ -470,22 +454,17 @@ label.wk-file input { font-size: 15px; padding: 6px; }
   </div>
 </div>
 
-<!-- 小窓：入れる流れ（週・月の画面）と、帯を押したとき -->
+<!-- 小窓：予定を入れる・直す画面（日・週・月のどこからでも、帯・予定を押したときも、これ1つ。2026-12-03） -->
 <dialog class="wk-dlg" id="wkFlowDlg" aria-labelledby="wkFlowH">
   <div class="wk-dlg-h"><h2 id="wkFlowH">予定を入れる</h2><button type="button" class="secondary" data-wk="flowclose">閉じる</button></div>
-  <div id="wkFlowPre"></div>
   <div id="wkFlowHome"></div>
-</dialog>
-<dialog class="wk-dlg" id="wkEvDlg" aria-labelledby="wkEvH">
-  <div class="wk-dlg-h"><h2 id="wkEvH">予定</h2><button type="button" class="secondary" data-wk="evclose">閉じる</button></div>
-  <div id="wkEvBody"></div>
 </dialog>
 
 </main>
 <script src="kakomon/kakomon-data.js?v=20261201a"></script>
 <script src="kaijo-data.js?v=20261202a"></script>
 <script src="plan-store.js?v=20261203z"></script>
-<script src="yotei-week.js?v=20261203a"></script>
+<script src="yotei-week.js?v=20261203u"></script>
 <script>
 // 予定のページ（2026-12-02、2026-12-03 組み直し）。
 // 本人「予定は、自分で組んだ方がいいよ。AI にいれさせるんじゃなくて。個人的なお勧めは日曜日に全部解いて、それで復習を平日にすること。そうしたら、僕の動画にも会うしね」
@@ -531,7 +510,7 @@ label.wk-file input { font-size: 15px; padding: 6px; }
   function subjEditor() {
     const sids = mySids();
     return `<div class="yt-chips" role="group" aria-label="受ける科目">${SUBJ.map(x => `<button type="button" class="yt-chip" data-sid="${esc(x.sid)}" aria-pressed="${sids.indexOf(x.sid) >= 0}">${esc(x.name)}</button>`).join("")}</div>` +
-      (sids.length ? `<p class="yt-row" style="margin-top:8px"><button type="button" class="link" data-subjedit="0">これでよい</button></p>` : "");
+      (sids.length ? `<p class="yt-row" style="margin-top:8px"><button type="button" class="secondary" style="width:auto;margin:0;min-height:44px;padding:0 16px" data-subjedit="0">この科目で表を出す</button></p>` : "");
   }
   // 年度×科目の表。mode：hint（空のマスを押すと「いつにする？」へ）／kakomon（空のマスを選ぶ）／review（どのマスも選べる）
   function gridHtml(kind, mode) {
@@ -551,7 +530,7 @@ label.wk-file input { font-size: 15px; padding: 6px; }
         if (mode === "hint") {
           h += done || planned[e.id] ? `<td><span class="yt-cell is-done${planned[e.id] && !done ? " is-plan" : ""}" aria-label="${esc(name)}：${state}">${txt}</span></td>`
                                      : `<td><button type="button" class="yt-cell" data-pick="${esc(e.id)}" aria-label="${esc(name)}：まだ。押すと日を選べます"></button></td>`;
-        } else if (mode === "kakomon" && done) {
+        } else if (mode === "kakomon" && done && !pick.has(e.id)) {
           h += `<td><span class="yt-cell is-done" aria-label="${esc(name)}：${state}">${txt}</span></td>`;
         } else {
           h += `<td><button type="button" class="yt-cell${done ? " is-done" : planned[e.id] ? " is-plan" : ""}" data-sel="${esc(e.id)}" aria-pressed="${pick.has(e.id)}" aria-label="${esc(name)}：${state}">${txt}</button></td>`;
@@ -597,129 +576,321 @@ label.wk-file input { font-size: 15px; padding: 6px; }
     }
   }
 
-  // ================= 入れる流れ（何を・いつ・なぜ） =================
-  const F = {open: false, what: "kakomon", kind: "本試験", pick: new Set(), rpick: new Set(), text: "", date: null, why: null, start: null, end: null, slot: null};
+  // ================= 予定を入れる・直す画面（1つにまとめた。2026-12-03） =================
+  // 本人「どうせなら、学校とかと同じ様な感じで入れられるようにして欲しい。ミニマルじゃない。同じ機能なのに別れてるから。」
+  //  → 日・週・月のどこから「＋入れる」を押しても、空いている時間・帯・予定の「直す」を押しても、この1つの画面（小窓）。
+  //    上から 種類 → 中身 → 日付 → 時刻 → くり返し → なぜ。くり返しの選び方で items／fixed／periods に振り分ける（データの形は前のまま）。
+  //    日付は空で開く（空いている時間・終日の段から開いたときだけ、その日と時刻が入る）。
+  // 本人「日付を入れても、何も入れていないことになってて」（iPhone）
+  //  → 入力中は描き直さない（iPhone の選び窓が閉じないように）。値は input・change で拾い、「入れる」を押した時点で入力欄の今の値を必ず読む。
+  const REPEATS = ["free", "school", "juku", "commute", "club"];     // くり返しを選べる種類
+  const CAT_ORDER = P.CATS.slice(4).concat(P.CATS.slice(0, 4));      // 色の一覧と同じ並び（勉強の予定 → 学校・塾など）
   const WHY_KEYS = ["mada", "weak", "minna", "again"];
+  const F = {};
+  function resetF() {
+    Object.assign(F, {open: false, edit: null, cat: "kakomon", kind: "本試験", pick: new Set(), rpick: new Set(), text: "",
+                      date: "", start: "", end: "", rep: "none", days: [], to: "", ex: {}, why: null});
+  }
+  resetF();
   const wrap = document.createElement("div"); wrap.id = "ytFlowWrap";
   wrap.innerHTML = `<div class="yt-flow" id="ytFlow" hidden></div><div id="ytAfter" hidden></div>`;
-  function datesHtml() {
-    const t = P.today(), last = lastDay();
-    let h = WEEK_ORDER.map(w => `<span class="yt-wd${w === 0 ? " is-sun" : ""}" aria-hidden="true">${P.WD[w]}</span>`).join("");
-    for (let i = 0; i < (P.wday(t) + 6) % 7; i++) h += "<span></span>";
-    for (let i = 0; i < 14; i++) {
-      const s = P.addDays(t, i), d = P.parse(s), r = roundOn(s), sun = d.getDay() === 0;
-      if (s > last) { h += `<span class="yt-date" style="cursor:default;color:var(--faint)" aria-hidden="true">${d.getDate()}${s === P.examDate() ? "<small>本番</small>" : ""}</span>`; continue; }
-      const small = i === 0 ? "今日" : (i === 0 || d.getDate() === 1) ? `${d.getMonth() + 1}月` : "";
-      h += `<button type="button" class="yt-date${sun ? " is-sun" : ""}${r ? " is-kaijo" : ""}" data-date="${s}" aria-pressed="${F.date === s}"` +
-        ` aria-label="${esc(P.md(s))}${i === 0 ? "、今日" : ""}${r ? "、みんなで解こう " + esc(r.title) : ""}">${d.getDate()}${small ? `<small>${small}</small>` : ""}</button>`;
+  const shortMd = d => { const D = P.parse(d); return D ? (D.getMonth() + 1) + "/" + D.getDate() : ""; };
+  const isStudy = c => c === "kakomon" || c === "review";
+  // 過去問・復習は共通テストの前日まで。ほかは、そのあとの日も入れられる
+  const maxFor = () => isStudy(F.cat) ? lastDay() : "";
+  const repOf = (src, id) => (src === "fixed" ? P.fixed() : P.periods()).find(y => y.id === id) || null;
+  const repNow = () => REPEATS.indexOf(F.cat) >= 0 ? F.rep : "none";
+  // 入力欄の今の値を F に写す（描き直す前・入れる前に必ず。iPhone で change が来なくても値を落とさない）
+  function grab() {
+    const v = id => { const el = $(id); return el ? el.value : null; };
+    [["ytFText", "text"], ["ytFDate", "date"], ["ytFStart", "start"], ["ytFEnd", "end"], ["ytFTo", "to"]].forEach(([id, k]) => { const x = v(id); if (x != null) F[k] = x; });
+  }
+  function quickDays() {
+    const t = P.today(), sun = P.wday(t) === 0 ? P.addDays(t, 7) : P.thisSunday(t);
+    return [[t, "今日"], [P.addDays(t, 1), "明日"], [sun, "次の日曜"]];
+  }
+  function dateNote(d) {
+    if (!P.parse(d)) return "";
+    const r = roundOn(d);
+    return esc(P.md(d)) + (r ? `　「みんなで解こう ${esc(r.title)}」の日です。<a href="kaijo.html?r=${encodeURIComponent(r.id)}">会場へ</a>` : "");
+  }
+  // 日付の欄が変わったとき：描き直さず、下の1行と近道の印だけ変える（選び窓を閉じないように）
+  function onDateInput(v) {
+    F.date = v;
+    const n = $("ytFDateNote"); if (n) n.innerHTML = dateNote(v);
+    document.querySelectorAll("#ytFlow [data-qd]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.qd === v)));
+  }
+  // 直すときの上の段：予定（解く・できた）／くり返しの予定（その日だけ消す・ずらす）
+  function editHead() {
+    const E = F.edit;
+    if (E.src === "item") {
+      const x = P.all().find(y => y.id === E.id); if (!x) return "";
+      const href = P.hrefOf(x), st = x.state === "done" ? "できた" : x.state === "skip" ? "見送った" : "";
+      return `<div class="yt-item is-${x.state} ed-head" data-id="${esc(x.id)}"><div class="yt-head"><span class="yt-title">${esc(x.title)}</span>${st ? `<span class="yt-state">${st}</span>` : ""}</div>` +
+        `<div class="yt-acts">${x.state === "todo" ? (href ? `<a class="yt-go" href="${esc(href)}">${x.type === "review" ? "解き直す" : "解く"}</a>` : "") + `<button type="button" class="secondary" data-act="done">できた</button>`
+                                                  : `<button type="button" class="secondary" data-act="undo">まだにもどす</button>`}</div></div>`;
     }
-    return `<div class="yt-dates">${h}</div>`;
+    const o = E.occ;
+    if (!o) return "";
+    return `<div class="ed-once"><p class="yt-step" style="margin-top:0">${esc(P.md(o.orig))}だけ</p>` +
+      (o.moved ? `<p class="yt-hnote" style="margin:0 0 8px">この日だけ ${esc(P.md(o.date))}${o.start ? " " + esc(P.hmText(o.start)) : ""} に動かしています。<button type="button" class="link" data-f="exreset" style="font-size:14px">もとにもどす</button></p>` : "") +
+      `<div class="wk-in"><input type="date" id="ytXd" aria-label="ずらす先の日" value="${esc(o.date)}"><input type="time" id="ytXs" step="300" aria-label="ずらす先の始まりの時刻" value="${esc(o.start || "")}">` +
+      `<span aria-hidden="true">〜</span><input type="time" id="ytXe" step="300" aria-label="ずらす先の終わりの時刻" value="${esc(o.end || "")}"></div>` +
+      `<div class="yt-acts2" style="margin-top:10px"><button type="button" class="secondary" data-f="exmove">その日だけずらす</button><button type="button" class="secondary yt-del" data-f="exoff">その日だけ消す</button></div>` +
+      `</div><p class="yt-step">くり返しの予定ぜんぶ</p>`;
   }
   function flowHtml() {
-    const sids = mySids(), t = P.today();
-    let h = `<p class="yt-step">1. 何を</p><div class="tabs" role="group" aria-label="何を入れるか">` +
-      [["kakomon", "過去問"], ["review", "復習"], ["nijii", "二次の対策"], ["free", "そのほか"]].map(([k, v]) => `<button type="button" data-what="${k}" aria-pressed="${F.what === k}">${v}</button>`).join("") + `</div>`;
-    if (F.what === "kakomon" || F.what === "review") {
+    const sids = mySids(), c = F.cat, E = F.edit, rep = repNow();
+    let h = E ? editHead() : "";
+    // 種類（色の一覧と同じ並び・同じ色）
+    h += `<p class="yt-step"${E && E.occ ? "" : ' style="margin-top:0"'}>種類</p><div class="ed-cats" role="group" aria-label="種類">` +
+      CAT_ORDER.map(([k, n]) => `<button type="button" class="yt-chip ed-cat c-${k}" data-cat="${k}" aria-pressed="${c === k}"><i aria-hidden="true"></i>${esc(n)}</button>`).join("") + `</div>`;
+    // 中身
+    if (isStudy(c)) {
+      h += `<p class="yt-step">${c === "kakomon" ? "解く年度・科目" : "復習する年度・科目"}<small>いくつでも</small></p>`;
       if (!sids.length || subjEdit) h += `<p class="yt-row" style="margin:0 0 4px">受ける科目を選んでください（次からは選んだまま開きます）</p>${subjEditor()}`;
       else {
         h += `<p class="yt-row">受ける科目：${esc(sids.map(id => (SUBJ.find(x => x.sid === id) || {}).short).join("・"))}<button type="button" class="link" data-subjedit="1">変える</button></p>` +
           `<div class="yt-row"><span class="yt-seg" role="group" aria-label="本試験か追試験か"><button type="button" data-kind="本試験" aria-pressed="${F.kind === "本試験"}">本試</button><button type="button" data-kind="追試験" aria-pressed="${F.kind === "追試験"}">追試</button></span>` +
-          `<span>${F.what === "kakomon" ? "空のマスがまだのところです。押して選びます（いくつでも）。" : "復習する年度・科目を押します（いくつでも）。数字は記録した点数です。"}</span></div>` +
-          gridHtml(F.kind, F.what);
+          `<span>${c === "kakomon" ? "空のマスがまだのところです。" : "数字は記録した点数です。"}</span></div>` + gridHtml(F.kind, c);
       }
     } else {
-      h += `<label class="yt-text">やること${F.what === "nijii" ? "（省けます）" : ""}<input type="text" id="ytFText" maxlength="40" autocomplete="off" value="${esc(F.text)}" placeholder="${F.what === "nijii" ? "例：英作文を1題" : "例：青チャート 50〜60"}"></label>`;
+      const ph = {nijii: "例：英作文を1題", free: "例：青チャート 50〜60", school: "例：学校", juku: "例：冬期講習", commute: "例：通学", club: "例：部活"}[c];
+      h += `<p class="yt-step"><label for="ytFText">${c === "nijii" || c === "free" ? "やること" : "名前"}</label>${c === "free" ? "" : "<small>省けます</small>"}</p>` +
+        `<input type="text" class="ed-text" id="ytFText" maxlength="40" autocomplete="off" value="${esc(F.text)}" placeholder="${esc(ph)}">`;
     }
-    const mx = maxFor();
-    h += `<p class="yt-step">2. いつ</p>` + datesHtml() +
-      `<label class="yt-other">ほかの日<input type="date" id="ytFDate" min="${t}"${mx ? ` max="${mx}"` : ""} value="${F.date && !inTwoWeeks(F.date) ? F.date : ""}"></label>`;
-    const r = F.date && roundOn(F.date);
-    if (r) h += `<p class="yt-kaijo-note">${esc(P.md(F.date))}は「みんなで解こう ${esc(r.title)}」の日です。<a href="kaijo.html?r=${encodeURIComponent(r.id)}">会場へ</a></p>`;
-    // 時刻（省ける。2026-12-03 週の表のため。本人「塾の時間や、学校の時間、通学時間も含めて、Google calendar みたいにやるべき」）
-    h += `<div class="yt-other yt-time"><span>時刻（省けます）</span><input type="time" id="ytFStart" step="300" aria-label="始まりの時刻" value="${esc(F.start || "")}">` +
-      `<span aria-hidden="true">〜</span><input type="time" id="ytFEnd" step="300" aria-label="終わりの時刻" value="${esc(F.end || "")}"></div>` +
-      `<p class="yt-hnote" style="margin:4px 0 0">終わりを空けると、過去問は解く時間（数学ⅠAなら70分）、ほかは1時間で入ります。過去問をいくつか選んだときは、続けて並べます。</p>`;
-    h += `<p class="yt-step">3. なぜ<small>省けます</small></p><div class="yt-chips" role="group" aria-label="なぜ入れるか">` +
-      WHY_KEYS.map(k => `<button type="button" class="yt-chip" data-why="${k}" aria-pressed="${F.why === k}">${esc(P.WHY[k])}</button>`).join("") + `</div>` +
-      `<div class="yt-acts2"><button type="button" class="primary" data-f="ok">入れる</button><button type="button" class="secondary" data-f="close">やめる</button></div><div id="ytFMsg"></div>`;
+    // 日付（毎週のときは、日付の代わりに下で曜日を選ぶ）
+    if (rep !== "weekly") {
+      const mx = maxFor();
+      h += `<p class="yt-step"><label for="ytFDate">${rep === "period" ? "始まりの日" : "日付"}</label></p>` +
+        `<input type="date" class="ed-date" id="ytFDate"${E ? "" : ` min="${P.today()}"`}${mx ? ` max="${mx}"` : ""} value="${esc(F.date)}">` +
+        `<div class="ed-quick" role="group" aria-label="日付の近道">${quickDays().map(([d, n]) => `<button type="button" class="secondary" data-qd="${d}" aria-pressed="${F.date === d}">${n}</button>`).join("")}</div>` +
+        `<p class="ed-dnote" id="ytFDateNote">${dateNote(F.date)}</p>`;
+    }
+    // 時刻（省ける）
+    h += `<p class="yt-step">時刻<small>省けます</small></p><div class="wk-in"><input type="time" id="ytFStart" step="300" aria-label="始まりの時刻" value="${esc(F.start)}">` +
+      `<span aria-hidden="true">〜</span><input type="time" id="ytFEnd" step="300" aria-label="終わりの時刻" value="${esc(F.end)}"></div>` +
+      `<p class="yt-hnote" style="margin:6px 0 0">${c === "kakomon" ? "終わりを空けると、解く時間（数学ⅠAなら70分）で入ります。いくつか選んだときは、続けて並べます。" : "終わりを空けると、1時間で入ります。"}</p>`;
+    // くり返し（そのほか・学校・塾・通学・部活）
+    if (REPEATS.indexOf(c) >= 0) {
+      h += `<p class="yt-step">くり返し</p><span class="yt-seg" role="group" aria-label="くり返し">` +
+        [["none", "なし"], ["weekly", "毎週"], ["period", "期間"]].map(([k, n]) => `<button type="button" data-rep="${k}" aria-pressed="${rep === k}">${n}</button>`).join("") + `</span>`;
+      if (rep === "period") h += `<p class="yt-step"><label for="ytFTo">終わりの日</label></p><input type="date" class="ed-date" id="ytFTo" value="${esc(F.to)}">`;
+      if (rep !== "none") {
+        h += `<p class="yt-step">曜日<small><button type="button" class="link" data-wd="5">月〜金</button>　<button type="button" class="link" data-wd="6">月〜土</button>　<button type="button" class="link" data-wd="7">毎日</button></small></p>` +
+          `<div class="wk-days" role="group" aria-label="曜日">${WEEK_ORDER.map(w => `<button type="button" data-day="${w}" aria-pressed="${F.days.indexOf(w) >= 0}">${P.WD[w]}</button>`).join("")}</div>`;
+        if (rep === "period") h += `<p class="yt-step"><label for="ytFOff">外す日</label><small>休みの日など</small></p><div class="wk-in"><input type="date" id="ytFOff"><button type="button" class="secondary" data-f="off" style="width:auto;margin:0;min-height:40px">外す</button></div>`;
+        const exk = Object.keys(F.ex).sort();
+        if (exk.length) h += `<ul class="wk-offs">${exk.map(d => `<li>${esc(shortMd(d))}${F.ex[d].off ? " 外す" : ` → ${esc(shortMd(F.ex[d].date))}${F.ex[d].start ? " " + esc(P.hmText(F.ex[d].start)) : ""}`}` +
+          `<button type="button" data-offx="${d}" aria-label="${esc(P.md(d))}をもとにもどす">×</button></li>`).join("")}</ul>`;
+      }
+    }
+    // なぜ（省ける。過去問・復習のとき）
+    if (isStudy(c)) h += `<p class="yt-step">なぜ<small>省けます</small></p><div class="yt-chips" role="group" aria-label="なぜ入れるか">` +
+      WHY_KEYS.map(k => `<button type="button" class="yt-chip" data-why="${k}" aria-pressed="${F.why === k}">${esc(P.WHY[k])}</button>`).join("") + `</div>`;
+    h += `<div class="yt-acts2"><button type="button" class="primary" data-f="ok">${E ? "この形にする" : "入れる"}</button>` +
+      (E ? `<button type="button" class="secondary yt-del" data-f="del">消す</button>` : "") + `<button type="button" class="secondary" data-f="close">やめる</button></div><div id="ytFMsg"></div>`;
+    // Google カレンダーへ（直すときだけ。ログインなし）
+    if (E) {
+      const x = E.src === "item" ? P.all().find(y => y.id === E.id) : null, r = E.src !== "item" ? repOf(E.src, E.id) : null;
+      const g = x ? (x.state === "todo" ? P.gcalItem(x) : null) : r && !r.uid ? P.gcalRep(r, E.src) : null;
+      if (g) h += `<p class="ed-foot"><a href="${esc(g)}" target="_blank" rel="noopener">Google カレンダーに入れる ↗</a></p>`;
+      if (r && r.uid) h += `<p class="yt-hnote">Google カレンダーから読みこんだ予定です。</p>`;
+    }
     return h;
   }
-  const inTwoWeeks = s => s >= P.today() && s < P.addDays(P.today(), 14);
-  // 過去問・復習は共通テストの前日まで。二次の対策・そのほかは、そのあとの日も入れられる
-  const maxFor = () => F.what === "kakomon" || F.what === "review" ? lastDay() : "";
-  // 入れる流れを置く場所：「日」の画面はカードの中、「週」「月」の画面は小窓（dialog）の中
-  function flowHome() { return view === "day" ? (built ? $("ytHomeB") : $("ytHomeA")) : $("wkFlowHome"); }
+  // 小窓を開く・閉じる・中身を描く（日・週・月どこからでも同じ小窓）
   function drawFlow() {
-    const home = flowHome();
+    const home = $("wkFlowHome");
     if (wrap.parentNode !== home) home.appendChild(wrap);
     const fl = $("ytFlow");
+    if (F.open) { grab(); fl.innerHTML = flowHtml(); } else fl.innerHTML = "";
     fl.hidden = !F.open;
-    if (F.open) fl.innerHTML = flowHtml();
-    [$("ytSelf"), $("ytPlus")].forEach(b => b.setAttribute("aria-expanded", String(F.open)));
-    // 空いている時間から開いたときは、毎週の予定（学校・塾など）にもできる
-    $("wkFlowPre").innerHTML = F.slot && F.open
-      ? `<p class="yt-hnote" style="margin:0 0 4px">${esc(P.md(F.slot.date))} ${esc(P.hmText(F.slot.start))}から。学校・塾・通学・部活のように毎週くり返すものは <button type="button" class="link" data-wk="slotfix" data-d="${esc(F.slot.date)}" data-s="${esc(F.slot.start)}" style="font-size:14px">毎週の予定にする</button></p>` : "";
-    const dlg = $("wkFlowDlg"), want = home === $("wkFlowHome") && (F.open || !!A.sunday);
+    $("wkFlowH").textContent = F.open ? (F.edit ? "予定を直す" : "予定を入れる") : "平日の復習";
+    const dlg = $("wkFlowDlg"), want = F.open || !!A.sunday;
     if (want && !dlg.open) dlg.showModal();
     else if (!want && dlg.open) dlg.close();
   }
-  // opt：{pick:試験id} 手がかりの表から／{date, start} 週の表の空いている時間から／{what}
+  // 表の帯の鍵（i:予定 / f:毎週 / p:期間 + もとの日）から、直す相手を引く
+  function findOcc(key) {
+    const [src, id, orig] = String(key).split(":");
+    if (src === "i") { const x = P.all().find(y => y.id === id); return x ? {src: "item", item: x} : null; }
+    const which = src === "f" ? "fixed" : "period", rep = repOf(which, id);
+    if (!rep) return null;
+    const e = (rep.ex || {})[orig];
+    return {src: which, rep, orig, date: e && e.date ? e.date : orig, start: P.hm(e && e.start || rep.start), end: P.hm(e && e.end || rep.end), moved: !!(e && e.date)};
+  }
+  function loadItem(x) {
+    F.edit = {src: "item", id: x.id};
+    F.cat = P.catOfItem(x);
+    const e = x.exam && P.examById(x.exam);
+    if (isStudy(F.cat) && x.exam) { (F.cat === "review" ? F.rpick : F.pick).add(x.exam); if (e && (e.kind === "本試験" || e.kind === "追試験")) F.kind = e.kind; }
+    if (!isStudy(F.cat)) F.text = x.type === "nijii" && x.title === "二次の対策" ? "" : x.title || "";
+    F.date = x.date; F.start = x.start || ""; F.end = x.end || ""; F.why = x.why || null;
+  }
+  function loadRep(which, rep, occ) {
+    const multi = which === "fixed" || rep.from !== rep.to;   // その日だけ消す・ずらすは、くり返しの予定のときだけ
+    F.edit = {src: which, id: rep.id, occ: occ && multi ? occ : null};
+    F.cat = P.catOfKind(rep.kind);
+    F.text = rep.title || "";
+    F.start = rep.start || ""; F.end = rep.end || ""; F.days = rep.days.slice(); F.ex = JSON.parse(JSON.stringify(rep.ex || {}));
+    if (which === "fixed") { F.rep = "weekly"; F.date = ""; }
+    else { F.rep = rep.from === rep.to ? "none" : "period"; F.date = rep.from; F.to = rep.to; }
+  }
+  // opt：{key} 表の帯から／{edit:{src, id}} 直す／{pick} 手がかりの表から／{date, start} 空いている時間から／{cat, rep}
   function openFlow(opt) {
     opt = opt || {};
+    $("ytFlow").innerHTML = "";   // 前の入力欄を残さない（grab が古い値を読まないように）
+    resetF(); A.sunday = null; A.rows = null;
     F.open = true;
-    if (opt.pick) { F.what = "kakomon"; F.kind = "本試験"; F.pick.add(opt.pick); }
-    if (opt.what) F.what = opt.what;
-    if (opt.date) { F.date = opt.date; F.start = opt.start || null; F.end = opt.end || null; F.slot = opt.start ? {date: opt.date, start: opt.start} : null; }
+    const ed = opt.key ? findOcc(opt.key) : opt.edit ? (opt.edit.src === "item" ? {src: "item", item: P.all().find(y => y.id === opt.edit.id)} : {src: opt.edit.src, rep: repOf(opt.edit.src, opt.edit.id)}) : null;
+    if (ed && ed.src === "item" && ed.item) loadItem(ed.item);
+    else if (ed && ed.rep) loadRep(ed.src, ed.rep, opt.key ? ed : null);
+    else {
+      if (opt.pick) { F.cat = "kakomon"; F.pick.add(opt.pick); }
+      if (opt.cat || opt.what) F.cat = opt.cat || opt.what;
+      if (opt.rep) { F.rep = opt.rep; if (opt.rep === "period") F.days = [0, 1, 2, 3, 4, 5, 6]; }
+      if (opt.date) { F.date = opt.date; F.start = opt.start || ""; F.end = opt.end || ""; }
+    }
     drawFlow();
-    // 小窓の中では、ページを動かさず小窓のいちばん上から見せる（閉じる・「毎週の予定にする」が見えるように）
-    if ($("wkFlowDlg").open) { $("wkFlowDlg").scrollTop = 0; return; }
-    const target = opt.pick ? $("ytFlow").querySelector(".yt-dates") : $("ytFlow");
-    (target || $("ytFlow")).scrollIntoView({block: opt.pick ? "center" : "start", behavior: "smooth"});
+    $("wkFlowDlg").scrollTop = 0;
   }
-  function closeFlow() { F.open = false; F.pick.clear(); F.rpick.clear(); F.text = ""; F.date = null; F.why = null; F.start = null; F.end = null; F.slot = null; drawFlow(); }
-  function flowMsg(m) { const el = $("ytFMsg"); if (el) el.innerHTML = `<p class="warnbox">${esc(m)}</p>`; }
+  function closeFlow() { resetF(); drawFlow(); }
+  function flowMsg(m) { const el = $("ytFMsg"); if (el) { el.innerHTML = `<p class="warnbox">${esc(m)}</p>`; el.scrollIntoView({block: "nearest", behavior: "smooth"}); } }
+  // どこにしまうか：勉強の予定（過去問・復習・二次・そのほかの1回）は items、毎週は fixed、期間と学校などの1回は periods
+  function target() {
+    const c = F.cat, rep = repNow();
+    if (REPEATS.indexOf(c) < 0) return "item";
+    if (rep === "weekly") return "fixed";
+    if (rep === "period") return "period";
+    if (c === "free") return F.edit && F.edit.src === "period" ? "period" : "item";
+    return "period";   // 学校・塾などの1回だけ → その日だけの期間の予定（.ics の読みこみと同じ形）
+  }
+  function removeEdited() {
+    const E = F.edit; if (!E) return;
+    if (E.src === "item") P.remove(E.id); else if (E.src === "fixed") P.removeFixed(E.id); else P.removePeriod(E.id);
+  }
   function addNow() {
-    const d = F.date, list = [];
-    if (F.what === "nijii" || F.what === "free") {
-      const text = (($("ytFText") || {}).value || "").trim();
-      if (F.what === "free" && !text) { flowMsg("やることを書いてください。"); return; }
-      list.push({type: F.what, title: text || "二次の対策"});
+    grab();   // 「入れる」を押した時点の入力欄の値（iPhone で change が来なかったときも）
+    const c = F.cat, E = F.edit, t = P.today(), rep = repNow(), tg = target();
+    const dateEl = $("ytFDate"); if (dateEl) F.date = dateEl.value;
+    const st = P.hm(F.start), en = P.hm(F.end), text = (F.text || "").trim(), d = F.date;
+    let ids = [];
+    if (isStudy(c)) {
+      ids = [...(c === "review" ? F.rpick : F.pick)].filter(id => P.examById(id));
+      if (!ids.length) {
+        // 表が見つからない（本人 2026-12-03「科目のマスどこだ？」）。科目を選んでいる途中なら、まず表を出すボタンへ、表があれば表へ動かす
+        const grid = document.querySelector("#ytFlow .yt-grid");
+        if (subjEdit || !grid) {
+          flowMsg("受ける科目を選んで「この科目で表を出す」を押すと、年度×科目の表が出ます。その表のマスを押してください。");
+        } else {
+          flowMsg(c === "review" ? "上の表で、復習する年度・科目のマスを押してください。" : "上の表で、解く年度・科目の空のマスを押してください。");
+          grid.scrollIntoView({block: "center", behavior: "smooth"});
+        }
+        return;
+      }
+    }
+    if (c === "free" && !text) { flowMsg("やることを書いてください。"); return; }
+    if (rep !== "weekly") {
+      const old = E && E.src === "item" ? (P.all().find(y => y.id === E.id) || {}).date : E && E.src === "period" ? (repOf("period", E.id) || {}).from : null;
+      if (!P.parse(d)) { flowMsg(rep === "period" ? "始まりの日を入れてください。" : "日付を入れてください。"); return; }
+      if (d < t && d !== old) { flowMsg("今日から先の日にしてください。"); return; }
+      const mx = maxFor();
+      if (mx && d > mx) { flowMsg(`過去問・復習は、共通テストの前日（${P.md(mx)}）までの日にしてください。`); return; }
+    }
+    if (F.end && !en || F.start && !st) { flowMsg("時刻を入れ直してください。"); return; }
+    if (en && !st) { flowMsg("始まりの時刻も入れてください。"); return; }
+    if (st && en && P.mins(en) <= P.mins(st)) { flowMsg("終わりの時刻は、始まりより後にしてください。"); return; }
+    if (rep !== "none" && !F.days.length) { flowMsg("曜日を1つ以上選んでください。"); return; }
+    if (rep === "period" && (!P.parse(F.to) || F.to < d)) { flowMsg("終わりの日を入れてください（始まりの日と同じか、それより後）。"); return; }
+
+    let msg;
+    if (tg === "item") {
+      const list = [];
+      if (!isStudy(c)) list.push({type: c, title: text || "二次の対策"});
+      else ids.forEach(id => {
+        const e = P.examById(id), r = roundOn(d);
+        list.push({type: c, exam: id, title: P.examTitle(e) + (c === "review" ? "の復習" : ""),
+                   kaijo: c === "kakomon" && r && r.year === e.year && r.kind === e.kind ? r.id : null});
+      });
+      // 時刻（省ける）。終わりがなければ、過去問は解く時間・ほかは1時間。過去問をいくつか選んだら、続けて並べる
+      if (st != null) {
+        let cur = P.mins(st);
+        const s0m = P.mins(st), e0m = en ? P.mins(en) : null;
+        list.forEach(x => {
+          const e = x.exam && P.examById(x.exam), dur = x.type === "kakomon" && e && e.minutes ? e.minutes : 60;
+          const s0 = x.type === "kakomon" ? cur : s0m;
+          const e0 = list.length === 1 && e0m != null ? e0m : x.type === "kakomon" ? s0 + dur : (e0m != null ? e0m : s0m + 60);
+          x.start = P.fromMins(s0); x.end = P.fromMins(Math.min(e0, 23 * 60 + 59));
+          if (x.type === "kakomon") cur = e0;
+        });
+      }
+      list.forEach(x => { x.date = d; x.why = isStudy(c) ? F.why : null; x.how = "manual"; });
+      let n = list.length;
+      if (E && E.src === "item") {
+        const old = P.all().find(y => y.id === E.id), first = list.shift();
+        if (old) {
+          const patch = {type: first.type, date: d, start: first.start, end: first.end, why: first.why || undefined, kaijo: first.kaijo || undefined};
+          if (old.type !== first.type || (old.exam || null) !== (first.exam || null)) Object.assign(patch, {exam: first.exam || null, title: first.title, q: null, items: null, qs: undefined});
+          else if (!isStudy(c)) patch.title = first.title;
+          P.update(old.id, patch);
+        } else list.unshift(first);
+      } else if (E) removeEdited();
+      if (list.length) P.addMany(list);
+      msg = E ? `${P.md(d)}の予定を直しました` + (list.length ? `（ほかに${list.length}件入れました）` : "") : `${P.md(d)}に${n}件入れました`;
     } else {
-      const ids = [...(F.what === "review" ? F.rpick : F.pick)].filter(id => P.examById(id));
-      if (!ids.length) { flowMsg(F.what === "review" ? "復習する年度・科目のマスを押してください。" : "解く年度・科目の空のマスを押してください。"); return; }
-      ids.forEach(id => {
-        const e = P.examById(id), r = d && roundOn(d);
-        list.push({type: F.what, exam: id, title: P.examTitle(e) + (F.what === "review" ? "の復習" : ""),
-                   kaijo: F.what === "kakomon" && r && r.year === e.year && r.kind === e.kind ? r.id : null});
-      });
+      const kind = c === "free" ? "other" : c;
+      const rec = {title: text || P.KIND_NAME[kind], kind, start: st, end: en || (st ? P.fromMins(Math.min(P.mins(st) + 60, 23 * 60 + 59)) : null)};
+      if (tg === "fixed") { rec.days = F.days.slice(); rec.ex = F.ex; }
+      else {
+        rec.from = d; rec.to = rep === "period" ? F.to : d; rec.days = rep === "period" ? F.days.slice() : [P.wday(d)];
+        rec.ex = {}; Object.keys(F.ex).forEach(k => { if (k >= rec.from && k <= rec.to) rec.ex[k] = F.ex[k]; });
+      }
+      if (E && E.src === tg) { if (tg === "fixed") P.updateFixed(E.id, rec); else P.updatePeriod(E.id, rec); }
+      else { removeEdited(); if (tg === "fixed") P.addFixed(rec); else P.addPeriod(rec); }
+      if (tg === "fixed") msg = `「${rec.title}」を毎週の予定に${E ? "しました" : "入れました"}`;
+      else {
+        let n = 0;
+        for (let x = rec.from; x <= rec.to; x = P.addDays(x, 1)) if (rec.days.indexOf(P.wday(x)) >= 0 && !(rec.ex[x] && rec.ex[x].off)) n++;
+        msg = rec.from === rec.to ? `${P.md(rec.from)}に「${rec.title}」を${E ? "直しました" : "入れました"}` : `「${rec.title}」を${n}日分${E ? "直しました" : "入れました"}`;
+      }
     }
-    if (!d || !P.parse(d)) { flowMsg("いつにするか、日を押してください。"); return; }
-    // 時刻（省ける）。終わりがなければ、過去問は解く時間・ほかは1時間。過去問をいくつか選んだら、続けて並べる
-    const st = P.mins(F.start), en = P.mins(F.end);
-    if (en != null && st == null) { flowMsg("始まりの時刻も入れてください。"); return; }
-    if (st != null && en != null && en <= st) { flowMsg("終わりの時刻は、始まりより後にしてください。"); return; }
-    if (st != null) {
-      let cur = st;
-      list.forEach((x, i) => {
-        const e = x.exam && P.examById(x.exam), dur = x.type === "kakomon" && e && e.minutes ? e.minutes : 60;
-        const s0 = x.type === "kakomon" ? cur : st;
-        const e0 = list.length === 1 && en != null ? en : x.type === "kakomon" ? s0 + dur : (en != null ? en : st + 60);
-        x.start = P.fromMins(s0); x.end = P.fromMins(Math.min(e0, 23 * 60 + 59));
-        if (x.type === "kakomon") cur = e0;
-      });
-    }
-    P.addMany(list.map(x => Object.assign(x, {date: d, how: "manual", why: F.why})));
-    const sunKakomon = F.what === "kakomon" && P.wday(d) === 0;
-    toast(`${P.md(d)}に${list.length}件入れました`);
-    closeFlow();
-    sel = d; month = d.slice(0, 7);
-    if (window.YTW) window.YTW.goto(d);
-    // 日曜に過去問を入れた直後だけ「平日の復習も並べてみる？」（断った週は出さない）
+    toast(msg);
+    if (P.parse(d) && rep !== "weekly") { sel = d; month = d.slice(0, 7); if (window.YTW) window.YTW.goto(d); }
+    // 日曜に過去問を入れた直後だけ「平日の復習も並べてみる？」（断った週は出さない）。小窓はそのまま、下書きの段に変わる
+    const sunKakomon = !E && c === "kakomon" && P.wday(d) === 0;
+    resetF();
     A.sunday = sunKakomon && !P.declined(d) && P.reviewDraft(d).length ? d : null; A.rows = null;
     drawAll();
-    if (view !== "day") return;
-    const goal = A.sunday ? $("ytAfter") : $("ytTodayCard").hidden ? $("ytWeekCard") : $("ytTodayCard");
-    goal.scrollIntoView({block: "start", behavior: "smooth"});
+  }
+  // その日だけ（くり返しの予定）
+  function onceAction(a) {
+    const E = F.edit, o = E && E.occ; if (!o) return;
+    const title = (repOf(E.src, E.id) || {}).title || "";
+    if (a === "exreset") { P.setEx(E.src, E.id, o.orig, null); toast("もとにもどしました"); }
+    else if (a === "exoff") { P.setEx(E.src, E.id, o.orig, {off: true}); toast(`${P.md(o.orig)}の「${title}」を消しました`); }
+    else if (a === "exmove") {
+      const d = $("ytXd").value, s = P.hm($("ytXs").value), e = P.hm($("ytXe").value);
+      if (!P.parse(d)) { flowMsg("ずらす先の日を入れてください。"); return; }
+      if (s && e && P.mins(e) <= P.mins(s)) { flowMsg("終わりの時刻は、始まりより後にしてください。"); return; }
+      const rep = repOf(E.src, E.id) || {};
+      const same = d === o.orig && (s || null) === (rep.start || null) && (e || null) === (rep.end || null);
+      P.setEx(E.src, E.id, o.orig, same ? null : {date: d, start: s, end: e});
+      toast(same ? "もとにもどしました" : `${P.md(d)}${s ? " " + P.hmText(s) : ""}にずらしました（その日だけ）`);
+      if (window.YTW) window.YTW.goto(d);
+    }
+    closeFlow(); drawAll();
+  }
+  function deleteEdited() {
+    const E = F.edit; if (!E) return;
+    if (E.src === "item") {
+      const x = P.all().find(y => y.id === E.id);
+      if (!x || !confirm(`「${x.title}」を予定から消しますか？`)) return;
+    } else {
+      const r = repOf(E.src, E.id);
+      if (!r || !confirm(`「${r.title || P.KIND_NAME[r.kind]}」を消しますか？（${E.src === "fixed" ? "毎週の分" : "期間の分"}が、すべて表から消えます）`)) return;
+    }
+    removeEdited(); toast("消しました"); closeFlow(); drawAll();
   }
 
   // ---- 平日の復習の下書き（本人が「並べてみる」を押したときだけ）
@@ -772,7 +943,7 @@ label.wk-file input { font-size: 15px; padding: 6px; }
     } else if (x.state === "todo") {
       acts = (href ? `<a class="yt-go" href="${esc(href)}">${x.type === "review" ? "解き直す" : "解く"}</a>` : "") +
         `<button type="button" class="secondary" data-act="done">できた</button>` +
-        `<button type="button" class="secondary" data-act="move">別の日へ</button>` +
+        `<button type="button" class="secondary" data-act="edit" aria-haspopup="dialog">直す</button>` +
         (opt.del ? `<button type="button" class="secondary yt-del" data-act="del">消す</button>` : "");
     } else {
       acts = `<button type="button" class="secondary" data-act="undo">まだにもどす</button>` + (opt.del ? `<button type="button" class="secondary yt-del" data-act="del">消す</button>` : "");
@@ -785,8 +956,8 @@ label.wk-file input { font-size: 15px; padding: 6px; }
       (vid && x.state === "todo" && !opt.late ? `<p class="yt-sub"><a href="${esc(vid)}" target="_blank" rel="noopener">解説動画${x.q ? `（第${x.q}問の場面）` : ""} ↗</a></p>` : "") +
       // Google カレンダーへ（ログインなし。押すと Google カレンダーの「予定を作る」画面が開く）。2026-12-03 本人「1段目がいい」
       (x.state === "todo" && !opt.late ? `<p class="yt-sub"><a href="${esc(P.gcalItem(x))}" target="_blank" rel="noopener">Google カレンダーに入れる ↗</a></p>` : "") +
-      `<div class="yt-acts">${acts}</div>` +
-      `<div class="yt-move" hidden><input type="date" aria-label="移す日" value="${esc(P.addDays(base, 1) > lastDay() ? base : P.addDays(base, 1))}" min="${esc(P.today())}" max="${esc(lastDay())}"><button type="button" class="primary" data-act="moveok">この日に移す</button><button type="button" class="secondary" data-act="movecancel">やめる</button></div>` +
+      `<div class="yt-acts">${acts}</div>` + (!opt.late ? "" :
+      `<div class="yt-move" hidden><input type="date" aria-label="移す日" value="${esc(P.addDays(base, 1) > lastDay() ? base : P.addDays(base, 1))}" min="${esc(P.today())}" max="${esc(lastDay())}"><button type="button" class="primary" data-act="moveok">この日に移す</button><button type="button" class="secondary" data-act="movecancel">やめる</button></div>`) +
       `</div>`;
   }
 
@@ -797,7 +968,7 @@ label.wk-file input { font-size: 15px; padding: 6px; }
     if (!todo.length) {
       // 予定が空の日は「予定を入れる」の入口だけ（空の表は見せない）
       box.innerHTML = done.length ? `<p class="okbox" style="margin:0">今日の予定は終わりました（${done.length}件）。おつかれさまでした。</p>`
-                                  : `<button type="button" class="secondary" data-open="1" style="width:auto;margin:0;justify-self:start">今日の予定を入れる</button>`;
+                                  : `<button type="button" class="secondary" data-open="1" aria-haspopup="dialog" style="width:auto;margin:0;justify-self:start">予定を入れる</button>`;
       more.hidden = true;
     } else {
       box.innerHTML = todo.slice(0, 5).map(x => itemHtml(x)).join("");
@@ -915,44 +1086,86 @@ label.wk-file input { font-size: 15px; padding: 6px; }
   }
 
   // ================= 押したとき =================
-  document.addEventListener("input", e => {
-    if (e.target.id === "ytFText") F.text = e.target.value;
-    else if (e.target.id === "ytFStart") F.start = P.hm(e.target.value);
-    else if (e.target.id === "ytFEnd") F.end = P.hm(e.target.value);
-  });
-  document.addEventListener("change", e => {
-    if (e.target.id !== "ytFDate") return;
-    const v = e.target.value, mx = maxFor();
-    if (P.parse(v) && v >= P.today() && (!mx || v <= mx)) { F.date = v; drawFlow(); }
-  });
+  // 入れる画面の入力欄：値だけ持つ（描き直さない。iPhone の日付・時刻の選び窓が閉じないように）。change が来ない機種もあるので input でも拾う
+  function onField(e) {
+    const id = e.target.id;
+    if (id === "ytFDate") onDateInput(e.target.value);
+    else if (id === "ytFText") F.text = e.target.value;
+    else if (id === "ytFStart") F.start = e.target.value;
+    else if (id === "ytFEnd") F.end = e.target.value;
+    else if (id === "ytFTo") F.to = e.target.value;
+  }
+  document.addEventListener("input", onField);
+  document.addEventListener("change", onField);
+  const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
   document.addEventListener("click", e => {
     const t = e.target;
     const nd = t.closest("[data-next-day]");
     if (nd) { e.preventDefault(); selectDay(nd.dataset.nextDay, true); return; }
-    if (t.closest("[data-open]")) { e.preventDefault(); if (!F.open) openFlow(); else $("ytFlow").scrollIntoView({block: "start", behavior: "smooth"}); return; }
-    if (t.closest("#ytSelf, #ytPlus")) { if (F.open) closeFlow(); else openFlow(); return; }
+    if (t.closest("[data-open]")) { e.preventDefault(); openFlow(); return; }
+    if (t.closest("#ytSelf, #ytPlus")) { openFlow(); return; }
+    const inFlow = !!t.closest("#ytFlow");
+    if (inFlow) grab();   // 押す前に、入力欄の今の値を写しておく（描き直しで落とさない）
     // 受ける科目（最初の1回で覚え、次からは選ばれたまま）
     const sb = t.closest("[data-sid]");
     if (sb) {
       const cur = mySids(), id = sb.dataset.sid, i = cur.indexOf(id);
       if (i >= 0) cur.splice(i, 1); else cur.push(id);
-      P.saveSetup({sids: cur}); subjEdit = true;   // 選び終わるまで（「これでよい」を押すまで）選ぶ札を出したまま
+      P.saveSetup({sids: cur}); subjEdit = true;   // 選び終わるまで（「この科目で表を出す」を押すまで）選ぶ札を出したまま
       drawHints(); drawFlow(); return;
     }
     const se = t.closest("[data-subjedit]");
     if (se) { subjEdit = se.dataset.subjedit === "1"; drawHints(); drawFlow(); return; }
-    // 手がかりの表の空のマス → そのまま「いつにする？」へ
+    // 手がかりの表の空のマス → その試験を選んだ状態で、入れる画面へ（日付は空のまま）
     const pk = t.closest(".yt-cell[data-pick]");
     if (pk) { openFlow({pick: pk.dataset.pick}); return; }
-    // 入れる流れの中
-    const w = t.closest("[data-what]"); if (w) { F.what = w.dataset.what; drawFlow(); return; }
-    const k = t.closest("[data-kind]"); if (k) { F.kind = k.dataset.kind; drawFlow(); return; }
-    const c = t.closest(".yt-cell[data-sel]");
-    if (c) { const set = F.what === "review" ? F.rpick : F.pick, id = c.dataset.sel; if (set.has(id)) set.delete(id); else set.add(id); drawFlow(); return; }
-    const dt = t.closest(".yt-date[data-date]"); if (dt) { F.date = F.date === dt.dataset.date ? null : dt.dataset.date; drawFlow(); return; }
-    const wy = t.closest("[data-why]"); if (wy) { F.why = F.why === wy.dataset.why ? null : wy.dataset.why; drawFlow(); return; }
-    const f = t.closest("[data-f]");
-    if (f) { if (f.dataset.f === "ok") addNow(); else closeFlow(); return; }
+    if (inFlow) {
+      const cat = t.closest("[data-cat]");
+      if (cat) {
+        const prev = F.cat, k = cat.dataset.cat;
+        F.cat = k;
+        const fixedKind = ["school", "juku", "commute", "club"].indexOf(k) >= 0;
+        // 学校・塾などを選んだら、くり返しは「毎週」から（その日の曜日を入れておく）。勉強の予定（そのほか以外）は、くり返しなし
+        if (fixedKind && !F.edit && F.rep === "none" && REPEATS.indexOf(prev) < 0) { F.rep = "weekly"; if (!F.days.length && P.parse(F.date)) F.days = [P.wday(F.date)]; }
+        if (REPEATS.indexOf(k) < 0) F.rep = "none";
+        drawFlow(); return;
+      }
+      const k = t.closest("[data-kind]"); if (k) { F.kind = k.dataset.kind; drawFlow(); return; }
+      const c = t.closest(".yt-cell[data-sel]");
+      if (c) { const set = F.cat === "review" ? F.rpick : F.pick, id = c.dataset.sel; if (set.has(id)) set.delete(id); else set.add(id); drawFlow(); return; }
+      // 日付の近道（描き直さず、欄の値だけ入れる）
+      const qd = t.closest("[data-qd]");
+      if (qd) { const el = $("ytFDate"); if (el) el.value = qd.dataset.qd; onDateInput(qd.dataset.qd); return; }
+      const rp = t.closest("[data-rep]");
+      if (rp) {
+        F.rep = rp.dataset.rep;
+        if (F.rep === "weekly" && !F.days.length && P.parse(F.date)) F.days = [P.wday(F.date)];
+        if (F.rep === "period") { if (!F.days.length) F.days = ALL_DAYS.slice(); if (!F.to && P.parse(F.date)) F.to = F.date; }
+        drawFlow(); return;
+      }
+      const dy = t.closest("[data-day]");
+      if (dy) { const w = +dy.dataset.day, i = F.days.indexOf(w); if (i >= 0) F.days.splice(i, 1); else F.days.push(w); drawFlow(); return; }
+      const wd = t.closest("[data-wd]");
+      if (wd) { const n = +wd.dataset.wd; F.days = n === 7 ? ALL_DAYS.slice() : n === 6 ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5]; drawFlow(); return; }
+      const ox = t.closest("[data-offx]"); if (ox) { delete F.ex[ox.dataset.offx]; drawFlow(); return; }
+      const wy = t.closest("[data-why]"); if (wy) { F.why = F.why === wy.dataset.why ? null : wy.dataset.why; drawFlow(); return; }
+      const f = t.closest("[data-f]");
+      if (f) {
+        const a = f.dataset.f;
+        if (a === "ok") addNow();
+        else if (a === "del") deleteEdited();
+        else if (a === "off") {
+          const d = ($("ytFOff") || {}).value;
+          if (!P.parse(d)) { flowMsg("外す日を入れてください。"); return; }
+          if (F.days.indexOf(P.wday(d)) < 0) { flowMsg(`${P.md(d)}は、選んだ曜日に入っていません。`); return; }
+          if (P.parse(F.date) && d < F.date || P.parse(F.to) && d > F.to) { flowMsg(`${P.md(d)}は、期間の外です。`); return; }
+          F.ex[d] = {off: true}; drawFlow();
+        }
+        else if (a === "exreset" || a === "exoff" || a === "exmove") onceAction(a);
+        else closeFlow();
+        return;
+      }
+    }
     // 平日の復習の下書き
     const dr = t.closest("[data-dr]");
     if (dr) {
@@ -961,7 +1174,7 @@ label.wk-file input { font-size: 15px; padding: 6px; }
       else if (a === "x") { A.rows.splice(+dr.dataset.i, 1); }
       else if (a === "no") { P.decline(A.sunday); A.sunday = null; A.rows = null; }
       else if (a === "ok") { const n = P.applyDraft(A.rows); toast(`平日の復習を${n}件入れました`); A.sunday = null; A.rows = null; drawAll(); return; }
-      drawAfter(); return;
+      drawAfter(); drawFlow(); return;
     }
     if (t.id === "ytOldDel") {
       const n = P.oldAuto().length;
@@ -974,6 +1187,7 @@ label.wk-file input { font-size: 15px; padding: 6px; }
     const b = t.closest("[data-act]"); if (!b) return;
     const row = b.closest(".yt-item"), id = row && row.dataset.id; if (!id) return;
     const act = b.dataset.act, mv = row.querySelector(".yt-move");
+    if (act === "edit") { openFlow({edit: {src: "item", id}}); return; }
     if (act === "done") { P.update(id, {state: "done", doneAt: new Date().toISOString()}); toast("できた！"); }
     else if (act === "undo") { P.update(id, {state: "todo"}); }
     else if (act === "del") { const x = P.all().find(y => y.id === id); if (x && confirm(`「${x.title}」を予定から消しますか？`)) { P.remove(id); toast("消しました"); } else return; }
@@ -1003,9 +1217,9 @@ label.wk-file input { font-size: 15px; padding: 6px; }
   document.addEventListener("click", e => {
     const v = e.target.closest("[data-view]");
     if (v) { setView(v.dataset.view); return; }
-    if (e.target.closest("#ytMonthPlus")) openFlow(sel >= P.today() ? {date: sel} : {});
+    if (e.target.closest("#ytMonthPlus")) openFlow();   // 日付は空で開く（日を先に選んでおかない）
   });
-  // 入れる流れの小窓を Esc・閉じるで閉じたとき（drawFlow が開き直したときは何もしない）
+  // 入れる画面の小窓を Esc・閉じるで閉じたとき（drawFlow が開き直したときは何もしない）
   $("wkFlowDlg").addEventListener("close", () => {
     if ($("wkFlowDlg").open) return;
     if (F.open) closeFlow();

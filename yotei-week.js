@@ -7,6 +7,7 @@
  * 予定は受験生が自分で組む（自動で埋めない）。ここは見せる・入れる・動かすだけ。データの読み書きは plan-store.js（window.HSPlan）。
  * Google カレンダーとはログインなしで行き来する（本人「1段目がいい」）：予定ごとのリンクと、.ics ファイルの書き出し・読みこみ。
  *
+ * 予定を入れる・直す画面は yotei.html の1つだけ（2026-12-03 本人「同じ機能なのに別れてるから」）。帯・空いている時間・「＋毎週の予定」などは api.openFlow を呼ぶ。
  * 使い方：yotei.html が window.YTWeek(api) を呼ぶ。api = {P, esc, toast, openFlow, closeFlow, drawAll, itemHtml, hintsCompact, view}
  *   戻り値 {draw, goto(日)}。 */
 (function () {
@@ -19,7 +20,7 @@
     const KINDS = ["school", "juku", "commute", "club", "other"];
     const CAT = {}; P.CATS.forEach(([k, n]) => { CAT[k] = n; });
     const mq = window.matchMedia("(max-width: 760px)");
-    const S = {anchor: P.today(), mini: null, occ: {}, dlg: null, edit: null, imp: null, today: P.today()};
+    const S = {anchor: P.today(), mini: null, occ: {}, imp: null, today: P.today()};
 
     // ================= 小さな道具 =================
     const pad = n => (n < 10 ? "0" : "") + n;
@@ -137,8 +138,8 @@
     function legendHtml() {
       const hide = new Set(P.ui().hide || []);
       const row = ([k, n]) => `<label class="wk-lg c-${k}"><input type="checkbox" data-wkcat="${k}"${hide.has(k) ? "" : " checked"}><i aria-hidden="true"></i>${esc(n)}</label>`;
-      return `<h3>色の一覧</h3><div class="wk-lgs"><p class="wk-lg-sub">毎週・期間の予定</p>${P.CATS.slice(0, 4).map(row).join("")}` +
-        `<p class="wk-lg-sub">勉強の予定</p>${P.CATS.slice(4).map(row).join("")}</div>`;
+      return `<h3>色の一覧</h3><div class="wk-lgs"><p class="wk-lg-sub">勉強の予定</p>${P.CATS.slice(4).map(row).join("")}` +
+        `<p class="wk-lg-sub">学校・塾など</p>${P.CATS.slice(0, 4).map(row).join("")}</div>`;
     }
 
     function draw() {
@@ -153,78 +154,12 @@
       $("wkMini").innerHTML = miniHtml(ds);
       $("wkLegend").innerHTML = legendHtml();
       $("wkHints").innerHTML = `<h3>手がかり</h3>` + api.hintsCompact();
-      if (S.edit && $("wkEdTitle")) grabEd();
       $("wkFix").innerHTML = fixHtml();
-      if ($("wkEvDlg").open) renderEv();
     }
     function shift(n) { S.anchor = P.addDays(S.anchor, n); S.mini = null; draw(); }
     function goto(d) { if (P.parse(d)) { S.anchor = d; S.mini = null; } }
 
-    // ================= 帯を押したとき（小窓） =================
-    function findOcc(key) {
-      const [src, id, orig] = key.split(":");
-      if (src === "i") { const x = P.all().find(y => y.id === id); return x ? P.itemOcc(x) : null; }
-      const which = src === "f" ? "fixed" : "period", rep = (which === "fixed" ? P.fixed() : P.periods()).find(y => y.id === id);
-      if (!rep) return null;
-      const e = (rep.ex || {})[orig];
-      if (e && e.off) return null;
-      return {key, src: which, id, date: e && e.date ? e.date : orig, orig, start: P.hm(e && e.start || rep.start), end: P.hm(e && e.end || rep.end),
-              title: rep.title || P.KIND_NAME[rep.kind], cat: P.catOfKind(rep.kind), moved: !!(e && e.date), rep};
-    }
-    function openEv(key) { S.dlg = key; renderEv(); const d = $("wkEvDlg"); if (S.dlg && !d.open) d.showModal(); }
-    function renderEv() {
-      const o = S.dlg && findOcc(S.dlg), body = $("wkEvBody");
-      if (!o) { S.dlg = null; if ($("wkEvDlg").open) $("wkEvDlg").close(); return; }
-      if (o.src === "item") {
-        const x = o.item;
-        $("wkEvH").textContent = CAT[o.cat];
-        body.innerHTML = api.itemHtml(x, {del: true, showDate: true}) +
-          `<div class="wk-box"><p class="yt-step">時刻</p><div class="wk-in"><input type="time" id="wkTs" step="300" aria-label="始まりの時刻" value="${esc(x.start || "")}">` +
-          `<span aria-hidden="true">〜</span><input type="time" id="wkTe" step="300" aria-label="終わりの時刻" value="${esc(x.end || "")}"></div>` +
-          `<div class="yt-acts2"><button type="button" class="primary" data-wk="time">この時刻にする</button>` +
-          (x.start ? `<button type="button" class="secondary" data-wk="notime">時刻を外す（終日の段へ）</button>` : "") + `</div><div id="wkEvMsg"></div></div>`;
-        return;
-      }
-      const rep = o.rep, isF = o.src === "fixed", g = rep.uid ? null : P.gcalRep(rep, o.src), nm = isF ? "毎週の予定" : "期間の予定";
-      $("wkEvH").textContent = nm;
-      body.innerHTML = `<p class="wk-ek c-${o.cat}"><i aria-hidden="true"></i>${esc(P.KIND_NAME[rep.kind])}</p>` +
-        `<p class="wk-et">${esc(o.title)}</p><p class="wk-ed">${esc(P.md(o.date))} ${timeText(o.start, o.end)}</p>` +
-        `<p class="wk-ed">${esc(repDesc(rep, o.src))}</p>` +
-        (o.moved ? `<p class="okbox">この日だけ動かしています（もとは ${esc(P.md(o.orig))}）。<button type="button" class="link" data-wk="exreset">もとにもどす</button></p>` : "") +
-        `<div class="wk-box"><p class="yt-step">この日だけ</p>` +
-        `<div class="wk-in"><input type="date" id="wkXd" aria-label="日" value="${esc(o.date)}"><input type="time" id="wkXs" step="300" aria-label="始まりの時刻" value="${esc(o.start || "")}">` +
-        `<span aria-hidden="true">〜</span><input type="time" id="wkXe" step="300" aria-label="終わりの時刻" value="${esc(o.end || "")}"></div>` +
-        `<div class="yt-acts2"><button type="button" class="primary" data-wk="exmove">この日だけ変える</button><button type="button" class="secondary yt-del" data-wk="exoff">この日だけ消す</button></div><div id="wkEvMsg"></div></div>` +
-        `<div class="wk-box"><p class="yt-step">${nm}ぜんぶ</p><div class="yt-acts2"><button type="button" class="secondary" data-wk="repedit" data-which="${o.src}" data-id="${esc(rep.id)}">直す・消す</button>` +
-        (g ? `<a class="yt-go" href="${esc(g)}" target="_blank" rel="noopener">Google カレンダーに入れる ↗</a>` : "") + `</div>` +
-        (g ? `<p class="yt-hnote">Google カレンダーには${isF ? "毎週の" : "期間の"}くり返しとして入ります（この日だけの変更は入りません）。</p>` : "") +
-        (rep.uid ? `<p class="yt-hnote">Google カレンダーから読みこんだ予定です。</p>` : "") + `</div>`;
-    }
-    const evMsg = m => { const el = $("wkEvMsg"); if (el) el.innerHTML = `<p class="warnbox">${esc(m)}</p>`; };
-    function evAction(a) {
-      const o = findOcc(S.dlg || ""); if (!o) return;
-      if (a === "time" || a === "notime") {
-        if (a === "notime") { P.update(o.id, {start: undefined, end: undefined}); toast("終日の段へ移しました"); api.drawAll(); return; }
-        const s = P.hm($("wkTs").value), e = P.hm($("wkTe").value);
-        if (!s) { evMsg("始まりの時刻を入れてください。"); return; }
-        if (e && P.mins(e) <= P.mins(s)) { evMsg("終わりの時刻は、始まりより後にしてください。"); return; }
-        P.update(o.id, {start: s, end: e || P.fromMins(Math.min(P.mins(s) + 60, 23 * 60 + 59))});
-        toast(`${timeText(s, e)}にしました`); api.drawAll(); return;
-      }
-      if (a === "exreset") { P.setEx(o.src, o.id, o.orig, null); toast("もとにもどしました"); api.drawAll(); return; }
-      if (a === "exoff") { P.setEx(o.src, o.id, o.orig, {off: true}); toast(`${P.md(o.orig)}の「${o.title}」を消しました`); $("wkEvDlg").close(); api.drawAll(); return; }
-      if (a === "exmove") {
-        const d = $("wkXd").value, s = P.hm($("wkXs").value), e = P.hm($("wkXe").value);
-        if (!P.parse(d)) { evMsg("日を選んでください。"); return; }
-        if (s && e && P.mins(e) <= P.mins(s)) { evMsg("終わりの時刻は、始まりより後にしてください。"); return; }
-        const same = d === o.orig && (s || null) === (o.rep.start || null) && (e || null) === (o.rep.end || null);
-        P.setEx(o.src, o.id, o.orig, same ? null : {date: d, start: s, end: e});
-        S.dlg = `${o.src === "fixed" ? "f" : "p"}:${o.id}:${o.orig}`;
-        toast(same ? "もとにもどしました" : `${P.md(d)}${s ? " " + P.hmText(s) : ""}に変えました（この日だけ）`);
-        if (d < days()[0] || d > days()[days().length - 1]) goto(d);
-        api.drawAll();
-      }
-    }
+    // 帯を押したとき：yotei.html の「予定を入れる・直す画面」（1つにまとめた。2026-12-03）を、中身が入った状態で開く
 
     // ================= 毎週の予定・期間の予定 =================
     function repRow(x, which) {
@@ -235,80 +170,14 @@
         `<div class="wk-ra"><button type="button" class="secondary" data-wk="repedit" data-which="${which}" data-id="${esc(x.id)}">直す</button>` +
         `<button type="button" class="secondary yt-del" data-wk="repdel" data-which="${which}" data-id="${esc(x.id)}">消す</button></div></li>`;
     }
-    function edHtml() {
-      const E = S.edit, isF = E.which === "fixed", ex = E.ex || {};
-      const exRows = Object.keys(ex).sort().map(d => `<li>${esc(shortMd(d))}${ex[d].off ? " 外す" : ` → ${esc(shortMd(ex[d].date))}${ex[d].start ? " " + esc(P.hmText(ex[d].start)) : ""}`}` +
-        `<button type="button" data-wk="edoffx" data-v="${d}" aria-label="${esc(P.md(d))}をもとにもどす">×</button></li>`).join("");
-      return `<div class="wk-edit" id="wkEdit"><p class="yt-step">${E.id ? "直す：" : "新しい"}${isF ? "毎週の予定" : "期間の予定"}</p>` +
-        `<label class="yt-text">名前<input type="text" id="wkEdTitle" maxlength="40" autocomplete="off" value="${esc(E.title || "")}" placeholder="${isF ? "例：学校" : "例：冬期講習"}"></label>` +
-        `<p class="yt-step">種類</p><div class="yt-chips" role="group" aria-label="種類">${KINDS.map(k => `<button type="button" class="yt-chip" data-wk="edkind" data-v="${k}" aria-pressed="${E.kind === k}">${esc(P.KIND_NAME[k])}</button>`).join("")}</div>` +
-        (isF ? "" : `<p class="yt-step">期間</p><div class="wk-in"><input type="date" id="wkEdFrom" aria-label="始まりの日" value="${esc(E.from || "")}"><span aria-hidden="true">〜</span><input type="date" id="wkEdTo" aria-label="終わりの日" value="${esc(E.to || "")}"></div>`) +
-        `<p class="yt-step">曜日<small><button type="button" class="link" data-wk="edweek" data-v="5" style="font-size:14px">月〜金</button>　<button type="button" class="link" data-wk="edweek" data-v="6" style="font-size:14px">月〜土</button></small></p>` +
-        `<div class="wk-days" role="group" aria-label="曜日">${WEEK.map(w => `<button type="button" data-wk="edday" data-v="${w}" aria-pressed="${E.days.indexOf(w) >= 0}">${P.WD[w]}</button>`).join("")}</div>` +
-        `<p class="yt-step">時刻</p><div class="wk-in"><input type="time" id="wkEdS" step="300" aria-label="始まりの時刻" value="${esc(E.start || "")}"><span aria-hidden="true">〜</span><input type="time" id="wkEdE" step="300" aria-label="終わりの時刻" value="${esc(E.end || "")}"></div>` +
-        `<p class="yt-step">外す日<small>休みの日など</small></p><div class="wk-in"><input type="date" id="wkEdOff" aria-label="外す日"${!isF && E.from ? ` min="${esc(E.from)}"` : ""}${!isF && E.to ? ` max="${esc(E.to)}"` : ""}><button type="button" class="secondary" data-wk="edoff" style="width:auto;margin:0;min-height:40px">外す</button></div>` +
-        (exRows ? `<ul class="wk-offs">${exRows}</ul>` : "") +
-        `<div class="yt-acts2"><button type="button" class="primary" data-wk="edsave">${E.id ? "この形にする" : "入れる"}</button><button type="button" class="secondary" data-wk="edcancel">やめる</button></div><div id="wkEdMsg"></div></div>`;
-    }
+    // ＋毎週の予定・＋期間の予定・直す は、どれも同じ「予定を入れる・直す画面」を開く（本人 2026-12-03「同じ機能なのに別れてるから」）
     function fixHtml() {
-      const F = P.fixed(), Pd = P.periods(), E = S.edit;
-      const ed = which => E && E.which === which ? edHtml() : "";
-      return `<p class="yt-hnote" style="margin:0 0 4px">学校・塾・通学・部活は、曜日と時刻を1回入れると毎週出ます。冬期講習のような期間の予定は、期間を決めてまとめて入れます。その週だけ消す・ずらすは、表の帯を押します。</p>` +
+      const F = P.fixed(), Pd = P.periods();
+      return `<p class="yt-hnote" style="margin:0 0 4px">学校・塾・通学・部活は、「＋入れる」で種類を選び、くり返しを「毎週」にすると毎週出ます。冬期講習のような期間の予定は「期間」にします。その日だけ消す・ずらすは、表の帯を押します。</p>` +
         `<h3 class="yt-sub2">毎週の予定</h3>` + (F.length ? `<ul class="wk-reps">${F.map(x => repRow(x, "fixed")).join("")}</ul>` : `<p class="note" style="margin:0 0 8px;font-size:15px">まだありません。</p>`) +
-        (ed("fixed") || `<button type="button" class="secondary" data-wk="newrep" data-which="fixed" style="width:auto;margin-top:4px">＋毎週の予定</button>`) +
+        `<button type="button" class="secondary" data-wk="newrep" data-which="fixed" aria-haspopup="dialog" style="width:auto;margin-top:4px">＋毎週の予定</button>` +
         `<h3 class="yt-sub2">期間の予定（講習など）</h3>` + (Pd.length ? `<ul class="wk-reps">${Pd.map(x => repRow(x, "period")).join("")}</ul>` : `<p class="note" style="margin:0 0 8px;font-size:15px">まだありません。</p>`) +
-        (ed("period") || `<button type="button" class="secondary" data-wk="newrep" data-which="period" style="width:auto;margin-top:4px">＋期間の予定</button>`);
-    }
-    function grabEd() {
-      const E = S.edit, v = id => ($(id) || {}).value;
-      if (!E || !$("wkEdTitle")) return;
-      E.title = v("wkEdTitle"); E.start = P.hm(v("wkEdS")); E.end = P.hm(v("wkEdE"));
-      if (E.which === "period") { E.from = v("wkEdFrom"); E.to = v("wkEdTo"); }
-    }
-    function openEditor(which, id, pre) {
-      const x = id ? (which === "fixed" ? P.fixed() : P.periods()).find(y => y.id === id) : null;
-      $("wkFix").innerHTML = "";   // 前の入力欄を消してから（draw の grabEd が古い欄を読まないように）
-      S.edit = x ? {which, id: x.id, title: x.title, kind: x.kind, days: x.days.slice(), start: x.start, end: x.end, from: x.from, to: x.to, ex: JSON.parse(JSON.stringify(x.ex || {}))}
-                 : Object.assign({which, id: null, title: "", kind: which === "period" ? "juku" : "school", days: [], start: null, end: null, ex: {},
-                                  from: P.today(), to: P.today()}, pre || {});
-      if (api.view() !== "week") api.setView("week"); else api.drawAll();
-      const el = $("wkEdit");
-      if (el) { el.scrollIntoView({block: "start", behavior: "smooth"}); const t = $("wkEdTitle"); if (t) t.focus({preventScroll: true}); }
-    }
-    const edMsg = m => { const el = $("wkEdMsg"); if (el) el.innerHTML = `<p class="warnbox">${esc(m)}</p>`; };
-    function edSave() {
-      grabEd();
-      const E = S.edit, isF = E.which === "fixed";
-      if (!E.days.length) { edMsg("曜日を1つ以上選んでください。"); return; }
-      if (!E.start || !E.end) { edMsg("始まりと終わりの時刻を入れてください。"); return; }
-      if (P.mins(E.end) <= P.mins(E.start)) { edMsg("終わりの時刻は、始まりより後にしてください。"); return; }
-      if (!isF && (!P.parse(E.from) || !P.parse(E.to) || E.to < E.from)) { edMsg("期間の始まりと終わりの日を入れてください（終わりは始まりと同じか後）。"); return; }
-      const rec = {title: (E.title || "").trim() || P.KIND_NAME[E.kind], kind: E.kind, days: E.days, start: E.start, end: E.end, ex: E.ex};
-      if (!isF) { rec.from = E.from; rec.to = E.to; }
-      if (E.id) { if (isF) P.updateFixed(E.id, rec); else P.updatePeriod(E.id, rec); }
-      else if (isF) P.addFixed(rec); else P.addPeriod(rec);
-      let n = 0;
-      if (!isF) for (let d = rec.from; d <= rec.to; d = P.addDays(d, 1)) if (rec.days.indexOf(P.wday(d)) >= 0 && !(rec.ex[d] && rec.ex[d].off)) n++;
-      toast(isF ? `「${rec.title}」を毎週の予定に${E.id ? "しました" : "入れました"}` : `「${rec.title}」を${n}日分${E.id ? "直しました" : "入れました"}`);
-      if (!isF && !E.id) goto(rec.from);
-      S.edit = null; api.drawAll();
-    }
-    function edAction(a, v) {
-      const E = S.edit; if (!E) return;
-      grabEd();
-      if (a === "edkind") E.kind = v;
-      else if (a === "edday") { const w = +v, i = E.days.indexOf(w); if (i >= 0) E.days.splice(i, 1); else E.days.push(w); }
-      else if (a === "edweek") E.days = +v === 6 ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5];
-      else if (a === "edoff") {
-        const d = ($("wkEdOff") || {}).value;
-        if (!P.parse(d)) { edMsg("外す日を選んでください。"); return; }
-        if (E.days.indexOf(P.wday(d)) < 0) { edMsg(`${P.md(d)}は、選んだ曜日に入っていません。`); return; }
-        E.ex[d] = {off: true};
-      }
-      else if (a === "edoffx") delete E.ex[v];
-      else if (a === "edcancel") { S.edit = null; }
-      else if (a === "edsave") { edSave(); return; }
-      $("wkFix").innerHTML = fixHtml();
+        `<button type="button" class="secondary" data-wk="newrep" data-which="period" aria-haspopup="dialog" style="width:auto;margin-top:4px">＋期間の予定</button>`;
     }
 
     // ================= Google カレンダーから読みこむ（.ics） =================
@@ -362,12 +231,16 @@
     // ================= 押したとき =================
     document.addEventListener("click", e => {
       const t = e.target;
-      // 小窓の外（暗いところ）を押したら閉じる
-      if (t.tagName === "DIALOG" && t.classList.contains("wk-dlg")) { t.close(); return; }
+      // 小窓の外（暗いところ）を押したら閉じる（小窓の中の余白を押しても閉じない。入れかけの中身を落とさないように）
+      if (t.tagName === "DIALOG" && t.classList.contains("wk-dlg")) {
+        const r = t.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) t.close();
+        return;
+      }
       const go = t.closest("[data-wkgo]");
       if (go) { goto(go.dataset.wkgo); draw(); return; }
       const k = t.closest("#wkGrid [data-k]");
-      if (k) { openEv(k.dataset.k); return; }
+      if (k) { api.openFlow({key: k.dataset.k}); return; }
       const col = t.closest("#wkGrid .wk-col");
       if (col) {
         const r = col.getBoundingClientRect(), m = Math.min(DAY0 + Math.max(0, Math.floor((e.clientY - r.top) / (H / 2))) * 30, 23 * 60 + 30);
@@ -387,26 +260,17 @@
         S.mini = P.ymd(new Date(y, m - 1 + (a === "mnext" ? 1 : -1), 1)).slice(0, 7);
         $("wkMini").innerHTML = miniHtml(days());
       }
-      else if (a === "hintgrid") api.openFlow({what: "kakomon"});
+      else if (a === "hintgrid") api.openFlow({cat: "kakomon"});
       else if (a === "flowclose") $("wkFlowDlg").close();
-      else if (a === "evclose") $("wkEvDlg").close();
-      else if (a === "slotfix") {
-        const d = b.dataset.d, s = b.dataset.s;
-        api.closeFlow();
-        openEditor("fixed", null, {days: [P.wday(d)], start: s, end: P.fromMins(Math.min(P.mins(s) + 60, 23 * 60 + 59))});
-      }
-      else if (["time", "notime", "exreset", "exoff", "exmove"].indexOf(a) >= 0) evAction(a);
-      else if (a === "repedit") { if ($("wkEvDlg").open) $("wkEvDlg").close(); openEditor(b.dataset.which, b.dataset.id); }
+      else if (a === "repedit") api.openFlow({edit: {src: b.dataset.which, id: b.dataset.id}});
       else if (a === "repdel") {
         const which = b.dataset.which, x = (which === "fixed" ? P.fixed() : P.periods()).find(y => y.id === b.dataset.id);
         if (x && confirm(`「${x.title || P.KIND_NAME[x.kind]}」を消しますか？（${which === "fixed" ? "毎週の分" : "期間の分"}が、すべて表から消えます）`)) {
           if (which === "fixed") P.removeFixed(x.id); else P.removePeriod(x.id);
-          if (S.edit && S.edit.id === x.id) S.edit = null;
           toast("消しました"); api.drawAll();
         }
       }
-      else if (a === "newrep") openEditor(b.dataset.which, null);
-      else if (a.indexOf("ed") === 0) edAction(a, b.dataset.v);
+      else if (a === "newrep") api.openFlow(b.dataset.which === "fixed" ? {cat: "school", rep: "weekly"} : {cat: "juku", rep: "period"});
       else if (a === "impok") impOk();
       else if (a === "impno") { S.imp = null; $("wkIcsFile").value = ""; drawImp(); }
     });
@@ -422,7 +286,6 @@
       else if (t.dataset.wkik != null) S.imp.rows[+t.dataset.wkik].kind = t.value;
       else if (t.dataset.wkiall && t.value) { S.imp.rows.forEach(x => { x.kind = t.value; }); drawImp(); }
     });
-    $("wkEvDlg").addEventListener("close", () => { S.dlg = null; });
     // スマホ：左右にすべらせて3日ずつ動かす
     let tx = null, ty = 0;
     $("wkGrid").addEventListener("touchstart", e => { if (e.touches.length === 1) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; } }, {passive: true});
