@@ -543,3 +543,121 @@ html.kk-running body:not(.is-quick) > .sub { display: none; }
   .hs-toast { transition: none; }
   .hs-shake, .hs-pop, .hs-check, .hs-skel i, .hs-toast.is-on .hs-heart { animation: none; }
 }
+
+/* ================= スマホの下の入口の帯（2026-12-03 本人「この形で入れる」。sitemap-nav.js の mountBnav が作る。幅760px以下だけ） =================
+ * 上はサイト名だけの細い帯（星空の色はそのまま）、下に浮いた帯に「予定・解く・記録・知識・動画」。押すと帯のすぐ上に、同じ幅の箱で子の項目。
+ * パソコン（761px以上）は今のヘッダーのまま。下に固定の帯（過去問演習・類題演習の時計、自己採点の入力）が出ているあいだは、帯を下へ隠す（html.hs-bn-away）。
+ * --hs-bn-css は「この style.css は帯の見た目を持っている」という印（sitemap-nav.js が見る）。 */
+:root { --hs-bn-css: 1; --hs-bn-h: 60px; --hs-bn-base: max(12px, env(safe-area-inset-bottom, 0px));
+        --hs-bn-bg: rgba(255,255,255,.94); --hs-bn-shadow: 0 6px 24px rgba(20,22,58,.16), 0 1px 3px rgba(20,22,58,.10); --hs-bn-scrim: rgba(10,12,30,.38); }
+@media (prefers-color-scheme: dark) {
+  :root { --hs-bn-bg: rgba(21,23,30,.96); --hs-bn-shadow: 0 6px 24px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.02); --hs-bn-scrim: rgba(0,0,0,.55); }
+}
+.hs-bn, .hs-bn-sheet, .hs-bn-scrim { display: none; }
+.kk-dock-menu { display: none; }
+@media (max-width: 760px) {
+  /* 上：サイト名だけの細い帯（検索・地図は右の小さな印で残す） */
+  html.hs-bn-on { --hdr-h: 44px; }
+  html.hs-bn-on body > header.hd { display: flex; align-items: center; top: 0; min-height: 44px; height: 44px; padding: 0 16px; }
+  html.hs-bn-on body > header.hd .brand { height: 44px; }
+  html.hs-bn-on body > header.hd nav.hd-nav { margin: 0 -6px 0 auto; justify-content: flex-end; }
+  html.hs-bn-on body > header.hd nav .hd-item { display: none; }
+  html.hs-bn-on body > header.hd .hd-find { margin-left: 0; width: 36px; min-height: 36px; padding: 0; justify-content: center; border-color: transparent; background: transparent; }
+  html.hs-bn-on .home .hd-a ~ .hero { --hdr: 44px; }
+  /* 子の行は下の帯の箱と同じものなので出さない */
+  html.hs-bn-on body > .sub { display: none; }
+  /* 本文の下に帯のぶんの余白（帯＋勉強時間の札） */
+  html.hs-bn-on .ft { padding-bottom: calc(var(--hs-bn-h) + var(--hs-bn-base) + 56px); }
+  /* Home の絵の添え書き（湖面に固定）は、帯の上に上げる */
+  html.hs-bn-on .home .hero-cap { bottom: calc(58px + var(--hs-bn-h) + var(--hs-bn-base) + min(0px, 100vh - var(--minh))); bottom: calc(58px + var(--hs-bn-h) + var(--hs-bn-base) + min(0px, var(--vh) - var(--minh))); }
+  /* トーストは帯の上に出す */
+  html.hs-bn-on:not(.hs-bn-away) .hs-toast { bottom: calc(var(--hs-bn-base) + var(--hs-bn-up, 0px) + var(--hs-bn-h) + 12px); }
+
+  /* 下：浮いた帯 */
+  .hs-bn { position: fixed; z-index: 50; left: 12px; right: 12px; bottom: calc(var(--hs-bn-base) + var(--hs-bn-up, 0px)); height: var(--hs-bn-h);
+           display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding: 0 6px;
+           border-radius: 30px; background: var(--hs-bn-bg); border: 1px solid var(--line-strong); box-shadow: var(--hs-bn-shadow);
+           -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font-family: var(--sans);
+           transition: transform .22s ease, opacity .22s ease, bottom .22s ease, visibility 0s; }
+  .hs-bn-i { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; height: 48px; margin: 0; padding: 0;
+             border: 0; border-radius: 24px; background: none; color: var(--sub); font: inherit; font-size: 11px; font-weight: 700; line-height: 1.2;
+             text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .hs-bn-i:hover { color: var(--ink); }
+  .hs-bn-i svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .hs-bn-i.is-cur { color: var(--accent-ink); background: var(--accent-soft); }
+  .hs-bn-i.is-open { color: var(--ink); background: var(--tint); }
+  /* 今いる所と開いている所がちがうとき：今いる所は下の点で残す */
+  .hs-bn-i.is-cur.is-dim { background: none; position: relative; }
+  .hs-bn-i.is-cur.is-dim::after { content: ""; position: absolute; bottom: 1px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+  .hs-bn-i:focus-visible { outline-offset: -2px; }
+  /* 解いている最中など：下へ引っこめる */
+  .hs-bn.is-away { transform: translateY(calc(100% + var(--hs-bn-base) + 8px)); opacity: 0; pointer-events: none; visibility: hidden;
+                   transition: transform .22s ease, opacity .22s ease, bottom .22s ease, visibility 0s .22s; }
+
+  /* 押すと出る箱（帯のすぐ上、同じ幅） */
+  .hs-bn-scrim { display: block; position: fixed; z-index: 45; inset: 0; background: var(--hs-bn-scrim); }
+  .hs-bn-sheet { display: block; position: fixed; z-index: 49; left: 12px; right: 12px; bottom: calc(var(--hs-bn-base) + var(--hs-bn-up, 0px) + var(--hs-bn-h) + 8px);
+                 max-height: calc(100vh - var(--hs-bn-base) - var(--hs-bn-up, 0px) - var(--hs-bn-h) - 24px); overflow-y: auto; overscroll-behavior: contain;
+                 padding: 8px; border-radius: 22px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: var(--hs-bn-shadow);
+                 color: var(--ink); font-family: var(--sans); animation: hs-bn-up .18s ease-out; }
+  .hs-bn-scrim[hidden], .hs-bn-sheet[hidden] { display: none; }
+  .hs-bn-grip { width: 36px; height: 4px; border-radius: 2px; background: var(--line-strong); margin: 2px auto 8px; }
+  .hs-bn-sheet h2 { margin: 0 12px 4px; font-size: 13px; line-height: 1.5; font-weight: 700; color: var(--faint); }
+  .hs-bn-sheet a, .hs-bn-soon { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 12px; border-radius: 14px; color: var(--ink); text-decoration: none; }
+  .hs-bn-sheet a + a, .hs-bn-sheet a + .hs-bn-soon, .hs-bn-soon + a { box-shadow: 0 -1px 0 var(--line); }
+  .hs-bn-sheet a:hover { background: var(--surface-2); color: var(--ink); }
+  .hs-bn-tx { flex: 1; min-width: 0; }
+  .hs-bn-tx b { display: block; font-size: 16px; line-height: 1.35; }
+  .hs-bn-tx span { display: block; font-size: 13px; line-height: 1.4; color: var(--sub); }
+  .hs-bn-soon { color: var(--faint); }
+  .hs-bn-soon .hs-bn-tx span { color: var(--faint); }
+  .hs-bn-cv { flex: none; width: 8px; height: 8px; border-right: 1.7px solid var(--faint); border-top: 1.7px solid var(--faint); transform: rotate(45deg); }
+  .hs-bn-sheet a.is-here { background: var(--accent-soft); box-shadow: none; }
+  .hs-bn-sheet a.is-here b { color: var(--accent-ink); }
+  .hs-bn-sheet a.is-here + a, .hs-bn-sheet a.is-here + .hs-bn-soon { box-shadow: none; }
+  .hs-bn-sheet a.is-here .hs-bn-cv { display: none; }
+  .hs-bn-sheet a.is-here::after { content: "いまここ"; flex: none; font-size: 12px; font-weight: 700; color: var(--accent-ink); }
+
+  /* 勉強時間の札：ふだんは帯のすぐ上・右に小さく（高さは study-timer.js が帯に合わせる） */
+  html.hs-bn-on .hs-st:not(.in-dock) { right: 16px; transition: bottom .22s ease; }
+  html.hs-bn-on:not(.hs-bn-away) .hs-st:not(.in-dock) .hs-st-pill { min-height: 32px; padding: 0 12px; gap: 6px; border-radius: 16px; font-size: 13px; box-shadow: 0 3px 10px rgba(0,0,0,.12); }
+  html.hs-bn-on:not(.hs-bn-away) .hs-st:not(.in-dock) .hs-st-dot { width: 8px; height: 8px; }
+  html.hs-bn-on:not(.hs-bn-away) .hs-st:not(.in-dock) .hs-st-box { bottom: 42px; }
+  /* 入口の箱を開いているあいだは、札を隠す（箱の上に重ならないように） */
+  html.hs-bn-open .hs-st:not(.in-dock) { visibility: hidden; }
+
+  /* 過去問演習の時計の帯：「メニュー」と、解いている最中の勉強時間の札 */
+  html.hs-bn-on .kk-dock-menu { display: flex; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 44px; min-height: 44px; margin: 0; padding: 0;
+                                border: 1px solid var(--line-strong); border-radius: 12px; background: transparent; color: var(--sub); font: inherit; font-size: 10px; font-weight: 700; line-height: 1.1; cursor: pointer; }
+  html.hs-bn-on .kk-dock-menu svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+  html.hs-bn-on .kk-dock-menu[aria-expanded="true"] { color: var(--accent-ink); background: var(--accent-soft); border-color: var(--accent); }
+  html.hs-bn-on .kk .kk-dock { gap: 8px; padding-left: 12px; padding-right: 12px; }
+  html.hs-bn-on .kk .kk-dock .kk-btn { min-width: 0; padding: 9px 12px; flex: none; }
+  html.hs-bn-on.kk-running .kk .kk-dock .kk-clock { flex: none; }
+}
+@media (max-width: 480px) {
+  /* 狭い画面で時計の帯に札が入るときは、「いま第n問」を出さない（上の一覧で分かる） */
+  html.hs-bn-on.kk-running .kk .kk-dock:has(.hs-st) .kk-dock-now { display: none; }
+  html.hs-bn-on.kk-running .kk .kk-dock:has(.hs-st) .hs-st { margin-left: auto; }
+}
+@media (max-width: 359px) {
+  html.hs-bn-on .kk .kk-dock .kk-clock { font-size: 26px; }
+  html.hs-bn-on .kk .kk-dock .kk-btn { padding: 8px 10px; font-size: 15px; }
+  html.hs-bn-on .kk .kk-dock { gap: 6px; }
+}
+/* 時計の帯の中の札（どの幅でも。解いている最中だけ study-timer.js が入れる） */
+.kk-dock-st { display: contents; }
+.hs-st.in-dock { position: relative; right: auto; bottom: auto; z-index: auto; flex: none; }
+.hs-st.in-dock .hs-st-pill { min-height: 40px; padding: 0 10px; gap: 6px; border-radius: 12px; box-shadow: none; }
+.hs-st.in-dock .hs-st-dot { width: 7px; height: 7px; }
+.hs-st.in-dock .hs-st-t { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
+.hs-st.in-dock .hs-st-k { font-size: 10px; opacity: .88; }
+.hs-st.in-dock .hs-st-v { font-size: 14px; }
+.hs-st.in-dock .hs-st-box { position: fixed; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+@keyframes hs-bn-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .hs-bn, .hs-bn.is-away, html.hs-bn-on .hs-st:not(.in-dock) { transition: none; }
+  .hs-bn.is-away { transform: none; }
+  .hs-bn-sheet { animation: none; }
+}
+@media print { .hs-bn, .hs-bn-sheet, .hs-bn-scrim, .kk-dock-menu { display: none !important; } }

@@ -272,6 +272,130 @@
     mountSeason();
     mountOfuse();
     mountFind();
+    mountBnav();
+  }
+
+  // ---------- スマホの下の入口の帯（2026-12-03 本人「この形で入れる」。幅760px以下だけ。見た目は style.css の .hs-bn） ----------
+  // 上はサイト名だけの細い帯にし、「予定・解く・記録・知識・動画」を画面の下に浮かせる。押すと帯のすぐ上に、同じ幅の箱で子の項目（SITE_NAV と同じもの）。
+  // 下に固定の帯があるあいだは、入口の帯を下へ隠す：過去問演習の時計（.kk-dock）・類題演習の時計（.rd-dock）・自己採点の入力（.js-pad）・無機化学の操作の行（.fs-ctl）と、時間を計っている最中（html.kk-running）。
+  // 過去問演習の時計の帯の「メニュー」（data-hs-menu）を押すと、時計の帯の上に出す（もう一度押すと隠す）。ruidai/ と jikosaiten の部品には手を入れず、ここで見えているかを見る。
+  // 勉強時間の札（study-timer.js）は window.hsBnLift() で帯の上に上がる（帯が動くと "hs-bn" のイベントを出す）。
+  var BN_ICON = {
+    today_p: '<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M8.5 15l2.2 2.2 4.6-4.6"/>',
+    solve: '<path d="M15.2 5.2l3.6 3.6L9 18.6l-4.4.8.8-4.4z"/><path d="M13 7.4l3.6 3.6"/><path d="M14 20h6"/>',
+    record: '<path d="M4 20h16"/><rect x="5.5" y="12" width="3" height="5.5" rx="1"/><rect x="10.5" y="8" width="3" height="9.5" rx="1"/><rect x="15.5" y="4.5" width="3" height="13" rx="1"/>',
+    seiri: '<path d="M12 7C10.2 5.7 7.8 5.2 4.5 5.4v12.2c3.3-.2 5.7.3 7.5 1.6 1.8-1.3 4.2-1.8 7.5-1.6V5.4C16.2 5.2 13.8 5.7 12 7z"/><path d="M12 7v12.2"/>',
+    videos: '<rect x="3.5" y="5.5" width="17" height="13" rx="3.5"/><path d="M10.3 9.3v5.4l4.6-2.7z"/>'
+  };
+  var bnLift = 0;
+  window.hsBnLift = function () { return bnLift; };
+  function mountBnav() {
+    var html = document.documentElement;
+    if (!N || !N.nav || $(".hs-bn") || !document.body) return;
+    // style.css に帯の見た目があるときだけ出す（古い style.css が残っていると、見た目のない帯になるため）。まだ読みこみ中なら、読み終わってからもう一度見る
+    if (getComputedStyle(html).getPropertyValue("--hs-bn-css").trim() !== "1") {
+      if (document.readyState !== "complete" && !mountBnav.wait) { mountBnav.wait = 1; window.addEventListener("load", mountBnav); }
+      return;
+    }
+    var mq = window.matchMedia ? window.matchMedia("(max-width: 760px)") : null;
+    var items = N.nav.filter(function (p) { return BN_ICON[p[0]]; });
+    var nav = document.createElement("nav");
+    nav.className = "hs-bn"; nav.setAttribute("aria-label", "サイトのメニュー");
+    nav.innerHTML = items.map(function (p) {
+      var name = (N.short && N.short[p[0]]) || p[1], cur = p[0] === W[0];
+      var ic = '<svg viewBox="0 0 24 24" aria-hidden="true">' + BN_ICON[p[0]] + "</svg>";
+      return p[3].length
+        ? '<button type="button" class="hs-bn-i' + (cur ? " is-cur" : "") + '" data-k="' + p[0] + '" aria-expanded="false" aria-controls="hs-bn-sheet"' + (cur ? ' aria-current="true"' : "") + ">" + ic + "<span>" + esc(name) + "</span></button>"
+        : '<a class="hs-bn-i' + (cur ? " is-cur" : "") + '" href="' + base + p[2] + '"' + (cur ? ' aria-current="page"' : "") + ">" + ic + "<span>" + esc(name) + "</span></a>";
+    }).join("");
+    var scrim = document.createElement("div"); scrim.className = "hs-bn-scrim"; scrim.hidden = true;
+    var sheet = document.createElement("div"); sheet.className = "hs-bn-sheet"; sheet.id = "hs-bn-sheet"; sheet.hidden = true;
+    document.body.appendChild(scrim); document.body.appendChild(sheet); document.body.appendChild(nav);
+    html.classList.add("hs-bn-on");
+    var openK = null, forced = false, away = false;
+
+    function openSheet(k) {
+      var p = items.filter(function (x) { return x[0] === k; })[0]; if (!p) return;
+      openK = k;
+      sheet.innerHTML = '<div class="hs-bn-grip" aria-hidden="true"></div><h2>' + esc(p[1]) + "</h2>" + p[3].map(function (c) {
+        var here = c[3] === W[1] && p[0] === W[0];
+        return c[1] ? '<a href="' + base + c[1] + '"' + (here ? ' class="is-here" aria-current="page"' : "") + '><span class="hs-bn-tx"><b>' + esc(c[0]) + "</b><span>" + esc(c[2]) + '</span></span><i class="hs-bn-cv" aria-hidden="true"></i></a>'
+                    : '<span class="hs-bn-soon"><span class="hs-bn-tx"><b>' + esc(c[0]) + "</b><span>Coming soon</span></span></span>";
+      }).join("");
+      sheet.setAttribute("aria-label", "「" + p[1] + "」の中");
+      sheet.hidden = false; scrim.hidden = false; html.classList.add("hs-bn-open");
+      $$(".hs-bn-i", nav).forEach(function (b) {
+        var on = b.getAttribute("data-k") === k;
+        b.classList.toggle("is-open", on);
+        b.classList.toggle("is-dim", b.classList.contains("is-cur") && !on);
+        if (b.hasAttribute("aria-expanded")) b.setAttribute("aria-expanded", String(on));
+      });
+    }
+    function closeSheet() {
+      if (!openK) return;
+      openK = null; sheet.hidden = true; scrim.hidden = true; html.classList.remove("hs-bn-open");
+      $$(".hs-bn-i", nav).forEach(function (b) {
+        b.classList.remove("is-open", "is-dim");
+        if (b.hasAttribute("aria-expanded")) b.setAttribute("aria-expanded", "false");
+      });
+    }
+    nav.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest("button.hs-bn-i"); if (!b) return;
+      var k = b.getAttribute("data-k");
+      if (openK === k) closeSheet(); else openSheet(k);
+    });
+    scrim.addEventListener("click", closeSheet);
+    sheet.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("a")) closeSheet(); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || !openK) return;
+      var b = $('.hs-bn-i[data-k="' + openK + '"]', nav); closeSheet(); if (b) b.focus();
+    });
+
+    // 下に固定の帯の高さ（見えていなければ 0）
+    function dockH() {
+      var h = 0, vh = window.innerHeight;
+      $$(".kk-dock, .rd-dock").forEach(function (d) {
+        var cs = getComputedStyle(d);
+        if (cs.position === "fixed" && cs.display !== "none" && cs.visibility !== "hidden") h = Math.max(h, d.getBoundingClientRect().height);
+      });
+      $$(".js-pad, .fs-ctl").forEach(function (d) {   // 下に貼りつく部品：自己採点の入力（入力している間だけ出る）・無機化学の「流れをつかむ」の操作の行
+        if (d.hidden || getComputedStyle(d).display === "none") return;
+        var r = d.getBoundingClientRect();
+        if (r.height && r.top < vh && r.bottom > vh - 4) h = Math.max(h, vh - r.top);
+      });
+      return h;
+    }
+    var lastKey = "";
+    function sync() {
+      raf = 0;
+      var small = !mq || mq.matches, dh = small ? dockH() : 0, busy = small && (html.classList.contains("kk-running") || dh > 0);
+      if (!busy) forced = false;
+      away = busy && !forced;
+      var up = busy && forced ? Math.max(0, Math.round(dh) - 4) : 0;
+      nav.classList.toggle("is-away", away);
+      html.classList.toggle("hs-bn-away", away);
+      html.style.setProperty("--hs-bn-up", up + "px");
+      if (away && openK) closeSheet();
+      if (!small && openK) closeSheet();
+      $$("[data-hs-menu]").forEach(function (b) { b.setAttribute("aria-expanded", String(busy && forced)); });
+      bnLift = small && !away ? up + 60 + 8 : 0;
+      var key = away + ":" + up + ":" + small;
+      if (key !== lastKey) { lastKey = key; try { window.dispatchEvent(new CustomEvent("hs-bn")); } catch (e) { /* 古いブラウザ */ } }
+    }
+    var raf = 0;
+    function later() { if (!raf) raf = requestAnimationFrame(sync); }
+    // 時計の帯の「メニュー」：入口の帯を出す・隠す
+    document.addEventListener("click", function (e) {
+      var m = e.target.closest && e.target.closest("[data-hs-menu]");
+      if (m) { forced = !forced; if (!forced) closeSheet(); sync(); return; }
+      // 時計の帯の上に出しているときは、帯と箱の外を押すと隠す
+      if (forced && !away && !nav.contains(e.target) && !sheet.contains(e.target) && !scrim.contains(e.target)) { forced = false; sync(); }
+    });
+    addEventListener("scroll", later, {passive: true});
+    addEventListener("resize", later);
+    if (mq && mq.addEventListener) mq.addEventListener("change", later);
+    new MutationObserver(later).observe(html, {attributes: true, attributeFilter: ["class", "hidden"], subtree: true});
+    sync();
   }
 
   // ---------- 時期の1行（ヘッダーのすぐ下。2026-12-03 本人「この形で入れる」） ----------

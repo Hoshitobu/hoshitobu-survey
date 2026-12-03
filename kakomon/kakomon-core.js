@@ -285,7 +285,7 @@
 
 <p class="kk-foot">出典：大学入試センター「実施結果の概要」「科目別成績分布」「設問別得点率及び正答率」「正解（配点）」。平均点・標準偏差は、センターの公表値を kyotsu.org がまとめたものも使っています。偏差値＝(点数 − 平均点) ÷ 標準偏差 × 10 ＋ 50。全国の順位は、科目別成績分布（1点ごとの人数）がある 2023〜2026年の本試験だけで数えています。「みんなの正答率」は、このサイトで解いて点数集計に送った人の ○× から出しています。</p>
 
-<div class="kk-dock" id="kk-dock"><div class="kk-clock" id="kk-dockclock">00:00</div><div class="kk-dock-now" id="kk-docknow"></div><button type="button" class="kk-btn kk-btn-primary" id="kk-dockbtn">開始</button></div>`;
+<div class="kk-dock" id="kk-dock"><div class="kk-clock" id="kk-dockclock">00:00</div><div class="kk-dock-now" id="kk-docknow"></div><div class="kk-dock-st"></div><button type="button" class="kk-btn kk-btn-primary" id="kk-dockbtn">開始</button><button type="button" class="kk-dock-menu" data-hs-menu aria-expanded="false" aria-label="サイトのメニュー"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg><span>メニュー</span></button></div>`;
 
     // ------------------------------------------------ 過去問の切りかえ
     const hist = () => H[E.id] || [];

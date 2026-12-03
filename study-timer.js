@@ -106,7 +106,7 @@
   }
 
   // 札と箱
-  var css = '.hs-st{position:fixed;right:12px;bottom:calc(12px + var(--hs-st-lift,0px) + env(safe-area-inset-bottom,0px));z-index:58;font-family:var(--sans,sans-serif)}' +
+  var css = '.hs-st{position:fixed;right:12px;bottom:calc(max(12px, env(safe-area-inset-bottom,0px)) + var(--hs-st-lift,0px));z-index:58;font-family:var(--sans,sans-serif)}' +
     '.hs-st-pill{display:flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line-strong,#cfd3da);background:var(--surface,#fff);color:var(--ink,#15171c);font:700 14px/1 var(--sans,sans-serif);font-variant-numeric:tabular-nums;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12)}' +
     '.hs-st-pill:hover{border-color:var(--ink,#15171c)}' +
     '.hs-st-dot{width:9px;height:9px;border-radius:50%;background:var(--faint,#888)}' +
@@ -159,7 +159,7 @@
       '<div class="hs-st-row"><span>今週</span><b data-k="week"></b></div>' +
       '<div class="hs-st-row"><span>続けて勉強した日</span><b data-k="streak"></b></div>' +
       '<p class="hs-st-note">問題を解く・復習するあいだ動かしておくと、勉強時間がたまります。過去問演習で時間を計ると、自動で動きます。<a href="' + base + 'kiroku.html">記録を見る</a></p></div>' +
-      '<button type="button" class="hs-st-pill" aria-expanded="false"><span class="hs-st-dot" aria-hidden="true"></span><span class="hs-st-t"></span></button>';
+      '<button type="button" class="hs-st-pill" aria-expanded="false"><span class="hs-st-dot" aria-hidden="true"></span><span class="hs-st-t"><span class="hs-st-k"></span> <span class="hs-st-v"></span></span></button>';
     document.body.appendChild(root);
     pill = root.querySelector(".hs-st-pill"); box = root.querySelector(".hs-st-box"); big = root.querySelector(".hs-st-big"); go = root.querySelector(".hs-st-go");
     pill.addEventListener("click", function () { box.hidden = !box.hidden; pill.setAttribute("aria-expanded", String(!box.hidden)); if (!box.hidden) loadBooks().then(fillSel); draw(); });
@@ -185,7 +185,8 @@
     if (!root) return;
     var r = run(), s = sum();
     root.classList.toggle("is-on", !!r);
-    root.querySelector(".hs-st-t").textContent = (r ? "勉強中 " : "今日 ") + hms(s.today, !!r);
+    root.querySelector(".hs-st-k").textContent = r ? "勉強中" : "今日";
+    root.querySelector(".hs-st-v").textContent = hms(s.today, !!r);
     pill.setAttribute("aria-label", (r ? "勉強時間を数えています。" : "") + "今日の勉強時間 " + hms(s.today));
     if (!box.hidden) {
       big.textContent = hms(s.today, true);
@@ -194,14 +195,25 @@
       root.querySelector('[data-k="streak"]').textContent = s.streak + "日" + (s.ticket ? "（お休み券 1枚）" : "");
     }
   }
-  // 過去問演習・類題演習の下の帯（スマホ）と重ならないよう、帯の高さだけ上げる
+  // 過去問演習・類題演習の下の帯（スマホ）と重ならないよう、帯の高さだけ上げる。
+  // スマホの下の入口の帯（sitemap-nav.js）が出ているときは、そのすぐ上・右に（window.hsBnLift が帯の高さ＋すき間を返す）。
+  // 過去問演習で時間を計っている最中（html.kk-running）は、時計の帯の中の置き場（.kk-dock-st）に札を入れる（2026-12-03 本人の決定）
   function lift() {
     if (!root) return;
+    place();
     var h = 0;
     Array.prototype.forEach.call(document.querySelectorAll(".kk-dock, .rd-dock"), function (d) {
-      var cs = getComputedStyle(d); if (cs.position === "fixed" && cs.display !== "none") h = Math.max(h, d.getBoundingClientRect().height);
+      var cs = getComputedStyle(d); if (cs.position === "fixed" && cs.display !== "none") h = Math.max(h, d.getBoundingClientRect().height + 8);
     });
-    root.style.setProperty("--hs-st-lift", h ? h + 8 + "px" : "0px");
+    if (window.hsBnLift) h = Math.max(h, window.hsBnLift() || 0);
+    root.style.setProperty("--hs-st-lift", h + "px");
+  }
+  function place() {
+    var slot = document.querySelector(".kk-dock-st"), dock = slot && slot.closest(".kk-dock");
+    var inDock = !!(dock && document.documentElement.classList.contains("kk-running") && getComputedStyle(dock).display !== "none");
+    var to = inDock ? slot : document.body;
+    if (root.parentNode !== to) to.appendChild(root);
+    root.classList.toggle("in-dock", inDock);
   }
   // 画面を見ているあいだ、最後に見ていた時刻を残す（閉じていた時間を聞くため）
   function seen() { var r = run(); if (r && document.visibilityState === "visible") { r.seen = Date.now(); wr(RUN, r); } }
@@ -220,6 +232,7 @@
   window.addEventListener("pagehide", seen);
   window.addEventListener("storage", function (e) { if (e.key === LOG || e.key === RUN) draw(); });   // ほかのタブで始めた・止めた
   window.addEventListener("resize", lift);
+  window.addEventListener("hs-bn", lift);   // 下の入口の帯が出た・隠れた
 
   // 過去問演習の時計と連動（html.kk-running が付いたら始め、外れたら、自動で始めた区間だけ止める）
   function watchKk() {
