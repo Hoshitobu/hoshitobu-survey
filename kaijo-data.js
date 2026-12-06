@@ -69,7 +69,7 @@ window.KAIJO_ROUNDS = [
   {id: "2026-honshi", date: "2026-11-29", title: "2026 本試", year: 2026, kind: "本試験", course: "new",
    videos: [{part: 1, id: "Gcr4PpO0fs4", start: "08:15", at: null}, {part: 2, id: "", start: "15:10", at: null}]},
   {id: "2025-honshi", date: "2026-12-06", title: "2025 本試", year: 2025, kind: "本試験", course: "new",
-   videos: [{part: 1, id: "", start: "08:15", at: null}, {part: 2, id: "", start: "15:10", at: null}]},
+   videos: [{part: 1, id: "ect3Te1fJLs", start: "08:15", at: 900}, {part: 2, id: "sRSm5y5TmkI", start: "15:10", at: 600}]},
   {id: "2024-honshi", date: "2026-12-13", title: "2024 本試", year: 2024, kind: "本試験", course: "old",
    videos: [{part: 1, id: "", start: "08:15", at: null}, {part: 2, id: "", start: "15:10", at: null}]},
   {id: "2023-honshi", date: "2026-12-22", title: "2023 本試", year: 2023, kind: "本試験", course: "old",
