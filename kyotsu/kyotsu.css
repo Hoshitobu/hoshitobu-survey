@@ -206,3 +206,6 @@ details.mx > summary { cursor: pointer; font-weight: 700; color: var(--accent); 
   .chs a { grid-template-columns: 4.2em minmax(0, 1fr); }
   .chs .ch-n { grid-column: 2; font-size: 15px; }
 }
+
+/* 解説の文字版（中問ごとのページ）へのリンク。build_pages.py の年度ページ「解説」 */
+.kz-sec{display:inline-block;margin:0 .8em .2em 0}

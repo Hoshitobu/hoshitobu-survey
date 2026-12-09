@@ -1,0 +1,40 @@
+/* 解説の冊子の文字版（kyotsu/<年>/<sid>_kaisetsu.html）。生成は build_pages.py の build_webban */
+.wb-go{margin:1.2em 0 1.6em;padding:1.1em 1.2em;border:2px solid var(--accent,#2f3fd0);background:var(--accent-soft,#eef0fd);border-radius:10px}
+.wb-k{font-weight:700;font-size:1.15em;margin:0 0 .6em}
+.wb-btn{display:inline-block;padding:.7em 1.3em;border-radius:8px;background:var(--accent-fill,#2f3fd0);color:var(--on-accent,#fff)!important;font-weight:700;font-size:1.1em;text-decoration:none}
+.wb-btn span{display:block;font-weight:400;font-size:.72em;opacity:.9}
+.wb-n{margin:.8em 0 0;font-size:.92em;line-height:1.8}
+.wb-body{line-height:1.9}
+.wb-body h2{margin:2.2em 0 .6em;padding-top:.6em;border-top:1px solid var(--line,#e3e5ea)}
+.wb-body h3{margin:1.8em 0 .5em}
+.wb-body .fig-pdf{margin:.8em 0;padding:.6em .9em;border:1px dashed var(--line,#c8ccd4);border-radius:6px;font-size:.88em;color:var(--faint,#777)}
+.wb-body mark{background:#ffe066;color:#15171c;padding:0 .1em}
+.wb-body img{max-width:100%;height:auto}
+.wb-body table{border-collapse:collapse;margin:.6em 0;max-width:100%;display:block;overflow-x:auto}
+.wb-body td,.wb-body th{border:1px solid var(--line,#d6d9e0);padding:.3em .5em}
+.wb-body .katex-display{overflow-x:auto;overflow-y:hidden}
+.wb-v{display:inline-block;margin:.6em 0 0 1em;font-size:.95em}
+.wb-pn{display:flex;justify-content:space-between;gap:1em;flex-wrap:wrap;margin:1.4em 0;font-size:.95em}
+@media (max-width:640px){.wb-v{margin-left:0;display:block}}
+.wb-h{font-size:1.15em;margin:1.8em 0 .7em}
+.wb-h span{display:block;font-weight:400;font-size:.75em;color:var(--faint,#686d78);margin-top:.2em}
+.wb-pages{display:grid;grid-template-columns:1fr;gap:14px;max-width:820px}
+.wb-pages h2{grid-column:1/-1;margin-bottom:0}
+.wb-pages img{display:block;width:100%;height:auto;border:1px solid var(--line-strong,#cfd3da);border-radius:4px;background:#fff}
+/* tex2html.py が付ける class（冊子の枠を軽く写す） */
+.wb-body .chuumon{border-top:0;margin-top:.4em}
+.wb-body .meta,.wb-body .src,.wb-body .cap{font-size:.85em;color:var(--faint,#686d78)}
+.wb-body .shomon .n{display:inline-block;padding:0 .4em;margin-right:.3em;background:var(--ink,#15171c);color:var(--bg,#fff);border-radius:3px}
+.wb-body .rate{display:inline-block;font-size:.72em;font-weight:400;padding:.05em .5em;border:1px solid var(--line-strong,#cfd3da);border-radius:4px;color:var(--sub,#454a55)}
+.wb-body .rate.low{border-color:#e8590c;color:#e8590c}
+.wb-body figure.mondai{margin:1em 0;padding:.6em;border:1px solid var(--line-strong,#cfd3da);border-radius:6px}
+.wb-body figure.mondai img{background:#fff;border-radius:3px}
+.wb-body figcaption{font-size:.85em;font-weight:700;margin-bottom:.3em}
+.wb-body .mk .on,.wb-body .jn{display:inline-flex;align-items:center;justify-content:center;min-width:1.4em;height:1.4em;margin-right:.35em;border-radius:50%;font-size:.8em;font-weight:700;background:var(--ink,#15171c);color:var(--bg,#fff)}
+.wb-body .mk .on{background:#e8590c;color:#fff}
+.wb-body .hoshin,.wb-body .kaito,.wb-body .kata,.wb-body .tashikame{margin:1em 0;padding:.8em 1em;border:1px solid var(--line-strong,#cfd3da);border-radius:6px}
+.wb-body .hoshin{background:var(--accent-soft,#eef0fd)}
+.wb-body p.tag,.wb-body span.tag{display:inline-block;font-size:.8em;font-weight:700;padding:.05em .6em;margin:0 0 .4em;border:1px solid currentColor;border-radius:3px}
+.wb-body .tagline.chui .tag{color:#e8590c}
+.wb-body .ans{display:inline-block;padding:0 .5em;border:1.5px solid #e8590c;border-radius:3px;font-weight:700}
+.wb-body .ar{color:var(--sub,#454a55)}
