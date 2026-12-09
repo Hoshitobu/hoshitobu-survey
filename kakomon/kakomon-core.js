@@ -31,6 +31,10 @@
   const WHY_MAX_CUSTOM = 8, WHY_MAX_LEN = 16;
   // 学校専売などの問題集（自分で一覧に足す）。この端末だけに記録し、点数集計には送らない（同じ本を解いた人と比べられないため）
   const OWN_ROUNDS = 20;
+  // 解説の冊子 PDF（2026-12-09 本人「問題を提出したときのバナーに出す」）。試験の id → 公開サイトの PDF。
+  // 公開サイト（build_pages.py の KAISETSU_SUBJ）に冊子を足したら、ここにも足す。スケジューラからも開けるよう絶対 URL
+  const KAISETSU_PDF = Object.fromEntries([2021, 2022, 2023, 2024, 2025, 2026].map(y =>
+    [`${y}-IA`, `https://hoshitobu.github.io/hoshitobu-survey/kyotsu/${y}/math1a_kaisetsu.pdf`]));
   const REVIEW_MIN = 6;   // 目安の初期値：見直しに残す分
   // 1分に満たない大問は、その時間で解けたのではなく「たどり着けなかった」とみなす（目安や平均の計算に使わない）
   const REACH_MS = 60000;
@@ -212,6 +216,7 @@
   </div>
   <p class="kk-faint" id="kk-adjnote" hidden></p>
   <div class="kk-prev" id="kk-prev" hidden></div>
+  <div class="kk-pdfbanner" id="kk-pdfbanner" hidden></div>
 
   <div class="kk-sec">
     <h4>大問ごと</h4>
@@ -1231,6 +1236,11 @@
         `<tr class="kk-total"><td>合計</td><td></td><td class="r">${on ? R.total : "—"} / ${E.full}</td><td class="r">${natQ || NAT() ? (E.mean ?? "—") : (rp && rp.ok ? rp.siteMean.toFixed(1) : "—")}</td>` +
         (prev ? `<td class="r">${prev.total}</td>` : "") + `<td class="r">${fmt(totalMs())} / ${E.minutes}分</td></tr></tbody>`;
       // 7割に届かなかった大問は、表の上にも並べる（解説動画のその大問の始まりへ）
+      // 採点したら、この試験の解説 PDF を成績表の上の帯で出す
+      const pdfU = KAISETSU_PDF[E.id];
+      q("#kk-pdfbanner").hidden = !pdfU;
+      q("#kk-pdfbanner").innerHTML = pdfU ? `<div class="kk-pb-txt"><b>解説 PDF</b><span>この試験の全問を、小問ごとに問題・方針・解答・型の順にまとめた冊子です（A4）。</span></div>` +
+        `<a class="kk-pb-go" href="${esc(pdfU)}" target="_blank" rel="noopener">PDF を開く</a>` : "";
       q("#kk-qreview").hidden = !weak.length;
       q("#kk-qreview").innerHTML = weak.length ? `<span class="kk-faint">7割に届かなかった大問の解説：</span>` +
         weak.map(r => { const c = ((E.chapters || {})[r.q] || [])[0]; return `<a href="${esc(c && E.vid ? `https://www.youtube.com/watch?v=${E.vid}` + (c[0] ? `&t=${c[0]}s` : "") : E.videos[r.q])}" target="_blank" rel="noopener">第${r.q}問${c ? `（${hms(c[0])}から）` : ""}</a>`; }).join("") : "";

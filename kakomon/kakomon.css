@@ -288,6 +288,14 @@
 .kk .kk-qvid .kk-nw { white-space: nowrap; }
 .kk .kk-qreview { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0 0 12px; font-size: 16px; }
 .kk .kk-qreview a { font-weight: 700; white-space: nowrap; }
+/* 解説 PDF の帯（採点のあと、成績表の数字の下） */
+.kk .kk-pdfbanner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin: 16px 0 8px; padding: 14px 18px; border: 1px solid var(--kk-line-strong); border-radius: 10px; background: var(--kk-accent-soft); }
+.kk .kk-pdfbanner[hidden] { display: none; }
+.kk .kk-pb-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 280px; }
+.kk .kk-pb-txt b { font-size: 17px; }
+.kk .kk-pb-txt span { color: var(--kk-sub); font-size: 14px; }
+.kk .kk-pb-go { flex: none; padding: 8px 18px; border-radius: 8px; background: var(--kk-fill); color: var(--kk-on-accent); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.kk .kk-pb-go:hover { background: var(--kk-fill-hover); }
 .kk .kk-vid-none { color: var(--kk-faint); font-size: 14px; white-space: nowrap; }
 .kk .kk-over { color: var(--kk-ink); font-weight: 700; }
 .kk .kk-legend { display: flex; gap: 6px 20px; flex-wrap: wrap; font-size: 14px; color: var(--kk-faint); margin-top: 10px; }
