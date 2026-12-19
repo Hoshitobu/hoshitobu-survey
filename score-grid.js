@@ -72,6 +72,7 @@
     ["hoshitobu-survey:mine", "hoshitobu-link:mine"].forEach(function (k) {
       try { JSON.parse(localStorage.getItem(k) || "[]").forEach(function (m) { t = Math.max(t, Date.parse(m && m.at) || 0); }); } catch (e) { /* 読めなくてもよい */ }
     });
+    try { t = Math.max(t, Number(localStorage.getItem("hoshitobu-survey:wdAt")) || 0); } catch (e) { /* 取り消した時刻。このあとは集計サーバーから最新を読む */ }
     return t;
   }
   function getStats(fresh) {
@@ -206,15 +207,43 @@
     });
     return m;
   }
-  function saveMine(cells) {
+  function saveMine(cells, code) {
     var mine = readMine(), at = new Date().toISOString();
     var keys = {};
     cells.forEach(function (c) { keys[mineKey(c.subject.name, c.book.name, c.round)] = true; });
     mine = mine.filter(function (r) { return !(r && r.kind === "practice" && keys[mineKey(r.subject, r.book, r.round)]); });  // 上書きは1件にまとめる
     cells.forEach(function (c) {
-      mine.push({kind: "practice", subject: c.subject.name, book: c.book.name, round: c.round === null ? null : c.round, score: c.score, at: at, sections: null});
+      mine.push({kind: "practice", subject: c.subject.name, book: c.book.name, round: c.round === null ? null : c.round, score: c.score, at: at, sections: null, code: code || undefined});
     });
     sset("mine", JSON.stringify(mine.slice(-300)));
+  }
+  // 取り消し：送った記録（この端末の控え）から、そのマスの分をすべて消す。取り消した時刻を残す（集計は取り消し後の最新を読むため）
+  function findMine(subjectName, bookName, round) {
+    var k = mineKey(subjectName, bookName, round), hit = null;
+    readMine().forEach(function (r) { if (r && r.kind === "practice" && mineKey(r.subject, r.book, r.round) === k) hit = r; });
+    return hit;
+  }
+  function removeMine(subjectName, bookName, round) {
+    var k = mineKey(subjectName, bookName, round);
+    sset("mine", JSON.stringify(readMine().filter(function (r) { return !(r && r.kind === "practice" && mineKey(r.subject, r.book, r.round) === k); })));
+    sset("wdAt", String(Date.now()));
+  }
+  function undoStyle() {
+    if (document.head.querySelector("#sg-undo-style")) return;
+    var st = document.createElement("style"); st.id = "sg-undo-style";
+    st.textContent =
+      ".sg .sg-undo{position:sticky;bottom:8px;z-index:3;margin-top:12px;padding:12px 14px;background:var(--sg-bg);border:1px solid var(--sg-line-strong);border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.12)}" +
+      ".sg .sg-undo[hidden]{display:none}" +
+      ".sg .sg-undo-t{margin:0 0 10px;font-size:16px;line-height:1.7}" +
+      ".sg .sg-undo-row{display:flex;flex-wrap:wrap;gap:8px}" +
+      ".sg .sg-undo-row button{min-height:44px;min-width:44px;padding:0 18px;font:inherit;font-size:16px;border-radius:4px;cursor:pointer;border:1px solid var(--sg-line-strong);background:transparent;color:var(--sg-ink)}" +
+      ".sg .sg-undo-row .sg-undo-go{border-color:var(--sg-warn);color:var(--sg-warn);font-weight:700}" +
+      ".sg .sg-undo-row button:disabled{opacity:.5;cursor:default}" +
+      ".sg .sg-undo-msg{margin:8px 0 0;font-size:15px;color:var(--sg-warn)}" +
+      ".sg .sg-undo-msg:empty{display:none}" +
+      ".sg .sg-in.is-sent:not(:disabled){cursor:pointer}" +
+      "@media (max-width:760px){.sg .sg-undo{bottom:84px}}";   // 画面の下のタブ（記録・解く…）の上に出す
+    document.head.appendChild(st);
   }
 
   // ---- 集計の平均
@@ -451,8 +480,22 @@
 
       if (!embedded) { ui.power = h("section", {class: "sg-power", "aria-label": "いまの実力"}); el.append(ui.power); }
       el.append(nickBox());
+      el.append(h("p", {class: "sg-note", text: "まちがえて送った点数は、マスを押すと取り消せます。"}));
       ui.scroll = h("div", {class: "sg-scroll", tabindex: "-1"});
       el.append(ui.scroll);
+      undoStyle();
+      ui.undoText = h("p", {class: "sg-undo-t", role: "status", "aria-live": "polite"});
+      ui.undoGo = h("button", {type: "button", class: "sg-undo-go", on: {click: doUndo}}, "取り消す");
+      ui.undoNo = h("button", {type: "button", on: {click: function () { hideUndo(true); }}}, "やめる");
+      ui.undoMsg = h("p", {class: "sg-undo-msg", role: "alert"});
+      ui.undo = h("div", {class: "sg-undo", role: "group", "aria-label": "点数の取り消し", hidden: true}, ui.undoText, h("div", {class: "sg-undo-row"}, ui.undoGo, ui.undoNo), ui.undoMsg);
+      el.append(ui.undo);
+      el.addEventListener("focusin", function (ev) {   // 送ったマスと取り消しの欄の外にフォーカスが移ったら、取り消しの欄をしまう
+        var t = ev.target;
+        if (ui.undo.hidden || ui.undo.contains(t) || (t && t.classList && t.classList.contains("sg-in") && t.readOnly)) return;
+        hideUndo(false);
+      });
+      el.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !ui.undo.hidden) hideUndo(true); });
 
       ui.msg = h("div", {class: "sg-msg", role: "alert"});
       ui.status = h("div", {class: "sg-status", "aria-live": "polite"});
@@ -542,6 +585,7 @@
     // ---- マス目
     function renderGrid() {
       var left = ui.scroll.scrollLeft, top = ui.scroll.scrollTop;
+      if (ui.undo && !S.undoing) { ui.undo.hidden = true; S.undoCell = null; }
       var subs = subjectList(), rows = rowList(), mine = mineMap();
       renderPower(subs, rows, mine);
       ui.scroll.textContent = "";
@@ -571,9 +615,16 @@
             var input = h("input", {class: "sg-in", type: "number", min: 0, max: mx, step: 1, inputmode: "numeric",
               placeholder: String(mx), "aria-label": row.label + " " + s.name + "（" + mx + "点満点）", "data-k": k});
             input.value = val;
-            if (sent !== undefined) { input.readOnly = true; input.title = "送った点数"; }  // 集計は最初に送った点数だけを数えるので、送ったマスは書き換えない
+            if (sent !== undefined) { input.readOnly = true; input.title = "送った点数（押すと取り消せます）"; }  // 集計は最初に送った点数だけを数えるので、送ったマスは書き換えない（まちがえたときは取り消してから入れ直す）
             input._cell = {row: row, subject: s, key: k, sent: sent, goal: goal};
             input.addEventListener("input", function () { S.drafts[k] = input.value.trim(); mark(input); updateCount(); });
+            if (sent !== undefined) {   // 送ったマスを押す（または Tab で入る）と、取り消しの欄を出す。Enter・Delete で取り消しのボタンへ
+              input.addEventListener("focus", function () { showUndo(input); });
+              input.addEventListener("click", function () { showUndo(input); });
+              input.addEventListener("keydown", function (ev) {
+                if (ev.key === "Enter" || ev.key === "Delete" || ev.key === "Backspace") { ev.preventDefault(); showUndo(input); ui.undoGo.focus(); }
+              });
+            }
             mark(input);
             var eid = row.round ? null : examId(row.book.id, s.id);
             var adjT = sent !== undefined ? adjText(row.book, s) : "";
@@ -717,6 +768,9 @@
           h("p", {class: "sg-note", text: "過去問（本試験）の全国偏差値から、2026年の本試験と同じ平均点・散らばりだった場合の点数を出しています。"}));
         var predAdj = []; any.forEach(function (x) { x.p.adj.forEach(function (t) { addText(predAdj, t); }); });
         adjNoteEls(predAdj).forEach(function (el) { pred.append(el); });
+        // 2026-12-19 本人の文（一字も変えない）。seiseki.html の予想得点の下と同じ
+        pred.append(h("p", {class: "sg-note", text: "この予想得点はあくまで現在での伸びを反映した値です。今までやってきた知識、技術、思考力が結晶化し、ブーストがかかればもっと伸びる可能性があります。あきらめずにがんばってください。"}),
+          h("p", {class: "sg-note"}, h("a", {href: near("seiseki.html"), text: "科目ごとの点数と偏差値の推移を見る →"})));
       } else {
         pred.append(h("p", {class: "sg-note", text: "過去問の点数を入れると、ここに予想が出ます。"}));
       }
@@ -840,7 +894,7 @@
             ui.msg.textContent = (sentAll.length ? sentAll.length + "件は送れました。残りは送れませんでした：" : "") + (res.error || "送信できませんでした");
             break;
           }
-          saveMine(chunk);
+          saveMine(chunk, ui.code);
           chunk.forEach(function (c) { delete S.drafts[c.key]; });
           sentAll = sentAll.concat(chunk);
           renderGrid();
@@ -859,6 +913,45 @@
         showResult(sentAll, stats || false);
         refreshOthers();
       }
+    }
+
+    // ---- 送った点数の取り消し：集計から外れ、そのマスにもう一度入れられる（Code.gs の withdrawPost_）
+    function showUndo(input) {
+      var c = input._cell; if (!c || c.sent === undefined || S.busy || S.quiet) return;
+      S.undoCell = {input: input, row: c.row, subject: c.subject, score: c.sent};
+      ui.undoText.textContent = c.row.label + " " + c.subject.name + " " + c.sent + "点 を取り消します。集計から外れ、このマスにもう一度入れられます。";
+      ui.undoMsg.textContent = "";
+      ui.undo.hidden = false;
+    }
+    function hideUndo(back) {
+      var u = S.undoCell; S.undoCell = null; ui.undo.hidden = true; ui.undoMsg.textContent = "";
+      if (back && u && u.input && u.input.isConnected) { S.quiet = true; u.input.focus(); S.quiet = false; }   // 戻すだけ（また開かない）
+    }
+    function doUndo() {
+      var u = S.undoCell; if (!u || S.busy) return;
+      var row = u.row, s = u.subject, mineRec = findMine(s.name, row.book.name, row.round);
+      var body = {action: "withdraw", code: (mineRec && mineRec.code) || ui.code, kind: "practice", subject: s.id, book: row.book.id};
+      if (row.book.rounds !== "none" && row.round) body.round = row.round;
+      S.busy = true; S.undoing = true; ui.undoGo.disabled = true; ui.undoNo.disabled = true; ui.undoMsg.textContent = "";
+      var label = row.label + " " + s.name;
+      apiPost(body).then(function (res) {
+        if (!res || !res.ok) { ui.undoMsg.textContent = (res && res.error) || "取り消せませんでした。時間をおいてもう一度押してください"; return; }
+        removeMine(s.name, row.book.name, row.round);
+        delete S.drafts[u.input._cell.key];
+        S.undoing = false; S.busy = false;
+        renderGrid();
+        var again = ui.scroll.querySelector('input[data-k="' + u.input._cell.key.replace(/"/g, '\\"') + '"]');
+        if (again && !again.readOnly) again.focus();
+        ui.msg.textContent = "";
+        if (window.hsFx) window.hsFx.toast(label + "の点数を取り消しました", false, true);
+        else ui.status.textContent = label + "の点数を取り消しました。このマスにもう一度入れられます。";
+        refreshOthers();
+        loadStats(true);
+      }).catch(function () {
+        ui.undoMsg.textContent = "通信に失敗しました。電波の良いところでもう一度押してください";
+      }).then(function () {
+        S.busy = false; S.undoing = false; ui.undoGo.disabled = false; ui.undoNo.disabled = false;
+      });
     }
 
     // ---- 送ったあと：自分の点数・サイト内の平均・全国平均

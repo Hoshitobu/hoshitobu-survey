@@ -13,11 +13,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261203b">
+<link rel="stylesheet" href="style.css?v=20261220a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="sitemap-nav.js?v=20261203b" defer></script>
+<script src="sitemap-nav.js?v=20261220a" defer></script>
 <style>
 /* 引き継ぎのページだけの見た目（ほかは style.css の .card・button.primary/secondary・.okbox/.warnbox） */
 .hk-sum { margin: 0 0 4px; padding: 0; list-style: none; }
@@ -25,6 +25,8 @@
 .hk-sum b { font-variant-numeric: tabular-nums; }
 .hk-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .hk-btns button { margin: 0; width: auto; min-height: 44px; padding: 0 18px; font-size: 15px; cursor: pointer; border-radius: var(--radius); }
+.hk-link { font-family: var(--mono); font-size: 12px; word-break: break-all; margin: 12px 0 0; }
+.hk-btns button.danger { color: var(--warn); }
 .hk-btns button.primary { border: 1px solid var(--accent-fill); }
 .hk-qr { margin-top: 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
 .hk-qr svg { width: 180px; height: 180px; background: #fff; padding: 8px; border-radius: 6px; border: 1px solid var(--line-strong); }
@@ -46,9 +48,9 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.1 7.4 7.4 2.1-7.4 2.1L12 21.5l-2.1-7.4L2.5 12l7.4-2.1z" fill="currentColor"/></svg>
     <div><a class="sitename" href="index.html">星飛ぶの勉強部屋</a></div>
   </div>
-  <nav class="hd-nav" aria-label="サイトのメニュー" data-nav="20261209a">
+  <nav class="hd-nav" aria-label="サイトのメニュー" data-nav="20261220a">
     <div class="hd-item has-kids"><a href="yotei.html"><span class="nl">今日の予定</span><span class="ns" aria-hidden="true" style="display:none">予定</span><i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="yotei.html">今日やること<small>過去問・解き直し・早押し</small></a><a href="yotei.html#ytSetupCard">予定を組む<small>何を・いつを自分で決める</small></a><a href="kaijo.html">みんなで解こう<small>週末に、同じ時刻でいっしょに解く</small></a><a href="jikosaiten.html">本番の自己採点<small>1月16日・17日</small></a></div></div>
-    <div class="hd-item has-kids"><a href="kakomon.html">解く<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="kakomon.html">過去問演習<small>時間を計って、1年分を解く</small></a><a href="kaisetsu.html">解説 PDF・動画<small>解いたあとに。まちがえた1問から引ける</small></a><a href="ruidai/index.html">類題演習<small>テーマごとに、同じ型の問題を解く</small></a><a href="marksheet.html">マークシートを印刷<small>A4 で印刷して、紙で解く</small></a><a href="books.html">予想問題集<small>パックと科目別の本の選び方</small></a></div></div>
+    <div class="hd-item has-kids"><a href="kakomon.html">解く<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="kakomon.html">過去問演習<small>時間を計って、1年分を解く</small></a><a href="mondai.html">問題 PDF の一覧<small>2021〜2026・全科目の問題冊子</small></a><a href="kaisetsu.html">解説 PDF・動画<small>解いたあとに。まちがえた1問から引ける</small></a><a href="ruidai/index.html">類題演習<small>テーマごとに、同じ型の問題を解く</small></a><a href="marksheet.html">マークシートを印刷<small>A4 で印刷して、紙で解く</small></a><a href="books.html">予想問題集<small>パックと科目別の本の選び方</small></a></div></div>
     <div class="hd-item has-kids"><a href="kakomon.html?view=quick">記録<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="kakomon.html?view=quick">点数を入れる<small>偏差値と順位が出る</small></a><a href="kiroku.html">勉強時間<small>日ごと・参考書ごとに見る</small></a><a href="shindan.html">つまずき診断<small>全国と比べて、落としやすい分野を出す</small></a><a href="kyotsu/index.html">平均点・正答率<small>2021〜2026・年度×科目</small></a><a href="results.html">みんなの集計<small>送られた点数の分布とランキング</small></a></div></div>
     <div class="hd-item has-kids"><a href="seiri/index.html">知識<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="seiri/index.html#today">今日の10分<small>まちがえた問い・早押し・類題</small></a><a href="seiri/index.html#muki">無機化学<small>化学｜早押し・類題演習・流れをつかむ・辞書</small></a><a href="seiri/index.html#zukei">図形の性質<small>数学ⅠA｜早押し・類題演習・流れをつかむ</small></a><a href="seiri/index.html#keiryo">図形と計量<small>数学ⅠA｜早押し・類題演習</small></a></div></div>
     <div class="hd-item has-kids"><a href="kaisetsu.html">解説<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="kaisetsu.html">解説 PDF・動画<small>年度・科目ごと。まちがえた1問から引ける</small></a><a href="videos.html">動画の一覧<small>全問解説・図形シリーズ・過去問の使い方</small></a></div></div>
@@ -62,8 +64,60 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
   <div class="note">記録は、使っている機種のブラウザに保存しています。ここで書き出して別の機種で読みこむと、スマホとパソコンで同じ記録を使えます。</div>
 </div>
 
+<div class="card" id="hkAuto">
+  <h2>いつも同じ記録にする（自動）</h2>
+  <div id="hkAutoOff">
+    <p>2台の機種を「つなぐ」と、記録がいつも同じになります。手で送る必要はありません。</p>
+    <ol class="hk-step">
+      <li>この機種で「この機種から始める」を押します。</li>
+      <li>出てきたリンクを、もう一方の機種で開きます。</li>
+    </ol>
+    <div class="hk-btns"><button type="button" class="primary" id="hkAutoStart">この機種から始める</button></div>
+    <details class="hk-more">
+      <summary>もう一方の機種から、合言葉を入れてつなぐ</summary>
+      <textarea class="hk-code" id="hkAutoKeyIn" placeholder="ここにリンクか合言葉を貼る" aria-label="つなぐためのリンクか合言葉"></textarea>
+      <div class="hk-btns"><button type="button" class="secondary" id="hkAutoKeyGo">この合言葉でつなぐ</button></div>
+    </details>
+  </div>
+  <div id="hkAutoFromLink" hidden>
+    <p class="okbox" id="hkAutoFromText"></p>
+    <div class="hk-btns">
+      <button type="button" class="primary" id="hkAutoFromGo">つなぐ</button>
+      <button type="button" class="secondary" id="hkAutoFromNo">やめる</button>
+    </div>
+  </div>
+  <div id="hkAutoOn" hidden>
+    <p class="okbox" id="hkAutoState">つながっています。</p>
+    <div class="hk-btns">
+      <button type="button" class="primary" id="hkAutoNow">今すぐそろえる</button>
+      <button type="button" class="secondary" id="hkAutoAdd">ほかの機種を足す</button>
+    </div>
+    <div id="hkAutoAddBox" hidden>
+      <p class="note">もう一方の機種で、このリンクを開きます。</p>
+      <p class="hk-link" id="hkAutoLinkText"></p>
+      <div class="hk-btns">
+        <button type="button" class="secondary" id="hkAutoShare">リンクを送る</button>
+        <button type="button" class="secondary" id="hkAutoCopy">リンクをコピー</button>
+      </div>
+      <div class="hk-qr" id="hkAutoQr" hidden></div>
+    </div>
+    <details class="hk-more">
+      <summary>つながりをやめる</summary>
+      <div class="hk-btns">
+        <button type="button" class="secondary" id="hkAutoCut">この機種のつながりを切る</button>
+        <button type="button" class="secondary danger" id="hkAutoDel">クラウドの記録を消す</button>
+      </div>
+      <p class="note">「つながりを切る」と、この機種の記録はそのまま残ります。ほかの機種とは、もう同じになりません。</p>
+      <p class="note">「クラウドの記録を消す」と、預けた記録がなくなります。この機種のつながりも切れます。ほかの機種は、つながったままだと、次に自分の記録をまた預けます。やめたいときは、ほかの機種でも「つながりを切る」を押します。</p>
+    </details>
+  </div>
+  <div id="hkAutoMsg"></div>
+  <p class="note">リンク（合言葉）を知っている人は、記録を見られます。ほかの人には送らないでください。</p>
+  <p class="note">記録は、この機種の中で暗号にしてから預けます。サイトの持ち主にも、中身は見えません。名前やメールは使いません。</p>
+</div>
+
 <div class="card" id="hkOut">
-  <h2>この機種の記録を送る</h2>
+  <h2>この機種の記録を送る（手動）</h2>
   <ul class="hk-sum" id="hkSum"><li>記録を数えています…</li></ul>
   <div class="hk-btns">
     <button type="button" class="primary" id="hkShare">リンクを送る（LINE・メールなど）</button>
@@ -80,7 +134,7 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
 </div>
 
 <div class="card" id="hkIn">
-  <h2>この機種に読みこむ</h2>
+  <h2>この機種に読みこむ（手動）</h2>
   <div id="hkFromLink" hidden>
     <p class="okbox" id="hkLinkSum"></p>
     <div class="hk-btns"><button type="button" class="primary" id="hkLinkGo">この機種に読みこむ</button></div>
@@ -106,6 +160,8 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
 </div>
 
 </main>
+<script src="firebase-config.js"></script>
+<script src="sync.js"></script>
 <script>
 // 記録の引き継ぎ（2026-12-02、視聴者のコメント「別の機種での使用でデータを反映することって出来ますか？」→ 本人「引き継ぎコードで作る」）。
 // サーバーには何も送らない。記録をまとめて圧縮し、URL の # の後ろ（サーバーに届かない）かコードの文字列にして、別の機種で読みこむ。
@@ -356,6 +412,104 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
   });
 
   try { showUndo(); } catch (e) {}
+
+  // ---------- 自動の引き継ぎ（sync.js）----------
+  var SY = window.HoshitobuSync, SYLINK = "";
+  function syLink(key) { return location.href.split("#")[0].split("?")[0] + "#s=" + key; }
+  function amsg(html, warn) { $("hkAutoMsg").innerHTML = html ? '<p class="' + (warn ? "warnbox" : "okbox") + '">' + html + "</p>" : ""; }
+  function when(t) { var d = new Date(t); return (d.getMonth() + 1) + "/" + d.getDate() + " " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); }
+  function drawQrTo(link, box) {
+    if (!link || link.length > QR_MAX) { box.hidden = true; return; }
+    loadQrLib().then(function () {
+      var qr = window.qrcode(0, "L"); qr.addData(link); qr.make();
+      box.innerHTML = qr.createSvgTag({cellSize: 4, margin: 2, scalable: true}) + '<p class="note">スマホのカメラで読むと、つなぐ画面が開きます。</p>';
+      box.hidden = false;
+    }).catch(function () { box.hidden = true; });
+  }
+  function renderAuto() {
+    var key = SY ? SY.key() : "";
+    $("hkAutoOff").hidden = !!key || !!pendingKey;
+    $("hkAutoOn").hidden = !key;
+    if (!SY || !SY.supported()) { $("hkAutoStart").disabled = true; amsg("このブラウザでは、自動でそろえられません。手動の引き継ぎを使ってください。", true); return; }
+    if (!key) return;
+    var st = SY.status();
+    var stEl = $("hkAutoState");
+    if (!st) { stEl.className = "okbox"; stEl.textContent = "つながっています。まだ、そろえていません。"; }
+    else if (st.ok) { stEl.className = "okbox"; stEl.textContent = "つながっています。" + when(st.at) + " にそろえました。"; }
+    else { stEl.className = "warnbox"; stEl.textContent = "つながっています。" + when(st.at) + " は、そろえられませんでした。" + st.msg + "。"; }
+    SYLINK = syLink(key); $("hkAutoLinkText").textContent = SYLINK;
+  }
+  var pendingKey = "";
+  function connectAndSync(key) {
+    if (!SY.connect(key)) { amsg("合言葉の形がちがいます。リンクを全部そのまま貼ってください。", true); return Promise.resolve(); }
+    pendingKey = ""; $("hkAutoFromLink").hidden = true;
+    amsg("つないで、そろえています…");
+    renderAuto();
+    return SY.syncNow().then(function (r) {
+      renderAuto(); refreshOut();
+      if (r && r.ok) { amsg("つながりました。この機種の記録と、つないだ先の記録を合わせました。"); if (window.hsFx) window.hsFx.toast("つながりました"); }
+      else amsg("つなぎました。ただ、いまは記録をそろえられません。" + esc((SY.status() || {}).msg || "") + "。つながったままなので、使えるようになったら自動でそろいます。", true);
+    });
+  }
+  $("hkAutoStart").addEventListener("click", function () {
+    if (!SY) return;
+    connectAndSync(SY.newKey()).then(function () { if (SY.key()) { $("hkAutoAddBox").hidden = false; drawQrTo(SYLINK, $("hkAutoQr")); } });
+  });
+  $("hkAutoKeyGo").addEventListener("click", function () {
+    var m = /(?:#s=|^)([A-Za-z0-9_-]{22})\s*$/.exec($("hkAutoKeyIn").value.trim());
+    if (!m) { amsg("合言葉が見つかりません。リンクを全部そのまま貼ってください。", true); return; }
+    askConnect(m[1]);
+  });
+  function askConnect(key) {
+    pendingKey = key; renderAuto();
+    var cur = SY.key();
+    $("hkAutoFromText").textContent = (cur && cur !== key ? "この機種は、すでに別の相手とつながっています。つなぎ直すと、前のつながりは切れます。" : "") + "この機種を、リンクの相手とつなぎます。つなぐと、両方の記録を合わせます。この機種の記録は消えません。";
+    $("hkAutoFromLink").hidden = false; $("hkAutoOff").hidden = true;
+    $("hkAuto").scrollIntoView({block: "start"});
+  }
+  $("hkAutoFromGo").addEventListener("click", function () {
+    var key = pendingKey, cur = SY.key();
+    (cur && cur !== key ? SY.disconnect() : Promise.resolve()).then(function () { return connectAndSync(key); });
+  });
+  $("hkAutoFromNo").addEventListener("click", function () { pendingKey = ""; $("hkAutoFromLink").hidden = true; renderAuto(); });
+  $("hkAutoNow").addEventListener("click", function () {
+    amsg("そろえています…");
+    SY.syncNow().then(function (r) {
+      renderAuto(); refreshOut();
+      if (r && r.ok) amsg("そろえました。"); else amsg(esc((SY.status() || {}).msg || "そろえられませんでした") + "。", true);
+    });
+  });
+  $("hkAutoAdd").addEventListener("click", function () {
+    var b = $("hkAutoAddBox"); b.hidden = !b.hidden;
+    if (!b.hidden) drawQrTo(SYLINK, $("hkAutoQr"));
+  });
+  $("hkAutoCopy").addEventListener("click", function () {
+    copyText(SYLINK).then(function () { if (window.hsFx) window.hsFx.toast("リンクをコピーしました"); })
+      .catch(function () { amsg("コピーできませんでした。リンクを長押し（右クリック）でコピーしてください。", true); });
+  });
+  $("hkAutoShare").addEventListener("click", function () {
+    if (navigator.share) navigator.share({title: "星飛ぶの勉強部屋の記録をつなぐ", text: "星飛ぶの勉強部屋：自分の別の機種で開くと、記録がいつも同じになります", url: SYLINK}).catch(function (e) { if (e && e.name !== "AbortError") $("hkAutoCopy").click(); });
+    else $("hkAutoCopy").click();
+  });
+  $("hkAutoCut").addEventListener("click", function () {
+    if (!window.confirm("この機種のつながりを切ります。記録はこの機種に残ります。よろしいですか？")) return;
+    SY.disconnect().then(function () { renderAuto(); $("hkAutoAddBox").hidden = true; amsg("つながりを切りました。この機種の記録は残っています。"); });
+  });
+  $("hkAutoDel").addEventListener("click", function () {
+    if (!window.confirm("預けた記録をクラウドから消します。元には戻せません。この機種の記録は残り、つながりは切れます。よろしいですか？")) return;
+    SY.deleteCloud().then(function () { return SY.disconnect(); }).then(function () { renderAuto(); $("hkAutoAddBox").hidden = true; amsg("クラウドの記録を消し、つながりを切りました。"); })
+      .catch(function (e) { amsg(esc(e && e.message ? e.message : "消せませんでした") + "。", true); });
+  });
+  window.addEventListener("hoshitobu-sync-status", function () { renderAuto(); });
+  window.addEventListener("hoshitobu-sync", function () { refreshOut(); });
+  (function fromSyncHash() {
+    var m = /[#&]s=([A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/.exec(location.hash);
+    if (!m || !SY) return;
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}   // 合言葉の入ったリンクを、アドレス欄に残さない
+    askConnect(m[1]);
+  })();
+  renderAuto();
+
   refreshOut().catch(function () { $("hkSum").innerHTML = "<li>記録を書き出せませんでした。</li>"; });
 })();
 </script>

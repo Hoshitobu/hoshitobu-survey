@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0b0f" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<title>成績の推移 — 星飛ぶの勉強部屋</title>
+<meta name="description" content="過去問演習と送った点数から、科目ごとの点数と全国偏差値の移り変わり、予想得点を見られます。">
+<link rel="canonical" href="https://hoshitobu.github.io/hoshitobu-survey/seiseki.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css?v=20261220a">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="sitemap-nav.js?v=20261220a" defer></script>
+<style>
+/* 成績の推移のページだけの見た目。線の色は dataviz の既定の組（青＝点数、橙＝偏差値）。明るい・暗いで段を替えてある */
+.sj { --sj-1: #257de0; --sj-2: #f47230; }
+@media (prefers-color-scheme: dark) { .sj { --sj-1: #338ced; --sj-2: #e76624; } }
+.sj-sel { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 14px; }
+.sj-sel select { width: auto; max-width: 100%; min-width: 12em; margin: 0; }
+.sj-kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.sj-kpi div { padding: 14px 12px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.sj-kpi dt { font-size: 13px; color: var(--sub); }
+.sj-kpi dd { margin: 4px 0 0; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sj-kpi small { display: block; margin-top: 2px; font-size: 12px; color: var(--faint); overflow-wrap: anywhere; }
+.sj-big { margin: 0; font-size: 15px; color: var(--sub); }
+.sj-big b { font-size: 34px; color: var(--ink); font-variant-numeric: tabular-nums; margin-right: 6px; }
+.sj-small { margin: 6px 0 0; font-size: 13px; line-height: 1.7; color: var(--faint); }
+.sj-owner { margin: 14px 0 0; padding: 12px 14px; border-left: 3px solid var(--line-strong); background: var(--tint); font-size: 15px; line-height: 1.85; color: var(--ink); }
+.sj-seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; margin-bottom: 10px; }
+.sj-seg button { border: 0; background: transparent; color: var(--ink); padding: 8px 14px; font-size: 14px; cursor: pointer; width: auto; margin: 0; min-height: 0; }
+.sj-seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.sj-chart { position: relative; }
+.sj-svg { display: block; width: 100%; height: auto; touch-action: pan-y; outline-offset: 2px; }
+.sj-svg:focus-visible { outline: 2px solid var(--accent); }
+.sj-pt { font-size: 13px; font-weight: 700; fill: var(--ink); }
+.sj-tick { font-size: 12px; fill: var(--faint); font-variant-numeric: tabular-nums; }
+.sj-grid { stroke: var(--line); stroke-width: 1; }
+.sj-ref { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 4 3; }
+.sj-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.sj-line.s1 { stroke: var(--sj-1); } .sj-line.s2 { stroke: var(--sj-2); }
+.sj-dot { stroke: var(--bg); stroke-width: 2; }
+.sj-dot.s1 { fill: var(--sj-1); } .sj-dot.s2 { fill: var(--sj-2); }
+.sj-dot.is-on { stroke: var(--ink); }
+.sj-last { font-size: 13px; font-weight: 700; fill: var(--ink); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+.sj-cross { stroke: var(--sub); stroke-width: 1; }
+.sj-tip { position: absolute; z-index: 2; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 6px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.16); max-width: 78%; }
+.sj-tip[hidden] { display: none; }
+.sj-tip-d { color: var(--sub); font-size: 12px; margin-bottom: 4px; overflow-wrap: anywhere; }
+.sj-tip-r { display: flex; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums; }
+.sj-tip-r b { font-size: 15px; }
+.sj-tip-r span { color: var(--sub); font-size: 12px; }
+.sj-tip-r i { display: inline-block; width: 12px; height: 0; border-top: 2px solid; align-self: center; flex: none; }
+.sj-tip-r i.k1 { border-color: var(--sj-1); } .sj-tip-r i.k2 { border-color: var(--sj-2); }
+.sj-leg { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 6px 0 0; font-size: 13px; color: var(--sub); }
+.sj-leg i { display: inline-block; width: 16px; border-top: 2px solid; vertical-align: middle; margin-right: 6px; }
+.sj-leg .k1 { border-color: var(--sj-1); } .sj-leg .k2 { border-color: var(--sj-2); }
+.sj-tbl { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 0; table-layout: fixed; }
+.sj-tbl th, .sj-tbl td { padding: 8px 6px 8px 0; border-bottom: 1px solid var(--line); text-align: left; font-variant-numeric: tabular-nums; vertical-align: top; overflow-wrap: anywhere; }
+.sj-tbl thead th { font-size: 12px; color: var(--sub); font-weight: 400; }
+.sj-tbl td:nth-child(n+3), .sj-tbl thead th:nth-child(n+3) { text-align: right; }
+.sj-tbl:not(.is-all) th:nth-child(1) { width: 5.6em; } .sj-tbl:not(.is-all) th:nth-child(3) { width: 5.4em; } .sj-tbl:not(.is-all) th:nth-child(4) { width: 3.6em; } .sj-tbl:not(.is-all) th:nth-child(5) { width: 7.4em; }
+.sj-tbl.is-all th:nth-child(2) { width: 4.4em; } .sj-tbl.is-all th:nth-child(3) { width: 6.6em; } .sj-tbl.is-all th:nth-child(4) { width: 4.6em; } .sj-tbl.is-all th:nth-child(5) { width: 3.2em; }
+.sj-tbl.is-all td:nth-child(n+2), .sj-tbl.is-all thead th:nth-child(n+2) { text-align: right; }
+.sj-tbl.is-all td:nth-child(2) { text-align: right; }
+.sj .sj-tbl td { white-space: normal; font-weight: 400; }
+.sj .sj-tbl td:nth-child(3) { white-space: nowrap; }
+.sj-tbl td:nth-child(2) { word-break: break-all; }
+.sj-aim { display: block; font-size: 11px; color: var(--faint); }
+.sj-pick { border: 0; background: none; padding: 0; margin: 0; width: auto; min-height: 0; font: inherit; font-weight: 700; color: var(--accent-ink); text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.sj-links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 12px 0 0; }
+.sj-list { margin: 0; padding-left: 1.2em; line-height: 1.85; color: var(--sub); }
+@media (max-width: 760px) {
+  .sj-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sj-tbl { font-size: 13px; }
+  .sj-tbl:not(.is-all) th:nth-child(1) { width: 3.5em; } .sj-tbl:not(.is-all) th:nth-child(3) { width: 5.2em; } .sj-tbl:not(.is-all) th:nth-child(4) { width: 3.5em; } .sj-tbl:not(.is-all) th:nth-child(5) { width: 3.6em; }
+  .sj .sj-tbl td:nth-child(1) { white-space: nowrap; }
+  .sj-tbl.is-all th:nth-child(3) { width: 5.4em; }
+  .sj-big b { font-size: 30px; }
+}
+</style>
+
+</head>
+<body>
+<header class="hd hd-a">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.1 7.4 7.4 2.1-7.4 2.1L12 21.5l-2.1-7.4L2.5 12l7.4-2.1z" fill="currentColor"/></svg>
+    <div><a class="sitename" href="index.html">星飛ぶの勉強部屋</a></div>
+  </div>
+  <nav class="hd-nav" aria-label="サイトのメニュー" data-nav="20261220a">
+    <div class="hd-item has-kids"><a href="yotei.html"><span class="nl">今日の予定</span><span class="ns" aria-hidden="true" style="display:none">予定</span><i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="yotei.html">今日やること<small>過去問・解き直し・早押し</small></a><a href="yotei.html#ytSetupCard">予定を組む<small>何を・いつを自分で決める</small></a><a href="kaijo.html">みんなで解こう<small>週末に、同じ時刻でいっしょに解く</small></a><a href="jikosaiten.html">本番の自己採点<small>1月16日・17日</small></a></div></div>
+    <div class="hd-item has-kids"><a href="kakomon.html">解く<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="kakomon.html">過去問演習<small>時間を計って、1年分を解く</small></a><a href="mondai.html">問題 PDF の一覧<small>2021〜2026・全科目の問題冊子</small></a><a href="kaisetsu.html">解説 PDF・動画<small>解いたあとに。まちがえた1問から引ける</small></a><a href="ruidai/index.html">類題演習<small>テーマごとに、同じ型の問題を解く</small></a><a href="marksheet.html">マークシートを印刷<small>A4 で印刷して、紙で解く</small></a><a href="books.html">予想問題集<small>パックと科目別の本の選び方</small></a></div></div>
+    <div class="hd-item has-kids"><a href="kakomon.html?view=quick" aria-current="true">記録<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="kakomon.html?view=quick">点数を入れる<small>偏差値と順位が出る</small></a><a href="kiroku.html">勉強時間<small>日ごと・参考書ごとに見る</small></a><a href="shindan.html">つまずき診断<small>全国と比べて、落としやすい分野を出す</small></a><a href="kyotsu/index.html">平均点・正答率<small>2021〜2026・年度×科目</small></a><a href="results.html">みんなの集計<small>送られた点数の分布とランキング</small></a></div></div>
+    <div class="hd-item has-kids"><a href="seiri/index.html">知識<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="seiri/index.html#today">今日の10分<small>まちがえた問い・早押し・類題</small></a><a href="seiri/index.html#muki">無機化学<small>化学｜早押し・類題演習・流れをつかむ・辞書</small></a><a href="seiri/index.html#zukei">図形の性質<small>数学ⅠA｜早押し・類題演習・流れをつかむ</small></a><a href="seiri/index.html#keiryo">図形と計量<small>数学ⅠA｜早押し・類題演習</small></a></div></div>
+    <div class="hd-item has-kids"><a href="kaisetsu.html">解説<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="kaisetsu.html">解説 PDF・動画<small>年度・科目ごと。まちがえた1問から引ける</small></a><a href="videos.html">動画の一覧<small>全問解説・図形シリーズ・過去問の使い方</small></a></div></div>
+    <button type="button" class="hd-find" data-focus="1" aria-expanded="false" aria-controls="fd"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.8 12.8L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>検索・地図</span></button>
+  </nav>
+</header>
+<nav class="sub" aria-label="「記録」の中" data-nav="20261220a"><div class="sub-in"><a href="kakomon.html?view=quick">点数を入れる</a><a href="seiseki.html" aria-current="page">成績の推移</a><a href="kiroku.html">勉強時間</a><a href="shindan.html">つまずき診断</a><a href="kyotsu/index.html">平均点・正答率</a><a href="results.html">みんなの集計</a></div></nav>
+<main class="sj">
+
+<div class="page-title">
+  <h1>成績の推移</h1>
+  <div class="note">過去問演習で記録した点数と、送った点数を、科目ごとに並べます。点数と全国偏差値の移り変わり、いまの予想得点が分かります。</div>
+</div>
+
+<div class="card" id="sjEmpty" hidden>
+  <h2>記録がありません</h2>
+  <div>
+    <p class="note">過去問演習で記録するか、点数を入れると、ここに推移が出ます。</p>
+    <p class="sj-links"><a href="kakomon.html">過去問演習へ</a><a href="kakomon.html?view=quick">点数を入れる</a></p>
+    <p class="note">ほかの機種で記録した分は、<a href="hikitsugi.html">記録を別の端末へ</a>で、この機種に引き継げます。</p>
+  </div>
+</div>
+
+<div id="sjMain" hidden>
+<div class="card">
+  <h2>科目</h2>
+  <div>
+    <div class="sj-sel"><label for="sjSubject" class="note" style="margin:0">科目を選ぶ</label><select id="sjSubject"></select></div>
+    <dl class="sj-kpi" id="sjKpi"></dl>
+  </div>
+</div>
+
+<div class="card">
+  <h2>予想得点</h2>
+  <div id="sjPred"></div>
+</div>
+
+<div class="card">
+  <h2>推移</h2>
+  <div>
+    <div class="sj-seg" role="group" aria-label="横軸の並べ方"><button type="button" data-x="date" aria-pressed="true">日付どおり</button><button type="button" data-x="order" aria-pressed="false">回の順</button></div>
+    <div class="sj-chart" id="sjChart"></div>
+    <p class="sj-leg"><span><i class="k1"></i>点数（得点率）</span><span><i class="k2"></i>全国偏差値</span></p>
+    <p class="sj-small">点やグラフにカーソルを合わせるか、タップすると、日付・試験・点数・偏差値が出ます。偏差値のない試験は、下の段に点が出ません。</p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>記録の一覧</h2>
+  <div>
+    <table class="sj-tbl">
+      <thead><tr><th>日付</th><th>試験</th><th>点</th><th>得点率</th><th>偏差値</th></tr></thead>
+      <tbody id="sjRows"></tbody>
+    </table>
+    <div id="sjRowsAdj"></div>
+    <p class="sj-small" id="sjMerged"></p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>全科目</h2>
+  <div>
+    <table class="sj-tbl is-all">
+      <thead><tr><th>科目</th><th>最新の点</th><th>偏差値</th><th>予想得点</th><th>回数</th></tr></thead>
+      <tbody id="sjAll"></tbody>
+    </table>
+    <p class="sj-owner" id="sjAllOwner" hidden></p>
+    <div id="sjAllAdj"></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>偏差値と予想について</h2>
+  <ul class="sj-list">
+    <li>偏差値は、全国の受験者の中での位置の目安です。</li>
+    <li>その試験の年の全国の平均点と標準偏差から、50＋10×（点数−平均点）÷標準偏差で出しています。</li>
+    <li>過去の年の受験者の値なので、本番の偏差値とは一致しません。</li>
+    <li>予想問題集・追試験など、全国の値がない試験は、点数と得点率だけを出します。</li>
+    <li>予想得点は、新しい5回までの偏差値を、新しい回ほど重くして平均し、最新の本試験の平均点・標準偏差で点数に戻した値です。</li>
+    <li>出典：大学入試センター『科目別成績分布』。</li>
+  </ul>
+</div>
+</div>
+
+<section class="hs-next" aria-label="次に">
+  <h2>次に</h2>
+  <a class="hs-next-go" href="kakomon.html">過去問演習<small>解いて記録すると、ここに点が増えます</small></a>
+  <ul class="hs-next-more"><li><a href="kakomon.html?view=quick">点数を入れる</a></li><li><a href="shindan.html">つまずき診断</a></li><li><a href="kiroku.html">勉強時間</a></li><li><a href="hikitsugi.html">記録を別の端末へ</a></li></ul>
+</section>
+
+</main>
+<script src="national-stats.js"></script>
+<script src="kakomon/kakomon-adjust.js?v=20261123a"></script>
+<script src="kakomon/kakomon-data.js"></script>
+<script src="seiseki.js?v=20261219a"></script>
+<script src="study-timer.js?v=20261201a" defer></script>
+</body>
+</html>
