@@ -365,10 +365,12 @@
       });
       const ARC = !!(PDF && PDF.host === "archive");   // センターのサイトから消えた国語・英語は、Internet Archive に残る当時のファイル
       const DNC = !!(PDF && PDF.host === "dnc");       // 2024〜 の英語リスニングの音声は、センターのサイトの mp3 へ直接
-      [["#kk-pdf-au", PDF && PDF.audio, ARC || DNC], ["#kk-pdf-sc", PDF && PDF.script, ARC]].forEach(([sel, u, ok]) => {
+      const SELF = !!(PDF && PDF.host === "self");     // センターのサイトから消えた年度（2021〜2023）は、このサイトに置いた当時のファイル（2026-12-19 から国語・英語も）
+      [["#kk-pdf-au", PDF && PDF.audio, ARC || DNC || SELF], ["#kk-pdf-sc", PDF && PDF.script, ARC || SELF]].forEach(([sel, u, ok]) => {
         const a = q(sel); a.hidden = !(ok && u); if (ok && u) a.href = pdfUrl(u);
       });
-      q("#kk-pdf-au").textContent = DNC ? "音声（センター）↗" : "音声（Internet Archive）";
+      q("#kk-pdf-au").textContent = DNC ? "音声（センター）↗" : SELF ? "音声" : "音声（Internet Archive）";
+      q("#kk-pdf-sc").textContent = SELF ? "スクリプト（PDF）" : "スクリプト（Internet Archive）";
       q("#kk-pdf-q").textContent = PDF && PDF.host === "dnc" ? "問題（PDF・センター）↗" : ARC ? "問題PDF（Internet Archive）" : "問題（PDF）";
       q("#kk-pdf-a").textContent = PDF && PDF.host === "dnc" ? "正解（PDF・センター）↗" : ARC ? "正解PDF（Internet Archive）" : "正解（PDF）";
       q("#kk-dnc").hidden = WB || !!(PDF && PDF.mondai);   // 予想問題集は手元の問題集で解く。PDF があればそちらを出す
