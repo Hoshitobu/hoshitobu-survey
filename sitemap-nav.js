@@ -10,6 +10,13 @@
   var src = me ? me.src : "";
   var base = src.replace(/sitemap-nav\.js(\?.*)?$/, "");
   var ver = (src.match(/\?(v=[^&#]*)/) || [, ""])[1];
+  // サイトの色（2026-12-21 利用者の要望：サイトのテーマカラーを変えられるように）：選んだ色は localStorage "hs-theme"。読みこまれたらすぐ <html data-theme> に付ける（style.css の html[data-theme="…"]）。
+  // "default"（いつもの色）は data-theme なし。知らない名前は無視する
+  var THEME_KEY = "hs-theme", THEME_FB = [["default", "いつもの色"], ["sakura", "桜"], ["wakaba", "若葉"], ["yuuyake", "夕焼け"], ["umi", "海"], ["sumire", "すみれ"]];
+  try {
+    var th0 = localStorage.getItem(THEME_KEY);
+    if (th0 && th0 !== "default" && THEME_FB.some(function (x) { return x[0] === th0; })) document.documentElement.setAttribute("data-theme", th0);
+  } catch (e) { /* 保存できない機種ではいつもの色 */ }
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
@@ -86,6 +93,7 @@
     if (rel === "videos.html") return ["videos", null];
     if (rel === "app.html") return [null, "app"];
     if (rel === "hikitsugi.html") return [null, "hikitsugi"];
+    if (rel === "koushin.html") return [null, "koushin"];
     if (/^muki\//.test(rel)) return ["seiri", "muki"];
     if (rel === "seiri/zukei.html" || /^seiri\/(hansha|kusari)/.test(rel)) return ["seiri", "zukei"];
     if (/^seiri\/keiryo/.test(rel)) return ["seiri", "keiryo"];
@@ -98,17 +106,21 @@
   }
 
   // ナビの定義：site_header.py が下の SITE_NAV の印の間に書きこむ（site-nav.js と同じもの）。window.SITE_NAV が新しければそれを使う
-  var EMBED = /*SITE_NAV*/{"rev":"20261220b","nav":[["today_p","今日の予定","yotei.html",[["今日やること","yotei.html","過去問・解き直し・早押し","yotei"],["予定を組む","yotei.html#ytSetupCard","何を・いつを自分で決める","setup"],["みんなで解こう","kaijo.html","週末に、同じ時刻でいっしょに解く","kaijo"],["本番の自己採点","jikosaiten.html","1月16日・17日","jikosaiten"]]],["solve","解く","kakomon.html",[["過去問演習","kakomon.html","時間を計って、1年分を解く","kakomon"],["問題 PDF の一覧","mondai.html","2021〜2026・全科目の問題冊子","mondai"],["解説 PDF・動画","kaisetsu.html","解いたあとに。まちがえた1問から引ける","kaisetsu_s"],["類題演習","ruidai/index.html","テーマごとに、同じ型の問題を解く","ruidai"],["マークシートを印刷","marksheet.html","A4 で印刷して、紙で解く","marksheet"],["予想問題集","books.html","パックと科目別の本の選び方","books"]]],["record","記録","kakomon.html?view=quick",[["点数を入れる","kakomon.html?view=quick","偏差値と順位が出る","quick"],["成績の推移・予想得点","seiseki.html","点数と偏差値の流れ、本番の予想点","seiseki"],["勉強時間","kiroku.html","日ごと・参考書ごとに見る","kiroku"],["つまずき診断","shindan.html","全国と比べて、落としやすい分野を出す","shindan"],["平均点・正答率","kyotsu/index.html","2021〜2026・年度×科目","kyotsu"],["みんなの集計","results.html","送られた点数の分布とランキング","results"]]],["seiri","知識","seiri/index.html",[["今日の10分","seiri/index.html#today","まちがえた問い・早押し・類題","today_10"],["無機化学","seiri/index.html#muki","化学｜早押し・類題演習・流れをつかむ・辞書","muki"],["図形の性質","seiri/index.html#zukei","数学ⅠA｜早押し・類題演習・流れをつかむ","zukei"],["図形と計量","seiri/index.html#keiryo","数学ⅠA｜早押し・類題演習","keiryo"]]],["videos","解説","kaisetsu.html",[["解説 PDF・動画","kaisetsu.html","年度・科目ごと。まちがえた1問から引ける","kaisetsu"],["動画の一覧","videos.html","全問解説・図形シリーズ・過去問の使い方","videolist"]]]],"foot":[["トップ","index.html","top",false],["ホーム画面に置く","app.html","app",false],["記録を別の端末へ","hikitsugi.html","hikitsugi",false],["解説 PDF・動画","kaisetsu.html","kaisetsu",false],["動画の一覧","videos.html","videolist",false],["YouTube「星飛ぶ」↗","https://www.youtube.com/channel/UCr70QjMPBkxJ1PT0CQhJvQA","",true],["大学入試センター（問題・正解PDF）↗","https://www.dnc.ac.jp/kyotsu/kakomondai/","",true]],"short":{"today_p":"予定"},"boxes":{"muki":[["早押し","無機化学の早押し","hayaoshi/muki.html"],["類題演習","化学の類題","ruidai/index.html#subj2"],["流れをつかむ","粒で見る","muki/card.html"],["辞書","無機化学の辞書","muki/index.html"]],"zukei":[["早押し","図形の性質の早押し","hayaoshi/zukei.html"],["類題演習","図形の性質の類題","ruidai/index.html#subj1"],["流れをつかむ","誘導をたどる","seiri/kusari.html"]],"keiryo":[["早押し","図形と計量の早押し","hayaoshi/keiryo.html"],["類題演習","図形と計量の類題","ruidai/math-keiryo-1.html"]]},"tiers":{"muki":["早押し","hayaoshi/muki.html","辞書","muki/index.html"],"zukei":["早押し","hayaoshi/zukei.html","辞書",null],"keiryo":["早押し","hayaoshi/keiryo.html","辞書",null]},"yt":"https://www.youtube.com/channel/UCr70QjMPBkxJ1PT0CQhJvQA","dnc":"https://www.dnc.ac.jp/kyotsu/kakomondai/","site":"星飛ぶの勉強部屋","src":"平均点・正答率などの数値の出典：大学入試センター『実施結果の概要』『科目別成績分布』『設問別得点率及び正答率』"}/*/SITE_NAV*/;
+  var EMBED = /*SITE_NAV*/{"rev":"20261221a","nav":[["today_p","今日の予定","yotei.html",[["今日やること","yotei.html","過去問・解き直し・早押し","yotei"],["予定を組む","yotei.html#ytSetupCard","何を・いつを自分で決める","setup"],["みんなで解こう","kaijo.html","週末に、同じ時刻でいっしょに解く","kaijo"],["本番の自己採点","jikosaiten.html","1月16日・17日","jikosaiten"]]],["solve","解く","kakomon.html",[["過去問演習","kakomon.html","時間を計って、1年分を解く","kakomon"],["問題 PDF の一覧","mondai.html","2021〜2026・全科目の問題冊子","mondai"],["解説 PDF・動画","kaisetsu.html","解いたあとに。まちがえた1問から引ける","kaisetsu_s"],["類題演習","ruidai/index.html","テーマごとに、同じ型の問題を解く","ruidai"],["マークシートを印刷","marksheet.html","A4 で印刷して、紙で解く","marksheet"],["予想問題集","books.html","パックと科目別の本の選び方","books"]]],["record","記録","kakomon.html?view=quick",[["点数を入れる","kakomon.html?view=quick","偏差値と順位が出る","quick"],["成績の推移・予想得点","seiseki.html","点数と偏差値の流れ、本番の予想点","seiseki"],["勉強時間","kiroku.html","日ごと・参考書ごとに見る","kiroku"],["つまずき診断","shindan.html","全国と比べて、落としやすい分野を出す","shindan"],["平均点・正答率","kyotsu/index.html","2021〜2026・年度×科目","kyotsu"],["みんなの集計","results.html","送られた点数の分布とランキング","results"]]],["seiri","知識","seiri/index.html",[["今日の10分","seiri/index.html#today","まちがえた問い・早押し・類題","today_10"],["無機化学","seiri/index.html#muki","化学｜早押し・類題演習・流れをつかむ・辞書","muki"],["図形の性質","seiri/index.html#zukei","数学ⅠA｜早押し・類題演習・流れをつかむ","zukei"],["図形と計量","seiri/index.html#keiryo","数学ⅠA｜早押し・類題演習","keiryo"]]],["videos","解説","kaisetsu.html",[["解説 PDF・動画","kaisetsu.html","年度・科目ごと。まちがえた1問から引ける","kaisetsu"],["動画の一覧","videos.html","全問解説・図形シリーズ・過去問の使い方","videolist"]]]],"foot":[["トップ","index.html","top",false],["更新情報","koushin.html","koushin",false],["ホーム画面に置く","app.html","app",false],["記録を別の端末へ","hikitsugi.html","hikitsugi",false],["解説 PDF・動画","kaisetsu.html","kaisetsu",false],["動画の一覧","videos.html","videolist",false],["YouTube「星飛ぶ」↗","https://www.youtube.com/channel/UCr70QjMPBkxJ1PT0CQhJvQA","",true],["大学入試センター（問題・正解PDF）↗","https://www.dnc.ac.jp/kyotsu/kakomondai/","",true]],"short":{"today_p":"予定"},"themes":[["default","いつもの色"],["sakura","桜"],["wakaba","若葉"],["yuuyake","夕焼け"],["umi","海"],["sumire","すみれ"]],"news":{"date":"2026-12-21","text":"記録をあとから直せるようになりました","more":true},"boxes":{"muki":[["早押し","無機化学の早押し","hayaoshi/muki.html"],["類題演習","化学の類題","ruidai/index.html#subj2"],["流れをつかむ","粒で見る","muki/card.html"],["辞書","無機化学の辞書","muki/index.html"]],"zukei":[["早押し","図形の性質の早押し","hayaoshi/zukei.html"],["類題演習","図形の性質の類題","ruidai/index.html#subj1"],["流れをつかむ","誘導をたどる","seiri/kusari.html"]],"keiryo":[["早押し","図形と計量の早押し","hayaoshi/keiryo.html"],["類題演習","図形と計量の類題","ruidai/math-keiryo-1.html"]]},"tiers":{"muki":["早押し","hayaoshi/muki.html","辞書","muki/index.html"],"zukei":["早押し","hayaoshi/zukei.html","辞書",null],"keiryo":["早押し","hayaoshi/keiryo.html","辞書",null]},"yt":"https://www.youtube.com/channel/UCr70QjMPBkxJ1PT0CQhJvQA","dnc":"https://www.dnc.ac.jp/kyotsu/kakomondai/","site":"星飛ぶの勉強部屋","src":"平均点・正答率などの数値の出典：大学入試センター『実施結果の概要』『科目別成績分布』『設問別得点率及び正答率』"}/*/SITE_NAV*/;
   var N = null, W = where();
 
   function headerNavHtml() {
     return N.nav.map(function (p) {
-      var kids = p[3], drop = "";
-      if (kids.length) drop = '<div class="hd-drop">' + kids.map(function (k) {
-        return k[1] ? '<a href="' + base + k[1] + '">' + k[0] + "<small>" + k[2] + "</small></a>" : '<span class="soon">' + k[0] + "<small>" + k[2] + "</small></span>";
-      }).join("") + "</div>";
+      var kids = p[3], drop = "", cv = "";
+      if (kids.length) {
+        drop = '<div class="hd-drop" id="hd-drop-' + p[0] + '">' + kids.map(function (k) {
+          return k[1] ? '<a href="' + base + k[1] + '">' + k[0] + "<small>" + k[2] + "</small></a>" : '<span class="soon">' + k[0] + "<small>" + k[2] + "</small></span>";
+        }).join("") + "</div>";
+        // ∨ は名前のリンクとは別のボタン（押すと、その場で中身が開く。mountDrop）。site_header.py の header_html と同じ形
+        cv = '<button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-' + p[0] + '" aria-label="「' + p[1] + '」の中を開く"><i class="cv" aria-hidden="true"></i></button>';
+      }
       return '<div class="hd-item' + (kids.length ? " has-kids" : "") + '"><a href="' + base + p[2] + '"' + (p[0] === W[0] ? ' aria-current="true"' : "") + ">" + (N.short && N.short[p[0]] ? '<span class="nl">' + p[1] + '</span><span class="ns" aria-hidden="true" style="display:none">' + N.short[p[0]] + "</span>" : p[1]) +
-        (kids.length ? '<i class="cv" aria-hidden="true"></i>' : "") + "</a>" + drop + "</div>";
+        "</a>" + cv + drop + "</div>";
     }).join("") + '<button type="button" class="hd-find" data-focus="1" aria-expanded="false" aria-controls="fd">' + I_FIND + "<span>検索・地図</span></button>";
   }
   function subHtml() {
@@ -139,14 +151,42 @@
     });
     lis.push('<li><span class="t-p">このサイト</span><ul>' + (N.foot || []).map(function (f) {
       return f[3] ? '<li><a href="' + f[1] + '" target="_blank" rel="noopener">' + f[0] + "</a></li>" : '<li><a href="' + base + f[1] + '"' + cur(f[2]) + ">" + f[0] + "</a></li>";
-    }).join("") + "</ul></li>");
+    }).join("") + "</ul>" + themeRowHtml() + "</li>");
     return '<ul class="tree" data-nav="' + N.rev + '">' + lis.join("") + "</ul>";
   }
+  // 「サイトの色」の丸い見本の行（site_header.py の theme_row_html と同じ形）
+  function themeList() { return (N && N.themes) || THEME_FB; }
+  function curTheme() { return document.documentElement.getAttribute("data-theme") || "default"; }
+  function themeRowHtml() {
+    var L = themeList(), cur = curTheme(), nm = (L.filter(function (x) { return x[0] === cur; })[0] || L[0])[1];
+    return '<div class="th"><p class="th-h">サイトの色<small>' + esc(nm) + '</small></p><div class="th-row" role="group" aria-label="サイトの色">' + L.map(function (x) {
+      return '<button type="button" class="th-dot" data-theme="' + x[0] + '" aria-pressed="' + (x[0] === cur) + '" aria-label="' + esc(x[1]) + '" title="' + esc(x[1]) + '"></button>';
+    }).join("") + "</div></div>";
+  }
+  function syncThemeRows() {
+    var L = themeList(), cur = curTheme(), nm = (L.filter(function (x) { return x[0] === cur; })[0] || L[0])[1];
+    $$(".th").forEach(function (row) {
+      $$(".th-dot", row).forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-theme") === cur)); });
+      var sm = $(".th-h small", row); if (sm) sm.textContent = nm;
+    });
+  }
+  function setTheme(k) {
+    var L = themeList(), hit = L.filter(function (x) { return x[0] === k; })[0];
+    if (!hit) return;
+    if (k === "default") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", k);
+    try { localStorage.setItem(THEME_KEY, k); } catch (e) { /* 保存できない機種では、このページを開いている間だけ */ }
+    syncThemeRows();
+    if (window.hsFx) window.hsFx.toast("サイトの色を「" + hit[1] + "」にしました");
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".th-dot");
+    if (b) setTheme(b.getAttribute("data-theme"));
+  });
   var I_FIND = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.8 12.8L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
   var I_MAP = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5l5-2 6 2 5-2v12l-5 2-6-2-5 2z M7 3v12 M13 5v12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
 
   // ---------- 検索 ----------
-  var INDEX = null, loading = false;
+  var INDEX = null, loading = false, closeFdRef = null;
   function loadIndex(done) {
     if (INDEX) return done();
     if (loading) return;
@@ -173,6 +213,7 @@
     if (/^results/.test(u)) return "記録 › みんなの集計";
     if (/^books/.test(u)) return "解く › 予想問題集";
     if (/^videos/.test(u)) return "動画";
+    if (/^koushin/.test(u)) return "更新情報";
     return "トップ";
   }
   function hl(s, words) { s = esc(s); words.forEach(function (w) { s = s.split(esc(w)).join("<mark>" + esc(w) + "</mark>"); }); return s; }
@@ -206,6 +247,7 @@
       loadIndex(function () { if (q.value.trim()) search(); });
     }
     function closeFd() { if (fd.hidden) return; fd.hidden = true; btns.forEach(function (x) { x.setAttribute("aria-expanded", "false"); }); }
+    closeFdRef = closeFd;
     btns.forEach(function (b) {
       b.addEventListener("click", function (ev) { ev.stopPropagation(); if (!fd.hidden && opener === b) closeFd(); else openFd(b, b.dataset.focus === "1"); });
     });
@@ -215,7 +257,8 @@
     addEventListener("scroll", function () { if (!fd.hidden) place(); }, {passive: true});
 
     function search() {
-      var raw = q.value.trim();
+      var raw = q.value.trim(), ft = $(".fd-toc", fd);
+      if (ft) ft.hidden = !!raw;   // 探しているあいだは、このページの目次を隠す
       if (!raw) { res.innerHTML = ""; map.hidden = false; tryBox.hidden = false; return; }
       if (!INDEX) { loadIndex(search); return; }
       var words = raw.split(/[\s　]+/).filter(Boolean), nw = words.map(norm), out = [];
@@ -243,13 +286,17 @@
     $$("button", tryBox).forEach(function (b) { b.addEventListener("click", function () { q.value = b.textContent; search(); q.focus(); }); });
   }
 
+  // ページに書かれたメニューの版が、この部品の版より古いときだけ作り直す（2026-12-20）。
+  // 部品だけ古い写しが残っている機種（ブラウザは最大10分とっておく）で、新しいページのメニューを古い形に戻さないため。版は「20261220b」のような日付＋文字なので、文字の順で比べられる
+  function older(v) { return !v || v < N.rev; }
+
   function mount() {
     var hd = $("body > header");
     if (!hd) return;
     // 古い形のヘッダー（nav の data-nav が定義の rev でない）は、新しい定義で作り直す（ほかの生成元のページ・前に書き出したページ）。
     // style.css が、作り直すまで古いメニューを隠している（ちらつかないように。JS が動かなくても 1.2 秒で出る）
     var nv = $("nav.hd-nav", hd) || $("nav", hd);
-    if (nv && nv.getAttribute("data-nav") !== N.rev) {
+    if (nv && older(nv.getAttribute("data-nav"))) {
       nv.className = "hd-nav"; nv.setAttribute("aria-label", "サイトのメニュー");
       nv.innerHTML = headerNavHtml();
       nv.setAttribute("data-nav", N.rev);
@@ -262,13 +309,13 @@
       if (li) li.setAttribute("aria-current", "true");
     }
     var s = $("nav.sub");
-    if (s && (s.getAttribute("data-nav") !== N.rev || (W[0] === "record" && W[1] === "quick"))) {   // 古い形の子の行、または点数を入れる画面
+    if (s && (older(s.getAttribute("data-nav")) || (W[0] === "record" && W[1] === "quick"))) {   // 古い形の子の行、または点数を入れる画面
       var h0 = subHtml();
       if (h0) { s.insertAdjacentHTML("afterend", h0); s.parentNode.removeChild(s); s = $("nav.sub"); }
     }
     if (!s && W[0]) { var h = subHtml(); if (h) hd.insertAdjacentHTML("afterend", h); }
     var ft = $("footer.ft"), tr = ft && $(".tree", ft);
-    if (tr && tr.getAttribute("data-nav") !== N.rev) {   // 古い形のフッターの地図
+    if (tr && older(tr.getAttribute("data-nav"))) {   // 古い形のフッターの地図
       tr.outerHTML = treeHtml();
       $$(".ft-hk", ft).forEach(function (x) { x.parentNode.removeChild(x); });
     }
@@ -279,9 +326,217 @@
       document.body.appendChild(f);
     }
     mountSeason();
+    mountNews();
     mountOfuse();
     mountFind();
+    mountToc();
+    mountDrop();
+    syncThemeRows();
     mountBnav();
+  }
+
+  // ---------- 上のメニューの「∨」（2026-12-21 利用者の要望：「∨」を押すと、同じページの下に中身が開くように） ----------
+  // ∨ は名前のリンクとは別のボタン（.hd-cv）。押すと .hd-item に .open が付いて、その下に中身（.hd-drop）が開く。ほかの .open は閉じる。
+  // もう一度押す・外を押す・Esc・フォーカスが外へ出る、で閉じる。マウスを乗せて開く今の動きは残す（style.css）。
+  // 乗せて開いているときに ∨ を押すと、開いたまま固定する（.open）。もう一度押すと閉じ、マウスを離すまで開き直さないよう .is-shut を付ける。
+  function mountDrop() {
+    if (mountDrop.done) return;
+    mountDrop.done = true;
+    var itemOf = function (el) { return el && el.closest ? el.closest(".hd-item") : null; };
+    function shown(it) { var d = $(".hd-drop", it); return !!d && getComputedStyle(d).display !== "none"; }
+    function sync(it) { var b = $(".hd-cv", it); if (b) b.setAttribute("aria-expanded", String(shown(it))); }
+    function closeOpen(except) {
+      $$(".hd-item.open").forEach(function (it) { if (it !== except) { it.classList.remove("open"); sync(it); } });
+    }
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest(".hd-cv");
+      if (b) {
+        var it = itemOf(b);
+        // 押して開いた印（.open）で決める。乗せて開いているだけのときに押すと、閉じずに開いたまま固定する（押したのに閉じると、押す前と逆になって迷うため）
+        if (it.classList.contains("open")) { it.classList.remove("open"); it.classList.add("is-shut"); }
+        else { closeOpen(it); it.classList.remove("is-shut"); it.classList.add("open"); }
+        sync(it);
+        return;
+      }
+      closeOpen(itemOf(e.target));
+    });
+    document.addEventListener("mouseover", function (e) {
+      var it = itemOf(e.target);
+      if (it) { closeOpen(it); sync(it); }
+    });
+    document.addEventListener("mouseout", function (e) {
+      var it = itemOf(e.target);
+      if (!it || it.contains(e.relatedTarget)) return;
+      it.classList.remove("is-shut"); sync(it);
+    });
+    document.addEventListener("focusout", function (e) {
+      var it = itemOf(e.target);
+      if (it && it.classList.contains("open") && !it.contains(e.relatedTarget)) { it.classList.remove("open"); sync(it); }
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      var open = $(".hd-item.open") || $$(".hd-item.has-kids").filter(shown)[0];
+      if (!open) return;
+      var inside = open.contains(document.activeElement);
+      open.classList.remove("open"); open.classList.add("is-shut"); sync(open);
+      if (inside) { var b = $(".hd-cv", open); if (b) b.focus(); }
+    });
+    if (window.matchMedia) {   // 狭い画面（下の帯）に変わったら、開いているものは閉じる
+      var mq = window.matchMedia("(max-width: 760px)");
+      var off = function () { if (mq.matches) closeOpen(null); };
+      if (mq.addEventListener) mq.addEventListener("change", off);
+    }
+  }
+
+  // ---------- 横の目次（2026-12-21 利用者の要望：サイドに見出しの目次を常時表示してほしい） ----------
+  // 見出し：main の中の見えている h2（section.card > h2 など）と、過去問演習の各カードの見出し（.kk-card .kk-eyebrow h3）。4つ以上あるページだけ。
+  // 広い画面（本文の左に 200px ほどの余白）：左の余白に固定（html.hs-toc-wide）。いま見ている見出しを目立たせ、押すとなめらかに移る（ヘッダーの高さ分ずらす）。
+  // 狭い画面：「検索・地図」の窓（#fd）のいちばん上に出す（新しく浮かぶボタンは作らない。下の帯・演習の時計の帯とぶつかるため）。
+  // 見出しが後から増える（過去問演習は中身をスクリプトで作る）・表示が変わるので、MutationObserver で見直す（間引く）。kyotsu/toc.js の目次（.toc）があるページには作らない。
+  var TOC = {sig: null, heads: [], nav: null, io: null, timer: 0, on: -1};
+  var TOC_MIN = 4, TOC_W = 160, TOC_GAP = 12;
+  function hdrH() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hdr-h")) || 56; }
+  function tocLabel(h) { var s = (h.textContent || "").replace(/\s+/g, " ").trim(); return s.length > 48 ? s.slice(0, 47) + "…" : s; }
+  function tocHeadings() {
+    if (document.body.classList.contains("has-toc") || $(".toc")) return [];
+    var out = [];
+    $$("main h2, .kk-card .kk-eyebrow h3").forEach(function (h) {
+      if (h.closest(".hs-toc, .fd, .fd-toc, .hs-bn-sheet, .hs-next, [role=dialog], .yt-dlg, footer")) return;
+      if (!h.getClientRects().length || !tocLabel(h)) return;   // 見えていない見出しは除く
+      out.push(h);
+    });
+    return out.length >= TOC_MIN ? out : [];
+  }
+  function tocRender() {
+    var hs = tocHeadings(), n = 0;
+    hs.forEach(function (h) {
+      if (h.id) return;
+      do { n++; } while (document.getElementById("hs-s" + n));
+      h.id = "hs-s" + n;
+    });
+    var sig = hs.map(function (h) { return h.id + "|" + tocLabel(h); }).join("\n");
+    if (sig === TOC.sig) return;
+    TOC.sig = sig; TOC.heads = hs;
+    if (TOC.io) { TOC.io.disconnect(); TOC.io = null; }
+    var fd = $("#fd"), box = fd && $(".fd-toc", fd);
+    if (!hs.length) {
+      if (TOC.nav && TOC.nav.parentNode) TOC.nav.parentNode.removeChild(TOC.nav);
+      TOC.nav = null;
+      if (box && box.parentNode) box.parentNode.removeChild(box);
+      document.documentElement.classList.remove("hs-toc-wide");
+      return;
+    }
+    var lis = hs.map(function (h) { return '<li><a href="#' + esc(h.id) + '" data-toc="' + esc(h.id) + '">' + esc(tocLabel(h)) + "</a></li>"; }).join("");
+    if (!TOC.nav) {
+      TOC.nav = document.createElement("nav"); TOC.nav.className = "hs-toc"; TOC.nav.setAttribute("aria-label", "このページの目次");
+      document.body.appendChild(TOC.nav);
+    }
+    TOC.nav.innerHTML = '<p class="hs-toc-h">このページ</p><ol>' + lis + "</ol>";
+    if (fd) {
+      if (!box) { box = document.createElement("div"); box.className = "fd-toc"; fd.insertBefore(box, fd.firstChild); }
+      var qv = $("input", fd);
+      box.hidden = !!(qv && qv.value.trim());
+      box.innerHTML = "<p>このページの目次</p><ol>" + lis + "</ol>";
+    }
+    if ("IntersectionObserver" in window) {
+      // 画面の上から 45% の線を越えた見出しのうち、いちばん下のものが「いま見ている見出し」
+      TOC.io = new IntersectionObserver(function () { tocActive(); }, {rootMargin: "0px 0px -55% 0px", threshold: [0, 1]});
+      hs.forEach(function (h) { TOC.io.observe(h); });
+    }
+    TOC.on = -2;
+    tocLayout(); tocActive();
+  }
+  function tocLayout() {
+    var html = document.documentElement, main = $("main"), on = false;
+    if (TOC.nav && main && window.innerWidth >= 1000) {
+      var left = Math.round(main.getBoundingClientRect().left + 16 - TOC_GAP - TOC_W);   // 本文の左端から、すきまと目次の幅を引いた位置
+      if (left >= 12) {
+        on = true;
+        var v = left + "px";
+        if (html.style.getPropertyValue("--hs-toc-left") !== v) html.style.setProperty("--hs-toc-left", v);
+      }
+    }
+    if (html.classList.contains("hs-toc-wide") !== on) html.classList.toggle("hs-toc-wide", on);
+  }
+  function tocActive() {
+    var hs = TOC.heads;
+    if (!hs.length) return;
+    var line = window.innerHeight * 0.45, cur = -1;
+    for (var i = 0; i < hs.length; i++) { if (hs[i].getBoundingClientRect().top <= line) cur = i; else break; }
+    if (window.innerHeight + window.pageYOffset >= document.documentElement.scrollHeight - 2) cur = hs.length - 1;
+    if (cur === TOC.on) return;
+    TOC.on = cur;
+    $$(".hs-toc a, .fd-toc a").forEach(function (a) {
+      var on = a.getAttribute("data-toc") === (cur >= 0 ? hs[cur].id : "");
+      if (a.classList.contains("is-on") !== on) a.classList.toggle("is-on", on);
+      if (on) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current");
+    });
+    var a = TOC.nav && $(".hs-toc a.is-on");
+    if (a) {   // 目次が長いときは、目次の中だけ送って、いまの項目を見える所へ
+      var nr = TOC.nav.getBoundingClientRect(), ar = a.getBoundingClientRect();
+      if (ar.top < nr.top + 24) TOC.nav.scrollTop -= nr.top + 24 - ar.top;
+      else if (ar.bottom > nr.bottom - 8) TOC.nav.scrollTop += ar.bottom - nr.bottom + 8;
+    }
+  }
+  function tocGo(id) {
+    var h = document.getElementById(id);
+    if (!h) return;
+    var y = h.getBoundingClientRect().top + window.pageYOffset - hdrH() - 16;
+    var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({top: Math.max(0, y), behavior: calm ? "auto" : "smooth"});
+    if (history.replaceState) { try { history.replaceState(null, "", "#" + id); } catch (e) { /* file:// など */ } }
+  }
+  function mountToc() {
+    if (mountToc.done || !document.body) return;
+    mountToc.done = true;
+    tocRender();
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[data-toc]");
+      if (!a) return;
+      e.preventDefault();
+      tocGo(a.getAttribute("data-toc"));
+      if (a.closest(".fd-toc") && closeFdRef) closeFdRef();   // 窓の中から選んだら、窓を閉じる
+    });
+    function later() {
+      if (TOC.timer) return;
+      TOC.timer = setTimeout(function () { TOC.timer = 0; tocRender(); tocLayout(); tocActive(); }, 400);
+    }
+    addEventListener("resize", later);
+    if (window.MutationObserver) {
+      new MutationObserver(function (list) {
+        for (var i = 0; i < list.length; i++) {
+          var m = list[i], t = m.target.nodeType === 1 ? m.target : m.target.parentNode;
+          if (!t || (t.closest && t.closest(".hs-toc, .fd, .fd-toc"))) continue;
+          if (m.type === "attributes" && t === document.documentElement && m.attributeName !== "class") continue;
+          later(); return;
+        }
+      }).observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class", "style"]});
+    }
+  }
+
+  // ---------- 更新のお知らせ（2026-12-21 利用者の要望：更新した内容があればサイト内で分かるように） ----------
+  // いちばん新しい更新の日付（N.news.date。更新情報のページ koushin.html の先頭と同じ）が、見た人の既読（localStorage "hs-news-seen"）より新しいとき、
+  // ヘッダーのすぐ下に細い1行を出す。× で閉じる・更新情報のページを開く、で既読。過去問演習で時間を計っている最中は出さない（style.css の html.kk-running）。
+  var NEWS_KEY = "hs-news-seen";
+  function newsSeen(v) { try { localStorage.setItem(NEWS_KEY, v); } catch (e) { /* 保存できない機種 */ } }
+  function mountNews() {
+    var n = N && N.news;
+    if (!n || !n.date || $(".hs-news")) return;
+    var seen = "";
+    try { seen = localStorage.getItem(NEWS_KEY) || ""; } catch (e) { /* 読めない機種 */ }
+    if (W[1] === "koushin") {   // 更新情報を開いたら既読
+      var meta = $("[data-news]"), d = meta && meta.getAttribute("data-news");
+      newsSeen(d && d > n.date ? d : n.date);
+      return;
+    }
+    var hd = $("body > header");
+    if (!hd || seen >= n.date) return;
+    var ymd = n.date.split("-"), el = document.createElement("aside");
+    el.className = "hs-news"; el.setAttribute("aria-label", "更新のお知らせ");
+    el.innerHTML = '<div class="hs-news-in"><a class="hs-news-a" href="' + base + 'koushin.html"><b>' + (+ymd[1]) + "/" + (+ymd[2]) + " 更新：</b>" + esc(n.text) + (n.more ? " ほか" : "") +
+      '<span class="hs-news-go">更新情報 →</span></a><button type="button" class="hs-news-x" aria-label="お知らせを閉じる">×</button></div>';
+    $(".hs-news-x", el).addEventListener("click", function () { newsSeen(n.date); if (el.parentNode) el.parentNode.removeChild(el); });
+    hd.insertAdjacentElement("afterend", el);
   }
 
   // ---------- スマホの下の入口の帯（2026-12-03 本人「この形で入れる」。幅760px以下だけ。見た目は style.css の .hs-bn） ----------

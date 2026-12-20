@@ -287,6 +287,32 @@
     }
     return EXAM_IDX.m[bookId + "|" + subjectId] || null;
   }
+  // ---- 演習で記録した点数（2026-12-21 利用者の要望：「時間を計って解く」の点数を「点数を入れる」に反映してほしい）
+  // 過去問演習の記録 kakomon.<試験id>.history のうち、at がいちばん新しく complete のものの total。無ければ null
+  // 試験 id：過去問は examId、予想問題集（row.round あり）は wb-<問題集>-<科目コード>-<回>（seiseki.js の examInfo と同じ決まり）
+  function practiceScore(row, s, mx) {
+    var id = null;
+    if (row.round) {
+      var WB = window.KAKOMON_WB, subs = WB && WB.subjects;
+      if (!Array.isArray(subs)) return null;
+      var sub = subs.filter(function (x) { return x && x.sid === s.id; })[0];
+      if (!sub) return null;
+      id = "wb-" + row.book.id + "-" + (sub.part || sub.sid) + "-" + row.round;
+    } else id = examId(row.book.id, s.id);
+    if (!id) return null;
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem("kakomon." + id + ".history") || "[]"); } catch (e) { return null; }
+    if (!Array.isArray(arr)) return null;
+    var best = null;
+    arr.forEach(function (r) {
+      if (!r || r.complete !== true || typeof r.total !== "number" || !isFinite(r.total)) return;
+      var t = Date.parse(r.at);
+      if (!isFinite(t)) return;
+      if (!best || t > best.t) best = {t: t, total: r.total};
+    });
+    if (!best || best.total < 0 || best.total > mx || Math.floor(best.total) !== best.total) return null;
+    return best.total;
+  }
   function solveHref(eid) { return near("kakomon.html?exam=" + encodeURIComponent(eid)); }
 
   // ---- 得点調整のあった試験（kakomon/kakomon-adjust.js の window.KAKOMON_ADJUST。なければ何も出さない）
@@ -315,7 +341,7 @@
     var embedded = !!(fixedBooks || fixedSubjects);
     var avgDefault = opts.avg !== undefined ? !!opts.avg : ds.avg !== undefined ? ds.avg === "1" : embedded;
     var openedAt = performance.now();
-    var S = {cfg: null, tables: [], table: null, preset: "sci", slots: {}, custom: [], drafts: {}, avgOn: avgDefault, stats: null, busy: false, tint: true};
+    var S = {cfg: null, tables: [], table: null, preset: "sci", slots: {}, custom: [], drafts: {}, noAuto: {}, avgOn: avgDefault, stats: null, busy: false, tint: true};
     var ui = {};
 
     el.classList.add("sg");
@@ -589,8 +615,10 @@
       var subs = subjectList(), rows = rowList(), mine = mineMap();
       renderPower(subs, rows, mine);
       ui.scroll.textContent = "";
+      ui.autoNote = h("p", {class: "sg-note sg-auto-note", hidden: true, text: "演習で記録した点数を、まだ送っていないマスに入れました。送るときは「入れたマスをまとめて送る」を押してください。"});
+      ui.scroll.append(ui.autoNote);
       if (!subs.length) { ui.scroll.append(h("p", {class: "sg-note", text: "科目を選んでください。"})); updateCount(); return; }
-      var showTotal = !embedded, goal = goalRead(), anyNat = false, anyAdj = [];
+      var showTotal = !embedded, goal = goalRead(), anyNat = false, anyAdj = [], autoN = 0;
       var head = h("tr", null, h("th", {class: "sg-rh", scope: "col"}));
       subs.forEach(function (s) { head.append(h("th", {scope: "col", title: s.name, text: shortOf(s)})); });
       if (showTotal) head.append(h("th", {scope: "col", class: "sg-tot", text: "合計"}));
@@ -610,14 +638,25 @@
               var dv = natDev({book: row.book, subject: s}, sent);
               if (dv !== null) devs.push(dv); else devAll = false;
             } else devAll = false;
-            var val = S.drafts[k] !== undefined ? S.drafts[k] : sent !== undefined ? String(sent) : "";
+            // 送った点数が無く、まだ手で入れていないマスには、この端末の演習の記録の点数をあらかじめ入れる（送るのは本人。自動では送らない）
+            var auto = sent === undefined && S.drafts[k] === undefined && !S.noAuto[k] ? practiceScore(row, s, mx) : null;
+            var val = S.drafts[k] !== undefined ? S.drafts[k] : sent !== undefined ? String(sent) : auto !== null ? String(auto) : "";
             var tag = col.merged ? (s !== col.merged[0] ? h("span", {class: "sg-tag", text: shortOf(s)}) : null) : rowShort(s, row.book) !== shortOf(s) ? h("span", {class: "sg-tag", text: rowShort(s, row.book)}) : null;
             var input = h("input", {class: "sg-in", type: "number", min: 0, max: mx, step: 1, inputmode: "numeric",
               placeholder: String(mx), "aria-label": row.label + " " + s.name + "（" + mx + "点満点）", "data-k": k});
             input.value = val;
             if (sent !== undefined) { input.readOnly = true; input.title = "送った点数（押すと取り消せます）"; }  // 集計は最初に送った点数だけを数えるので、送ったマスは書き換えない（まちがえたときは取り消してから入れ直す）
             input._cell = {row: row, subject: s, key: k, sent: sent, goal: goal};
-            input.addEventListener("input", function () { S.drafts[k] = input.value.trim(); mark(input); updateCount(); });
+            var autoTag = null;
+            if (auto !== null) {
+              autoN++; input._auto = auto;
+              autoTag = h("span", {class: "sg-auto-tag", title: "時間を計って解くで記録した点数です（まだ送っていません）", text: "演習"});
+              input._autoTag = autoTag;
+            }
+            input.addEventListener("input", function () {
+              S.drafts[k] = input.value.trim(); mark(input); updateCount();
+              if (input._autoTag) input._autoTag.hidden = true;   // 書きかえたら、ふつうの下書き
+            });
             if (sent !== undefined) {   // 送ったマスを押す（または Tab で入る）と、取り消しの欄を出す。Enter・Delete で取り消しのボタンへ
               input.addEventListener("focus", function () { showUndo(input); });
               input.addEventListener("click", function () { showUndo(input); });
@@ -630,7 +669,7 @@
             var adjT = sent !== undefined ? adjText(row.book, s) : "";
             var adjMark = adjT ? (addText(anyAdj, adjT), h("span", {class: "sg-adj", title: adjT, text: "調整"})) : null;
             var solve = eid ? h("a", {class: "sg-solve", href: solveHref(eid), title: row.label + " " + s.name + "を解く", text: "解く"}) : null;
-            td.append(h("div", {class: "sg-cell"}, input, tag, adjMark, solve, S.avgOn && sent !== undefined ? h("div", {class: "sg-avg", "data-avg": k}) : null));
+            td.append(h("div", {class: "sg-cell"}, input, tag, autoTag, adjMark, solve, S.avgOn && sent !== undefined ? h("div", {class: "sg-avg", "data-avg": k}) : null));
           }
           tr.append(td);
         });
@@ -652,6 +691,7 @@
         }
         body.append(tr);
       });
+      ui.autoNote.hidden = !autoN;
       ui.scroll.append(h("table", {class: "sg-table" + (S.tint ? " is-tint" : "")}, h("thead", null, head), body));
       adjNoteEls(anyAdj).forEach(function (el) { ui.scroll.append(el); });
       if (!embedded && S.tint) {
@@ -784,7 +824,9 @@
       var c = input._cell, v = input.value.trim();
       var sent = c.sent !== undefined && v === String(c.sent);
       input.classList.toggle("is-sent", sent);
-      input.classList.toggle("is-new", v !== "" && !sent);
+      var isAuto = input._auto !== undefined && S.drafts[c.key] === undefined && v === String(input._auto);
+      input.classList.toggle("is-auto", isAuto);
+      input.classList.toggle("is-new", v !== "" && !sent && !isAuto);
       var dev = sent ? natDev({book: c.row.book, subject: c.subject}, v) : null;
       input.classList.toggle("is-great", dev !== null && dev >= GREAT);
       input.classList.toggle("is-super", dev !== null && dev >= SUPER);
@@ -938,6 +980,7 @@
         if (!res || !res.ok) { ui.undoMsg.textContent = (res && res.error) || "取り消せませんでした。時間をおいてもう一度押してください"; return; }
         removeMine(s.name, row.book.name, row.round);
         delete S.drafts[u.input._cell.key];
+        S.noAuto[u.input._cell.key] = true;   // 取り消したマスに、演習の点数をまた入れない
         S.undoing = false; S.busy = false;
         renderGrid();
         var again = ui.scroll.querySelector('input[data-k="' + u.input._cell.key.replace(/"/g, '\\"') + '"]');

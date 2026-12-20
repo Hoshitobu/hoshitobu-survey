@@ -12,10 +12,18 @@
  *   saveOptions(exam, minutes) → HTML（任意。記録ボタンの上に出す選択肢）
  *   readSaveOptions(root) → extras（任意）
  *   hostNote(exam) → HTML（任意。記録ボタンの下の説明）
- * 問題文と正解は扱わない（センターの公式ページへのリンクだけ）。
+ * 問題文は扱わない（センターの公式ページへのリンクだけ）。
+ * 正解は、2025・2026 の本試験だけ、センターの許諾を得て置いた正解表（jikosaiten/answers/<試験id>.json）を自己採点の欄に出せる。
+ * それ以外の試験は、正解の PDF を欄の上に出す（2026-12-21 利用者の要望「正誤入力画面で、解答の確認も同時にできるように」）。
+ *
+ * 記録（rec）に足したキー（2026-12-21 利用者の要望）：
+ *   luck    {設問の番号: 1}  まぐれで当たった ○（選んだ大問の分だけ。無い記録もある）
+ *   groups  [{qs, ms, goal}] 大問をまとめて計ったとき（無い記録もある）
+ *   edited  直した時刻（あとから開いて直したとき。at は解いた日のまま）
  */
 (function () {
   "use strict";
+  const SELF_SRC = (document.currentScript && document.currentScript.src) || "";   // 正解表 JSON の場所を、このファイルの場所から決める
   // 落とした理由の選択肢：科目ごとに変える（前は数学向けの4つだけだった）。自分で書いた理由は、科目のまとまりごとにこの端末に残す
   const WHY_SETS = {
     math: ["計算ミス", "読み落とし", "方針が立たない", "公式・定理を忘れた", "時間切れ"],
@@ -48,7 +56,31 @@
   const comma = n => Number(n).toLocaleString("ja-JP");
   const dev = (x, mean, sd) => 50 + 10 * (x - mean) / sd;
   const topTxt = t => t < 0.1 ? "0.1%未満" : t.toFixed(1) + "%";
-  const labelOf = k => k === "rev" ? "見直し" : `第${k}問`;
+  // 大問をまとめて計るときの組：1つの大問だけの組は大問の番号そのもの、2つ以上は "g1_2"（2026-12-21 利用者の要望）
+  const gKey = g => g.length === 1 ? g[0] : "g" + g.join("_");
+  const gQs = k => String(k).slice(1).split("_").map(Number);
+  const kOf = s => s === "rev" ? "rev" : /^g/.test(s) ? s : +s;
+  const labelOf = k => k === "rev" ? "見直し" : /^g/.test(String(k)) ? `第${gQs(k).join("・")}問` : `第${k}問`;
+  const gLabel = g => `第${g.join("・")}問`;
+  // 前の大問を多めにして、前半と後半に分ける
+  const halves = ks => ks.length < 2 ? [ks.slice()] : [ks.slice(0, Math.ceil(ks.length / 2)), ks.slice(Math.ceil(ks.length / 2))];
+  // 保存した組を、いまの大問（ks）に合わせる：ks に無い大問は外し、どの組にも無い大問は1つずつの組にする
+  function fitGroups(gs, ks) {
+    if (!Array.isArray(gs) || !gs.length || !ks.length) return null;
+    const ix = n => gs.findIndex(g => Array.isArray(g) && g.includes(n));
+    const out = [];
+    let cur = [];
+    ks.forEach((n, i) => { if (i && !(ix(n) >= 0 && ix(n) === ix(ks[i - 1]))) { out.push(cur); cur = []; } cur.push(n); });
+    if (cur.length) out.push(cur);
+    return out;
+  }
+  // 記録は、いつも解いた順（at の昇順）。同じ at が重なったら、直した時刻（edited）が新しいほうだけ残す（端末の間で記録をそろえると重なることがある）
+  const normList = arr => {
+    const by = new Map();
+    (arr || []).forEach(r => { if (!r) return; const k = String(r.at || ""), o = by.get(k); if (!o || String(r.edited || "") > String(o.edited || "")) by.set(k, r); });
+    return [...by.values()].sort((a, b) => String(a.at || "") < String(b.at || "") ? -1 : String(a.at || "") > String(b.at || "") ? 1 : 0);
+  };
+  const normAll = o => Object.fromEntries(Object.entries(o || {}).map(([id, h]) => [id, normList(h)]));
   const md = iso => { const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()}`; };
   // 画面に出す科目名：Ⅰ・Ⅱ・全角の英字を半角で組む（科目の選択肢の「数学IIBC」とそろえる。データの正式名は変えない）
   const disp = s => String(s).replace(/Ⅱ/g, "II").replace(/Ⅰ/g, "I").replace(/[Ａ-Ｚ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
@@ -87,6 +119,7 @@
     const whysOf = () => { const g = whyGroup(E.sid); return {g, base: WHY_SETS[g], custom: customWhys(g)}; };
     // E＝いまの試験。WB＝予想問題集、SEC＝大問ごとに点数を入れる、NATR＝全国の成績分布がある（全国の順位を出せる）
     let E = null, QMAX = {}, S = null, H = {}, PEERS = null, tick = 0, WB = false, SEC = false, NATR = false, WBS = null;
+    let FIXNOTE = null, GEDIT = false, ANS = null, ANSPDF = null;   // ?fix=1 で新しい回にしたときの知らせ／組の編集を開いているか／正解表／正解 PDF
     const q = sel => root.querySelector(sel);
     const NAT = () => E.mean !== null && E.mean !== undefined && E.sd > 0;   // 全国の平均点・標準偏差がある
     const subjName = e => e.part === "IIB" ? "数学IIB" : e.subject;
@@ -152,6 +185,7 @@
   <div class="kk-main">
     <section class="kk-card">
       <div class="kk-eyebrow"><span class="kk-step" data-n="ox"></span><h3>自己採点</h3><span class="kk-aside" id="kk-oxcount"></span></div>
+      <div class="kk-openbar" id="kk-openbar" hidden></div>
       <p class="kk-muted" id="kk-oxnote"></p>
       <details class="kk-ai" id="kk-ai">
         <summary>マークシートの写真から入れる（手持ちのAIを使う）</summary>
@@ -164,7 +198,9 @@
         <div class="kk-ai-actions"><button type="button" class="kk-btn kk-btn-primary" id="kk-aiapply">反映する</button><span class="kk-faint" id="kk-aimsg"></span></div>
         <p class="kk-faint">写真もコードも、このサイトからは外に送りません。反映したあとで見直してください。</p>
       </details>
-      <label class="kk-toggle" id="kk-onlyprev-wrap" hidden><input type="checkbox" id="kk-onlyprev">前回 × だった所だけ表示する（解き直し）</label>
+      <label class="kk-toggle" id="kk-showans-wrap" hidden><input type="checkbox" id="kk-showans"><span>正解を出す</span></label>
+      <div class="kk-ansbox" id="kk-ansbox" hidden></div>
+      <label class="kk-toggle" id="kk-onlyprev-wrap" hidden><input type="checkbox" id="kk-onlyprev"><span id="kk-onlyprev-txt">前回 × だった所だけ表示する（解き直し）</span></label>
       <div id="kk-ox"></div>
     </section>
   </div>
@@ -184,6 +220,7 @@
         <button type="button" class="kk-btn kk-btn-primary" id="kk-start">開始</button>
         <button type="button" class="kk-btn kk-btn-secondary" id="kk-reset">リセット</button>
       </div>
+      <div class="kk-tmode" id="kk-tmode" hidden></div>
       <div class="kk-qlist" id="kk-qlist"></div>
       <div class="kk-goalmake">
         <span class="kk-faint">目安を作る：</span>
@@ -191,6 +228,7 @@
         <button type="button" class="kk-chip" data-goalfrom="last">前回の自分</button>
         <button type="button" class="kk-chip" data-goalfrom="avg">自分の平均</button>
         <button type="button" class="kk-chip" data-goalfrom="fit">制限に合わせて縮める</button>
+        <button type="button" class="kk-chip" id="kk-gfit" hidden>組の目安を、大問の目安の合計に合わせ直す</button>
         <button type="button" class="kk-chip is-save" id="kk-goalsave">この目安を保存</button>
       </div>
       <p class="kk-faint" id="kk-goalnote" style="margin:8px 2px 0"></p>
@@ -251,6 +289,11 @@
     <h4 id="kk-misstitle">落とした所</h4>
     <p class="kk-muted" id="kk-missnote">全国の正答率（2023年以降の本試験）が 70％以上なのに × だった所が、いちばん取り返しやすい所です。<a href="shindan.html">解いた年度・科目をまとめた「つまずき診断」</a></p>
     <ul class="kk-miss" id="kk-miss"></ul>
+    <div class="kk-lucksec" id="kk-lucksec" hidden>
+      <h5>まぐれで取れた所</h5>
+      <p class="kk-muted">○ にしたうえで「まぐれ」を付けた欄です。点数には入っていますが、次は取れるとは限りません。</p>
+      <ul class="kk-miss" id="kk-lucklist"></ul>
+    </div>
   </div>
 
   <div class="kk-sec" id="kk-seriessec" hidden>
@@ -294,7 +337,13 @@
 
     // ------------------------------------------------ 過去問の切りかえ
     const hist = () => H[E.id] || [];
-    const lastRec = () => { const h = hist().filter(r => r.at !== S.savedAt); return h.length ? h[h.length - 1] : null; };
+    // 前回＝開いている回より前で、いちばん新しい記録（開いていなければ最後の記録）。2026-12-21 利用者の要望
+    const lastRec = () => {
+      const h = S.savedAt ? hist().filter(r => String(r.at) < String(S.savedAt)) : hist();
+      return h.length ? h[h.length - 1] : null;
+    };
+    const roundOf = at => hist().findIndex(r => r.at === at);   // 0 から。-1 は無い
+    const roundTxt = i => i <= 0 ? "1回目" : `${i + 1}回目（解き直し${i}）`;
     const evenGoal = () => Math.max(1, Math.round((E.minutes - REVIEW_MIN) / Math.max(1, E.required.length + E.pick)));
     const defaultGoal = n => QMAX[n] ? Math.max(1, Math.round(QMAX[n] * (E.minutes - REVIEW_MIN) / E.full)) : evenGoal();
     // 自分で決めて保存した目安（試験ごと）。なければ同じ科目で保存した目安（大問の数が同じとき）、なければ配点から
@@ -308,8 +357,14 @@
       }
       return null;
     }
-    const fresh = () => ({sel: E.optional.slice(0, E.pick), marks: {}, why: {}, wbScore: {}, wbMax: {}, acc: {}, cur: null, since: null, started: false, savedAt: null,
-                          goals: Object.assign(Object.fromEntries(E.qs.map(x => [x[0], defaultGoal(x[0])])), (savedGoals() || {}).goals || {})});
+    // 大問のまとめ方は、科目ごとにこの端末に残す（次に同じ科目を開いたら使う）
+    const GROUPS_KEY = () => "subj." + (E.sid || E.id) + ".groups";
+    const fresh = () => {
+      const sel = E.optional.slice(0, E.pick), ks = [...E.required, ...sel.slice().sort((a, b) => a - b)];
+      return {sel, marks: {}, why: {}, luck: {}, wbScore: {}, wbMax: {}, acc: {}, cur: null, since: null, started: false, savedAt: null,
+              groups: fitGroups(readJSON(GROUPS_KEY(), null), ks), gGoals: {},
+              goals: Object.assign(Object.fromEntries(E.qs.map(x => [x[0], defaultGoal(x[0])])), (savedGoals() || {}).goals || {})};
+    };
     const save = () => store.set(E.id + ".session", JSON.stringify(S));
     const chosen = () => [...E.required, ...S.sel.slice().sort((a, b) => a - b)];
 
@@ -353,7 +408,10 @@
       try { const raw = store.get(E.id + ".session"); if (raw) S = Object.assign(fresh(), JSON.parse(raw)); } catch (e) {}
       S.sel = S.sel.filter(n => E.optional.includes(n));
       if (SEC) Object.entries(S.wbMax || {}).forEach(([n, mx]) => { if (n in QMAX && mx > 0) QMAX[n] = mx; });   // 配点を直していたら、それを使う
-      if (!(E.id in H) && host.historyFor) H[E.id] = host.historyFor(E.id) || [];
+      S.luck = S.luck || {}; S.gGoals = S.gGoals || {};
+      if (S.groups) S.groups = fitGroups(S.groups, chosen());
+      FIXNOTE = null; ANS = null; ANSPDF = null;
+      if (!(E.id in H) && host.historyFor) H[E.id] = normList(host.historyFor(E.id));
       store.set("lastExam", E.id);
       store.set(WB ? "lastWB" : "lastPast", E.id);
       syncPick();
@@ -374,6 +432,9 @@
       q("#kk-pdf-q").textContent = PDF && PDF.host === "dnc" ? "問題（PDF・センター）↗" : ARC ? "問題PDF（Internet Archive）" : "問題（PDF）";
       q("#kk-pdf-a").textContent = PDF && PDF.host === "dnc" ? "正解（PDF・センター）↗" : ARC ? "正解PDF（Internet Archive）" : "正解（PDF）";
       q("#kk-dnc").hidden = WB || !!(PDF && PDF.mondai);   // 予想問題集は手元の問題集で解く。PDF があればそちらを出す
+      // 正解 PDF（自己採点の欄で見る用）。同じサイトの PDF とセンターの PDF は、frame に埋めこめることを確かめてある（X-Frame-Options・frame-ancestors なし）。Internet Archive などは、リンクだけ
+      ANSPDF = PDF && PDF.seikai ? {url: pdfUrl(PDF.seikai), embed: PDF.host === "dnc" || PDF.host === "self"} : null;
+      if (!WB && !SEC) startAnswers(E.id);
       const opt = E.optional.length;
       const unknownMax = SEC && E.qs.some(x => !x[2]);
       q("#kk-meta").innerHTML = [
@@ -584,11 +645,56 @@
     const totalMs = () => Object.values(S.acc).reduce((a, v) => a + v, 0) + (S.cur && S.since ? Date.now() - S.since : 0);
     function commit() { if (S.cur && S.since) { S.acc[S.cur] = (S.acc[S.cur] || 0) + Date.now() - S.since; S.since = Date.now(); } }
     function switchTo(k) { commit(); S.cur = k; S.since = Date.now(); S.started = true; save(); drawTimer(); }
+    // 時間を計る単位：大問ごと、または大問をまとめた組（S.groups があるとき）
+    const timeKeys = () => S.groups ? S.groups.map(gKey) : chosen();
+    const gOfKey = k => S.groups ? S.groups.find(g => gKey(g) === k) || null : null;
+    // 組の目安（分）：自分で入れていなければ、組の大問の目安の合計
+    const gGoalOf = g => g.length === 1 ? S.goals[g[0]] : S.gGoals[gKey(g)] > 0 ? S.gGoals[gKey(g)] : g.reduce((a, n) => a + (S.goals[n] || 0), 0);
+    const goalOfKey = k => /^g/.test(String(k)) ? gGoalOf(gQs(k)) : S.goals[k];
+    const maxOfKey = k => /^g/.test(String(k)) ? gQs(k).reduce((a, n) => a + (QMAX[n] || 0), 0) : QMAX[k];
     function toggleRun() {
       if (S.since) { commit(); S.since = null; }
-      else { if (!S.cur) S.cur = chosen()[0]; S.since = Date.now(); S.started = true; }
+      else {
+        if (!S.started && store.get("showAns") === "1") { store.set("showAns", ""); drawAnsBox(); drawOX(); }   // 解き始めたら、正解は伏せる（解く前に見えないように）
+        if (!S.cur) S.cur = timeKeys()[0]; S.since = Date.now(); S.started = true;
+      }
       save(); drawTimer();
     }
+    // 組を作り直す（区切りを変えたとき・選んだ大問が変わったとき）。いままでの時間は、残る組に移す
+    function regroup(gs) {
+      commit();
+      const nk = new Set(gs.map(gKey)), ks = gs.flat();
+      (S.groups || []).forEach(g => {
+        const k = gKey(g); if (nk.has(k)) return;
+        const to = g.length > 1 ? gs.find(x => x.some(n => g.includes(n))) || gs[0] : null;
+        if (g.length > 1 && to) { const tk = gKey(to); S.acc[tk] = (S.acc[tk] || 0) + (S.acc[k] || 0); if (S.cur === k) S.cur = tk; }
+        if (g.length > 1) delete S.acc[k];
+        delete S.gGoals[k];
+        if (g.length === 1 && S.cur === k && !ks.includes(k)) S.cur = null;
+      });
+      S.groups = gs;
+      Object.keys(S.gGoals).forEach(k => { if (!nk.has(k)) delete S.gGoals[k]; });
+      store.set(GROUPS_KEY(), JSON.stringify(gs));
+    }
+    function setTimeMode(on) {
+      if (on === !!S.groups) return;
+      commit();
+      if (on) {
+        const ks = chosen();
+        regroupFresh(fitGroups(readJSON(GROUPS_KEY(), null), ks) || halves(ks));
+        const g = S.cur !== null && S.cur !== "rev" ? S.groups.find(x => x.includes(+S.cur)) : null;
+        if (g) S.cur = gKey(g);
+      } else {
+        const moved = (S.groups || []).filter(g => g.length > 1 && (S.acc[gKey(g)] || 0) > 0);
+        if (moved.length && !confirm("まとめて計った時間は、各組のはじめの大問に入れます。大問ごとの計り方に戻しますか？")) return;
+        moved.forEach(g => { S.acc[g[0]] = (S.acc[g[0]] || 0) + S.acc[gKey(g)]; delete S.acc[gKey(g)]; });
+        if (typeof S.cur === "string" && /^g/.test(S.cur)) S.cur = gQs(S.cur)[0];
+        S.groups = null; S.gGoals = {}; GEDIT = false;
+        store.set(GROUPS_KEY(), "");
+      }
+      save(); drawAll();
+    }
+    const regroupFresh = gs => { S.groups = null; regroup(gs); };
     function drawTimer() {
       const total = totalMs(), limit = E.minutes * 60000, over = total > limit;
       const C = 552.92;
@@ -600,7 +706,7 @@
       q("#kk-start").textContent = label;
       q("#kk-dockbtn").textContent = label;
       const now = S.cur ? (S.since ? `<span class="kk-live"></span>いま <b>${labelOf(S.cur)}</b>` : `一時停止中（${labelOf(S.cur)}）`)
-        : `「開始」で第${chosen()[0]}問から計ります。大問を移るときは、その行を押してください。`;
+        : `「開始」で${labelOf(timeKeys()[0])}から計ります。${S.groups ? "組" : "大問"}を移るときは、その行を押してください。`;
       q("#kk-now").innerHTML = now;
       q("#kk-dockclock").textContent = fmt(total);
       q("#kk-docknow").innerHTML = S.cur ? (S.since ? `いま ${labelOf(S.cur)}` : `一時停止中`) : `${E.minutes}分`;
@@ -609,29 +715,30 @@
       root.classList.toggle("is-running", !!S.since);
       document.documentElement.classList.toggle("kk-running", !!S.since);
       socialTick();
-      const keys = [...chosen(), "rev"];
+      const keys = [...timeKeys(), "rev"];
       const list = q("#kk-qlist");
-      const sig = keys.map(k => k + ':' + (QMAX[k] || '')).join();
+      const sig = keys.map(k => k + ':' + (maxOfKey(k) || '')).join();
       if (list.dataset.keys !== sig) {
         list.dataset.keys = sig;
         list.innerHTML = keys.map(k => `<div class="kk-qrow" role="button" tabindex="0" data-k="${k}">
-            <span class="kk-qname">${labelOf(k)}${k === "rev" ? "" : `<span class="kk-faint" style="font-weight:400"> ${QMAX[k] || "?"}点</span>`}</span>
+            <span class="kk-qname">${labelOf(k)}${k === "rev" ? "" : `<span class="kk-faint" style="font-weight:400"> ${maxOfKey(k) || "?"}点</span>`}</span>
             <span class="kk-qtime" data-t></span>
-            ${k === "rev" ? "" : `<span class="kk-goal">目安 <input type="number" min="1" max="${E.minutes}" data-goal="${k}" aria-label="第${k}問の目安（分）"> 分</span><span class="kk-qleft" data-left></span><span class="kk-qbar"><i></i></span>`}
+            ${k === "rev" ? "" : `<span class="kk-goal">目安 <input type="number" min="1" max="${E.minutes}" data-goal="${k}" aria-label="${labelOf(k)}の目安（分）"> 分</span><span class="kk-qleft" data-left></span><span class="kk-qbar"><i></i></span>`}
           </div>`).join("");
       }
       for (const row of list.children) {
-        const k = row.dataset.k === "rev" ? "rev" : +row.dataset.k;
+        const k = kOf(row.dataset.k);
         const t = spent(k);
         row.querySelector("[data-t]").textContent = fmt(t);
         row.classList.toggle("is-on", S.cur === k && !!S.since);
         if (k !== "rev") {
-          const g = S.goals[k] * 60000;
+          const gm = goalOfKey(k);
+          const g = gm * 60000;
           row.classList.toggle("is-over", t > g);
           row.querySelector(".kk-qbar i").style.width = Math.min(100, t / g * 100) + "%";
           row.querySelector("[data-left]").textContent = t > g ? `目安 +${fmt(t - g)}` : `残り ${fmt(g - t)}`;
           const inp = row.querySelector("input");
-          if (document.activeElement !== inp) inp.value = S.goals[k];
+          if (document.activeElement !== inp) inp.value = gm;
         }
       }
     }
@@ -666,14 +773,19 @@
     q("#kk-qlist").addEventListener("click", e => {
       if (e.target.closest(".kk-goal")) return;   // 目安の入力欄は、大問の切りかえにしない
       const r = e.target.closest(".kk-qrow"); if (!r) return;
-      switchTo(r.dataset.k === "rev" ? "rev" : +r.dataset.k);
+      switchTo(kOf(r.dataset.k));
     });
     q("#kk-qlist").addEventListener("keydown", e => {
       const r = e.target.closest(".kk-qrow");
-      if (r && e.target === r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); switchTo(r.dataset.k === "rev" ? "rev" : +r.dataset.k); }
+      if (r && e.target === r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); switchTo(kOf(r.dataset.k)); }
     });
     q("#kk-qlist").addEventListener("change", e => {
       const n = e.target.dataset.goal; if (!n) return;
+      if (/^g/.test(n)) {   // 組の目安
+        const qs = gQs(n), v = Math.max(1, Math.min(E.minutes, Math.round(+e.target.value) || qs.reduce((a, x) => a + (S.goals[x] || 0), 0)));
+        S.gGoals[n] = v; e.target.value = v; save(); drawTimer(); drawReport(); drawGoalNote();
+        return;
+      }
       const v = Math.max(1, Math.min(E.minutes, Math.round(+e.target.value) || defaultGoal(+n)));
       S.goals[n] = v; e.target.value = v; save(); drawTimer(); drawReport(); drawGoalNote();
     });
@@ -695,6 +807,10 @@
     }
     root.querySelector(".kk-goalmake").addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return;
+      if (b.id === "kk-gfit") {   // 組の目安を、組の大問の目安の合計に戻す
+        S.gGoals = {}; save(); drawTimer(); drawReport(); drawGoalNote("組の目安を、大問の目安の合計に合わせました。");
+        return;
+      }
       if (b.id === "kk-goalsave") {
         const g = Object.fromEntries(E.qs.map(x => [x[0], S.goals[x[0]] || defaultGoal(x[0])]));
         store.set(GOALS_KEY(), JSON.stringify(g));
@@ -739,14 +855,18 @@
         (rough.length ? `第${rough.join("・")}問は8割以上取れた回がないので、たどり着いた回の平均です。` : "") +
         (none.length ? `第${none.join("・")}問は、たどり着いた記録がないので、そのままです。` : ""));
     });
+    // 新しい回を始める：時間と ○× を消す。目安・選んだ大問・組のまとめ方は引き継ぐ
+    function newRound() {
+      const goals = S.goals, sel = S.sel, groups = S.groups, gGoals = S.gGoals;
+      S = fresh(); S.goals = goals; S.sel = sel; S.groups = groups; S.gGoals = gGoals;
+      q("#kk-flash").hidden = true;
+      save(); drawAll();
+    }
     q("#kk-start").addEventListener("click", toggleRun);
     q("#kk-dockbtn").addEventListener("click", toggleRun);
     q("#kk-reset").addEventListener("click", () => {
       if (!confirm("時間と ○× を消して、最初からにしますか？（記録したものは消えません）")) return;
-      const goals = S.goals, sel = S.sel;
-      S = fresh(); S.goals = goals; S.sel = sel;
-      q("#kk-flash").hidden = true;
-      save(); drawAll();
+      newRound();
     });
     setInterval(() => { if (!S || !S.since) return; drawTimer(); if (++tick % 4 === 0) { drawMini(); drawReport(); } }, 250);
 
@@ -763,7 +883,40 @@
       const n = +e.target.dataset.sel; if (!n) return;
       if (e.target.checked) { if (!S.sel.includes(n)) S.sel.push(n); } else S.sel = S.sel.filter(x => x !== n);
       if (S.sel.length > E.pick) S.sel = S.sel.filter(x => x !== n).slice(-(E.pick - 1)).concat(n);   // 多く選んだら、いちばん前のを外す
+      if (S.groups) regroup(fitGroups(S.groups, chosen()) || halves(chosen()));
       save(); drawAll();
+    });
+
+    // ------------------------------------------------ 計り方：大問ごと／まとめる（2026-12-21 利用者の要望「大問1〜2で35分、大問3〜4で35分、といった設定」）
+    function drawTmode() {
+      const box = q("#kk-tmode"), ks = chosen();
+      box.hidden = ks.length < 2;
+      q("#kk-gfit").hidden = !S.groups;
+      if (box.hidden) return;
+      const on = !!S.groups;
+      let h = `<span class="kk-faint">計り方：</span>` +
+        `<button type="button" class="kk-chip${on ? "" : " is-on"}" data-tmode="q" aria-pressed="${!on}">大問ごと</button>` +
+        `<button type="button" class="kk-chip${on ? " is-on" : ""}" data-tmode="g" aria-pressed="${on}">まとめる</button>` +
+        (on ? `<button type="button" class="kk-link" data-gtoggle aria-expanded="${GEDIT}">${GEDIT ? "区切りを閉じる" : "区切りを変える"}</button>` : "");
+      if (on && GEDIT) {
+        const cutAfter = i => !S.groups.some(g => g.includes(ks[i]) && g.includes(ks[i + 1]));
+        h += `<div class="kk-gedit"><p class="kk-faint">大問のあいだで、区切るか、つなぐかを選びます。</p><div class="kk-gline">` +
+          ks.map((n, i) => `<span class="kk-gq">第${n}問</span>` + (i < ks.length - 1
+            ? `<button type="button" class="kk-gcut${cutAfter(i) ? " is-cut" : ""}" data-gcut="${i}">${cutAfter(i) ? "つなぐ" : "ここで区切る"}</button>` : "")).join("") + `</div></div>`;
+      }
+      box.innerHTML = h;
+    }
+    q("#kk-tmode").addEventListener("click", e => {
+      const m = e.target.closest("[data-tmode]");
+      if (m) { setTimeMode(m.dataset.tmode === "g"); return; }
+      if (e.target.closest("[data-gtoggle]")) { GEDIT = !GEDIT; drawTmode(); return; }
+      const c = e.target.closest("[data-gcut]"); if (!c || !S.groups) return;
+      const i = +c.dataset.gcut, ks = chosen();
+      // i番目と次の大問のあいだを切りかえる：切れているとき＝つなぐ（前後の組を1つに）、つながっているとき＝そこで2つに分ける
+      const gs = S.groups.map(g => g.slice()), a = gs.findIndex(g => g.includes(ks[i]));
+      if (gs[a].includes(ks[i + 1])) { const at = gs[a].indexOf(ks[i]); gs.splice(a, 1, gs[a].slice(0, at + 1), gs[a].slice(at + 1)); }
+      else gs.splice(a, 2, gs[a].concat(gs[a + 1]));
+      regroup(gs); save(); drawAll();
     });
 
     // ------------------------------------------------ ○×
@@ -821,22 +974,41 @@
       }
       const prev = lastRec();
       const prevX = prev && prev.marks ? new Set(Object.keys(prev.marks).filter(i => prev.marks[i] === "x").map(Number)) : new Set();
-      q("#kk-onlyprev-wrap").hidden = prevX.size === 0;
-      const only = q("#kk-onlyprev").checked && prevX.size > 0;
+      // まぐれ（2026-12-21 利用者の要望）：前回 ○ にして「まぐれ」を付けた欄も、解き直しの対象にする
+      const prevL = prev && prev.luck && prev.marks ? new Set(Object.keys(prev.luck).filter(i => prev.luck[i] && prev.marks[i] === "o").map(Number)) : new Set();
+      const prevAll = new Set([...prevX, ...prevL]);
+      q("#kk-onlyprev-wrap").hidden = prevAll.size === 0;
+      q("#kk-onlyprev-txt").textContent = prevL.size ? "前回 × とまぐれの所だけ表示する（解き直し）" : "前回 × だった所だけ表示する（解き直し）";
+      const only = q("#kk-onlyprev").checked && prevAll.size > 0;
+      const showAns = ansMode() === "json" && store.get("showAns") === "1";
+      const MATH = /^math/.test(E.sid || "");   // 数学は前の小問とつながって答えが出るので、中問のはじめから解き直す
       const html = chosen().map(n => {
-        const rows = E.items.map((it, i) => [it, i]).filter(([it, i]) => it[0] === n && (!only || prevX.has(i))).map(([it, i]) => {
-          const m = S.marks[i];
-          return `<div class="kk-item ${m ? "is-" + m : ""}">
-              <div class="kk-lab">${esc(it[1])}${prevX.has(i) ? '<span class="kk-prevx">前回 ×</span>' : ""}</div>
+        const all = E.items.map((it, i) => [it, i]).filter(([it]) => it[0] === n);
+        // 設問のデータに中問の区切りは無いので、数学は × かまぐれのある大問の欄を全部出す
+        const shown = !only ? all : MATH ? (all.some(([, i]) => prevAll.has(i)) ? all : []) : all.filter(([, i]) => prevAll.has(i));
+        const rows = shown.map(([it, i]) => {
+          const m = S.marks[i], lk = m === "o" && !!S.luck[i];
+          return `<div class="kk-item ${m ? "is-" + m : ""}${lk ? " is-luck" : ""}">
+              <div class="kk-lab">${esc(it[1])}${prevX.has(i) ? '<span class="kk-prevx">前回 ×</span>' : prevL.has(i) ? '<span class="kk-prevx">前回 まぐれ</span>' : ""}</div>
               <div class="kk-pts">${m ? `${it[2]}点` : ""}</div>
               <div class="kk-rate">${m ? rateHtml(i) : ""}</div>
-              <div class="kk-ox" role="group" aria-label="${esc(it[1])}"><button type="button" class="kk-o" data-i="${i}" data-m="o" aria-pressed="${m === "o"}" aria-label="${esc(it[1])} 正解">○</button><button type="button" class="kk-x" data-i="${i}" data-m="x" aria-pressed="${m === "x"}" aria-label="${esc(it[1])} 不正解">×</button></div>
+              <div class="kk-oxcol"><button type="button" class="kk-luckbtn${m === "o" ? "" : " is-off"}" data-luck="${i}" aria-pressed="${lk}"${m === "o" ? "" : ' tabindex="-1" aria-hidden="true"'} title="まぐれで当たった ○ に付けます。点数は ○ のまま数えます。">まぐれ</button>
+              <div class="kk-ox" role="group" aria-label="${esc(it[1])}"><button type="button" class="kk-o" data-i="${i}" data-m="o" aria-pressed="${m === "o"}" aria-label="${esc(it[1])} 正解">○</button><button type="button" class="kk-x" data-i="${i}" data-m="x" aria-pressed="${m === "x"}" aria-label="${esc(it[1])} 不正解">×</button></div></div>
+              ${showAns ? ansRow(i) : ""}
               ${m === "x" ? whyRow(i) : ""}
             </div>`;
         }).join("");
         if (only && !rows) return "";
+        let note = "";
+        if (only) {
+          const labs = set => all.filter(([, i]) => set.has(i)).map(([it]) => esc(it[1])).join("・");
+          note = MATH
+            ? `<p class="kk-startnote">解き始め：${prevL.size && all.some(([, i]) => prevL.has(i)) ? (all.some(([, i]) => prevX.has(i)) ? "× やまぐれのある" : "まぐれのある") : "× のある"}中問のはじめから（誘導がつながっているため）。` +
+              (all.some(([, i]) => prevX.has(i)) ? `× は ${labs(prevX)}。` : "") + (all.some(([, i]) => prevL.has(i)) ? `まぐれは ${labs(prevL)}。` : "") + `</p>`
+            : `<p class="kk-startnote">解き直す設問：${labs(prevAll)}</p>`;
+        }
         return `<div class="kk-qcard"><div class="kk-qhead"><h4>第${n}問<span class="kk-qfield">${esc(E.qs[n - 1][1])}</span></h4>` +
-          `<span class="kk-qprog" data-qp="${n}"><i></i></span><span class="kk-qscore" data-qs="${n}"></span></div>${rows}</div>`;
+          `<span class="kk-qprog" data-qp="${n}"><i></i></span><span class="kk-qscore" data-qs="${n}"></span></div>${note}${rows}</div>`;
       }).join("");
       q("#kk-ox").innerHTML = html || `<p class="kk-muted" style="margin-top:12px">表示する欄がありません。</p>`;
       drawQScores();
@@ -876,11 +1048,23 @@
         root.querySelectorAll("[data-whyrow]").forEach(r => redrawWhy(+r.dataset.whyrow));
         return;
       }
+      const lk = e.target.closest("button[data-luck]");
+      if (lk) {   // まぐれ：○ の欄だけ。点数は ○ のまま数える
+        const i = +lk.dataset.luck;
+        if (S.marks[i] !== "o") return;
+        if (S.luck[i]) delete S.luck[i]; else S.luck[i] = 1;
+        save();
+        lk.setAttribute("aria-pressed", String(!!S.luck[i]));
+        lk.closest(".kk-item").classList.toggle("is-luck", !!S.luck[i]);
+        drawReport();
+        return;
+      }
       const b = e.target.closest("button[data-i]"); if (!b) return;
       const i = +b.dataset.i;
       S.marks[i] = S.marks[i] === b.dataset.m ? undefined : b.dataset.m;   // もう一度押すと取り消し
       if (!S.marks[i]) delete S.marks[i];
       if (S.marks[i] !== "x") delete S.why[i];
+      if (S.marks[i] !== "o") delete S.luck[i];
       save();
       const keepScroll = window.scrollY;   // 描き直しても、見ている位置を動かさない
       drawOX(); window.scrollTo(0, keepScroll);
@@ -899,8 +1083,73 @@
     });
     q("#kk-onlyprev").addEventListener("change", () => { drawOX(); drawReport(); });
 
+    // ------------------------------------------------ 正解を見る（2026-12-21 利用者の要望「正誤入力画面で、解答の確認も同時にできるように」）
+    // 2025・2026 の本試験は、センターの許諾を得て置いた正解表（jikosaiten/answers/<試験id>.json）を、欄ごとに出す。
+    // それ以外は、正解の PDF を欄の上に出す。正解表が読めないときも、黙って PDF にする
+    const ANS_CACHE = {};
+    let ANS_INDEX = null;
+    const ansUrl = name => { try { return new URL("../jikosaiten/answers/" + name, SELF_SRC || location.href).href; } catch (e) { return null; } };
+    const fetchJson = u => u ? fetch(u).then(r => r.ok ? r.json() : Promise.reject(new Error("no"))) : Promise.reject(new Error("no"));
+    function startAnswers(id) {
+      if (id in ANS_CACHE) { ANS = {id, data: ANS_CACHE[id]}; return; }
+      ANS = {id, loading: true, data: null};
+      const done = d => {
+        ANS_CACHE[id] = d || null;
+        if (E && E.id === id) { ANS = {id, data: d || null}; const y = window.scrollY; drawAnsBox(); drawOX(); window.scrollTo(0, y); }
+      };
+      if (!ANS_INDEX) ANS_INDEX = fetchJson(ansUrl("index.json")).catch(() => null);
+      ANS_INDEX.then(idx => idx && (idx.exams || []).some(e => e.id === id) ? fetchJson(ansUrl(id + ".json")) : null).catch(() => null).then(done);
+    }
+    // 欄と 1 対 1 に合うときだけ、欄ごとに出す
+    function ansUsable() {
+      const A = ANS && ANS.id === E.id ? ANS.data : null;
+      return !!(A && A.itemsMatch === true && Array.isArray(A.units) && A.units.length === E.items.length && A.units.every((u, i) => u.q === E.items[i][0]));
+    }
+    function ansMode() {
+      if (SEC || WB) return "none";
+      if (ANS && ANS.id === E.id && ANS.loading) return "wait";
+      if (ansUsable()) return "json";
+      return ANSPDF ? "pdf" : "none";
+    }
+    function ansRow(i) {
+      const u = ANS.data.units[i]; if (!u || !Array.isArray(u.keys) || !Array.isArray(u.ans)) return "";
+      const sym = u.keys.some(k => /^\d+-\S/.test(k));
+      const one = a => a === "-" ? "−" : esc(a === undefined ? "" : a);
+      const body = arr => sym
+        ? u.keys.map((k, j) => `<span class="kk-asym">${esc(k.replace(/^\d+-/, ""))}</span> <b>${one(arr[j])}</b>`).join(" ")
+        : "<b>" + arr.map(one).join(" ") + "</b>";
+      const alts = (u.ok || []).filter(a => Array.isArray(a) && a.join("|") !== u.ans.join("|"));
+      const star = [u.partial ? "部分点あり" : "", u.req ? `${u.req.map(k => k.replace(/^\d+-/, "")).join("・")}が正解のときだけ点` : ""].filter(Boolean).join("。");
+      return `<div class="kk-ans">${sym ? "" : '<span class="kk-alab">正解</span> '}${body(u.ans)}` +
+        (u.mode === "set" ? ` <span class="kk-faint">（順不同）</span>` : "") +
+        alts.map(a => ` <span class="kk-faint">又は</span> ${body(a)}`).join("") +
+        (star ? ` <span class="kk-astar" title="${esc(star)}" aria-label="${esc(star)}">＊</span>` : "") + `</div>`;
+    }
+    function drawAnsBox() {
+      const mode = ansMode(), on = store.get("showAns") === "1", box = q("#kk-ansbox");
+      q("#kk-showans-wrap").hidden = !(mode === "json" || mode === "pdf" || (mode === "wait" && !!ANSPDF));
+      q("#kk-showans").checked = on;
+      const sig = E.id + "|" + mode + "|" + on;
+      if (box.dataset.sig === sig) return;
+      box.dataset.sig = sig;
+      let h = "";
+      if (on && mode === "json") {
+        h = ANS.data.units.some(u => u.partial || u.req) ? `<p class="kk-faint">＊は条件つきの点です（部分点がある、または別の欄が正解のときだけ点）。印に触れると説明が出ます。</p>` : "";
+      } else if (on && mode === "pdf") {
+        const u = esc(ANSPDF.url);
+        h = (ANSPDF.embed ? `<div class="kk-ansframe"><iframe src="${u}" title="正解（PDF）" loading="lazy"></iframe></div>` : "") +
+          `<p class="kk-faint">${ANSPDF.embed ? "" : "この正解は、別のタブで開きます。"}<a class="kk-btn kk-btn-secondary" href="${u}" target="_blank" rel="noopener">正解（PDF）を別のタブで開く</a>` +
+          (ANSPDF.embed ? `<br>スマホでは別のタブで開くほうが見やすいです。` : "") + `</p>`;
+      }
+      box.innerHTML = h; box.hidden = !h;
+    }
+    q("#kk-showans").addEventListener("change", e => {
+      store.set("showAns", e.target.checked ? "1" : "");
+      const y = window.scrollY; drawAnsBox(); drawOX(); window.scrollTo(0, y);
+    });
+
     // ------------------------------------------------ マークシートの写真から（手持ちのAIで ○× のコードを作ってもらう）
-    // サイトには正解を置かないので、照らし合わせは AI に正解表と写真を渡してやってもらう。ここでは採点の単位の並びと、返ってきたコードの読み取りだけ
+    // 写真と正解表の照らし合わせは、AI に正解表と写真を渡してやってもらう（2025・2026 の本試験は、上の「正解を出す」でも見られる）。ここでは採点の単位の並びと、返ってきたコードの読み取りだけ
     const qsOf = () => [...new Set(E.items.map(it => it[0]))].sort((a, b) => a - b);
     function aiPrompt() {
       if (SEC) {
@@ -1000,6 +1249,7 @@
           const v = byQ[qn][j];
           if (v === "o" || v === "x") { S.marks[i] = v; n++; } else delete S.marks[i];
           if (S.marks[i] !== "x") delete S.why[i];
+          if (S.marks[i] !== "o") delete S.luck[i];
         });
         // 選択問題：○× がついた大問を、選んだ大問にする
         if (E.optional.includes(qn) && byQ[qn].some(v => v !== "-") && !S.sel.includes(qn)) {
@@ -1031,7 +1281,20 @@
     // ------------------------------------------------ 成績
     function result() {
       const per = chosen().map(n => ({q: n, ...qScore(n), max: QMAX[n], avg: E.qs[n - 1][3], name: E.qs[n - 1][1], ms: spent(n), goal: S.goals[n]}));
-      return {per, total: per.reduce((a, r) => a + r.got, 0), done: per.reduce((a, r) => a + r.done, 0), all: per.reduce((a, r) => a + r.all, 0)};
+      // groups：大問をまとめて計ったときだけ。まとめた大問の per の ms は 0 のまま（ほかのファイルが per.ms を読む）
+      const groups = S.groups ? S.groups.map(g => ({qs: g.slice(), ms: Math.round(spent(gKey(g))), goal: gGoalOf(g)})) : null;
+      return {per, groups, total: per.reduce((a, r) => a + r.got, 0), done: per.reduce((a, r) => a + r.done, 0), all: per.reduce((a, r) => a + r.all, 0)};
+    }
+    // まとめて計った大問の、表に出す形（組の最初の行に時間、ほかの行は「上とまとめて」）。大問ごとに計った分があれば、そのまま大問ごとに出す
+    function groupInfo() {
+      const m = {};
+      (S.groups || []).forEach(g => {
+        if (g.length < 2) return;
+        const gm = spent(gKey(g));
+        if (!(gm > 0 || g.every(n => spent(n) === 0))) return;
+        g.forEach((n, i) => { m[n] = {first: i === 0, label: gLabel(g), ms: gm, goal: gGoalOf(g)}; });
+      });
+      return m;
     }
     function rankOf(x) {
       const higher = E.dist.slice(Math.floor(x) + 1).reduce((a, v) => a + v, 0);
@@ -1134,7 +1397,7 @@
       const who = t.pick.band ? `学力帯「${t.pick.band}」の人（${t.pick.n}人）` : `大問ごとを送った全員（${t.pick.n}人）`;
       q("#kk-targetnote").textContent = (t.want && t.pick.band !== t.want ? `「${t.want}」の人はまだ少ないため、` : "") +
         `${who}の大問ごとの平均です。` + (t.auto && TARGET_BAND === null ? "（あなたの学力帯の1つ上）" : "");
-      const R = result();
+      const R = result(), GI = groupInfo();
       let sumT = 0, sumMine = 0, any = false;
       const rows = R.per.map(r => {
         const c = t.pick.sections.find(x => x.q === r.q) || {};
@@ -1142,9 +1405,9 @@
         if (tPts !== null) { sumT += tPts; any = true; }
         sumMine += r.got;
         const gap = tPts === null || !r.done ? "" : r.got >= tPts ? '<span class="kk-up">目標に届いた</span>' : `<span class="kk-down">あと ${(tPts - r.got).toFixed(1)}点</span>`;
-        const tm = targetMin(c);
+        const tm = targetMin(c), gi = GI[r.q];
         return `<tr><td><b>第${r.q}問</b></td><td class="r">${r.done ? r.got : "—"} / ${r.max || "?"}</td><td class="r">${tPts === null ? "—" : tPts.toFixed(1)}</td><td>${gap}</td>` +
-          `<td class="r">${qTime(r.ms, totalMs() > 0)}</td><td class="r">${tm === null ? "—" : Math.round(tm.v) + "分" + (tm.all ? '<span class="kk-faint">＊</span>' : "")}</td></tr>`;
+          `<td class="r">${gi ? (gi.first ? `<span class="kk-faint">${gi.label}で</span> ${qTime(gi.ms, totalMs() > 0)}` : '<span class="kk-faint">（上とまとめて）</span>') : qTime(r.ms, totalMs() > 0)}</td><td class="r">${tm === null ? "—" : Math.round(tm.v) + "分" + (tm.all ? '<span class="kk-faint">＊</span>' : "")}</td></tr>`;
       }).join("");
       q("#kk-targetnote").textContent += "目標時間は8割以上取れた人の平均（＊は全員の平均）。";
       q("#kk-targettable").innerHTML = `<thead><tr><th>大問</th><th class="r">あなた</th><th class="r">目標点</th><th></th><th class="r">あなたの時間</th><th class="r">目標時間</th></tr></thead><tbody>${rows}` +
@@ -1159,6 +1422,8 @@
       drawGoalNote(n ? `目標の学力帯の人の時間から、${n}問分の目安を作りました。` : "目標時間の出ている大問がありませんでした。");
     });
 
+    // まぐれの欄（○ にして「まぐれ」を付けた、選んだ大問の設問）の番号
+    const luckItems = () => SEC ? [] : E.items.map((it, i) => i).filter(i => S.marks[i] === "o" && S.luck[i] && chosen().includes(E.items[i][0]));
     function drawReport() {
       const R = result(), on = R.done > 0;
       const adj = (adjOf(E) || {}).text || "";
@@ -1213,9 +1478,13 @@
       pv.hidden = !prev;
       if (prev) {
         const px = Object.keys(prev.marks || {}).filter(i => prev.marks[i] === "x").map(Number);
-        if (q("#kk-onlyprev").checked && px.length) {
-          const fixed = px.filter(i => S.marks[i] === "o");
-          pv.innerHTML = `解き直し：前回（${md(prev.at)}）× だった <b>${px.length}か所</b>のうち、<span class="kk-up">${fixed.length}か所が ○</span>（+${fixed.reduce((a, i) => a + E.items[i][2], 0)}点ぶん）`;
+        const pl = Object.keys(prev.luck || {}).filter(i => prev.luck[i] && (prev.marks || {})[i] === "o").map(Number);   // 前回のまぐれ
+        const pa = [...px, ...pl];
+        if (q("#kk-onlyprev").checked && pa.length) {
+          // 解き直しの集計：× とまぐれを合わせて数える。まぐれは、今回 ○ でまぐれを付けていなければ、取れた所に数える
+          const fixed = pa.filter(i => S.marks[i] === "o" && !(pl.includes(i) && S.luck[i]));
+          const gain = fixed.filter(i => px.includes(i)).reduce((a, i) => a + E.items[i][2], 0);
+          pv.innerHTML = `解き直し：前回（${md(prev.at)}）${pl.length ? "× かまぐれだった" : "× だった"} <b>${pa.length}か所</b>のうち、<span class="kk-up">${fixed.length}か所が ○</span>` + (px.length ? `（+${gain}点ぶん）` : "");
         } else {
           const d = on ? R.total - prev.total : null;
           pv.innerHTML = `前回（${md(prev.at)}）<b>${prev.total}点</b>・${fmt(prev.ms)}` +
@@ -1224,6 +1493,7 @@
       }
 
       // 大問ごと
+      const GI = groupInfo();
       q("#kk-qtable").innerHTML = `<thead><tr><th>大問</th><th style="width:34%">点数</th><th class="r"></th><th class="r">${natQ ? "全国平均" : "みんなの得点率"}</th>` +
         (prev ? `<th class="r">前回</th>` : "") + `<th class="r">時間 / 目安</th></tr></thead><tbody>` +
         R.per.map(r => {
@@ -1233,7 +1503,8 @@
             `<td><div class="kk-sbar"><i style="width:${r.done && r.max ? r.got / r.max * 100 : 0}%"></i>${ref === null ? "" : `<b style="left:calc(${ref}% - 1px)"></b>`}</div></td>` +
             `<td class="r"><b>${r.done ? r.got : "—"}</b> / ${r.max || "?"}</td><td class="r">${refTxt(r)}</td>` +
             (prev ? `<td class="r">${p ? p.got : "—"}</td>` : "") +
-            `<td class="r ${r.ms > r.goal * 60000 ? "kk-over" : ""}">${qTime(r.ms, totalMs() > 0)} / ${r.goal}分</td>` + `</tr>`;
+            (GI[r.q] ? (GI[r.q].first ? `<td class="r ${GI[r.q].ms > GI[r.q].goal * 60000 ? "kk-over" : ""}"><span class="kk-faint">${GI[r.q].label}で</span> ${qTime(GI[r.q].ms, totalMs() > 0)} / ${GI[r.q].goal}分</td>` : `<td class="r kk-faint">（上とまとめて）</td>`)
+              : `<td class="r ${r.ms > r.goal * 60000 ? "kk-over" : ""}">${qTime(r.ms, totalMs() > 0)} / ${r.goal}分</td>`) + `</tr>`;
         }).join("") +
         `<tr class="kk-total"><td>合計</td><td></td><td class="r">${on ? R.total : "—"} / ${E.full}</td><td class="r">${natQ || NAT() ? (E.mean ?? "—") : (rp && rp.ok ? rp.siteMean.toFixed(1) : "—")}</td>` +
         (prev ? `<td class="r">${prev.total}</td>` : "") + `<td class="r">${fmt(totalMs())} / ${E.minutes}分</td></tr></tbody>`;
@@ -1307,6 +1578,12 @@
           : `<li class="kk-muted" style="background:none;border:0;padding:0">× をつけた欄は、まだありません。</li>`;
       }
 
+      // まぐれで取れた所（SEC にはまぐれは無い）
+      const lucks = luckItems();
+      q("#kk-lucksec").hidden = SEC || !lucks.length;
+      q("#kk-lucklist").innerHTML = lucks.map(i => { const it = E.items[i], r = rateOf(i);
+        return `<li><b>第${it[0]}問 ${esc(it[1])}</b><span class="kk-faint">${it[2]}点</span><span class="kk-mrate">${r ? `${r.src} ${r.v.toFixed(1)}%` : "正答率なし"}</span></li>`; }).join("");
+
       drawTarget();
       // 記録ボタンの上の選択肢（スケジューラの学習時間など）
       const so = q("#kk-saveopts");
@@ -1332,23 +1609,29 @@
       const marks = {}, why = {};
       const rp = NATR ? null : siteReport(R);
       E.items.forEach((it, i) => { if (chosen().includes(it[0]) && S.marks[i]) { marks[i] = S.marks[i]; if (S.why[i]) why[i] = S.why[i]; } });
-      const at = new Date().toISOString();
+      // あとから開いた回（または記録した回）を直すときは、解いた日（at）を変えず、直した時刻を edited に入れる（2026-12-21 利用者の要望）
+      const prevAt = S.savedAt && hist().some(r => r.at === S.savedAt) ? S.savedAt : null;
+      const nowIso = new Date().toISOString(), at = prevAt || nowIso;
+      const luck = {};
+      if (!SEC) E.items.forEach((it, i) => { if (chosen().includes(it[0]) && S.marks[i] === "o" && S.luck[i]) luck[i] = 1; });
       const d = devNow(R, rp);
-      const rec = {at, replaces: S.savedAt || null, total: R.total,
+      const rec = {at, replaces: prevAt, total: R.total,
                    dev: d === null ? null : +d.toFixed(1),
                    top: NATR ? +rankOf(R.total).top.toFixed(2) : null,
                    ms: Math.round(totalMs()), sel: S.sel.slice().sort((a, b) => a - b),
                    per: R.per.map(r => ({q: r.q, got: r.got, max: r.max, name: r.name, ms: Math.round(r.ms), done: r.done, all: r.all})),
-                   marks, why, complete: R.done === R.all};
+                   marks, why, luck, complete: R.done === R.all};
+      if (prevAt) rec.edited = nowIso;
+      if (R.groups) rec.groups = R.groups;
       const prev = lastRec();
       const btn = q("#kk-save"); btn.disabled = true; btn.textContent = "記録しています…";
       try {
         const extras = host.readSaveOptions ? host.readSaveOptions(root) : {};
         const res = await host.saveRecord(E, rec, extras);
-        H[E.id] = res.history;
+        H[E.id] = normList(res.history);
         S.savedAt = at; save(); if (E.survey) { WBS = null; WB_FRESH = true; loadWB(); } if (NATR) loadPeers();
         const planMsg = planAfterSave(rec);
-        flash(`記録しました（${R.total}点）。` + (prev ? `前回より ${R.total - prev.total >= 0 ? "+" : ""}${R.total - prev.total}点。` : "") +
+        flash((prevAt ? `${md(at)} の記録を直しました（${R.total}点）。` : `記録しました（${R.total}点）。`) + (prev ? `前回より ${R.total - prev.total >= 0 ? "+" : ""}${R.total - prev.total}点。` : "") +
           (res.message || "") + planMsg);
         if (planMsg) {   // 次に：予定に入れたら、今日の残りへ（2026-12-03 ナビの組み直し「各ページの終わりの次に」）
           const a = document.createElement("a"); a.href = "yotei.html"; a.textContent = "今日の残りを見る →";
@@ -1448,27 +1731,65 @@
       const h = hist();
       q("#kk-histempty").hidden = h.length > 0;
       q("#kk-histnote").textContent = h.length ? `${h.length}回` : "";
-      q("#kk-hist").innerHTML = h.length ? `<thead><tr><th>日時</th><th class="r">点数</th><th class="r">${NAT() ? "全国偏差値" : "本番換算"}</th><th class="r">上位</th><th class="r">時間</th><th>選んだ大問</th><th></th></tr></thead><tbody>` +
-        h.map((r, i) => [r, i]).reverse().map(([r]) => {
-          const d = new Date(r.at);
+      q("#kk-hist").innerHTML = h.length ? `<thead><tr><th>回</th><th>日時</th><th class="r">点数</th><th class="r">${NAT() ? "全国偏差値" : "本番換算"}</th><th class="r">上位</th><th class="r">時間</th><th>選んだ大問</th><th></th></tr></thead><tbody>` +
+        h.map((r, i) => [r, i]).reverse().map(([r, i]) => {
+          const d = new Date(r.at), open = r.at === S.savedAt;
           const when = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-          return `<tr><td>${when}</td><td class="r"><b>${r.total}</b>${r.complete ? "" : '<span class="kk-faint">（途中）</span>'}</td><td class="r">${r.dev === null || r.dev === undefined ? "—" : (+r.dev).toFixed(1)}</td>` +
+          return `<tr${open ? ' class="is-open"' : ""}><td class="kk-round">${roundTxt(i)}</td><td>${when}${r.edited ? `<small class="kk-faint">（${md(r.edited)} に直した）</small>` : ""}</td><td class="r"><b>${r.total}</b>${r.complete ? "" : '<span class="kk-faint">（途中）</span>'}</td><td class="r">${r.dev === null || r.dev === undefined ? "—" : (+r.dev).toFixed(1)}</td>` +
             `<td class="r">${r.top === undefined || r.top === null ? "—" : topTxt(+r.top)}</td><td class="r">${fmt(r.ms || 0)}</td>` +
             `<td>${r.sel && r.sel.length ? r.sel.map(n => "第" + n + "問").join("・") : "全問"}</td>` +
-            `<td class="r"><button type="button" class="kk-link" data-del="${esc(r.at)}">消す</button></td></tr>`;
+            `<td class="r">${open ? '<span class="kk-faint">開いています</span>' : `<button type="button" class="kk-link" data-open="${esc(r.at)}">開く</button>`}　<button type="button" class="kk-link" data-del="${esc(r.at)}">消す</button></td></tr>`;
         }).join("") + "</tbody>" : "";
     }
+    // 記録を、自己採点の欄に読みこむ（2026-12-21 利用者の要望「当日正誤だけ付けて、翌日に細かい分析をしたい」）
+    function openRec(at) {
+      const r = hist().find(x => x.at === at); if (!r) return;
+      if (!S.savedAt && Object.keys(S.marks).length && !confirm("いまの回には、まだ記録していない ○× があります。消して、この記録を開きますか？")) return;
+      const goals = S.goals;
+      S = fresh(); S.goals = goals;
+      const sel = Array.isArray(r.sel) ? r.sel.filter(n => E.optional.includes(n)) : [];
+      if (!E.optional.length || sel.length === E.pick) S.sel = sel;
+      Object.entries(r.marks || {}).forEach(([i, m]) => { if ((m === "o" || m === "x") && E.items[i]) S.marks[i] = m; });
+      Object.entries(r.why || {}).forEach(([i, w]) => { if (S.marks[i] === "x" && w) S.why[i] = w; });
+      Object.entries(r.luck || {}).forEach(([i, v]) => { if (v && S.marks[i] === "o") S.luck[i] = 1; });
+      (r.per || []).forEach(p => {
+        if (p.ms > 0) S.acc[p.q] = p.ms;
+        if (SEC) { if (p.done) S.wbScore[p.q] = p.got; if (p.max) { S.wbMax[p.q] = p.max; QMAX[p.q] = p.max; } }
+      });
+      if (Array.isArray(r.groups) && r.groups.length) {
+        const gs = fitGroups(r.groups.map(g => g.qs), chosen());
+        S.groups = gs;
+        r.groups.forEach(g => { if (g.qs && g.qs.length > 1 && g.ms > 0) S.acc[gKey(g.qs)] = g.ms; if (g.qs && g.qs.length > 1 && g.goal > 0) S.gGoals[gKey(g.qs)] = g.goal; });
+      } else S.groups = null;
+      S.started = (r.ms || 0) > 0; S.savedAt = r.at;
+      FIXNOTE = null;
+      q("#kk-flash").hidden = true;
+      save(); drawAll();
+      q("#kk-openbar").scrollIntoView({block: "start", behavior: "smooth"});
+    }
     q("#kk-hist").addEventListener("click", async e => {
+      const op = e.target.closest("[data-open]");
+      if (op) { openRec(op.dataset.open); return; }
       const at = e.target.dataset.del; if (!at) return;
       if (!confirm("この記録を消しますか？")) return;
-      try { const res = await host.deleteRecord(E, at); H[E.id] = res.history; if (S.savedAt === at) { S.savedAt = null; save(); } drawAll(); if (NATR) loadPeers(); }
+      try { const res = await host.deleteRecord(E, at); H[E.id] = normList(res.history); if (S.savedAt === at) { S.savedAt = null; save(); } drawAll(); if (NATR) loadPeers(); }
       catch (err) { flash("消せませんでした：" + (err && err.message ? err.message : err), true); }
     });
+    // 自己採点の欄の上の帯：開いている回、または ?fix=1 で新しい回にしたときの知らせ
+    function drawOpenBar() {
+      const bar = q("#kk-openbar"), i = S.savedAt ? roundOf(S.savedAt) : -1;
+      bar.hidden = !(i >= 0 || FIXNOTE);
+      if (bar.hidden) { bar.innerHTML = ""; return; }
+      bar.innerHTML = i >= 0
+        ? `<span>${md(S.savedAt)} に記録した${i === 0 ? "1回目" : roundTxt(i)}を開いています。直したら「この結果を記録する」で上書きします。</span><button type="button" class="kk-btn kk-btn-secondary" id="kk-newround">新しい回を始める</button>`
+        : `<span>解き直しの新しい回です。前の回（${FIXNOTE}）の ○× は、下の「これまでの記録」の「開く」で見直せます。</span>`;
+    }
+    q("#kk-openbar").addEventListener("click", e => { if (e.target.closest("#kk-newround")) newRound(); });
 
     // ------------------------------------------------ 成績表を画像で保存（1200×675、動画・SNS向けの16:9）
     // ------------------------------------------------ 成績表（A4・印刷／PDF保存）：今回の結果、大問ごとの「自分・全国（みんな）・目標」、時間、落とした所、推移
     function reportCardHtml() {
-      const R = result(), rp = NATR ? null : siteReport(R), d = new Date(), dv = devNow(R, rp);
+      const R = result(), rp = NATR ? null : siteReport(R), d = new Date(), dv = devNow(R, rp), GI = groupInfo();
       const t = targetInfo(), natQ = hasNatQ();
       const k = NATR ? rankOf(R.total) : null;
       const tile = (lab, v, sub, main) => `<div class="t${main ? " main" : ""}"><div class="l">${lab}</div><div class="v">${v}</div><div class="s">${sub || ""}</div></div>`;
@@ -1484,10 +1805,11 @@
         const ref = natQ ? (r.avg === null || r.avg === undefined ? "—" : r.avg.toFixed(1)) : (siteRate(rp, r.q) === null ? "—" : siteRate(rp, r.q).toFixed(1) + "%");
         const c = tgt[r.q] || {};
         const tp = c.rate !== null && c.rate !== undefined && r.max ? (r.max * c.rate / 100).toFixed(1) : "—";
-        const bar = r.max ? Math.round(100 * r.got / r.max) : 0;
+        const bar = r.max ? Math.round(100 * r.got / r.max) : 0, gi = GI[r.q];
         return `<tr><td><b>第${r.q}問</b><div class="f">${esc(r.name)}</div></td><td class="r"><b>${r.done ? r.got : "—"}</b> / ${r.max || "?"}</td>` +
           `<td><div class="bar"><i style="width:${bar}%"></i></div></td><td class="r">${ref}</td><td class="r">${tp}</td>` +
-          `<td class="r">${qTime(r.ms, totalMs() > 0)}</td><td class="r">${r.goal}分</td><td class="r">${targetMin(c) ? Math.round(targetMin(c).v) + "分" + (targetMin(c).all ? "＊" : "") : "—"}</td></tr>`;
+          (gi ? (gi.first ? `<td class="r">${qTime(gi.ms, totalMs() > 0)}<div class="f">${gi.label}で</div></td><td class="r">${gi.goal}分</td>` : `<td class="r f">（上とまとめて）</td><td class="r"></td>`)
+            : `<td class="r">${qTime(r.ms, totalMs() > 0)}</td><td class="r">${r.goal}分</td>`) + `<td class="r">${targetMin(c) ? Math.round(targetMin(c).v) + "分" + (targetMin(c).all ? "＊" : "") : "—"}</td></tr>`;
       }).join("");
       const miss = [];
       E.items.forEach((it, i) => { if (S.marks[i] === "x" && chosen().includes(it[0])) miss.push([it, S.why[i], rateOf(i)]); });
@@ -1497,6 +1819,7 @@
         : (miss.slice(0, 8).map(([it, w, rr]) => `<li>第${it[0]}問 ${esc(it[1])}（${it[2]}点）${w ? "・" + esc(w) : ""}${rr ? `<span class="f">　${rr.src} ${rr.v.toFixed(0)}%${rr.v >= 70 ? "・取り返しやすい" : ""}</span>` : ""}</li>`).join("") || "<li>× なし</li>");
       const why = {};
       E.items.forEach((it, i) => { if (S.marks[i] === "x" && chosen().includes(it[0])) { const w = S.why[i] || "理由なし"; why[w] = (why[w] || 0) + it[2]; } });
+      const luckHtml = luckItems().map(i => `第${E.items[i][0]}問 ${esc(E.items[i][1])}`).join("・");
       const whyHtml = Object.entries(why).sort((a, b) => b[1] - a[1]).map(([w, p]) => `<li>${esc(w)}　−${p}点</li>`).join("");
       const tr = trendRows();
       const keep = TREND; TREND = "dev";
@@ -1522,6 +1845,7 @@
         <div class="f">${t.pick ? `目標点・目標時間：点数集計の${t.pick.band ? "学力帯「" + esc(t.pick.band) + "」" : "全員"}（${t.pick.n}人）の大問ごとの平均。目標時間は8割以上取れた人の平均（＊は全員の平均）。` : "目標点・目標時間：" + esc(t.msg || "")}</div>
         <div class="two"><div><h3>${SEC ? "復習すべき大問" : "落とした所（正答率の高い順）"}</h3><ul>${missHtml}</ul></div>
           <div><h3>落とした理由</h3><ul>${whyHtml || "<li>—</li>"}</ul></div></div>
+        ${luckHtml ? `<div class="f" style="margin-top:6px">まぐれで取れた所：${luckHtml}</div>` : ""}
         ${tr.length ? `<h3>点数の推移（${esc(subjName(E))}）</h3>${chart}<table><thead><tr><th>解いた日</th><th>試験</th><th class="r">点数</th><th class="r">得点率</th><th class="r">偏差値</th></tr></thead><tbody>${trendTable}</tbody></table>` : ""}
         <div class="foot">出典：大学入試センター（平均点・標準偏差・成績分布・設問別正答率）。偏差値＝(点数−平均点)÷標準偏差×10＋50。「みんな」「目標」は点数集計（このサイトの利用者）の数字です。${adjOf(E) ? "平均点と分布は得点調整後、大問・設問の平均は調整前の点です。偏差値・順位は目安です。" : ""}</div>
       </div></body></html>`;
@@ -1605,26 +1929,31 @@
     });
 
     // ------------------------------------------------ はじめに
-    function drawAll() { drawSel(); drawTimer(); drawOX(); drawMini(); drawReport(); drawHist(); drawTrend(); drawGoalNote(); }
+    function drawAll() { drawSel(); drawTmode(); drawTimer(); drawOpenBar(); drawAnsBox(); drawOX(); drawMini(); drawReport(); drawHist(); drawTrend(); drawGoalNote(); }
     // 点数集計の数字を、ほかの場所（集計に送ったあとなど）から読み直す
     const refreshWB = () => { if (E && E.survey) { WBS = null; WB_FRESH = true; loadWB(); } };
     const want = (opt.initialExam) || store.get("lastExam") || (EXAMS[0] && EXAMS[0].id);
     const startId = examById(want) ? want : EXAMS[0].id;
     Promise.resolve(host.loadHistory ? host.loadHistory() : {}).catch(() => ({})).then(h => {
-      H = h || {}; loadExam(startId);
+      H = normAll(h); loadExam(startId);
       // 予定の「解き直す」（?fix=1）から来たときは、前回 × だった所だけを出す（plan-store.js があるときだけ。2026-12-02）
       if (window.HSPlan) {
         planButton();
         if (/[?&]fix=1(&|$)/.test(location.search)) {
           // 前の回をもう記録してあれば、「リセット」と同じく新しい回にする（そうしないと、記録した回の ○× が「前回」にならない）
-          if (S && S.savedAt) { const goals = S.goals, sel = S.sel; S = fresh(); S.goals = goals; S.sel = sel; save(); drawAll(); }
+          // （記録した回は、下の「これまでの記録」の「開く」でいつでも見直せる。2026-12-21 利用者の要望）
+          if (S && S.savedAt) {
+            const was = hist().find(r => r.at === S.savedAt);
+            newRound();
+            if (was) { FIXNOTE = `${md(was.at)}・${was.total}点`; drawOpenBar(); }
+          }
           const only = q("#kk-onlyprev");
           if (only && !q("#kk-onlyprev-wrap").hidden) { only.checked = true; only.dispatchEvent(new Event("change")); }
         }
       }
     });
     // 開いた直後（まだ最初の試験を読み込んでいないとき）に呼ばれても、描き直しは読み込みのあとにまかせる
-    return {reload: () => Promise.resolve(host.loadHistory()).then(h => { H = h || {}; if (E) drawAll(); }), current: () => E && E.id, refreshWB};
+    return {reload: () => Promise.resolve(host.loadHistory()).then(h => { H = normAll(h); if (E) drawAll(); }), current: () => E && E.id, refreshWB};
   }
 
   window.Kakomon = {mount, workbookExam};

@@ -78,19 +78,21 @@
       flush();
       return ev;
     }
+    // 解き直しの解き始め（2026-12-21 利用者の要望）。狭い表なので title だけに出す
+    function hintOf(o) { const r = o.item && P.restartHint ? P.restartHint(o.item) : ""; return r ? "\n" + r : ""; }
     function evHtml(x) {
       const o = x.o, top = (x.s - DAY0) / 60 * H, h = Math.max((x.e - x.s) / 60 * H - 2, 20);
       const cls = ["wk-ev", "c-" + o.cat, h < 34 ? "is-short" : "", h >= 70 ? "is-tall" : "", o.state === "done" ? "is-done" : "", o.state === "skip" ? "is-skip" : ""].filter(Boolean).join(" ");
       const tm = tText(x.s === DAY0 && P.mins(o.start) < DAY0 ? P.mins(o.start) : x.s) + "〜" + tText(P.endMins(o.start, o.end));
       const st = o.state === "done" ? "（できた）" : o.state === "skip" ? "（見送った）" : "";
       return `<button type="button" class="${cls}" data-k="${esc(o.key)}" style="top:${top.toFixed(1)}px;height:${h.toFixed(1)}px;left:calc(${(x.lane / x.n * 100).toFixed(3)}% + 2px);width:calc(${(100 / x.n).toFixed(3)}% - 4px)"` +
-        ` title="${esc(o.title + " " + tm + st)}" aria-label="${esc(`${o.title}、${P.md(o.date)} ${tm}、${CAT[o.cat]}${st}`)}">` +
+        ` title="${esc(o.title + " " + tm + st + hintOf(o))}" aria-label="${esc(`${o.title}、${P.md(o.date)} ${tm}、${CAT[o.cat]}${st}`)}">` +
         `<b>${o.state === "done" ? "✓ " : ""}${esc(o.title)}</b><span>${tm}</span></button>`;
     }
     function chipHtml(o) {
       const st = o.state === "done" ? "（できた）" : o.state === "skip" ? "（見送った）" : "";
       return `<button type="button" class="wk-chip c-${o.cat}${o.state === "done" ? " is-done" : ""}${o.state === "skip" ? " is-skip" : ""}" data-k="${esc(o.key)}"` +
-        ` title="${esc(o.title + st)}" aria-label="${esc(`${o.title}、${P.md(o.date)} 終日、${CAT[o.cat]}${st}`)}"><b>${o.state === "done" ? "✓ " : ""}${esc(o.title)}</b></button>`;
+        ` title="${esc(o.title + st + hintOf(o))}" aria-label="${esc(`${o.title}、${P.md(o.date)} 終日、${CAT[o.cat]}${st}`)}"><b>${o.state === "done" ? "✓ " : ""}${esc(o.title)}</b></button>`;
     }
     function nowMin() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
     function gridHtml(ds) {

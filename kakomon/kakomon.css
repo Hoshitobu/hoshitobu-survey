@@ -466,3 +466,58 @@
 .kk .kk-ownbook .kk-faint { flex-basis: 100%; margin: 0; font-size: 14px; }
 .kk .kk-ownnote { margin: 8px 0 0; font-size: 14px; }
 .kk .kk-linkbtn { border: 0; background: none; padding: 0; margin: 0 0 0 8px; font: inherit; color: var(--kk-fill); text-decoration: underline; cursor: pointer; }
+
+/* ---------- 2026-12-21 利用者の要望：記録を開いて直す・まぐれ・大問をまとめて計る・正解を見る・解き直しの解き始め ---------- */
+/* 開いている回の帯（自己採点の欄の上） */
+.kk .kk-openbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 12px; padding: 10px 14px;
+                  border-left: 2px solid var(--kk-accent); background: var(--kk-accent-soft); font-size: 16px; line-height: 1.6; }
+.kk .kk-openbar[hidden] { display: none; }
+.kk .kk-openbar .kk-btn { padding: 4px 12px; font-size: 14px; }
+.kk .kk-table tr.is-open td { background: var(--kk-accent-soft); }
+.kk .kk-table td.kk-round { white-space: nowrap; font-weight: 700; }
+.kk .kk-table td small { margin-left: 6px; }
+/* まぐれ：○ の欄の左に小さな切りかえ。○ でないときは、場所だけ残して見せない */
+.kk .kk-oxcol { display: inline-flex; align-items: center; gap: 8px; }
+.kk .kk-luckbtn { border: 1px solid var(--kk-line-strong); background: transparent; color: var(--kk-sub); border-radius: var(--kk-r); font-size: 14px; padding: 1px 8px;
+                  cursor: pointer; margin: 0; line-height: 1.6; white-space: nowrap; transition: border-color .15s, color .15s; }
+.kk .kk-luckbtn:hover { border-color: var(--kk-ink); color: var(--kk-ink); }
+.kk .kk-luckbtn[aria-pressed="true"] { background: var(--kk-accent-soft); border-color: var(--kk-accent); color: var(--kk-accent-ink); font-weight: 700; }
+.kk .kk-luckbtn.is-off { visibility: hidden; }
+.kk .kk-lucksec { margin-top: 28px; }
+.kk .kk-lucksec h5 { font-size: 16px; font-weight: 700; margin: 0 0 4px; }
+/* 解き直しの解き始め */
+.kk .kk-startnote { margin: 8px 0 4px; font-size: 14px; color: var(--kk-sub); line-height: 1.6; }
+/* 大問をまとめて計る */
+.kk .kk-tmode { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 16px; font-size: 14px; }
+.kk .kk-tmode .kk-chip[aria-pressed="true"] { border-color: var(--kk-ink); font-weight: 700; }
+.kk .kk-tmode .kk-link { margin-left: 4px; text-decoration: underline; }
+.kk .kk-gedit { flex-basis: 100%; margin-top: 4px; padding: 8px 0 0; border-top: 1px solid var(--kk-line); }
+.kk .kk-gedit p { margin: 0 0 6px; font-size: 14px; }
+.kk .kk-gline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 6px; }
+.kk .kk-gq { font-weight: 700; font-size: 14px; }
+.kk .kk-gcut { border: 1px solid var(--kk-line-strong); background: transparent; color: var(--kk-sub); border-radius: var(--kk-r); font-size: 13px; padding: 0 8px; cursor: pointer; line-height: 1.7; margin: 0; }
+.kk .kk-gcut:hover { border-color: var(--kk-ink); color: var(--kk-ink); }
+.kk .kk-gcut.is-cut { color: var(--kk-accent-ink); border-color: var(--kk-accent); }
+.kk #kk-gfit[hidden] { display: none; }
+/* 正解を見る */
+.kk .kk-ans { grid-column: 1 / -1; padding: 0 0 2px 84px; font-size: 14px; color: var(--kk-sub); line-height: 1.6; }
+.kk .kk-ans b { color: var(--kk-ink); font-weight: 700; font-size: 16px; }
+.kk .kk-ans .kk-asym { font-size: 12px; color: var(--kk-faint); margin-left: 4px; }
+.kk .kk-ans .kk-asym:first-child { margin-left: 0; }
+.kk .kk-ans .kk-alab { font-size: 12px; color: var(--kk-faint); }
+.kk .kk-ans .kk-astar { color: var(--kk-warn); cursor: help; }
+.kk .kk-ansbox { margin: 8px 0 0; }
+.kk .kk-ansbox[hidden] { display: none; }
+.kk .kk-ansbox p { margin: 6px 0 0; font-size: 14px; }
+.kk .kk-ansframe iframe { display: block; width: 100%; height: min(70vh, 720px); border: 1px solid var(--kk-line-strong); border-radius: var(--kk-r); background: var(--kk-surface-2); }
+.kk #kk-showans-wrap[hidden] { display: none; }
+.kk #kk-showans-wrap { margin-right: 20px; }
+/* 解いている最中は、新しい帯や正解も控えめに（今の動きにそろえる） */
+.kk #kk-openbar, .kk #kk-ansbox, .kk #kk-showans-wrap { transition: opacity .4s ease; }
+.kk.is-running #kk-openbar, .kk.is-running #kk-ansbox, .kk.is-running #kk-showans-wrap { opacity: .08; }
+.kk.is-running #kk-openbar:hover, .kk.is-running #kk-ansbox:hover, .kk.is-running #kk-showans-wrap:hover { opacity: 1; }
+@media (max-width: 560px) {
+  .kk .kk-ans { padding-left: 0; }
+  .kk .kk-oxcol { gap: 6px; }
+  .kk .kk-luckbtn { padding: 1px 6px; font-size: 13px; }
+}

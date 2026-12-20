@@ -127,6 +127,15 @@
     if (!e || !x.items || !e.items) return [];
     return x.items.map(function (i) { return e.items[i] ? String(e.items[i][1]) : null; }).filter(Boolean);
   }
+  // 解き直しの解き始め（2026-12-21 利用者の要望：数学など前の小問とつながる問題は、× の所だけ解き直しにくい）
+  // 設問データに中問の区切りが無いので、数学は「× のある中問のはじめから」と言い、ほかは設問を挙げる。過去問演習の画面も同じ文言
+  function restartHint(x) {
+    if (!x || x.type !== "review") return "";
+    var e = examById(x.exam), labs = itemLabels(x);
+    if (!labs.length) return x.q != null ? "第" + x.q + "問を最初から" : "";
+    if (e && /^math/.test(e.sid || "")) return "解き始め：× のある中問のはじめから（誘導がつながっているため）。× は " + labs.join("・");
+    return "解き直す設問：" + labs.join("・");
+  }
   function hrefOf(x) {
     if (!x.exam) return null;
     return "kakomon.html?exam=" + encodeURIComponent(x.exam) + (x.type === "review" ? "&fix=1" : "");
@@ -325,7 +334,8 @@
   function dd(d) { return d.replace(/-/g, ""); }
   // 予定の説明（過去問のページと解説動画）
   function detailsOf(x) {
-    var L = [], href = hrefOf(x), vid = videoOf(x);
+    var L = [], href = hrefOf(x), vid = videoOf(x), rh = restartHint(x);
+    if (rh) L.push(rh);
     if (href) L.push((x.type === "review" ? "解き直す：" : "解く：") + SITE + href);
     if (vid) L.push("解説動画：" + vid);
     L.push("星飛ぶの勉強部屋の予定から：" + SITE + "yotei.html");
@@ -393,7 +403,8 @@
     Object.keys(rec.marks || {}).forEach(function (i) {
       var it = items[+i]; if (!it) return;
       markedQ[it[0]] = true;
-      if (rec.marks[i] === "x") (wrong[it[0]] = wrong[it[0]] || []).push(+i);
+      // まぐれで正解した設問（rec.luck。点数は ○ として数える）も、× と同じく解き直しに入れる（2026-12-21 利用者の要望）
+      if (rec.marks[i] === "x" || (rec.luck && rec.luck[i])) (wrong[it[0]] = wrong[it[0]] || []).push(+i);
     });
     if (exam.mode === "sections" || !items.length) {
       (rec.per || []).forEach(function (p) { if (p.done) { markedQ[p.q] = true; if (p.max && p.got < p.max) wrong[p.q] = []; } });
@@ -583,7 +594,7 @@
     today: today, addDays: addDays, diffDays: diffDays, wday: wday, md: md, parse: parse, ymd: ymd, thisSunday: thisSunday, sundaysLeft: sundaysLeft,
     all: all, add: add, addMany: addMany, update: update, remove: remove, move: move, onDate: onDate, late: late,
     setup: setup, saveSetup: saveSetup, examDate: examDate, daysLeft: daysLeft,
-    examById: examById, examFor: examFor, examTitle: examTitle, yearTitle: yearTitle, subjName: subjName, itemLabels: itemLabels,
+    examById: examById, examFor: examFor, examTitle: examTitle, yearTitle: yearTitle, subjName: subjName, itemLabels: itemLabels, restartHint: restartHint,
     hrefOf: hrefOf, videoOf: videoOf, minutesOf: minutesOf, solved: solved, score: score, kaijoOn: kaijoOn, kaijoById: kaijoById,
     oldAuto: oldAuto, removeOldAuto: removeOldAuto, reviewDraft: reviewDraft, applyDraft: applyDraft, declined: declined, decline: decline,
     fixed: fixed, saveFixed: saveFixed, addFixed: addFixed, updateFixed: updateFixed, removeFixed: removeFixed,

@@ -42,11 +42,12 @@ a:hover { color: var(--accent-ink); }
 /* ---------- ヘッダー（全ページ共通。夜空の窓の帯。上に出し続ける。Home だけ header.hd-home：絵の上では透明・下へ送ると夜色） ---------- */
 /* 帯の上の色は、ライトでもダークでも同じ（帯はいつも夜）。nav の文字 #e9ecf8・サイト名 #fff は、帯の絵の上でも 4.5:1 以上 */
 :root { --band-ink: #ffffff; --band-sub: #e9ecf8; --band-line: rgba(233,236,248,.42); --band-night: #14163a;
-        --hdr-h: 56px; }   /* --hdr-h：スクロール後に上に残るヘッダーの高さ。目次・ページ内リンクの着地をこのぶんずらす */
+        --hdr-h: 56px; --band-wash: transparent; --band-edge: #2a2c58; }   /* --hdr-h：スクロール後に上に残るヘッダーの高さ。目次・ページ内リンクの着地をこのぶんずらす */
 body > header { --pad: max(16px, calc((100% - var(--page)) / 2));
          position: sticky; top: 0; z-index: 40; padding: 0 var(--pad); min-height: 56px;
          display: flex; align-items: center; gap: 0 24px; flex-wrap: wrap;
-         background: #0f1030 url(img/band-sky.webp) 62% 50% / cover no-repeat; border-bottom: 2px solid #2a2c58; color: var(--band-sub); }
+         /* 帯の色は、夜空の絵の上に --band-wash（サイトの色を選んだときだけ色が付く）を重ねる（2026-12-21 利用者の要望：サイトの色を選べるように） */
+         background: linear-gradient(var(--band-wash), var(--band-wash)), url(img/band-sky.webp) 62% 50% / cover no-repeat #0f1030; border-bottom: 2px solid var(--band-edge); color: var(--band-sub); }
 body > header :focus-visible { outline-color: #fff; }
 body > header .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 body > header .brand svg { flex: none; width: 14px; height: 14px; color: var(--band-ink); }
@@ -57,7 +58,7 @@ body > header nav a:hover { color: var(--band-ink); }
 body > header nav a[aria-current="page"] { color: var(--band-ink); font-weight: 700; border-bottom-color: var(--band-ink); }
 /* スマホ（幅560px以下）だけ短い名前（総整理・平均点・集計）にして、メニューを2行に収める */
 /* Home：いちばん上（絵の上）では透明、下へ送ると夜色の帯（class on-pic は Home の小さな script が付け外しする。script がなければ夜色のまま） */
-body > header.hd-home { background: var(--band-night); border-bottom: 1px solid #2a2c58; transition: background-color .2s, border-color .2s; }
+body > header.hd-home { background: var(--band-night); border-bottom: 1px solid var(--band-edge); transition: background-color .2s, border-color .2s; }
 body > header.hd-home.on-pic { background: transparent; border-bottom-color: transparent; }
 @media (prefers-reduced-motion: reduce) { body > header.hd-home { transition: none; } }
 
@@ -240,15 +241,22 @@ main section.card[id] { scroll-margin-top: calc(var(--hdr-h) + 16px); }
 body > header.hd { flex-wrap: nowrap; gap: 0 20px; }
 body > header.hd .brand { flex: none; }
 body > header.hd nav.hd-nav { margin-left: auto; display: flex; flex-wrap: nowrap; align-items: center; gap: 0 2px; padding: 0; }
-.hd .hd-item { position: relative; }
+.hd .hd-item { position: relative; display: flex; align-items: center; }
 body > header.hd nav .hd-item > a { position: relative; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 11px; border: 0;
                                     font-size: 16px; line-height: 1.4; white-space: nowrap; color: var(--band-sub); text-decoration: none; }
 body > header.hd nav .hd-item > a:hover { color: var(--band-ink); }
 body > header.hd nav .hd-item > a[aria-current] { color: var(--band-ink); font-weight: 700; }
 body > header.hd nav .hd-item > a[aria-current]::after { content: ""; position: absolute; left: 11px; right: 11px; bottom: 7px; height: 2px; background: var(--band-ink); border-radius: 1px; }
-/* 子がある項目の小さな印（広い画面だけ） */
-.hd .hd-item.has-kids > a .cv { width: 6px; height: 6px; margin-top: -3px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); opacity: .8; }
-body > header.hd nav .hd-item.has-kids > a[aria-current]::after { right: 23px; }
+/* 子がある項目の「∨」（広い画面だけ）。名前はリンクのまま、∨ は別のボタン：押すと、その場で中身が開く（2026-12-21 利用者の要望：「∨」を押すとページが変わると思い込んだ） */
+.hd .hd-item.has-kids .cv { display: block; width: 6px; height: 6px; margin-top: -3px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); opacity: .8; transition: transform .15s; }
+.hd .hd-cv { flex: none; display: flex; align-items: center; justify-content: center; width: 26px; min-height: 44px; margin: 0 -2px 0 0; padding: 0; border: 0; border-radius: 8px;
+             background: none; color: var(--band-sub); font: inherit; cursor: pointer; }
+.hd .hd-cv:hover, .hd .hd-item.open > .hd-cv { color: var(--band-ink); }
+.hd .hd-cv[aria-expanded="true"] .cv { transform: rotate(-135deg); margin-top: 3px; }
+@media (min-width: 761px) {
+  body > header.hd nav .hd-item.has-kids > a { padding-right: 2px; }
+  body > header.hd nav .hd-item.has-kids > a[aria-current]::after { right: 2px; }
+}
 
 /* 子の一覧（広い画面で、乗せるか Tab で入ると出る） */
 .hd .hd-drop { display: none; position: absolute; z-index: 60; top: 100%; left: -4px; min-width: 250px; padding: 6px; background: var(--bg); color: var(--ink);
@@ -261,8 +269,9 @@ body > header.hd nav .hd-drop a[aria-current] { color: var(--accent); }
 .hd .hd-drop .soon small { display: block; font-size: 13px; font-weight: 400; }
 body > header.hd :focus-visible { outline-color: #fff; }
 .hd .hd-drop :focus-visible { outline-color: var(--accent); }
+/* 乗せると開く動きは残す。∨ を押して閉じたあと（.is-shut）は、マウスを離すまで開かない。キーボードは ∨ のボタンで開く */
 @media (hover: hover) and (min-width: 761px) {
-  .hd .hd-item:hover .hd-drop, .hd .hd-item:focus-within .hd-drop { display: block; }
+  .hd .hd-item:hover:not(.is-shut) .hd-drop { display: block; }
 }
 .hd .hd-item.open .hd-drop { display: block; }
 
@@ -280,7 +289,7 @@ body > header.hd :focus-visible { outline-color: #fff; }
   body > header.hd-a nav.hd-nav { margin: 0 -6px; justify-content: space-between; }
   body > header.hd-a nav .hd-item > a { min-height: 44px; padding: 0 6px; font-size: clamp(13px, 3.9vw, 15px); }
   body > header.hd-a nav .hd-item > a[aria-current]::after { left: 6px; right: 6px; bottom: 6px; }
-  .hd-a .hd-item.has-kids > a .cv { display: none; }
+  .hd-a .hd-item.has-kids > a .cv, .hd .hd-cv { display: none; }
   .hd-a .hd-find { margin-left: 2px; width: 36px; min-height: 36px; padding: 0; justify-content: center; }
   .hd-a .hd-find span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
@@ -661,3 +670,96 @@ html.kk-running body:not(.is-quick) > .sub { display: none; }
   .hs-bn-sheet { animation: none; }
 }
 @media print { .hs-bn, .hs-bn-sheet, .hs-bn-scrim, .kk-dock-menu { display: none !important; } }
+
+
+/* ================= サイトの色（2026-12-21 利用者の要望：「サイトのテーマカラーを変更できると楽しい」） =================
+ * 選んだ色は localStorage "hs-theme" に残り、sitemap-nav.js が <html data-theme="…"> を付ける。「いつもの色」は data-theme なし。
+ * 変えるのは アクセント（--accent 系）と、上の帯の色（--band-wash・--band-night・--band-edge）だけ。Home の絵・文字・ボタンの色は変えない。
+ * 文字と背景の比は、ライト・ダークとも 4.5:1 以上（accent／背景・accent-ink／accent-soft・白／accent-fill と hover）を計算で確かめた。 */
+html[data-theme="sakura"] { --accent: #b0305c; --accent-ink: #8f2349; --accent-soft: #fdeef3; --accent-fill: #b0305c; --accent-fill-hover: #8f2349;
+  --band-wash: rgba(74,19,48,.7); --band-night: #2a1020; --band-edge: #5a2440; }
+@media (prefers-color-scheme: dark) {
+  html[data-theme="sakura"] { --accent: #f08cb0; --accent-ink: #f5a8c4; --accent-soft: #2b1520; --accent-fill: #b0305c; --accent-fill-hover: #c23d6c; }
+}
+html[data-theme="wakaba"] { --accent: #1f7a3f; --accent-ink: #17602f; --accent-soft: #e8f5ec; --accent-fill: #1f7a3f; --accent-fill-hover: #17602f;
+  --band-wash: rgba(15,58,34,.7); --band-night: #0b2417; --band-edge: #1f4d34; }
+@media (prefers-color-scheme: dark) {
+  html[data-theme="wakaba"] { --accent: #6fcf8e; --accent-ink: #8fdca8; --accent-soft: #122519; --accent-fill: #2a7d47; --accent-fill-hover: #2b8248; }
+}
+html[data-theme="yuuyake"] { --accent: #b34a0a; --accent-ink: #8f3a08; --accent-soft: #fdf0e6; --accent-fill: #b34a0a; --accent-fill-hover: #8f3a08;
+  --band-wash: rgba(74,32,8,.7); --band-night: #2a1405; --band-edge: #5a3418; }
+@media (prefers-color-scheme: dark) {
+  html[data-theme="yuuyake"] { --accent: #ffa264; --accent-ink: #ffb88a; --accent-soft: #2a1a0f; --accent-fill: #b34a0a; --accent-fill-hover: #c05210; }
+}
+html[data-theme="umi"] { --accent: #0b6f8f; --accent-ink: #085873; --accent-soft: #e6f4f8; --accent-fill: #0b6f8f; --accent-fill-hover: #085873;
+  --band-wash: rgba(9,58,77,.7); --band-night: #06222e; --band-edge: #164a5c; }
+@media (prefers-color-scheme: dark) {
+  html[data-theme="umi"] { --accent: #5cc8e8; --accent-ink: #85d8f0; --accent-soft: #0e2229; --accent-fill: #0b7494; --accent-fill-hover: #0d7d9f; }
+}
+html[data-theme="sumire"] { --accent: #7a38c2; --accent-ink: #62299f; --accent-soft: #f3ecfb; --accent-fill: #7a38c2; --accent-fill-hover: #62299f;
+  --band-wash: rgba(46,21,88,.7); --band-night: #1a0e38; --band-edge: #3d2a6a; }
+@media (prefers-color-scheme: dark) {
+  html[data-theme="sumire"] { --accent: #c39bf2; --accent-ink: #d3b4f6; --accent-soft: #1d1530; --accent-fill: #7a38c2; --accent-fill-hover: #8b4bd3; }
+}
+
+/* 色の見本の行（フッターの地図の「このサイト」の列の下と、「検索・地図」の窓） */
+.th { margin: 16px 0 0; }
+.th-h { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.th-h small { margin-left: 6px; font-size: 12px; font-weight: 400; color: var(--faint); }
+.th-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.th-dot { flex: none; width: 28px; height: 28px; padding: 0; border: 2px solid var(--bg); border-radius: 50%; background: var(--c, #2f3fd0);
+          box-shadow: 0 0 0 1px var(--line-strong); cursor: pointer; transition: box-shadow .12s; }
+.th-dot:hover { box-shadow: 0 0 0 2px var(--faint); }
+.th-dot[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); }
+.th-dot[data-theme="default"] { --c: #2f3fd0; } .th-dot[data-theme="sakura"] { --c: #d8527f; } .th-dot[data-theme="wakaba"] { --c: #3d9b5c; }
+.th-dot[data-theme="yuuyake"] { --c: #e0752b; } .th-dot[data-theme="umi"] { --c: #1f93b5; } .th-dot[data-theme="sumire"] { --c: #8f55d6; }
+@media (max-width: 760px) { .th-dot { width: 32px; height: 32px; } .th-row { gap: 10px; } }
+
+/* ================= 横の目次（2026-12-21 利用者の要望：サイドに見出しの目次を常時表示してほしい） =================
+ * sitemap-nav.js が、見えている見出し（main の h2・過去問演習のカードの見出し）が4つ以上のページに作る。
+ * 本文の左に 200px ほどの余白があるときだけ、左の余白に固定（html.hs-toc-wide）。狭い画面は「検索・地図」の窓のいちばん上に出す。
+ * 先に kyotsu/toc.js の目次（.toc）があるページには作らない。 */
+.hs-toc, .fd-toc { display: none; }
+html.hs-toc-wide .hs-toc { display: block; position: fixed; z-index: 30; top: calc(var(--hdr-h) + 40px); left: var(--hs-toc-left, 12px); width: 160px;
+  max-height: calc(100vh - var(--hdr-h) - 72px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
+  font-size: 13px; line-height: 1.5; }
+html.hs-toc-wide body:has(> .sub) .hs-toc { top: calc(var(--hdr-h) + 64px); max-height: calc(100vh - var(--hdr-h) - 96px); }
+.hs-toc-h { margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--faint); }
+.hs-toc ol { margin: 0; padding: 0 0 0 12px; list-style: none; border-left: 1px solid var(--line-strong); }
+.hs-toc li { position: relative; }
+.hs-toc a { display: block; padding: 4px 0; color: var(--faint); text-decoration: none; overflow-wrap: anywhere; }
+.hs-toc a:hover { color: var(--ink); }
+.hs-toc a.is-on { color: var(--accent); font-weight: 700; }
+.hs-toc a.is-on::before { content: ""; position: absolute; left: -13px; top: 4px; bottom: 4px; width: 2px; background: var(--accent); }
+html.kk-running .hs-toc { display: none !important; }
+/* 狭い画面：「検索・地図」の窓のいちばん上 */
+.fd-toc { margin: 0 0 12px; padding: 0 0 10px; border-bottom: 1px solid var(--line); }
+html:not(.hs-toc-wide) .fd-toc { display: block; }
+.fd-toc[hidden] { display: none; }
+.fd-toc p { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--faint); }
+.fd-toc ol { margin: 0; padding: 0; list-style: none; max-height: 34vh; overflow-y: auto; }
+.fd-toc a { display: block; padding: 7px 8px; border-radius: 6px; color: var(--ink); font-size: 15px; line-height: 1.5; text-decoration: none; }
+.fd-toc a:hover { background: var(--surface-2); }
+.fd-toc a.is-on { color: var(--accent-ink); font-weight: 700; background: var(--accent-soft); }
+@media print { .hs-toc, .fd-toc, .hs-news { display: none !important; } }
+
+/* ================= 更新のお知らせ（2026-12-21 利用者の要望：更新した内容があればサイト内で分かるように） =================
+ * ヘッダーのすぐ下の細い1行。いちばん新しい更新が、見た人の既読（localStorage "hs-news-seen"）より新しいときだけ。 */
+.hs-news { background: var(--accent-soft); border-bottom: 1px solid var(--line); }
+.hs-news-in { max-width: calc(var(--page) + 32px); margin: 0 auto; padding: 0 8px 0 16px; min-height: 36px; display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1.4; }
+.hs-news-a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); text-decoration: none; }
+.hs-news-a b { color: var(--accent-ink); }
+.hs-news-go { margin-left: 8px; font-weight: 700; color: var(--accent-ink); }
+.hs-news-a:hover .hs-news-go { text-decoration: underline; }
+.hs-news-x { flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--sub); font-size: 18px; line-height: 1; cursor: pointer; }
+.hs-news-x:hover { background: var(--surface-2); color: var(--ink); }
+.home .hs-news { background: rgba(9,10,30,.62); border-bottom-color: rgba(233,236,248,.18); }
+.home .hs-news-a { color: #fff; } .home .hs-news-a b, .home .hs-news-go { color: #c9ceff; } .home .hs-news-x { color: #e9ecf8; } .home .hs-news-x:hover { background: rgba(255,255,255,.14); color: #fff; }
+.home .hs-news ~ .hero { --peek: 37px; }
+.home .hs-news ~ .hs-season ~ .hero, .home .hs-season ~ .hs-news ~ .hero { --peek: 78px; }
+html.kk-running .hs-news { display: none; }
+@media (max-width: 760px) { .hs-news-in { font-size: 13px; } }
+
+/* 更新情報のページ（koushin.html） */
+.ks-list { margin: 0; padding: 0 0 0 1.2em; }
+.ks-list li { margin: 0 0 8px; line-height: 1.75; }

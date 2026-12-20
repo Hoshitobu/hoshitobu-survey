@@ -217,3 +217,10 @@
 .sg .sg-btn { transition: background-color .15s, transform .08s; }
 .sg .sg-btn:active:not(:disabled) { transform: scale(.97); }
 @media (prefers-reduced-motion: reduce) { .sg .sg-btn:active:not(:disabled) { transform: none; } }
+
+/* 2026-12-21 利用者の要望：演習で記録した点数をあらかじめ入れたマス（まだ送っていない下書き） */
+.sg .sg-in.is-auto { background: var(--sg-accent-soft); border-style: dashed; border-color: var(--sg-accent); color: var(--sg-sub); opacity: .85; }
+.sg .sg-auto-tag { display: inline-block; margin-top: 1px; margin-right: 6px; font-size: 12px; line-height: 1.4; color: var(--sg-accent-ink); cursor: help; }
+.sg .sg-auto-tag[hidden] { display: none; }
+.sg .sg-auto-note { margin: 0 0 8px; }
+.sg .sg-auto-note[hidden] { display: none; }
