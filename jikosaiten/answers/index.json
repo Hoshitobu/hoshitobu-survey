@@ -617,6 +617,78 @@
    "built": "2026-12-21T15:05+09:00"
   },
   {
+   "id": "2024-honshi-chiri_b",
+   "year": 2024,
+   "kind": "本試験",
+   "sid": "chiri_b",
+   "title": "2024 本試験　地理B",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2024-honshi-chiri_a",
+   "year": 2024,
+   "kind": "本試験",
+   "sid": "chiri_a",
+   "title": "2024 本試験　地理A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2024-honshi-nihonshi_b",
+   "year": 2024,
+   "kind": "本試験",
+   "sid": "nihonshi_b",
+   "title": "2024 本試験　日本史B",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2024-honshi-nihonshi_a",
+   "year": 2024,
+   "kind": "本試験",
+   "sid": "nihonshi_a",
+   "title": "2024 本試験　日本史A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2024-honshi-sekaishi_a",
+   "year": 2024,
+   "kind": "本試験",
+   "sid": "sekaishi_a",
+   "title": "2024 本試験　世界史A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2024-honshi-gensha",
+   "year": 2024,
+   "kind": "本試験",
+   "sid": "gensha",
+   "title": "2024 本試験　現代社会",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2024-honshi-rinri",
+   "year": 2024,
+   "kind": "本試験",
+   "sid": "rinri",
+   "title": "2024 本試験　倫理",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2024-honshi-seikei",
+   "year": 2024,
+   "kind": "本試験",
+   "sid": "seikei",
+   "title": "2024 本試験　政治・経済",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2024-honshi-rinsei",
+   "year": 2024,
+   "kind": "本試験",
+   "sid": "rinsei",
+   "title": "2024 本試験　倫理，政治・経済",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
    "id": "2024-tsuishi-math1a",
    "year": 2024,
    "kind": "追試験",
@@ -687,6 +759,86 @@
    "sid": "chem_basic",
    "title": "2024 追試験　化学基礎",
    "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2024-tsuishi-chiri_b",
+   "year": 2024,
+   "kind": "追試験",
+   "sid": "chiri_b",
+   "title": "2024 追試験　地理B",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2024-tsuishi-chiri_a",
+   "year": 2024,
+   "kind": "追試験",
+   "sid": "chiri_a",
+   "title": "2024 追試験　地理A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2024-tsuishi-nihonshi_b",
+   "year": 2024,
+   "kind": "追試験",
+   "sid": "nihonshi_b",
+   "title": "2024 追試験　日本史B",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2024-tsuishi-nihonshi_a",
+   "year": 2024,
+   "kind": "追試験",
+   "sid": "nihonshi_a",
+   "title": "2024 追試験　日本史A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2024-tsuishi-sekaishi_b",
+   "year": 2024,
+   "kind": "追試験",
+   "sid": "sekaishi_b",
+   "title": "2024 追試験　世界史B",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2024-tsuishi-sekaishi_a",
+   "year": 2024,
+   "kind": "追試験",
+   "sid": "sekaishi_a",
+   "title": "2024 追試験　世界史A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2024-tsuishi-gensha",
+   "year": 2024,
+   "kind": "追試験",
+   "sid": "gensha",
+   "title": "2024 追試験　現代社会",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2024-tsuishi-rinri",
+   "year": 2024,
+   "kind": "追試験",
+   "sid": "rinri",
+   "title": "2024 追試験　倫理",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2024-tsuishi-seikei",
+   "year": 2024,
+   "kind": "追試験",
+   "sid": "seikei",
+   "title": "2024 追試験　政治・経済",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2024-tsuishi-rinsei",
+   "year": 2024,
+   "kind": "追試験",
+   "sid": "rinsei",
+   "title": "2024 追試験　倫理，政治・経済",
+   "built": "2026-12-22T02:46+09:00"
   },
   {
    "id": "2023-IA",
@@ -777,6 +929,86 @@
    "built": "2026-12-21T15:05+09:00"
   },
   {
+   "id": "2023-honshi-chiri_b",
+   "year": 2023,
+   "kind": "本試験",
+   "sid": "chiri_b",
+   "title": "2023 本試験　地理B",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2023-honshi-chiri_a",
+   "year": 2023,
+   "kind": "本試験",
+   "sid": "chiri_a",
+   "title": "2023 本試験　地理A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2023-honshi-nihonshi_b",
+   "year": 2023,
+   "kind": "本試験",
+   "sid": "nihonshi_b",
+   "title": "2023 本試験　日本史B",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2023-honshi-nihonshi_a",
+   "year": 2023,
+   "kind": "本試験",
+   "sid": "nihonshi_a",
+   "title": "2023 本試験　日本史A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2023-honshi-sekaishi_b",
+   "year": 2023,
+   "kind": "本試験",
+   "sid": "sekaishi_b",
+   "title": "2023 本試験　世界史B",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2023-honshi-sekaishi_a",
+   "year": 2023,
+   "kind": "本試験",
+   "sid": "sekaishi_a",
+   "title": "2023 本試験　世界史A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2023-honshi-gensha",
+   "year": 2023,
+   "kind": "本試験",
+   "sid": "gensha",
+   "title": "2023 本試験　現代社会",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2023-honshi-rinri",
+   "year": 2023,
+   "kind": "本試験",
+   "sid": "rinri",
+   "title": "2023 本試験　倫理",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2023-honshi-seikei",
+   "year": 2023,
+   "kind": "本試験",
+   "sid": "seikei",
+   "title": "2023 本試験　政治・経済",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2023-honshi-rinsei",
+   "year": 2023,
+   "kind": "本試験",
+   "sid": "rinsei",
+   "title": "2023 本試験　倫理，政治・経済",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
    "id": "2023-tsuishi-math1a",
    "year": 2023,
    "kind": "追試験",
@@ -831,6 +1063,86 @@
    "sid": "chem_basic",
    "title": "2023 追試験　化学基礎",
    "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2023-tsuishi-chiri_b",
+   "year": 2023,
+   "kind": "追試験",
+   "sid": "chiri_b",
+   "title": "2023 追試験　地理B",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2023-tsuishi-chiri_a",
+   "year": 2023,
+   "kind": "追試験",
+   "sid": "chiri_a",
+   "title": "2023 追試験　地理A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2023-tsuishi-nihonshi_b",
+   "year": 2023,
+   "kind": "追試験",
+   "sid": "nihonshi_b",
+   "title": "2023 追試験　日本史B",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2023-tsuishi-nihonshi_a",
+   "year": 2023,
+   "kind": "追試験",
+   "sid": "nihonshi_a",
+   "title": "2023 追試験　日本史A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2023-tsuishi-sekaishi_b",
+   "year": 2023,
+   "kind": "追試験",
+   "sid": "sekaishi_b",
+   "title": "2023 追試験　世界史B",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2023-tsuishi-sekaishi_a",
+   "year": 2023,
+   "kind": "追試験",
+   "sid": "sekaishi_a",
+   "title": "2023 追試験　世界史A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2023-tsuishi-gensha",
+   "year": 2023,
+   "kind": "追試験",
+   "sid": "gensha",
+   "title": "2023 追試験　現代社会",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2023-tsuishi-rinri",
+   "year": 2023,
+   "kind": "追試験",
+   "sid": "rinri",
+   "title": "2023 追試験　倫理",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2023-tsuishi-seikei",
+   "year": 2023,
+   "kind": "追試験",
+   "sid": "seikei",
+   "title": "2023 追試験　政治・経済",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2023-tsuishi-rinsei",
+   "year": 2023,
+   "kind": "追試験",
+   "sid": "rinsei",
+   "title": "2023 追試験　倫理，政治・経済",
+   "built": "2026-12-22T02:46+09:00"
   },
   {
    "id": "2022-IA",
@@ -921,6 +1233,86 @@
    "built": "2026-12-21T15:05+09:00"
   },
   {
+   "id": "2022-honshi-chiri_b",
+   "year": 2022,
+   "kind": "本試験",
+   "sid": "chiri_b",
+   "title": "2022 本試験　地理B",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2022-honshi-chiri_a",
+   "year": 2022,
+   "kind": "本試験",
+   "sid": "chiri_a",
+   "title": "2022 本試験　地理A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2022-honshi-nihonshi_b",
+   "year": 2022,
+   "kind": "本試験",
+   "sid": "nihonshi_b",
+   "title": "2022 本試験　日本史B",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2022-honshi-nihonshi_a",
+   "year": 2022,
+   "kind": "本試験",
+   "sid": "nihonshi_a",
+   "title": "2022 本試験　日本史A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2022-honshi-sekaishi_b",
+   "year": 2022,
+   "kind": "本試験",
+   "sid": "sekaishi_b",
+   "title": "2022 本試験　世界史B",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2022-honshi-sekaishi_a",
+   "year": 2022,
+   "kind": "本試験",
+   "sid": "sekaishi_a",
+   "title": "2022 本試験　世界史A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2022-honshi-gensha",
+   "year": 2022,
+   "kind": "本試験",
+   "sid": "gensha",
+   "title": "2022 本試験　現代社会",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2022-honshi-rinri",
+   "year": 2022,
+   "kind": "本試験",
+   "sid": "rinri",
+   "title": "2022 本試験　倫理",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2022-honshi-seikei",
+   "year": 2022,
+   "kind": "本試験",
+   "sid": "seikei",
+   "title": "2022 本試験　政治・経済",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2022-honshi-rinsei",
+   "year": 2022,
+   "kind": "本試験",
+   "sid": "rinsei",
+   "title": "2022 本試験　倫理，政治・経済",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
    "id": "2022-tsuishi-math1a",
    "year": 2022,
    "kind": "追試験",
@@ -999,6 +1391,78 @@
    "sid": "earth_basic",
    "title": "2022 追試験　地学基礎",
    "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2022-tsuishi-chiri_b",
+   "year": 2022,
+   "kind": "追試験",
+   "sid": "chiri_b",
+   "title": "2022 追試験　地理B",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2022-tsuishi-chiri_a",
+   "year": 2022,
+   "kind": "追試験",
+   "sid": "chiri_a",
+   "title": "2022 追試験　地理A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2022-tsuishi-nihonshi_b",
+   "year": 2022,
+   "kind": "追試験",
+   "sid": "nihonshi_b",
+   "title": "2022 追試験　日本史B",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2022-tsuishi-nihonshi_a",
+   "year": 2022,
+   "kind": "追試験",
+   "sid": "nihonshi_a",
+   "title": "2022 追試験　日本史A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2022-tsuishi-sekaishi_a",
+   "year": 2022,
+   "kind": "追試験",
+   "sid": "sekaishi_a",
+   "title": "2022 追試験　世界史A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2022-tsuishi-gensha",
+   "year": 2022,
+   "kind": "追試験",
+   "sid": "gensha",
+   "title": "2022 追試験　現代社会",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2022-tsuishi-rinri",
+   "year": 2022,
+   "kind": "追試験",
+   "sid": "rinri",
+   "title": "2022 追試験　倫理",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2022-tsuishi-seikei",
+   "year": 2022,
+   "kind": "追試験",
+   "sid": "seikei",
+   "title": "2022 追試験　政治・経済",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2022-tsuishi-rinsei",
+   "year": 2022,
+   "kind": "追試験",
+   "sid": "rinsei",
+   "title": "2022 追試験　倫理，政治・経済",
+   "built": "2026-12-22T02:46+09:00"
   },
   {
    "id": "2021-IA",
@@ -1097,6 +1561,86 @@
    "built": "2026-12-21T15:05+09:00"
   },
   {
+   "id": "2021-honshi-chiri_b",
+   "year": 2021,
+   "kind": "本試験",
+   "sid": "chiri_b",
+   "title": "2021 本試験　地理B",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2021-honshi-chiri_a",
+   "year": 2021,
+   "kind": "本試験",
+   "sid": "chiri_a",
+   "title": "2021 本試験　地理A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2021-honshi-nihonshi_b",
+   "year": 2021,
+   "kind": "本試験",
+   "sid": "nihonshi_b",
+   "title": "2021 本試験　日本史B",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2021-honshi-nihonshi_a",
+   "year": 2021,
+   "kind": "本試験",
+   "sid": "nihonshi_a",
+   "title": "2021 本試験　日本史A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2021-honshi-sekaishi_b",
+   "year": 2021,
+   "kind": "本試験",
+   "sid": "sekaishi_b",
+   "title": "2021 本試験　世界史B",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2021-honshi-sekaishi_a",
+   "year": 2021,
+   "kind": "本試験",
+   "sid": "sekaishi_a",
+   "title": "2021 本試験　世界史A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2021-honshi-gensha",
+   "year": 2021,
+   "kind": "本試験",
+   "sid": "gensha",
+   "title": "2021 本試験　現代社会",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2021-honshi-rinri",
+   "year": 2021,
+   "kind": "本試験",
+   "sid": "rinri",
+   "title": "2021 本試験　倫理",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2021-honshi-seikei",
+   "year": 2021,
+   "kind": "本試験",
+   "sid": "seikei",
+   "title": "2021 本試験　政治・経済",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2021-honshi-rinsei",
+   "year": 2021,
+   "kind": "本試験",
+   "sid": "rinsei",
+   "title": "2021 本試験　倫理，政治・経済",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
    "id": "2021-tsuishi-math1a",
    "year": 2021,
    "kind": "追試験",
@@ -1183,7 +1727,87 @@
    "sid": "earth_basic",
    "title": "2021 追試験　地学基礎",
    "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-tsuishi-chiri_b",
+   "year": 2021,
+   "kind": "追試験",
+   "sid": "chiri_b",
+   "title": "2021 追試験　地理B",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2021-tsuishi-chiri_a",
+   "year": 2021,
+   "kind": "追試験",
+   "sid": "chiri_a",
+   "title": "2021 追試験　地理A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2021-tsuishi-nihonshi_b",
+   "year": 2021,
+   "kind": "追試験",
+   "sid": "nihonshi_b",
+   "title": "2021 追試験　日本史B",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2021-tsuishi-nihonshi_a",
+   "year": 2021,
+   "kind": "追試験",
+   "sid": "nihonshi_a",
+   "title": "2021 追試験　日本史A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2021-tsuishi-sekaishi_b",
+   "year": 2021,
+   "kind": "追試験",
+   "sid": "sekaishi_b",
+   "title": "2021 追試験　世界史B",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2021-tsuishi-sekaishi_a",
+   "year": 2021,
+   "kind": "追試験",
+   "sid": "sekaishi_a",
+   "title": "2021 追試験　世界史A",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2021-tsuishi-gensha",
+   "year": 2021,
+   "kind": "追試験",
+   "sid": "gensha",
+   "title": "2021 追試験　現代社会",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2021-tsuishi-rinri",
+   "year": 2021,
+   "kind": "追試験",
+   "sid": "rinri",
+   "title": "2021 追試験　倫理",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2021-tsuishi-seikei",
+   "year": 2021,
+   "kind": "追試験",
+   "sid": "seikei",
+   "title": "2021 追試験　政治・経済",
+   "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2021-tsuishi-rinsei",
+   "year": 2021,
+   "kind": "追試験",
+   "sid": "rinsei",
+   "title": "2021 追試験　倫理，政治・経済",
+   "built": "2026-12-22T02:46+09:00"
   }
  ],
- "updated": "2026-12-21T15:05+09:00"
+ "updated": "2026-12-22T02:46+09:00"
 }
