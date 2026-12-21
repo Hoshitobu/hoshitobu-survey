@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>みんなで解こう 会場 — 星飛ぶの勉強部屋</title>
-<meta name="description" content="同じ時刻に、同じ過去問を解く会場です。時計の動画に合わせて解き、終わったら点数とひとことを送れます。">
+<meta name="description" content="同じ時刻に、同じ過去問を、このページの時計で解く会場です。終わったら点数とひとことを送れます。">
 <link rel="canonical" href="https://hoshitobu.github.io/hoshitobu-survey/kaijo.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,34 +25,25 @@
   min-height: 44px; padding: 6px 14px; font-size: 15px; cursor: pointer; text-align: left; line-height: 1.4; }
 .kj-parts button small { display: block; font-size: 14px; color: var(--sub); }
 .kj-parts button[aria-pressed="true"] { border-color: var(--accent-fill); box-shadow: inset 0 0 0 1px var(--accent-fill); }
-.kj-stage { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 24px; align-items: start; margin-bottom: 8px; }
-.kj-vslot { position: relative; min-height: 1px; }
-.kj-vslot.has-video { aspect-ratio: 16 / 9; }
-.kj-vbox { position: absolute; inset: 0; background: #000; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
-.kj-vframe { position: relative; flex: 1 1 auto; min-height: 0; }
-.kj-vframe iframe, .kj-vframe > div { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-.kj-minibar { display: none; background: var(--surface); color: var(--ink); font-size: 14px; padding: 6px 36px 6px 10px; line-height: 1.4;
-  font-variant-numeric: tabular-nums; border-top: 1px solid var(--line); }
-.kj-vclose { display: none; position: absolute; right: 4px; bottom: 2px; width: 32px; height: 32px; border: 0; background: transparent;
-  color: var(--sub); font-size: 18px; cursor: pointer; }
-.kj-vbox.is-mini { position: fixed; inset: auto 12px 12px auto; width: min(320px, 56vw); height: auto; z-index: 60;
-  border: 1px solid var(--line-strong); box-shadow: 0 6px 24px rgba(0, 0, 0, .28); }
-.kj-vbox.is-mini .kj-vframe { flex: none; aspect-ratio: 16 / 9; }
-.kj-vbox.is-mini .kj-minibar, .kj-vbox.is-mini .kj-vclose { display: block; }
-.kj-prep { border: 1px solid var(--line-strong); border-radius: 6px; padding: 20px; }
-.kj-prep p { margin: 0 0 8px; }
-.kj-prep a { font-size: 16px; }
-.kj-clock { border: 1px solid var(--line); border-radius: 6px; padding: 16px; }
-.kj-cl-src { margin: 0; font-size: 14px; color: var(--faint); }
+.kj-clock { border: 1px solid var(--line); border-radius: 6px; padding: 16px; margin-bottom: 8px; }
+.kj-cl-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 32px; align-items: start; }
+.kj-cl-src { margin: 0 0 4px; font-size: 14px; color: var(--faint); }
 .kj-cl-now { margin: 6px 0 0; font-size: 16px; font-weight: 700; }
-.kj-cl-big { margin: 2px 0 0; font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.kj-cl-big { margin: 2px 0 0; font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; line-height: 1.2; }
 .kj-cl-sub { margin: 0; font-size: 14px; color: var(--sub); }
-.kj-tt { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.kj-tt { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .kj-tt li { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line);
   font-size: 14px; font-variant-numeric: tabular-nums; }
 .kj-tt li > span:first-child { white-space: nowrap; }
 .kj-tt li.is-done { color: var(--faint); }
 .kj-tt li.is-now { font-weight: 700; color: var(--ink); box-shadow: inset 3px 0 0 var(--accent-fill); padding-left: 8px; }
+.kj-clbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.kj-clbtns button { width: auto; margin: 0; min-height: 44px; padding: 0 16px; }
+.kj-mini { position: fixed; right: 12px; bottom: 12px; z-index: 60; display: flex; align-items: center; gap: 4px; max-width: min(320px, 70vw);
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 6px; box-shadow: 0 6px 24px rgba(0, 0, 0, .28);
+  padding: 6px 4px 6px 12px; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.4; }
+.kj-mini[hidden] { display: none; }
+.kj-mini button { border: 0; background: transparent; color: var(--sub); font-size: 18px; width: 36px; height: 36px; cursor: pointer; }
 .kj-people { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; margin: 16px 0 24px; }
 .kj-people button.primary { width: auto; margin: 0; padding: 10px 22px; }
 .kj-num { font-size: 16px; }
@@ -93,20 +84,18 @@
   min-height: 34px; padding: 2px 12px; font-size: 14px; cursor: pointer; font-variant-numeric: tabular-nums; }
 .kj-stamps button[aria-pressed="true"] { border-color: var(--accent-fill); color: var(--accent-ink); }
 .kj-stamps button:disabled { cursor: default; }
-.kj-chat { width: 100%; height: 480px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); }
 .kj-list { list-style: none; margin: 0; padding: 0; }
 .kj-list li { display: grid; grid-template-columns: 7.4em minmax(0, 1fr); gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
 .kj-list li.is-past { color: var(--faint); }
 .kj-list li.is-here a { font-weight: 700; }
 .kj-list .kj-d { font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) {
-  .kj-stage { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .kj-cl-big { font-size: 30px; }
+  .kj-cl-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .kj-cl-big { font-size: 38px; }
+  .kj-mini { bottom: 84px; }
   .kj-form { grid-template-columns: minmax(0, 1fr); }
-  .kj-chat { height: 420px; }
   .kj-ex li { gap: 2px 16px; }
   .kj-ex li b { flex: 1 1 100%; min-width: 0; }
-  .kj-vbox.is-mini { width: min(240px, 60vw); }
 }
 </style>
 </head>
@@ -130,29 +119,37 @@
 
 <div class="page-title">
   <h1 id="kjTitle">みんなで解こう　共通テスト</h1>
-  <div class="note" id="kjLead">同じ時刻に、同じ過去問を解く会場です。YouTube の時計の動画に合わせて解き、終わったら点数とひとことを送れます。</div>
+  <div class="note" id="kjLead">同じ時刻に、同じ過去問を、このページの時計で解く会場です。終わったら点数とひとことを送れます。</div>
 </div>
 
 <section id="kjRoom" hidden aria-label="会場">
-  <div class="kj-parts" id="kjParts" role="group" aria-label="時計の動画"></div>
-  <div class="kj-stage">
-    <div class="kj-vslot" id="kjVslot">
-      <div class="kj-vbox" id="kjVbox" hidden>
-        <div class="kj-vframe"><div id="kjPlayer"></div></div>
-        <div class="kj-minibar" id="kjMinibar"></div>
-        <button type="button" class="kj-vclose" id="kjVclose" aria-label="小さい動画をしまう">×</button>
+  <div class="kj-parts" id="kjParts" role="group" aria-label="解く科目の組"></div>
+  <div class="kj-clock" id="kjClock" aria-live="off">
+    <p class="kj-cl-src" id="kjSrc"></p>
+    <div class="kj-cl-grid">
+      <div>
+        <p class="kj-cl-now" id="kjNow"></p>
+        <p class="kj-cl-big" id="kjBig"></p>
+        <p class="kj-cl-sub" id="kjSub"></p>
       </div>
-      <div class="kj-prep" id="kjPrep" hidden></div>
+      <ol class="kj-tt" id="kjTT"></ol>
     </div>
-    <div class="kj-clock" id="kjClock" aria-live="off"></div>
+    <div class="kj-clbtns">
+      <button type="button" class="secondary" id="kjSelf">自分の時刻で始める</button>
+      <button type="button" class="secondary" id="kjLive" hidden>みんなの時計にもどす</button>
+      <button type="button" class="secondary" id="kjSnd" aria-pressed="false">開始と終了の音：切</button>
+    </div>
+    <p class="note" id="kjSelfNote" hidden></p>
   </div>
   <div class="kj-people" id="kjPeople" hidden>
     <button type="button" class="primary" id="kjJoin">参加する</button>
     <div class="kj-num" id="kjJoinN"></div>
     <div class="kj-num" id="kjNowN"></div>
+    <div class="kj-num" id="kjScoreN"></div>
   </div>
-  <p class="note" id="kjRule">試験中のチャットは応援だけ。答えの話は、終わってからにしましょう。</p>
+  <p class="note" id="kjRule">時計は日本時間で、だれが開いても同じです。遅れた人や別の日に解く人は、「自分の時刻で始める」を使えます。</p>
 </section>
+<div class="kj-mini" id="kjMini" hidden><span id="kjMiniT"></span><button type="button" id="kjMiniX" aria-label="小さい時計をしまう">×</button></div>
 
 <div class="card" id="kjSolve" hidden>
   <h2>解く</h2>
@@ -191,16 +188,10 @@
 
 <div class="card" id="kjSay" hidden>
   <h2>ひとこと</h2>
-  <p class="note">解いてみてどうだったか、近いものを1つ選んでください（あとから選び直せます）。ほかの人が選んだひとことに、スタンプを押せます。</p>
+  <p class="note">解いてみてどうだったか、近いものを1つ選んでください（あとから選び直せます）。ほかの人が選んだひとことに、スタンプを押せます。試験中は選ぶだけにして、答えの話は終わってからにしましょう。</p>
   <div class="kj-says" id="kjSays"></div>
   <p class="note" id="kjSayN"></p>
   <ul class="kj-res" id="kjRes"></ul>
-</div>
-
-<div class="card" id="kjChatCard" hidden>
-  <h2>チャット欄</h2>
-  <p class="note">YouTube のチャット欄です。プレミア公開のあいだだけ出ます。出ないときは <a id="kjChatLink" href="#" target="_blank" rel="noopener">YouTube で開く</a>。</p>
-  <iframe class="kj-chat" id="kjChat" title="YouTube のチャット欄" loading="lazy"></iframe>
 </div>
 
 <div class="card" id="kjNext" hidden>
@@ -210,7 +201,7 @@
 
 <div class="card" id="kjListCard">
   <h2>会場の一覧</h2>
-  <p class="note">11/29〜1/9 の週末を中心に、本番と同じ時間割で解きます。動画はプレミア公開で流すので、同じ時刻に解いている人がいます。</p>
+  <p class="note">11/29〜1/9 に、本番と同じ時間割で解きます。一人でも、時計と時間割だけで最後まで解けます。</p>
   <ul class="kj-list" id="kjList"></ul>
 </div>
 
@@ -220,14 +211,15 @@
 <script src="kakomon/kakomon-pdf.js?v=20261219a"></script>
 <script src="plan-store.js?v=20261221a"></script>
 <script src="social.js?v=20261202a"></script>
-<script src="kaijo-data.js?v=20261202a"></script>
+<script src="kaijo-data.js?v=20261222a"></script>
 <script src="jikosaiten/jikosaiten-config.js?v=20261202a"></script>
 <script src="jikosaiten/jiko-core.js?v=20261202b"></script>
 <script>
 // 「みんなで解こう 共通テスト」の会場（2026-12-02）。
 // 本人「人とのつながりが、こういうサービスには最も重要だと思っていて」「会場ページを作って、そこで解かせるのはいかがでしょう。Youtube と連携可能だし」
 // 芯は「同じ時刻に、同じ問題を、同じように解いている人がいると分かること」。
-// - 上：YouTube の時計の動画（IFrame Player API・youtube-nocookie）。下へずらすと右下に小さく残る。動画の再生位置から残り時間を出す
+// - 上：サイトの中の時計。その回の時間割と日本時間の今から出す（だれが開いても同じ）。「自分の時刻で始める」は localStorage に残す。下へずらすと右下に小さく残る
+// - YouTube は使わない（2026-12-22）。?now=2026-12-22T13:10 で日本時間の今を仮に決められる（確かめ用）。人数は2人以上のときだけ出す
 // - 参加する・いま解いている人（social.js の window.HSSocial。集計サーバーが古いときは部品ごと出さない）
 // - 解く（問題の PDF と過去問演習への入口。マークシート風の解答欄は #kaijoSheet に、あとから入る）
 // - 点数を送る → この回の分布と自分の位置／ひとこと・スタンプ／次の回を予定に入れる
@@ -243,14 +235,22 @@
   var SO = window.HSSocial || null;
   var WD = ["日", "月", "火", "水", "木", "金", "土"];
 
-  // ---- 日付と時刻（端末の時刻。日本で使われる前提。plan-store.js と同じ）
+  // ---- 日付と時刻（日本時間。端末のタイムゾーンに関わらず同じ。?now= で確かめ用に今を決められる）
   function pad(n) { return (n < 10 ? "0" : "") + n; }
-  function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
-  function today() { return ymd(new Date()); }
+  var OFF = 0;
+  (function () {
+    var q = new URLSearchParams(location.search).get("now");
+    var m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(:\d{2})?$/.exec(q || "");
+    if (m) { var t = Date.parse(m[1] + "T" + m[2] + (m[3] || ":00") + "+09:00"); if (!isNaN(t)) OFF = t - Date.now(); }
+  })();
+  function nowMs() { return Date.now() + OFF; }
+  function jst(ms) { return new Date(ms + 9 * 3600 * 1000); }   // getUTC* で日本時間の値が読める
+  function today() { return jst(nowMs()).toISOString().slice(0, 10); }
+  function secOfDay(ms) { var d = jst(ms); return d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds(); }
   function mdw(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); var d = new Date(+m[1], +m[2] - 1, +m[3]); return (d.getMonth() + 1) + "/" + d.getDate() + "（" + WD[d.getDay()] + "）"; }
   function toMin(s) { var m = /^(\d{1,2}):(\d{2})$/.exec(s || ""); return m ? +m[1] * 60 + +m[2] : 0; }
   function mmss(sec) { sec = Math.max(0, Math.floor(sec)); var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return (h ? h + ":" + pad(m) : String(m)) + ":" + pad(s); }
-  function stamp(iso) { var d = iso ? new Date(iso) : new Date(); if (isNaN(d)) d = new Date(); return (d.getMonth() + 1) + "/" + d.getDate() + " " + d.getHours() + ":" + pad(d.getMinutes()) + " 時点"; }
+  function stamp(iso) { var d = iso ? new Date(iso) : new Date(nowMs()); if (isNaN(d)) d = new Date(nowMs()); var j = jst(d.getTime()); return (j.getUTCMonth() + 1) + "/" + j.getUTCDate() + " " + j.getUTCHours() + ":" + pad(j.getUTCMinutes()) + " 時点"; }
 
   // ---- 会場の一覧（どのページでも下に出す）
   var rid = new URLSearchParams(location.search).get("r") || "";
@@ -277,103 +277,64 @@
   var past = R.date < today();
   document.title = "みんなで解こう " + R.title + " — 星飛ぶの勉強部屋";
   $("kjTitle").textContent = "みんなで解こう　" + R.title;
-  $("kjLead").textContent = mdw(R.date) + "　" + R.videos.map(function (v) { return (v.part === 1 ? "1日目の科目 " : "2日目の科目 ") + v.start + "〜"; }).join("・") +
-    "。同じ時刻に、同じ問題を解く会場です。" + (past ? "この回は終わりましたが、動画に合わせて解き、点数を送ることはできます。" : "") + (R.note ? R.note : "");
+  $("kjLead").textContent = mdw(R.date) + "　" + [1, 2].filter(function (p) { return (SLOTS[p] || []).length; }).map(function (p) { return (p === 1 ? "1日目の科目 " : "2日目の科目 ") + SLOTS[p][0].from + "〜"; }).join("・") +
+    "。同じ時刻に、同じ過去問を、このページの時計で解きます。" + (past ? "この回は終わりましたが、「自分の時刻で始める」で解き、点数を送れます。" : "") + (R.note ? R.note : "");
   $("kjRoom").hidden = false;
 
-  // ---- 時計の動画の切りかえ（1日目の科目・2日目の科目）
-  var part = 1;
-  (function autoPart() {
+  // ---- 解く科目の組の切りかえ（1日目の科目・2日目の科目）
+  var part = 1, partManual = false;
+  function autoPart() {
     var p1 = SLOTS[1] || [];
-    if (R.date === today() && p1.length) {
-      var n = new Date(), nowMin = n.getHours() * 60 + n.getMinutes();
-      if (nowMin >= toMin(p1[p1.length - 1].to)) part = 2;
-    }
-  })();
-  function vid() { return R.videos.filter(function (v) { return v.part === part; })[0] || {part: part, id: "", start: "", at: null}; }
+    if (!partManual && R.date === today() && p1.length && secOfDay(nowMs()) >= toMin(p1[p1.length - 1].to) * 60) part = 2;
+  }
   function drawParts() {
-    $("kjParts").innerHTML = R.videos.map(function (v) {
-      var s = SLOTS[v.part] || [];
-      return '<button type="button" data-part="' + v.part + '" aria-pressed="' + (v.part === part) + '">' + (v.part === 1 ? "1日目の科目" : "2日目の科目") +
-        "<small>" + esc(v.start) + "〜　" + esc(s.map(function (x) { return x.name.replace(/（.*?）/, ""); }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join("・")) + "</small></button>";
+    $("kjParts").innerHTML = [1, 2].filter(function (p) { return (SLOTS[p] || []).length; }).map(function (p) {
+      var s = SLOTS[p];
+      return '<button type="button" data-part="' + p + '" aria-pressed="' + (p === part) + '">' + (p === 1 ? "1日目の科目" : "2日目の科目") +
+        "<small>" + esc(s[0].from) + "〜　" + esc(s.map(function (x) { return x.name.replace(/（.*?）/, ""); }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join("・")) + "</small></button>";
     }).join("");
   }
   $("kjParts").addEventListener("click", function (e) {
     var b = e.target.closest("[data-part]"); if (!b) return;
-    part = +b.dataset.part; drawParts(); showVideo(); tick(); drawChat();
+    part = +b.dataset.part; partManual = true; drawParts(); lastKey = ""; tick();
   });
 
-  // ---- YouTube（IFrame Player API。外のライブラリはこれだけ）
-  var player = null, playerOk = false, apiAsked = false, fallback = false;
-  function showVideo() {
-    var v = vid();
-    $("kjVslot").classList.toggle("has-video", !!v.id);
-    $("kjVbox").hidden = !v.id;
-    $("kjPrep").hidden = !!v.id;
-    if (!v.id) {
-      if (player && playerOk) { try { player.stopVideo(); } catch (e) {} }
-      $("kjPrep").innerHTML = "<p><b>時計の動画は準備中です。</b></p><p class=\"note\">動画ができたら、ここに出ます。それまでは、チャンネルの予告を見てください。当日は、下の時計がいまの時刻で動きます。</p>" +
-        '<p><a href="' + esc(window.KAIJO_CHANNEL) + '" target="_blank" rel="noopener">星飛ぶの YouTube チャンネルへ ↗</a></p>';
-      return;
-    }
-    if (player && playerOk) { try { player.cueVideoById(v.id); } catch (e) {} return; }
-    if (fallback) { plainFrame(v.id); return; }
-    loadApi();
-  }
-  function plainFrame(id) {
-    $("kjPlayer").outerHTML = '<iframe id="kjPlayer" src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) +
-      '?playsinline=1&rel=0" title="時計の動画" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
-  }
-  function loadApi() {
-    if (apiAsked) return; apiAsked = true;
-    var prev = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = function () {
-      if (typeof prev === "function") try { prev(); } catch (e) {}
-      var v = vid(); if (!v.id) return;
-      try {
-        player = new YT.Player("kjPlayer", {
-          host: "https://www.youtube-nocookie.com", videoId: v.id, width: "100%", height: "100%",
-          playerVars: {playsinline: 1, rel: 0},
-          events: {onReady: function () { playerOk = true; tick(); }, onStateChange: function () { tick(); }}
-        });
-      } catch (e) { fallback = true; plainFrame(v.id); }
-    };
-    var s = document.createElement("script");
-    s.src = "https://www.youtube.com/iframe_api"; s.async = true;
-    s.onerror = function () { fallback = true; if (vid().id) plainFrame(vid().id); };
-    document.head.appendChild(s);
-    // 読みこめない（遮断・電波）ときは、ふつうの埋めこみで動画だけ出す（時計はいまの時刻で動く）
-    setTimeout(function () { if (!playerOk && !fallback && !player) { fallback = true; if (vid().id) plainFrame(vid().id); } }, 10000);
-  }
-
-  // 下へずらすと、右下に小さく残す（× でしまうと、上に戻るまで出さない）
-  var miniOff = false;
-  if ("IntersectionObserver" in window) {
-    new IntersectionObserver(function (es) {
-      var out = !es[0].isIntersecting && es[0].boundingClientRect.top < 0;
-      if (!out) miniOff = false;
-      $("kjVbox").classList.toggle("is-mini", out && !miniOff && !!vid().id);
-    }, {threshold: 0}).observe($("kjVslot"));
-  }
-  $("kjVclose").addEventListener("click", function () { miniOff = true; $("kjVbox").classList.remove("is-mini"); });
-
-  // ---- 時計：動画の再生位置（途中から入っても合う）→ 当日はいまの時刻 → それ以外は時間割だけ
-  function relNow() {
-    var v = vid(), slots = SLOTS[part] || [];
-    if (!slots.length) return null;
-    if (player && playerOk && typeof v.at === "number") {
-      var st = -1; try { st = player.getPlayerState(); } catch (e) {}
-      if (st === 1 || st === 2 || st === 3) {
-        var t = 0; try { t = player.getCurrentTime(); } catch (e) {}
-        // 動画を見ているときは、動画の時程どおりに（流している時刻と合わなくてもよい）
-        return {rel: t - v.at, src: "動画の再生位置に合わせています"};
+  // ---- 時計：その回の時間割と日本時間の今から出す。「自分の時刻で始める」は押した時刻から同じ時間割で数える
+  var SELF_KEY = function () { return "hs-kaijo-self:" + R.id + ":" + part; };
+  function getSelf() { try { var v = Number(localStorage.getItem(SELF_KEY())); return v > 0 ? v : 0; } catch (e) { return 0; } }
+  function setSelf(v) { try { if (v) localStorage.setItem(SELF_KEY(), String(v)); else localStorage.removeItem(SELF_KEY()); } catch (e) {} }
+  var soundOn = false, actx = null, lastKey = "";
+  function beep(times) {
+    if (!soundOn || !actx) return;
+    try {
+      for (var k = 0; k < times; k++) {
+        var o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + k * 0.4;
+        o.type = "sine"; o.frequency.value = 880; o.connect(g); g.connect(actx.destination);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+        o.start(t); o.stop(t + 0.3);
       }
+    } catch (e) {}
+  }
+  $("kjSnd").addEventListener("click", function () {
+    soundOn = !soundOn;
+    if (soundOn) {
+      try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.resume) actx.resume(); } catch (e) { soundOn = false; toast("この端末では音が出せません", true); }
     }
-    if (R.date === today()) {
-      var n = new Date(), sec = n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds();
-      return {rel: sec - toMin(slots[0].from) * 60, src: "いまの時刻に合わせています（本番と同じ時間割）"};
-    }
-    return null;
+    $("kjSnd").setAttribute("aria-pressed", soundOn ? "true" : "false");
+    $("kjSnd").textContent = "開始と終了の音：" + (soundOn ? "入" : "切");
+    if (soundOn) beep(1);
+  });
+  $("kjSelf").addEventListener("click", function () {
+    if (getSelf() && !confirm("いまの自分の時計を、最初からやり直します。よいですか。")) return;
+    setSelf(nowMs()); lastKey = ""; tick();
+  });
+  $("kjLive").addEventListener("click", function () { setSelf(0); lastKey = ""; tick(); });
+
+  function relNow(slots) {
+    var st = getSelf();
+    if (st) return {rel: (nowMs() - st) / 1000, mode: "self"};
+    if (R.date === today()) return {rel: secOfDay(nowMs()) - toMin(slots[0].from) * 60, mode: "live"};
+    return {rel: null, mode: R.date > today() ? "future" : "past"};
   }
   function where(slots, rel) {
     var t = toMin(slots[0].from) * 60 + rel;
@@ -384,34 +345,64 @@
     }
     return {mode: "end", i: slots.length};
   }
+  function days(a, b) { return Math.round((Date.parse(a + "T00:00:00Z") - Date.parse(b + "T00:00:00Z")) / 86400000); }
+  var miniText = "", miniShow = false, miniOff = false;
   function tick() {
-    var slots = SLOTS[part] || [], r = relNow(), w = r ? where(slots, r.rel) : null, h = "", mini = "";
-    if (!slots.length) { $("kjClock").innerHTML = ""; return; }
-    if (!w) {
-      h += '<p class="kj-cl-src">' + (past ? "この回は終わりました。動画を流すと、その再生位置で残り時間が出ます。" : "当日は、ここに残り時間が出ます。") + "</p>";
-      h += '<p class="kj-cl-now">' + (part === 1 ? "1日目の科目" : "2日目の科目") + "の時間割</p>";
-    } else if (w.mode === "exam") {
-      var s = slots[w.i];
-      h += '<p class="kj-cl-src">' + esc(r.src) + '</p><p class="kj-cl-now">いま：' + esc(s.name) + '</p><p class="kj-cl-big">残り ' + mmss(w.left) + '</p><p class="kj-cl-sub">' + s.from + "〜" + s.to + "</p>";
-      mini = esc(s.name.replace(/（.*?）/, "")) + "　残り " + mmss(w.left);
-    } else if (w.mode === "wait") {
-      var nx = slots[w.i];
-      h += '<p class="kj-cl-src">' + esc(r.src) + '</p><p class="kj-cl-now">' + (w.i === 0 ? "試験開始まで" : "休み時間。次は " + esc(nx.name)) +
-        '</p><p class="kj-cl-big">あと ' + mmss(w.left) + '</p><p class="kj-cl-sub">' + esc(nx.name) + "は " + nx.from + " から</p>";
-      mini = (w.i === 0 ? "開始まで " : "次の試験まで ") + mmss(w.left);
+    autoPart();
+    var slots = SLOTS[part] || [];
+    if (!slots.length) { $("kjClock").hidden = true; return; }
+    var r = relNow(slots), w = r.rel === null ? null : where(slots, r.rel);
+    var src = "", now = "", big = "", sub = "", mini = "";
+    if (r.mode === "future") {
+      src = "この回は " + mdw(R.date) + "です。当日は、ここに残り時間が出ます。";
+      now = "まだ始まっていません"; big = "あと " + days(R.date, today()) + " 日"; sub = "始まりは " + slots[0].from + "（日本時間）";
+    } else if (r.mode === "past") {
+      src = "この回は終わりました。「自分の時刻で始める」で、同じ時間割で解けます。";
+      now = (part === 1 ? "1日目の科目" : "2日目の科目") + "の時間割"; big = "この回は終わりました";
     } else {
-      h += '<p class="kj-cl-src">' + esc(r.src) + '</p><p class="kj-cl-now">' + (part === 1 ? "1日目の科目" : "2日目の科目") + "は、すべて終わりました。おつかれさまでした。</p>";
-      mini = "おつかれさまでした";
+      src = r.mode === "self" ? "自分の時刻から数えています（" + stamp(getSelf()).replace(" 時点", "") + " に開始）" : "日本時間の今の時刻に合わせています（本番と同じ時間割）";
+      if (w.mode === "exam") {
+        var s = slots[w.i];
+        now = "いま：" + s.name; big = "残り " + mmss(w.left); sub = s.from + "〜" + s.to + (w.i + 1 < slots.length ? "　次は " + slots[w.i + 1].name.replace(/（.*?）/, "") : "　これが最後です");
+        mini = s.name.replace(/（.*?）/, "") + "　残り " + mmss(w.left);
+      } else if (w.mode === "wait") {
+        var nx = slots[w.i];
+        now = w.i === 0 ? "試験開始まで" : "休み時間。次は " + nx.name; big = "あと " + mmss(w.left); sub = nx.name + "は " + nx.from + " から";
+        mini = (w.i === 0 ? "開始まで " : "次の試験まで ") + mmss(w.left);
+      } else {
+        now = (part === 1 ? "1日目の科目" : "2日目の科目") + "は、すべて終わりました"; big = "この回は終わりました"; sub = "おつかれさまでした。点数とひとことを送れます。";
+        mini = "おつかれさまでした";
+      }
+      var key = w.mode + ":" + w.i;
+      if (lastKey && key !== lastKey) { if (w.mode === "exam") beep(1); else if (lastKey.indexOf("exam:") === 0) beep(2); }
+      lastKey = key;
     }
-    h += '<ol class="kj-tt">' + slots.map(function (s, i) {
+    $("kjSrc").textContent = src; $("kjNow").textContent = now; $("kjBig").textContent = big; $("kjSub").textContent = sub;
+    var tt = slots.map(function (s, i) {
       var cls = w && w.mode === "exam" && w.i === i ? "is-now" : w && i < w.i ? "is-done" : "";
-      return '<li class="' + cls + '"><span>' + s.from + "〜" + s.to + "</span><span>" + esc(s.name) + "</span></li>";
-    }).join("") + "</ol>";
-    var el = $("kjClock");
-    if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
-    $("kjMinibar").textContent = mini || "時計の動画";
+      return '<li class="' + cls + '"' + (cls === "is-now" ? ' aria-current="true"' : "") + "><span>" + s.from + "〜" + s.to + "</span><span>" + esc(s.name) + "</span></li>";
+    }).join("");
+    if ($("kjTT").dataset.h !== tt) { $("kjTT").innerHTML = tt; $("kjTT").dataset.h = tt; }
+    var st = getSelf();
+    $("kjLive").hidden = !st || R.date !== today();
+    $("kjSelf").textContent = st ? "自分の時計を最初からやり直す" : "自分の時刻で始める";
+    var note = $("kjSelfNote");
+    note.hidden = !st;
+    if (st) note.textContent = "自分の時計は、この端末に残ります。閉じても、同じ時刻から続きます。" + (R.date === today() ? "やめるときは「みんなの時計にもどす」を押します。" : "");
+    miniText = mini; $("kjMiniT").textContent = mini;
+    $("kjMini").hidden = !(miniShow && miniText);
   }
-  drawParts(); showVideo(); tick();
+  // 下へずらすと、右下に小さく残す（× でしまうと、上に戻るまで出さない）
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (es) {
+      var out = !es[0].isIntersecting && es[0].boundingClientRect.top < 0;
+      if (!out) miniOff = false;
+      miniShow = out && !miniOff;
+      $("kjMini").hidden = !(miniShow && miniText);
+    }, {threshold: 0}).observe($("kjClock"));
+  }
+  $("kjMiniX").addEventListener("click", function () { miniOff = true; miniShow = false; $("kjMini").hidden = true; });
+  autoPart(); drawParts(); tick();
   setInterval(tick, 1000);
 
   // ---- 解く：問題の PDF と過去問演習への入口
@@ -479,31 +470,6 @@
     });
   })();
 
-  // ---- チャット欄（動画 id があり、プレミアの前後の時間だけ。出なければ消す）
-  var chatTimer = 0;
-  function drawChat() {
-    var v = vid(), slots = SLOTS[part] || [], card = $("kjChatCard"), f = $("kjChat");
-    var on = false;
-    if (v.id && R.date === today() && slots.length) {
-      var n = new Date(), m = n.getHours() * 60 + n.getMinutes();
-      on = m >= toMin(v.start) - 30 && m <= toMin(slots[slots.length - 1].to) + 60;
-    }
-    clearTimeout(chatTimer);
-    if (!on) { card.hidden = true; f.removeAttribute("src"); return; }
-    var src = "https://www.youtube.com/live_chat?v=" + encodeURIComponent(v.id) + "&embed_domain=hoshitobu.github.io";
-    $("kjChatLink").href = "https://www.youtube.com/live_chat?v=" + encodeURIComponent(v.id);
-    if (f.getAttribute("src") !== src) {
-      var loaded = false;
-      f.onload = function () { loaded = true; };
-      f.setAttribute("src", src);
-      // 15秒たっても読みこめなければ、欄ごと消す（中身の「チャットは無効です」などは外から確かめられない）
-      chatTimer = setTimeout(function () { if (!loaded) { card.hidden = true; f.removeAttribute("src"); } }, 15000);
-    }
-    card.hidden = false;
-  }
-  drawChat();
-  setInterval(drawChat, 5 * 60 * 1000);
-
   // ================================================================ つながり（集計サーバーが使えるときだけ）
   if (!SO) return;
   var TGT = {round: R.id}, KEY = "r:" + R.id, SUM = null;
@@ -522,25 +488,31 @@
     SO.ping(TGT).then(drawNow);
     // 開いているあいだは10分ごとに知らせる（サーバーは同じ端末を90分のあいだ二重に数えない）
     setInterval(function () { if (document.visibilityState === "visible") SO.ping(TGT).then(drawNow); }, 10 * 60 * 1000);
+    setInterval(function () { if (document.visibilityState === "visible") refresh(); }, 2 * 60 * 1000);
   });
-  function refresh() { return SO.summary(true).then(function (s) { if (s) { SUM = s; drawPeople(); drawSay(); drawDist(); } }); }
+  function refresh() { return SO.summary(true).then(function (s) { if (s) { SUM = s; NOW_N = (s.now && s.now[KEY]) || NOW_N; drawPeople(); drawSay(); drawDist(); } }); }
 
-  // ---- 参加する・いま解いている人
+  // ---- 参加する・いま解いている人・送られた点数（人数が少ないときは数を出さない：いま解いている人は2人以上、点数は1件以上のときだけ）
+  var NOW_N = 0;
+  function scoreN() { var c = SUM && SUM.score && SUM.score[KEY], n = 0; if (c) Object.keys(c).forEach(function (k) { n += (c[k] && c[k].n) || 0; }); return n; }
   function drawPeople() {
-    var n = (SUM.join && SUM.join[KEY]) || 0, joined = !!SO.mine()["join:" + R.id];
+    var joined = !!SO.mine()["join:" + R.id], n = (SUM.join && SUM.join[KEY]) || 0;
     $("kjJoin").textContent = joined ? "参加しています" : "参加する";
     $("kjJoin").disabled = joined;
-    $("kjJoinN").innerHTML = "参加する人 <b>" + n + "</b>人<small>このサイトで「参加する」を押した人の数（" + esc(stamp(SUM.at)) + "）</small>";
-    if (!$("kjNowN").innerHTML) drawNow(null);
+    $("kjJoinN").innerHTML = n >= 2 ? "参加する人 <b>" + n + "</b>人" : "";
+    if (!NOW_N) NOW_N = (SUM.now && SUM.now[KEY]) || 0;
+    drawNow(null);
+    var sn = scoreN();
+    $("kjScoreN").innerHTML = sn >= 1 ? "送られた点数 <b>" + sn + "</b>件" : "";
   }
   function drawNow(r) {
-    var n = r && r.ok ? r.n : (SUM && SUM.now && SUM.now[KEY]) || 0;
-    $("kjNowN").innerHTML = "いま解いている人 <b>" + n + "</b>人<small>直近90分にこの会場を開いた人の数（このサイトだけ・" + esc(stamp(r && r.ok ? null : SUM && SUM.at)) + "）</small>";
+    if (r && r.ok) NOW_N = r.n;
+    $("kjNowN").innerHTML = NOW_N >= 2 ? "いま <b>" + NOW_N + "</b>人が解いています<small>直近90分にこの会場を開いた人の数（このサイトだけ）</small>" : "";
   }
   $("kjJoin").addEventListener("click", function () {
     var b = $("kjJoin"); b.disabled = true;
     SO.join(R.id).then(function (r) {
-      if (r && r.ok) { toast("参加しました。当日、同じ時刻に解きましょう"); refresh(); }
+      if (r && r.ok) { toast("参加しました。当日は、同じ時刻に解きましょう"); refresh(); }
       else { b.disabled = false; toast(r && r.error ? r.error : "いまは送れませんでした。時間をおいてもう一度押してください", true); }
     });
   });
@@ -620,8 +592,7 @@
     var mine = SO.mine()["score:" + R.id + ":" + s.sid];
     var h = "<h3>" + esc(s.name) + "の分布</h3>";
     if (!cell || !cell.dist) {
-      var n = cell ? cell.n : 0;
-      h += '<p class="note">2人以上そろうと、分布が出ます（いま ' + n + "人。このサイトでこの回の会場に点数を送った人の数・" + esc(stamp(SUM.at)) + "）。</p>";
+      h += '<p class="note">2人以上の点数がそろうと、分布が出ます。</p>';
       $("kjDist").innerHTML = h; return;
     }
     var top = Math.max.apply(null, cell.dist) || 1, me = mine ? Math.min(cell.dist.length - 1, Math.floor(mine.score / cell.bin)) : -1;

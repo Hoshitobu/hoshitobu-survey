@@ -1,23 +1,16 @@
-/* 「みんなで解こう 共通テスト」の会場（kaijo.html）の回の表。2026-12-02
- * 正本は 共通テスト過去問解説\_横断\企画_みんなで解く_日程.md（11/25 決定・同日の組み直しのあと）。日程を変えたら、ここも直す。
- * 本人「会場ページを作って、そこで解かせるのはいかがでしょう。Youtube と連携可能だし」
+/* 「みんなで解こう 共通テスト」の会場（kaijo.html）の回の表。2026-12-22（YouTube の時計の動画をやめ、ページの中の時計にした）
+ * 正本は 共通テスト過去問解説\_横断\企画_みんなで解く_日程.md。日程を変えたら、ここも直す。
  *
- * 1回＝1日。時計の動画は2本（1日目の科目・2日目の科目）。
+ * 1回＝1日。時計は、この表の時間割と日本時間の今の時刻から、ページが出す（動画はない）。
  *   id      … 回の id（kaijo.html?r=<id>。集計サーバーの回の id にもなるので、一度決めたら変えない）
  *   date    … 日付（日本の日付）
  *   year・kind … 過去問演習（kakomon-data.js の KAKOMON_EXAMS）の年度と試験。パックの回は kind:"pack"、逃した回は kind:"free"
- *   course  … 時程（下の KAIJO_TIMES の new か old）
- *   videos  … part 1＝1日目の科目、part 2＝2日目の科目
- *     id    … YouTube の動画 id（https://youtu.be/<ここ>）。未定は ""（ページには「準備中」とチャンネルへの入口）
- *     start … プレミア公開の始まりの時刻（告知と同じ）
- *     at    … 最初の試験の「解答を始めてください」が、動画の何秒目か。未定は null（当日はいまの時刻で時計を出す）
- * 動画ができたら id と at を入れる（sitemap-nav.js の MINNAS の url とそろえる）。
+ *   course  … 時程（下の KAIJO_TIMES の new か old）。part 1＝1日目の科目、part 2＝2日目の科目
  */
-window.KAIJO_CHANNEL = "https://www.youtube.com/channel/UCr70QjMPBkxJ1PT0CQhJvQA";
 
 /* 時程（分の単位。sids はその枠で解く科目の、過去問演習の sid）
  * new：新課程（2025・2026、パック）。日程のメモの「1日の時間割」のとおり
- * old：旧課程（2021〜2024）。数学ⅡB 60分・国語 80分・情報Ⅰなし。時計の動画（旧課程の2本）ができたら、時刻をその動画に合わせて確かめる */
+ * old：旧課程（2021〜2024）。国語 80分・数学ⅡB 60分・情報Ⅰなし */
 window.KAIJO_TIMES = {
   "new": {
     1: [
@@ -66,31 +59,19 @@ window.KAIJO_PACK_SUBJECTS = [
 ];
 
 window.KAIJO_ROUNDS = [
-  {id: "2026-honshi", date: "2026-11-29", title: "2026 本試", year: 2026, kind: "本試験", course: "new",
-   videos: [{part: 1, id: "Gcr4PpO0fs4", start: "08:15", at: null}, {part: 2, id: "", start: "15:10", at: null}]},
-  {id: "2025-honshi", date: "2026-12-06", title: "2025 本試", year: 2025, kind: "本試験", course: "new",
-   videos: [{part: 1, id: "ect3Te1fJLs", start: "08:15", at: 900}, {part: 2, id: "sRSm5y5TmkI", start: "15:10", at: 600}]},
-  {id: "2024-honshi", date: "2026-12-13", title: "2024 本試", year: 2024, kind: "本試験", course: "old",
-   videos: [{part: 1, id: "", start: "08:15", at: null}, {part: 2, id: "", start: "15:10", at: null}]},
-  {id: "2023-honshi", date: "2026-12-22", title: "2023 本試", year: 2023, kind: "本試験", course: "old",
-   videos: [{part: 1, id: "", start: "08:15", at: null}, {part: 2, id: "", start: "15:10", at: null}]},
-  {id: "2022-honshi", date: "2026-12-24", title: "2022 本試", year: 2022, kind: "本試験", course: "old",
-   videos: [{part: 1, id: "", start: "08:15", at: null}, {part: 2, id: "", start: "15:10", at: null}]},
-  {id: "2024-tsuishi", date: "2026-12-29", title: "2024 追試", year: 2024, kind: "追試験", course: "old",
-   videos: [{part: 1, id: "", start: "08:15", at: null}, {part: 2, id: "", start: "15:10", at: null}]},
-  {id: "2025-tsuishi", date: "2026-12-31", title: "2025 追試", year: 2025, kind: "追試験", course: "new",
-   videos: [{part: 1, id: "", start: "08:15", at: null}, {part: 2, id: "", start: "15:10", at: null}]},
-  {id: "2026-tsuishi", date: "2027-01-02", title: "2026 追試", year: 2026, kind: "追試験", course: "new",
-   videos: [{part: 1, id: "", start: "08:15", at: null}, {part: 2, id: "", start: "15:10", at: null}]},
-  {id: "2021-honshi", date: "2027-01-04", title: "2021 本試（第1日程）", year: 2021, kind: "本試験", course: "old",
-   videos: [{part: 1, id: "", start: "08:15", at: null}, {part: 2, id: "", start: "15:10", at: null}]},
+  {id: "2026-honshi", date: "2026-11-29", title: "2026 本試", year: 2026, kind: "本試験", course: "new"},
+  {id: "2025-honshi", date: "2026-12-06", title: "2025 本試", year: 2025, kind: "本試験", course: "new"},
+  {id: "2024-honshi", date: "2026-12-13", title: "2024 本試", year: 2024, kind: "本試験", course: "old"},
+  {id: "2023-honshi", date: "2026-12-22", title: "2023 本試", year: 2023, kind: "本試験", course: "old"},
+  {id: "2022-honshi", date: "2026-12-24", title: "2022 本試", year: 2022, kind: "本試験", course: "old"},
+  {id: "2024-tsuishi", date: "2026-12-29", title: "2024 追試", year: 2024, kind: "追試験", course: "old"},
+  {id: "2025-tsuishi", date: "2026-12-31", title: "2025 追試", year: 2025, kind: "追試験", course: "new"},
+  {id: "2026-tsuishi", date: "2027-01-02", title: "2026 追試", year: 2026, kind: "追試験", course: "new"},
+  {id: "2021-honshi", date: "2027-01-04", title: "2021 本試（第1日程）", year: 2021, kind: "本試験", course: "old"},
   {id: "pack-momo", date: "2027-01-06", title: "桃パック", kind: "pack", course: "new",
-   note: "パックは自分で買ったものを使います。問題はこのサイトにはありません。",
-   videos: [{part: 1, id: "", start: "08:15", at: null}, {part: 2, id: "", start: "15:10", at: null}]},
+   note: "パックは自分で買ったものを使います。問題はこのサイトにはありません。"},
   {id: "nogashi", date: "2027-01-08", title: "逃した回の問題", kind: "free", course: "new",
-   note: "これまでの回で解けなかった年度を、時計に合わせて解きます。点数は、その年度の回の会場で送れます。",
-   videos: [{part: 1, id: "", start: "08:15", at: null}, {part: 2, id: "", start: "15:10", at: null}]},
+   note: "これまでの回で解けなかった年度を、時計に合わせて解きます。点数は、その年度の回の会場で送れます。"},
   {id: "pack-ao", date: "2027-01-09", title: "青パック（本番1週間前の通し）", kind: "pack", course: "new",
-   note: "パックは自分で買ったものを使います。問題はこのサイトにはありません。",
-   videos: [{part: 1, id: "", start: "08:15", at: null}, {part: 2, id: "", start: "15:10", at: null}]}
+   note: "パックは自分で買ったものを使います。問題はこのサイトにはありません。"}
 ];
