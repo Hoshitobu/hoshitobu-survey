@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>ページが見つかりません — 星飛ぶの勉強部屋</title>
+<script>
+// 2026-12-21 解説 PDF を一番上の住所（https://hoshitobu.github.io/kaisetsu-pdf/）へ移した。古い住所で開かれたら、新しい住所へ送る
+(function () {
+  var p = location.pathname, m, to = "https://hoshitobu.github.io/kaisetsu-pdf/";
+  if ((m = p.match(/^\/hoshitobu-survey\/kyotsu\/(20\d\d)\/([a-z0-9_]+_kaisetsu(?:_tsuishi)?|eng_r_slash)\.pdf$/))) location.replace(to + m[1] + "/" + m[2] + ".pdf");
+  else if ((m = p.match(/^\/hoshitobu-survey\/kaisetsu\/([a-z0-9_]+_2026-2021)\.pdf$/))) location.replace(to + "gappon/" + m[1] + ".pdf");
+})();
+</script>
 <link rel="icon" href="/hoshitobu-survey/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/hoshitobu-survey/style.css?v=20261221a">
 <script src="/hoshitobu-survey/sitemap-nav.js?v=20261221a" defer></script>

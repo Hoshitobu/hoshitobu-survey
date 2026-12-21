@@ -41,8 +41,9 @@
   const OWN_ROUNDS = 20;
   // 解説の冊子 PDF（2026-12-09 本人「問題を提出したときのバナーに出す」）。試験の id → 公開サイトの PDF。
   // 公開サイト（build_pages.py の KAISETSU_SUBJ）に冊子を足したら、ここにも足す。スケジューラからも開けるよう絶対 URL
+  // 2026-12-21 置き場所を一番上の住所の kaisetsu-pdf/ へ移した（build_pages.py の KAISETSU_URL と同じ）
   const KAISETSU_PDF = Object.fromEntries([2021, 2022, 2023, 2024, 2025, 2026].map(y =>
-    [`${y}-IA`, `https://hoshitobu.github.io/hoshitobu-survey/kyotsu/${y}/math1a_kaisetsu.pdf`]));
+    [`${y}-IA`, `https://hoshitobu.github.io/kaisetsu-pdf/${y}/math1a_kaisetsu.pdf`]));
   const REVIEW_MIN = 6;   // 目安の初期値：見直しに残す分
   // 1分に満たない大問は、その時間で解けたのではなく「たどり着けなかった」とみなす（目安や平均の計算に使わない）
   const REACH_MS = 60000;
