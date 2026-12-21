@@ -394,7 +394,11 @@
   }
 
   // ---- つなぐ ---------------------------------------------------------------------------
+  // 分析のページ（bunseki.js）が、同じ計算を呼ぶための出口
+  window.SEISEKI_LIB = {OWNER_TEXT: OWNER_TEXT, collect: collect, subjectsOf: subjectsOf, latestDev: latestDev, natOf: natOf, devOf: devOf,
+    OLD2NEW: OLD2NEW, fmt1: fmt1, ymd: ymd, dshort: dshort, addText: addText};
   document.addEventListener("DOMContentLoaded", function () {
+    if (!$("sjSubject")) return;   // 分析のページなど、推移のページでない所では動かさない
     $("sjSubject").addEventListener("change", function () { state.cur = this.value; drawAll(); });
     Array.prototype.forEach.call(document.querySelectorAll(".sj-seg button"), function (b) {
       b.addEventListener("click", function () {

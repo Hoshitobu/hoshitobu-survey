@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0b0f" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<title>分析 — 星飛ぶの勉強部屋</title>
+<meta name="description" content="記録した点数を、全体・科目別・小問別の順に見渡せます。偏差値、平均点との差、予想得点、落としやすい分野が分かります。">
+<link rel="canonical" href="https://hoshitobu.github.io/hoshitobu-survey/bunseki.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css?v=20261221b">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="sitemap-nav.js?v=20261221b" defer></script>
+<style>
+/* 分析のページだけの見た目（線・棒の色は style.css の変数。明るい・暗いは変数が替える） */
+.bs-sel { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 14px; }
+.bs-sel select { width: auto; max-width: 100%; min-width: 12em; margin: 0; }
+.bs-kpi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
+.bs-kpi div { padding: 14px 12px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.bs-kpi dt { font-size: 13px; color: var(--sub); }
+.bs-kpi dd { margin: 4px 0 0; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bs-kpi small { display: block; margin-top: 2px; font-size: 12px; color: var(--faint); overflow-wrap: anywhere; font-weight: 400; }
+.bs-tbl { width: 100%; border-collapse: collapse; font-size: 14px; table-layout: auto; }
+.bs-tbl th, .bs-tbl td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; vertical-align: top; }
+.bs-tbl th:first-child, .bs-tbl td:first-child { text-align: left; }
+.bs-tbl thead th { font-size: 12px; color: var(--sub); font-weight: 400; }
+.bs-sum { margin: 10px 0 0; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bs-wrap { overflow-x: auto; }
+.bs-pick { border: 0; background: none; padding: 0; margin: 0; width: auto; min-height: 0; font: inherit; font-weight: 700; color: var(--accent-ink); text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.bs-pos { color: var(--ok); } .bs-neg { color: var(--warn); }
+.bs-small { margin: 6px 0 0; font-size: 13px; line-height: 1.7; color: var(--faint); }
+.bs-owner { margin: 14px 0 0; padding: 12px 14px; border-left: 3px solid var(--line-strong); background: var(--tint); font-size: 15px; line-height: 1.85; color: var(--ink); }
+.bs-links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 14px 0 0; font-size: 15px; }
+.bs-rows { margin: 0; padding: 0; list-style: none; }
+.bs-row { display: grid; grid-template-columns: 7.2em minmax(0, 1fr) 11em; gap: 4px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums; }
+.bs-row:first-child { border-top: 1px solid var(--line); }
+.bs-row .bs-nm { overflow-wrap: anywhere; }
+.bs-row .bs-val { text-align: right; white-space: nowrap; }
+.bs-bar { position: relative; height: 10px; border-radius: 5px; background: var(--bar-track); }
+.bs-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--accent-fill); }
+.bs-bar b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
+.bs-leg { margin: 8px 0 0; font-size: 13px; color: var(--sub); }
+.bs-sec { margin: 0 0 6px; font-size: 16px; font-weight: 700; }
+.bs-sub { margin: 22px 0 8px; font-size: 16px; }
+.bs-sub:first-child { margin-top: 0; }
+details.bs-ex { border-bottom: 1px solid var(--line); padding: 8px 0; }
+details.bs-ex summary { cursor: pointer; font-weight: 700; font-size: 15px; }
+.bs-item { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.bs-item:first-child { border-top: 1px solid var(--line); }
+.bs-item .bs-top { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
+.bs-item .bs-top em { margin-left: auto; font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bs-item small { display: block; color: var(--sub); font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
+.bs-memo { margin: 4px 0 0; padding: 6px 10px; border-left: 3px solid var(--line-strong); background: var(--tint); font-size: 14px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bs-why { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; font-size: 15px; }
+.bs-why b { font-variant-numeric: tabular-nums; }
+.bs-list { margin: 0; padding-left: 1.2em; line-height: 1.85; color: var(--sub); }
+@media (max-width: 760px) {
+  .bs-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bs-tbl { font-size: 13px; }
+  .bs-tbl th:nth-child(3), .bs-tbl td:nth-child(3), .bs-tbl th:nth-child(7), .bs-tbl td:nth-child(7) { display: none; }
+  .bs-row { grid-template-columns: 4.6em minmax(0, 1fr) 8.6em; font-size: 13px; }
+}
+</style>
+
+</head>
+<body>
+<header class="hd hd-a">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.1 7.4 7.4 2.1-7.4 2.1L12 21.5l-2.1-7.4L2.5 12l7.4-2.1z" fill="currentColor"/></svg>
+    <div><a class="sitename" href="index.html">星飛ぶの勉強部屋</a></div>
+  </div>
+  <nav class="hd-nav" aria-label="サイトのメニュー" data-nav="20261221b">
+    <div class="hd-item has-kids"><a href="yotei.html"><span class="nl">今日の予定</span><span class="ns" aria-hidden="true" style="display:none">予定</span></a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-today_p" aria-label="「今日の予定」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-today_p"><a href="yotei.html">今日やること<small>過去問・解き直し・早押し</small></a><a href="yotei.html#ytSetupCard">予定を組む<small>何を・いつを自分で決める</small></a><a href="kaijo.html">みんなで解こう<small>週末に、同じ時刻でいっしょに解く</small></a><a href="jikosaiten.html">本番の自己採点<small>1月16日・17日</small></a></div></div>
+    <div class="hd-item has-kids"><a href="kakomon.html">解く</a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-solve" aria-label="「解く」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-solve"><a href="kakomon.html">過去問演習<small>時間を計って、1年分を解く</small></a><a href="mondai.html">問題 PDF の一覧<small>2021〜2026・全科目の問題冊子</small></a><a href="kaisetsu.html">解説 PDF・動画<small>解いたあとに。まちがえた1問から引ける</small></a><a href="ruidai/index.html">類題演習<small>テーマごとに、同じ型の問題を解く</small></a><a href="marksheet.html">マークシートを印刷<small>A4 で印刷して、紙で解く</small></a><a href="books.html">予想問題集<small>パックと科目別の本の選び方</small></a></div></div>
+    <div class="hd-item has-kids"><a href="bunseki.html" aria-current="true">記録</a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-record" aria-label="「記録」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-record"><a href="bunseki.html">分析<small>全体・科目・小問の順に、点数を見渡す</small></a><a href="kakomon.html?view=quick">点数を入れる<small>解いた点を入れる。偏差値と順位が出る</small></a><a href="seiseki.html">成績の推移・予想得点<small>点数と偏差値の流れ、本番の予想点</small></a><a href="kiroku.html">勉強時間<small>日ごと・参考書ごとに見る</small></a><a href="shindan.html">つまずき診断<small>全国と比べて、落としやすい分野を出す</small></a><a href="kyotsu/index.html">平均点・正答率<small>2021〜2026・年度×科目</small></a><a href="results.html">みんなの集計<small>送られた点数の分布とランキング</small></a></div></div>
+    <div class="hd-item has-kids"><a href="seiri/index.html">知識</a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-seiri" aria-label="「知識」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-seiri"><a href="seiri/index.html#today">今日の10分<small>まちがえた問い・早押し・類題</small></a><a href="seiri/index.html#muki">無機化学<small>化学｜早押し・類題演習・流れをつかむ・辞書</small></a><a href="seiri/index.html#zukei">図形の性質<small>数学ⅠA｜早押し・類題演習・流れをつかむ</small></a><a href="seiri/index.html#keiryo">図形と計量<small>数学ⅠA｜早押し・類題演習</small></a></div></div>
+    <div class="hd-item has-kids"><a href="kaisetsu.html">解説</a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-videos" aria-label="「解説」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-videos"><a href="kaisetsu.html">解説 PDF・動画<small>年度・科目ごと。まちがえた1問から引ける</small></a><a href="videos.html">動画の一覧<small>全問解説・図形シリーズ・過去問の使い方</small></a></div></div>
+    <button type="button" class="hd-find" data-focus="1" aria-expanded="false" aria-controls="fd"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.8 12.8L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>検索・地図</span></button>
+  </nav>
+</header>
+<nav class="sub" aria-label="「記録」の中" data-nav="20261221b"><div class="sub-in"><a href="bunseki.html" aria-current="page">分析</a><a href="kakomon.html?view=quick">点数を入れる</a><a href="seiseki.html">成績の推移・予想得点</a><a href="kiroku.html">勉強時間</a><a href="shindan.html">つまずき診断</a><a href="kyotsu/index.html">平均点・正答率</a><a href="results.html">みんなの集計</a></div></nav>
+<main class="bs">
+
+<div class="page-title">
+  <h1>分析</h1>
+  <div class="note">記録した点数を、全体、科目、小問の順に見渡せます。ここでは点数を足せません。点数を入れるのは「点数を入れる」です。</div>
+</div>
+
+<div class="card" id="bsEmpty" hidden>
+  <h2>記録がありません</h2>
+  <div>
+    <p class="note">解いて点数を記録すると、ここに分析が出ます。</p>
+    <p class="bs-links"><a class="hs-next-go" style="display:inline-flex;width:auto" href="kakomon.html">過去問演習で解く</a><a href="kakomon.html?view=quick">点数を入れる</a></p>
+    <p class="note">ほかの機種で記録した分は、<a href="hikitsugi.html">記録を別の端末へ</a>で、この機種に引き継げます。</p>
+  </div>
+</div>
+
+<div id="bsMain" hidden>
+
+<div class="card" id="bsAll">
+  <h2>1 全体</h2>
+  <div>
+    <div class="bs-wrap">
+      <table class="bs-tbl">
+        <thead><tr><th>科目</th><th>最新</th><th>最高</th><th>全国偏差値</th><th>平均との差</th><th>予想得点</th><th>回数</th></tr></thead>
+        <tbody id="bsAllRows"></tbody>
+              </table>
+    </div>
+    <p class="bs-sum" id="bsAllSum" hidden></p>
+    <p class="bs-small">科目の名前を押すと、下の「2 科目別」がその科目に替わります。</p>
+    <p class="bs-owner" id="bsOwner" hidden></p>
+    <div id="bsAllAdj"></div>
+    <p class="bs-links"><a href="seiseki.html">成績の推移・予想得点をくわしく</a></p>
+  </div>
+</div>
+
+<div class="card" id="bsSubj">
+  <h2>2 科目別</h2>
+  <div>
+    <div class="bs-sel"><label for="bsSel" class="note" style="margin:0">科目を選ぶ</label><select id="bsSel"></select></div>
+    <dl class="bs-kpi" id="bsKpi"></dl>
+    <h3 class="bs-sub">年度・回ごとの点</h3>
+    <ul class="bs-rows" id="bsTrend"></ul>
+    <p class="bs-leg">棒は得点率、黒い線は全国の平均点です。上が新しい記録です。</p>
+    <h3 class="bs-sub">大問ごとの得点率</h3>
+    <div id="bsQ"></div>
+    <p class="bs-links"><a href="seiseki.html">グラフで推移を見る</a></p>
+  </div>
+</div>
+
+<div class="card" id="bsItems">
+  <h2>3 小問・単元別</h2>
+  <div>
+    <p class="note" id="bsItemsHead" style="margin-top:0"></p>
+    <h3 class="bs-sub">単元ごとの全国との差</h3>
+    <div id="bsField"></div>
+    <h3 class="bs-sub">みんなが取れているのに落とした設問</h3>
+    <div id="bsMiss"></div>
+    <h3 class="bs-sub">落とした理由</h3>
+    <div id="bsWhy"></div>
+    <h3 class="bs-sub">まぐれで取れた設問</h3>
+    <div id="bsLuck"></div>
+    <h3 class="bs-sub" id="bsMemoH">理由のメモ</h3>
+    <div id="bsMemo"></div>
+    <p class="bs-links"><a href="shindan.html">つまずき診断をくわしく</a><a href="kiroku.html">勉強時間</a></p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>偏差値と予想について</h2>
+  <ul class="bs-list">
+    <li>偏差値は、全国の受験者の中での位置の目安です。</li>
+    <li>その試験の年の全国の平均点と標準偏差から、50＋10×（点数−平均点）÷標準偏差で出しています。</li>
+    <li>過去の年の受験者の値なので、本番の偏差値とは一致しません。</li>
+    <li>予想問題集・追試験など、全国の値がない試験は、点数と得点率だけを出します。</li>
+    <li>予想得点は、新しい5回までの偏差値を、新しい回ほど重くして平均し、最新の本試験の平均点・標準偏差で点数に戻した値です。</li>
+    <li>大問・設問の比較は、過去問演習で○×まで付けた記録だけを使います。全国の値は2023年以降の本試験にあります。</li>
+    <li>計算はこの機種の中だけで行い、記録はどこにも送りません。</li>
+    <li>出典：大学入試センター『科目別成績分布』『設問別得点率及び正答率』。</li>
+  </ul>
+</div>
+</div>
+
+<section class="hs-next" aria-label="次に">
+  <h2>次に</h2>
+  <a class="hs-next-go" href="kakomon.html">過去問演習<small>解いて記録すると、ここに分析が増えます</small></a>
+  <ul class="hs-next-more"><li><a href="kakomon.html?view=quick">点数を入れる</a></li><li><a href="seiseki.html">成績の推移・予想得点</a></li><li><a href="shindan.html">つまずき診断</a></li><li><a href="hikitsugi.html">記録を別の端末へ</a></li></ul>
+</section>
+
+</main>
+<script src="national-stats.js"></script>
+<script src="kakomon/kakomon-adjust.js?v=20261123a"></script>
+<script src="kakomon/kakomon-data.js"></script>
+<script src="seiseki.js?v=20261221b"></script>
+<script src="bunseki.js?v=20261221b"></script>
+<script src="study-timer.js?v=20261201a" defer></script>
+</body>
+</html>

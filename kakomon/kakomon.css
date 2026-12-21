@@ -521,3 +521,29 @@
   .kk .kk-oxcol { gap: 6px; }
   .kk .kk-luckbtn { padding: 1px 6px; font-size: 13px; }
 }
+
+/* マークして採点・メモ（2026-12-21 利用者の要望） */
+.kk .kk-pick { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 2px 0 4px 84px; align-items: flex-start; }
+.kk .kk-pk { display: flex; align-items: flex-start; gap: 8px; max-width: 100%; }
+.kk .kk-pklab { flex: none; min-width: 2.2em; padding-top: 7px; font-size: 14px; color: var(--kk-faint); text-align: right; }
+.kk .kk-pkbtns { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.kk .kk-pkbtns button { width: 36px; height: 36px; padding: 0; border: 1px solid var(--kk-line-strong); border-radius: var(--kk-r); background: transparent; color: var(--kk-sub);
+  font-family: var(--kk-jp); font-size: 16px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.kk .kk-pkbtns button:hover { border-color: var(--kk-ink); color: var(--kk-ink); }
+.kk .kk-pkbtns button[aria-pressed="true"] { background: var(--kk-accent-soft); border-color: var(--kk-accent); color: var(--kk-accent-ink); font-weight: 700; }
+.kk .kk-pkstat { align-self: center; font-size: 14px; color: var(--kk-warn); }
+.kk .kk-memo { grid-column: 1 / -1; padding: 0 0 2px 84px; }
+.kk .kk-memo > summary { cursor: pointer; font-size: 14px; color: var(--kk-faint); width: fit-content; }
+.kk .kk-memo textarea { display: block; width: 100%; max-width: 560px; box-sizing: border-box; margin-top: 4px; font: inherit; font-size: 15px; line-height: 1.6; padding: 6px 8px;
+  border: 1px solid var(--kk-line-strong); border-radius: var(--kk-r); background: var(--kk-field); color: var(--kk-ink); resize: vertical; }
+.kk .kk-memos { margin: 12px 0 0; }
+.kk .kk-memodet > summary { cursor: pointer; font-size: 16px; font-weight: 700; color: var(--kk-ink); }
+.kk .kk-memoul { list-style: none; margin: 8px 0 0; padding: 0; }
+.kk .kk-memoul li { padding: 10px 0; border-top: 1px solid var(--kk-line); }
+.kk .kk-memohead { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; }
+.kk .kk-memotext { margin-top: 4px; font-size: 15px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .kk .kk-pick, .kk .kk-memo { padding-left: 0; }
+  .kk .kk-pkbtns button { width: 38px; height: 38px; }
+  .kk .kk-pklab { min-width: 1.6em; }
+}

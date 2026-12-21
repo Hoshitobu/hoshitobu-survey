@@ -3,6 +3,7 @@
   {
    "id": "2026-IA",
    "year": 2026,
+   "kind": "本試験",
    "sid": "math1a",
    "title": "2026 本試験　数学Ⅰ・数学Ａ",
    "built": "2026-12-02T23:17+09:00"
@@ -10,6 +11,7 @@
   {
    "id": "2026-IIBC",
    "year": 2026,
+   "kind": "本試験",
    "sid": "math2bc",
    "title": "2026 本試験　数学Ⅱ・数学Ｂ・数学Ｃ",
    "built": "2026-12-02T23:17+09:00"
@@ -17,6 +19,7 @@
   {
    "id": "2026-honshi-kokugo",
    "year": 2026,
+   "kind": "本試験",
    "sid": "kokugo",
    "title": "2026 本試験　国語",
    "built": "2026-12-02T23:17+09:00"
@@ -24,6 +27,7 @@
   {
    "id": "2026-honshi-eng_r",
    "year": 2026,
+   "kind": "本試験",
    "sid": "eng_r",
    "title": "2026 本試験　英語リーディング",
    "built": "2026-12-02T23:17+09:00"
@@ -31,6 +35,7 @@
   {
    "id": "2026-honshi-eng_l",
    "year": 2026,
+   "kind": "本試験",
    "sid": "eng_l",
    "title": "2026 本試験　英語リスニング",
    "built": "2026-12-02T23:17+09:00"
@@ -38,6 +43,7 @@
   {
    "id": "2026-honshi-phys",
    "year": 2026,
+   "kind": "本試験",
    "sid": "phys",
    "title": "2026 本試験　物理",
    "built": "2026-12-02T23:17+09:00"
@@ -45,6 +51,7 @@
   {
    "id": "2026-honshi-chem",
    "year": 2026,
+   "kind": "本試験",
    "sid": "chem",
    "title": "2026 本試験　化学",
    "built": "2026-12-02T23:17+09:00"
@@ -52,6 +59,7 @@
   {
    "id": "2026-honshi-bio",
    "year": 2026,
+   "kind": "本試験",
    "sid": "bio",
    "title": "2026 本試験　生物",
    "built": "2026-12-02T23:17+09:00"
@@ -59,6 +67,7 @@
   {
    "id": "2026-honshi-earth",
    "year": 2026,
+   "kind": "本試験",
    "sid": "earth",
    "title": "2026 本試験　地学",
    "built": "2026-12-02T23:17+09:00"
@@ -66,6 +75,7 @@
   {
    "id": "2026-honshi-phys_basic",
    "year": 2026,
+   "kind": "本試験",
    "sid": "phys_basic",
    "title": "2026 本試験　物理基礎",
    "built": "2026-12-02T23:17+09:00"
@@ -73,6 +83,7 @@
   {
    "id": "2026-honshi-chem_basic",
    "year": 2026,
+   "kind": "本試験",
    "sid": "chem_basic",
    "title": "2026 本試験　化学基礎",
    "built": "2026-12-02T23:17+09:00"
@@ -80,6 +91,7 @@
   {
    "id": "2026-honshi-bio_basic",
    "year": 2026,
+   "kind": "本試験",
    "sid": "bio_basic",
    "title": "2026 本試験　生物基礎",
    "built": "2026-12-02T23:17+09:00"
@@ -87,6 +99,7 @@
   {
    "id": "2026-honshi-earth_basic",
    "year": 2026,
+   "kind": "本試験",
    "sid": "earth_basic",
    "title": "2026 本試験　地学基礎",
    "built": "2026-12-02T23:17+09:00"
@@ -94,6 +107,7 @@
   {
    "id": "2026-honshi-info1",
    "year": 2026,
+   "kind": "本試験",
    "sid": "info1",
    "title": "2026 本試験　情報Ⅰ",
    "built": "2026-12-02T23:17+09:00"
@@ -101,6 +115,7 @@
   {
    "id": "2026-honshi-geo",
    "year": 2026,
+   "kind": "本試験",
    "sid": "geo",
    "title": "2026 本試験　地理総合・地理探究",
    "built": "2026-12-02T23:17+09:00"
@@ -108,6 +123,7 @@
   {
    "id": "2026-honshi-jhist",
    "year": 2026,
+   "kind": "本試験",
    "sid": "jhist",
    "title": "2026 本試験　歴史総合・日本史探究",
    "built": "2026-12-02T23:17+09:00"
@@ -115,6 +131,7 @@
   {
    "id": "2026-honshi-whist",
    "year": 2026,
+   "kind": "本試験",
    "sid": "whist",
    "title": "2026 本試験　歴史総合・世界史探究",
    "built": "2026-12-02T23:17+09:00"
@@ -122,6 +139,7 @@
   {
    "id": "2026-honshi-ethics",
    "year": 2026,
+   "kind": "本試験",
    "sid": "ethics",
    "title": "2026 本試験　公共・倫理",
    "built": "2026-12-02T23:17+09:00"
@@ -129,13 +147,127 @@
   {
    "id": "2026-honshi-polieco",
    "year": 2026,
+   "kind": "本試験",
    "sid": "polieco",
    "title": "2026 本試験　公共・政治経済",
    "built": "2026-12-02T23:17+09:00"
   },
   {
+   "id": "2026-tsuishi-math1a",
+   "year": 2026,
+   "kind": "追試験",
+   "sid": "math1a",
+   "title": "2026 追試験　数学Ⅰ・数学Ａ",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2026-tsuishi-math2bc",
+   "year": 2026,
+   "kind": "追試験",
+   "sid": "math2bc",
+   "title": "2026 追試験　数学Ⅱ・数学Ｂ・数学Ｃ",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2026-tsuishi-kokugo",
+   "year": 2026,
+   "kind": "追試験",
+   "sid": "kokugo",
+   "title": "2026 追試験　国語",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2026-tsuishi-eng_r",
+   "year": 2026,
+   "kind": "追試験",
+   "sid": "eng_r",
+   "title": "2026 追試験　英語リーディング",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2026-tsuishi-eng_l",
+   "year": 2026,
+   "kind": "追試験",
+   "sid": "eng_l",
+   "title": "2026 追試験　英語リスニング",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2026-tsuishi-phys",
+   "year": 2026,
+   "kind": "追試験",
+   "sid": "phys",
+   "title": "2026 追試験　物理",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2026-tsuishi-chem",
+   "year": 2026,
+   "kind": "追試験",
+   "sid": "chem",
+   "title": "2026 追試験　化学",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2026-tsuishi-bio",
+   "year": 2026,
+   "kind": "追試験",
+   "sid": "bio",
+   "title": "2026 追試験　生物",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2026-tsuishi-chem_basic",
+   "year": 2026,
+   "kind": "追試験",
+   "sid": "chem_basic",
+   "title": "2026 追試験　化学基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2026-tsuishi-earth_basic",
+   "year": 2026,
+   "kind": "追試験",
+   "sid": "earth_basic",
+   "title": "2026 追試験　地学基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2026-tsuishi-info1",
+   "year": 2026,
+   "kind": "追試験",
+   "sid": "info1",
+   "title": "2026 追試験　情報Ⅰ",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2026-tsuishi-geo",
+   "year": 2026,
+   "kind": "追試験",
+   "sid": "geo",
+   "title": "2026 追試験　地理総合・地理探究",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2026-tsuishi-jhist",
+   "year": 2026,
+   "kind": "追試験",
+   "sid": "jhist",
+   "title": "2026 追試験　歴史総合・日本史探究",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2026-tsuishi-ethics",
+   "year": 2026,
+   "kind": "追試験",
+   "sid": "ethics",
+   "title": "2026 追試験　公共・倫理",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
    "id": "2025-IA",
    "year": 2025,
+   "kind": "本試験",
    "sid": "math1a",
    "title": "2025 本試験　数学Ⅰ・数学Ａ",
    "built": "2026-12-02T23:17+09:00"
@@ -143,6 +275,7 @@
   {
    "id": "2025-IIBC",
    "year": 2025,
+   "kind": "本試験",
    "sid": "math2bc",
    "title": "2025 本試験　数学Ⅱ・数学Ｂ・数学Ｃ",
    "built": "2026-12-02T23:17+09:00"
@@ -150,6 +283,7 @@
   {
    "id": "2025-honshi-kokugo",
    "year": 2025,
+   "kind": "本試験",
    "sid": "kokugo",
    "title": "2025 本試験　国語",
    "built": "2026-12-02T23:17+09:00"
@@ -157,6 +291,7 @@
   {
    "id": "2025-honshi-eng_r",
    "year": 2025,
+   "kind": "本試験",
    "sid": "eng_r",
    "title": "2025 本試験　英語リーディング",
    "built": "2026-12-02T23:17+09:00"
@@ -164,6 +299,7 @@
   {
    "id": "2025-honshi-eng_l",
    "year": 2025,
+   "kind": "本試験",
    "sid": "eng_l",
    "title": "2025 本試験　英語リスニング",
    "built": "2026-12-02T23:17+09:00"
@@ -171,6 +307,7 @@
   {
    "id": "2025-honshi-phys",
    "year": 2025,
+   "kind": "本試験",
    "sid": "phys",
    "title": "2025 本試験　物理",
    "built": "2026-12-02T23:17+09:00"
@@ -178,6 +315,7 @@
   {
    "id": "2025-honshi-chem",
    "year": 2025,
+   "kind": "本試験",
    "sid": "chem",
    "title": "2025 本試験　化学",
    "built": "2026-12-02T23:17+09:00"
@@ -185,6 +323,7 @@
   {
    "id": "2025-honshi-bio",
    "year": 2025,
+   "kind": "本試験",
    "sid": "bio",
    "title": "2025 本試験　生物",
    "built": "2026-12-02T23:17+09:00"
@@ -192,6 +331,7 @@
   {
    "id": "2025-honshi-earth",
    "year": 2025,
+   "kind": "本試験",
    "sid": "earth",
    "title": "2025 本試験　地学",
    "built": "2026-12-02T23:17+09:00"
@@ -199,6 +339,7 @@
   {
    "id": "2025-honshi-phys_basic",
    "year": 2025,
+   "kind": "本試験",
    "sid": "phys_basic",
    "title": "2025 本試験　物理基礎",
    "built": "2026-12-02T23:17+09:00"
@@ -206,6 +347,7 @@
   {
    "id": "2025-honshi-chem_basic",
    "year": 2025,
+   "kind": "本試験",
    "sid": "chem_basic",
    "title": "2025 本試験　化学基礎",
    "built": "2026-12-02T23:17+09:00"
@@ -213,6 +355,7 @@
   {
    "id": "2025-honshi-bio_basic",
    "year": 2025,
+   "kind": "本試験",
    "sid": "bio_basic",
    "title": "2025 本試験　生物基礎",
    "built": "2026-12-02T23:17+09:00"
@@ -220,6 +363,7 @@
   {
    "id": "2025-honshi-earth_basic",
    "year": 2025,
+   "kind": "本試験",
    "sid": "earth_basic",
    "title": "2025 本試験　地学基礎",
    "built": "2026-12-02T23:17+09:00"
@@ -227,6 +371,7 @@
   {
    "id": "2025-honshi-info1",
    "year": 2025,
+   "kind": "本試験",
    "sid": "info1",
    "title": "2025 本試験　情報Ⅰ",
    "built": "2026-12-02T23:17+09:00"
@@ -234,6 +379,7 @@
   {
    "id": "2025-honshi-geo",
    "year": 2025,
+   "kind": "本試験",
    "sid": "geo",
    "title": "2025 本試験　地理総合・地理探究",
    "built": "2026-12-02T23:17+09:00"
@@ -241,6 +387,7 @@
   {
    "id": "2025-honshi-jhist",
    "year": 2025,
+   "kind": "本試験",
    "sid": "jhist",
    "title": "2025 本試験　歴史総合・日本史探究",
    "built": "2026-12-02T23:17+09:00"
@@ -248,6 +395,7 @@
   {
    "id": "2025-honshi-whist",
    "year": 2025,
+   "kind": "本試験",
    "sid": "whist",
    "title": "2025 本試験　歴史総合・世界史探究",
    "built": "2026-12-02T23:17+09:00"
@@ -255,6 +403,7 @@
   {
    "id": "2025-honshi-ethics",
    "year": 2025,
+   "kind": "本試験",
    "sid": "ethics",
    "title": "2025 本試験　公共・倫理",
    "built": "2026-12-02T23:17+09:00"
@@ -262,10 +411,779 @@
   {
    "id": "2025-honshi-polieco",
    "year": 2025,
+   "kind": "本試験",
    "sid": "polieco",
    "title": "2025 本試験　公共・政治経済",
    "built": "2026-12-02T23:17+09:00"
+  },
+  {
+   "id": "2025-tsuishi-math1a",
+   "year": 2025,
+   "kind": "追試験",
+   "sid": "math1a",
+   "title": "2025 追試験　数学Ⅰ・数学Ａ",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2025-tsuishi-math2bc",
+   "year": 2025,
+   "kind": "追試験",
+   "sid": "math2bc",
+   "title": "2025 追試験　数学Ⅱ・数学Ｂ・数学Ｃ",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2025-tsuishi-kokugo",
+   "year": 2025,
+   "kind": "追試験",
+   "sid": "kokugo",
+   "title": "2025 追試験　国語",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2025-tsuishi-eng_r",
+   "year": 2025,
+   "kind": "追試験",
+   "sid": "eng_r",
+   "title": "2025 追試験　英語リーディング",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2025-tsuishi-eng_l",
+   "year": 2025,
+   "kind": "追試験",
+   "sid": "eng_l",
+   "title": "2025 追試験　英語リスニング",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2025-tsuishi-phys",
+   "year": 2025,
+   "kind": "追試験",
+   "sid": "phys",
+   "title": "2025 追試験　物理",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2025-tsuishi-chem",
+   "year": 2025,
+   "kind": "追試験",
+   "sid": "chem",
+   "title": "2025 追試験　化学",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2025-tsuishi-phys_basic",
+   "year": 2025,
+   "kind": "追試験",
+   "sid": "phys_basic",
+   "title": "2025 追試験　物理基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2025-tsuishi-chem_basic",
+   "year": 2025,
+   "kind": "追試験",
+   "sid": "chem_basic",
+   "title": "2025 追試験　化学基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2025-tsuishi-info1",
+   "year": 2025,
+   "kind": "追試験",
+   "sid": "info1",
+   "title": "2025 追試験　情報Ⅰ",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2025-tsuishi-geo",
+   "year": 2025,
+   "kind": "追試験",
+   "sid": "geo",
+   "title": "2025 追試験　地理総合・地理探究",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2025-tsuishi-jhist",
+   "year": 2025,
+   "kind": "追試験",
+   "sid": "jhist",
+   "title": "2025 追試験　歴史総合・日本史探究",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2025-tsuishi-ethics",
+   "year": 2025,
+   "kind": "追試験",
+   "sid": "ethics",
+   "title": "2025 追試験　公共・倫理",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2024-IA",
+   "year": 2024,
+   "kind": "本試験",
+   "sid": "math1a",
+   "title": "2024 本試験　数学Ⅰ・数学Ａ（旧課程）",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2024-IIB",
+   "year": 2024,
+   "kind": "本試験",
+   "sid": "math2bc",
+   "title": "2024 本試験　数学Ⅱ・数学Ｂ（旧課程）",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2024-honshi-kokugo",
+   "year": 2024,
+   "kind": "本試験",
+   "sid": "kokugo",
+   "title": "2024 本試験　国語",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2024-honshi-eng_r",
+   "year": 2024,
+   "kind": "本試験",
+   "sid": "eng_r",
+   "title": "2024 本試験　英語リーディング",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2024-honshi-eng_l",
+   "year": 2024,
+   "kind": "本試験",
+   "sid": "eng_l",
+   "title": "2024 本試験　英語リスニング",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2024-honshi-phys",
+   "year": 2024,
+   "kind": "本試験",
+   "sid": "phys",
+   "title": "2024 本試験　物理",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2024-honshi-chem",
+   "year": 2024,
+   "kind": "本試験",
+   "sid": "chem",
+   "title": "2024 本試験　化学",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2024-honshi-earth",
+   "year": 2024,
+   "kind": "本試験",
+   "sid": "earth",
+   "title": "2024 本試験　地学",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2024-honshi-phys_basic",
+   "year": 2024,
+   "kind": "本試験",
+   "sid": "phys_basic",
+   "title": "2024 本試験　物理基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2024-honshi-chem_basic",
+   "year": 2024,
+   "kind": "本試験",
+   "sid": "chem_basic",
+   "title": "2024 本試験　化学基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2024-honshi-bio_basic",
+   "year": 2024,
+   "kind": "本試験",
+   "sid": "bio_basic",
+   "title": "2024 本試験　生物基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2024-honshi-earth_basic",
+   "year": 2024,
+   "kind": "本試験",
+   "sid": "earth_basic",
+   "title": "2024 本試験　地学基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2024-tsuishi-math1a",
+   "year": 2024,
+   "kind": "追試験",
+   "sid": "math1a",
+   "title": "2024 追試験　数学Ⅰ・数学Ａ（旧課程）",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2024-tsuishi-math2bc",
+   "year": 2024,
+   "kind": "追試験",
+   "sid": "math2bc",
+   "title": "2024 追試験　数学Ⅱ・数学Ｂ（旧課程）",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2024-tsuishi-kokugo",
+   "year": 2024,
+   "kind": "追試験",
+   "sid": "kokugo",
+   "title": "2024 追試験　国語",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2024-tsuishi-eng_r",
+   "year": 2024,
+   "kind": "追試験",
+   "sid": "eng_r",
+   "title": "2024 追試験　英語リーディング",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2024-tsuishi-eng_l",
+   "year": 2024,
+   "kind": "追試験",
+   "sid": "eng_l",
+   "title": "2024 追試験　英語リスニング",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2024-tsuishi-phys",
+   "year": 2024,
+   "kind": "追試験",
+   "sid": "phys",
+   "title": "2024 追試験　物理",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2024-tsuishi-chem",
+   "year": 2024,
+   "kind": "追試験",
+   "sid": "chem",
+   "title": "2024 追試験　化学",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2024-tsuishi-phys_basic",
+   "year": 2024,
+   "kind": "追試験",
+   "sid": "phys_basic",
+   "title": "2024 追試験　物理基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2024-tsuishi-chem_basic",
+   "year": 2024,
+   "kind": "追試験",
+   "sid": "chem_basic",
+   "title": "2024 追試験　化学基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2023-IA",
+   "year": 2023,
+   "kind": "本試験",
+   "sid": "math1a",
+   "title": "2023 本試験　数学Ⅰ・数学Ａ（旧課程）",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2023-IIB",
+   "year": 2023,
+   "kind": "本試験",
+   "sid": "math2bc",
+   "title": "2023 本試験　数学Ⅱ・数学Ｂ（旧課程）",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2023-honshi-kokugo",
+   "year": 2023,
+   "kind": "本試験",
+   "sid": "kokugo",
+   "title": "2023 本試験　国語",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2023-honshi-eng_r",
+   "year": 2023,
+   "kind": "本試験",
+   "sid": "eng_r",
+   "title": "2023 本試験　英語リーディング",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2023-honshi-eng_l",
+   "year": 2023,
+   "kind": "本試験",
+   "sid": "eng_l",
+   "title": "2023 本試験　英語リスニング",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2023-honshi-chem",
+   "year": 2023,
+   "kind": "本試験",
+   "sid": "chem",
+   "title": "2023 本試験　化学",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2023-honshi-bio",
+   "year": 2023,
+   "kind": "本試験",
+   "sid": "bio",
+   "title": "2023 本試験　生物",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2023-honshi-earth",
+   "year": 2023,
+   "kind": "本試験",
+   "sid": "earth",
+   "title": "2023 本試験　地学",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2023-honshi-phys_basic",
+   "year": 2023,
+   "kind": "本試験",
+   "sid": "phys_basic",
+   "title": "2023 本試験　物理基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2023-honshi-chem_basic",
+   "year": 2023,
+   "kind": "本試験",
+   "sid": "chem_basic",
+   "title": "2023 本試験　化学基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2023-honshi-earth_basic",
+   "year": 2023,
+   "kind": "本試験",
+   "sid": "earth_basic",
+   "title": "2023 本試験　地学基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2023-tsuishi-math1a",
+   "year": 2023,
+   "kind": "追試験",
+   "sid": "math1a",
+   "title": "2023 追試験　数学Ⅰ・数学Ａ（旧課程）",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2023-tsuishi-math2bc",
+   "year": 2023,
+   "kind": "追試験",
+   "sid": "math2bc",
+   "title": "2023 追試験　数学Ⅱ・数学Ｂ（旧課程）",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2023-tsuishi-kokugo",
+   "year": 2023,
+   "kind": "追試験",
+   "sid": "kokugo",
+   "title": "2023 追試験　国語",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2023-tsuishi-eng_r",
+   "year": 2023,
+   "kind": "追試験",
+   "sid": "eng_r",
+   "title": "2023 追試験　英語リーディング",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2023-tsuishi-eng_l",
+   "year": 2023,
+   "kind": "追試験",
+   "sid": "eng_l",
+   "title": "2023 追試験　英語リスニング",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2023-tsuishi-chem",
+   "year": 2023,
+   "kind": "追試験",
+   "sid": "chem",
+   "title": "2023 追試験　化学",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2023-tsuishi-chem_basic",
+   "year": 2023,
+   "kind": "追試験",
+   "sid": "chem_basic",
+   "title": "2023 追試験　化学基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2022-IA",
+   "year": 2022,
+   "kind": "本試験",
+   "sid": "math1a",
+   "title": "2022 本試験　数学Ⅰ・数学Ａ（旧課程）",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2022-honshi-kokugo",
+   "year": 2022,
+   "kind": "本試験",
+   "sid": "kokugo",
+   "title": "2022 本試験　国語",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2022-honshi-eng_r",
+   "year": 2022,
+   "kind": "本試験",
+   "sid": "eng_r",
+   "title": "2022 本試験　英語リーディング",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2022-honshi-eng_l",
+   "year": 2022,
+   "kind": "本試験",
+   "sid": "eng_l",
+   "title": "2022 本試験　英語リスニング",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2022-honshi-phys",
+   "year": 2022,
+   "kind": "本試験",
+   "sid": "phys",
+   "title": "2022 本試験　物理",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2022-honshi-chem",
+   "year": 2022,
+   "kind": "本試験",
+   "sid": "chem",
+   "title": "2022 本試験　化学",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2022-honshi-bio",
+   "year": 2022,
+   "kind": "本試験",
+   "sid": "bio",
+   "title": "2022 本試験　生物",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2022-honshi-earth",
+   "year": 2022,
+   "kind": "本試験",
+   "sid": "earth",
+   "title": "2022 本試験　地学",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2022-honshi-chem_basic",
+   "year": 2022,
+   "kind": "本試験",
+   "sid": "chem_basic",
+   "title": "2022 本試験　化学基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2022-honshi-bio_basic",
+   "year": 2022,
+   "kind": "本試験",
+   "sid": "bio_basic",
+   "title": "2022 本試験　生物基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2022-honshi-earth_basic",
+   "year": 2022,
+   "kind": "本試験",
+   "sid": "earth_basic",
+   "title": "2022 本試験　地学基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2022-tsuishi-math1a",
+   "year": 2022,
+   "kind": "追試験",
+   "sid": "math1a",
+   "title": "2022 追試験　数学Ⅰ・数学Ａ（旧課程）",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2022-tsuishi-math2bc",
+   "year": 2022,
+   "kind": "追試験",
+   "sid": "math2bc",
+   "title": "2022 追試験　数学Ⅱ・数学Ｂ（旧課程）",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2022-tsuishi-kokugo",
+   "year": 2022,
+   "kind": "追試験",
+   "sid": "kokugo",
+   "title": "2022 追試験　国語",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2022-tsuishi-eng_r",
+   "year": 2022,
+   "kind": "追試験",
+   "sid": "eng_r",
+   "title": "2022 追試験　英語リーディング",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2022-tsuishi-eng_l",
+   "year": 2022,
+   "kind": "追試験",
+   "sid": "eng_l",
+   "title": "2022 追試験　英語リスニング",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2022-tsuishi-phys",
+   "year": 2022,
+   "kind": "追試験",
+   "sid": "phys",
+   "title": "2022 追試験　物理",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2022-tsuishi-chem",
+   "year": 2022,
+   "kind": "追試験",
+   "sid": "chem",
+   "title": "2022 追試験　化学",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2022-tsuishi-chem_basic",
+   "year": 2022,
+   "kind": "追試験",
+   "sid": "chem_basic",
+   "title": "2022 追試験　化学基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2022-tsuishi-bio_basic",
+   "year": 2022,
+   "kind": "追試験",
+   "sid": "bio_basic",
+   "title": "2022 追試験　生物基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2022-tsuishi-earth_basic",
+   "year": 2022,
+   "kind": "追試験",
+   "sid": "earth_basic",
+   "title": "2022 追試験　地学基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-IA",
+   "year": 2021,
+   "kind": "本試験",
+   "sid": "math1a",
+   "title": "2021 本試験　数学Ⅰ・数学Ａ（旧課程）",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-honshi-kokugo",
+   "year": 2021,
+   "kind": "本試験",
+   "sid": "kokugo",
+   "title": "2021 本試験　国語",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-honshi-eng_r",
+   "year": 2021,
+   "kind": "本試験",
+   "sid": "eng_r",
+   "title": "2021 本試験　英語リーディング",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-honshi-eng_l",
+   "year": 2021,
+   "kind": "本試験",
+   "sid": "eng_l",
+   "title": "2021 本試験　英語リスニング",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-honshi-phys",
+   "year": 2021,
+   "kind": "本試験",
+   "sid": "phys",
+   "title": "2021 本試験　物理",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-honshi-chem",
+   "year": 2021,
+   "kind": "本試験",
+   "sid": "chem",
+   "title": "2021 本試験　化学",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-honshi-bio",
+   "year": 2021,
+   "kind": "本試験",
+   "sid": "bio",
+   "title": "2021 本試験　生物",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-honshi-earth",
+   "year": 2021,
+   "kind": "本試験",
+   "sid": "earth",
+   "title": "2021 本試験　地学",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-honshi-phys_basic",
+   "year": 2021,
+   "kind": "本試験",
+   "sid": "phys_basic",
+   "title": "2021 本試験　物理基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-honshi-chem_basic",
+   "year": 2021,
+   "kind": "本試験",
+   "sid": "chem_basic",
+   "title": "2021 本試験　化学基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-honshi-bio_basic",
+   "year": 2021,
+   "kind": "本試験",
+   "sid": "bio_basic",
+   "title": "2021 本試験　生物基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-honshi-earth_basic",
+   "year": 2021,
+   "kind": "本試験",
+   "sid": "earth_basic",
+   "title": "2021 本試験　地学基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-tsuishi-math1a",
+   "year": 2021,
+   "kind": "追試験",
+   "sid": "math1a",
+   "title": "2021 追試験　数学Ⅰ・数学Ａ（旧課程）",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-tsuishi-kokugo",
+   "year": 2021,
+   "kind": "追試験",
+   "sid": "kokugo",
+   "title": "2021 追試験　国語",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-tsuishi-eng_r",
+   "year": 2021,
+   "kind": "追試験",
+   "sid": "eng_r",
+   "title": "2021 追試験　英語リーディング",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-tsuishi-eng_l",
+   "year": 2021,
+   "kind": "追試験",
+   "sid": "eng_l",
+   "title": "2021 追試験　英語リスニング",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-tsuishi-chem",
+   "year": 2021,
+   "kind": "追試験",
+   "sid": "chem",
+   "title": "2021 追試験　化学",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-tsuishi-bio",
+   "year": 2021,
+   "kind": "追試験",
+   "sid": "bio",
+   "title": "2021 追試験　生物",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-tsuishi-earth",
+   "year": 2021,
+   "kind": "追試験",
+   "sid": "earth",
+   "title": "2021 追試験　地学",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-tsuishi-phys_basic",
+   "year": 2021,
+   "kind": "追試験",
+   "sid": "phys_basic",
+   "title": "2021 追試験　物理基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-tsuishi-chem_basic",
+   "year": 2021,
+   "kind": "追試験",
+   "sid": "chem_basic",
+   "title": "2021 追試験　化学基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-tsuishi-bio_basic",
+   "year": 2021,
+   "kind": "追試験",
+   "sid": "bio_basic",
+   "title": "2021 追試験　生物基礎",
+   "built": "2026-12-21T15:05+09:00"
+  },
+  {
+   "id": "2021-tsuishi-earth_basic",
+   "year": 2021,
+   "kind": "追試験",
+   "sid": "earth_basic",
+   "title": "2021 追試験　地学基礎",
+   "built": "2026-12-21T15:05+09:00"
   }
  ],
- "updated": "2026-12-02T23:17+09:00"
+ "updated": "2026-12-21T15:05+09:00"
 }
