@@ -422,6 +422,7 @@
       syncPick();
       // 問題・正解の PDF：2024〜はセンターの PDF へ直接、消えた年度の数学・理科はこのサイトに置いたもの（kakomon-pdf.js）
       const PDF = WB ? null : (window.KAKOMON_PDF || {})[E.id] || null;
+      const NOQ = !WB && window.KAKOMON_NO_MONDAI && window.KAKOMON_NO_MONDAI.ids.indexOf(E.id) >= 0 ? window.KAKOMON_NO_MONDAI.text : "";   // 自主的に置かない問題（2021〜2023 の国語）
       const pdfUrl = u => !u ? "" : /^https?:/.test(u) ? u : "kakomon/" + u;
       [["#kk-pdf-q", PDF && PDF.mondai], ["#kk-pdf-a", PDF && PDF.seikai]].forEach(([sel, u]) => {
         const a = q(sel); a.hidden = !u; if (u) a.href = pdfUrl(u);
@@ -436,7 +437,7 @@
       q("#kk-pdf-sc").textContent = SELF ? "スクリプト（PDF）" : "スクリプト（Internet Archive）";
       q("#kk-pdf-q").textContent = PDF && PDF.host === "dnc" ? "問題（PDF・センター）↗" : ARC ? "問題PDF（Internet Archive）" : "問題（PDF）";
       q("#kk-pdf-a").textContent = PDF && PDF.host === "dnc" ? "正解（PDF・センター）↗" : ARC ? "正解PDF（Internet Archive）" : "正解（PDF）";
-      q("#kk-dnc").hidden = WB || !!(PDF && PDF.mondai);   // 予想問題集は手元の問題集で解く。PDF があればそちらを出す
+      q("#kk-dnc").hidden = WB || !!NOQ || !!(PDF && PDF.mondai);   // 予想問題集は手元の問題集で解く。PDF があればそちらを出す
       // 正解 PDF（自己採点の欄で見る用）。同じサイトの PDF とセンターの PDF は、frame に埋めこめることを確かめてある（X-Frame-Options・frame-ancestors なし）。Internet Archive などは、リンクだけ
       ANSPDF = PDF && PDF.seikai ? {url: pdfUrl(PDF.seikai), embed: PDF.host === "dnc" || PDF.host === "self"} : null;
       if (!WB && !SEC) startAnswers(E.id);
@@ -453,6 +454,7 @@
       ].join("");
       q("#kk-srcnote").textContent = WB
         ? "問題集の問題・解答は載せていません。手元の問題集で解いてください。"
+        : NOQ ? NOQ
         : PDF && PDF.host === "self"
         ? `出典：大学入試センター「令和${E.year - 2018}年度 大学入学共通テスト ${E.year === 2021 ? (E.kind === "本試験" ? "本試験（第1日程）" : "追試験（第2日程）") : E.kind} ${E.label.replace(/（旧課程）$/, "")}」問題・正解。センターのサイトから消えた年度の問題を、センターの許諾を得て掲載しています。`
         : ARC
