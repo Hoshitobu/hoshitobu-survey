@@ -91,6 +91,7 @@
       </select>
     </div>
   </div>
+  <p class="note" id="yosouNote">「本番なら」は、全国の受験生が本番で受けたときの平均点です。本試は公表の全国平均、ほかは、解いた人がほかの回で取った点数から出した予想です（<span id="yosouDate"></span>時点）。±は、3回に2回ほどがその幅に入る目安で、解いた人が少ない回ほど広くなります。</p>
 </div>
 
 <div class="hs-skel" id="skel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -140,6 +141,15 @@
   .report .kpi { display: grid; grid-template-columns: 180px minmax(0, 1fr); column-gap: 24px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--line); }
   .report .kpi .k { grid-column: 1; grid-row: 1 / span 2; font-size: 16px; font-weight: 700; color: var(--ink); }
   .report .kpi .v { grid-column: 2; grid-row: 1; font-weight: 300; font-size: 30px; font-variant-numeric: tabular-nums; line-height: 1.2; letter-spacing: -.01em; }
+  td.yosou, #practice td:nth-child(2), #practice td:last-child .link { white-space: nowrap; }
+  #practice td:first-child { line-height: 1.5; }
+  td.yosou small { display: inline-block; min-width: 2.4em; margin-left: 5px; text-align: left; font-size: 12px; color: var(--sub); }
+  @media (max-width: 640px) {   /* スマホ：問題集の名前を折り返し、「本番なら」まで画面に入れる */
+    #practice td, #practice th { padding-left: 5px; padding-right: 5px; font-size: 14px; }
+    #practice td:first-child, #practice th:first-child { padding-left: 0; }
+    #practice td:first-child { white-space: normal; min-width: 6.5em; line-height: 1.45; }
+    #practice td.yosou small { display: block; margin: 0; min-width: 0; text-align: right; }
+  }
   .report .kpi .v small { font-size: 16px; font-weight: 400; color: var(--faint); }
   .report .kpi .s { grid-column: 2; font-size: 14px; color: var(--sub); }
   .report .kpi .s:empty { display: none; }
@@ -161,6 +171,7 @@
 <script src="app-config.js?v=20261123a"></script>
 <script src="national-stats.js?v=20261123a"></script>
 <script src="kakomon/kakomon-adjust.js?v=20261123a"></script>
+<script src="honban-yosou.js?v=20261222a"></script>
 <script>
 let STATS = null, CELLS = [], MINE = [], showAll = false;
 const $ = id => document.getElementById(id);
@@ -601,14 +612,22 @@ function renderMine() {
 }
 
 // ---- 科目別の一覧 ----
+// 「本番なら」：全国の受験生が受けたときの平均点。本試は公表の全国平均、ほかは予想（honban-yosou.js）
+const yosouOf = r => (window.HONBAN_YOSOU && HONBAN_YOSOU.cells[r.key]) || null;
+function yosouTd(r) {
+  const y = yosouOf(r), el = td(y ? (y.length > 1 ? `約${y[0]}` : fmt(y[0])) : null, "num yosou");
+  if (y) { const s = document.createElement("small"); s.textContent = y.length > 1 ? `±${y[1]}` : "公表"; el.append(s); }
+  return el;
+}
 function table(rows, firstCols, view) {
+  const yosou = view !== "bands" && rows.some(yosouOf);
   const wrap = document.createElement("div");
   wrap.className = "tablewrap";
   const t = document.createElement("table");
   const head = document.createElement("tr");
   firstCols.forEach(c => head.append(th(c.label)));
   if (view === "bands") STATS.bandLabels.forEach(b => head.append(th(b, "num")));
-  else head.append(th("人数", "num"), th("平均点", "num"), th("中央値", "num"), th(""));
+  else head.append(th("人数", "num"), th("平均点", "num"), th("中央値", "num"), ...(yosou ? [th("本番なら", "num")] : []), th(""));
   t.append(head);
   for (const r of rows) {
     const tr = document.createElement("tr");
@@ -616,6 +635,7 @@ function table(rows, firstCols, view) {
     if (view === "bands") r.bands.forEach(b => tr.append(td(fmt(b.mean), "num")));
     else {
       tr.append(td(r.n, "num"), td(fmt(r.mean), "num"), td(fmt(r.median), "num"));
+      if (yosou) tr.append(yosouTd(r));
       const cell = document.createElement("td");
       if (r.ranking) {
         const btn = document.createElement("button");
@@ -664,6 +684,8 @@ function grouped(name, el) { el.dataset.tocGroup = name; return el; }
 function renderList() {
   const filter = $("subjectFilter").value;
   const view = $("view").value;
+  $("yosouNote").hidden = view === "bands" || !window.HONBAN_YOSOU;
+  if (window.HONBAN_YOSOU) $("yosouDate").textContent = HONBAN_YOSOU.date;
   const honban = STATS.honban.filter(r => !filter || r.subject === filter);
   $("honban").innerHTML = "";
   if (honban.length) {
