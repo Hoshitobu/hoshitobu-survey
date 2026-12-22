@@ -431,9 +431,10 @@
     var lis = hs.map(function (h) { return '<li><a href="#' + esc(h.id) + '" data-toc="' + esc(h.id) + '">' + esc(tocLabel(h)) + "</a></li>"; }).join("");
     if (!TOC.nav) {
       TOC.nav = document.createElement("nav"); TOC.nav.className = "hs-toc"; TOC.nav.setAttribute("aria-label", "このページの目次");
-      document.body.appendChild(TOC.nav);
     }
-    TOC.nav.innerHTML = '<p class="hs-toc-h">このページ</p><ol>' + lis + "</ol>";
+    var mainEl = $("main");
+    if (TOC.nav.parentNode !== mainEl) mainEl.appendChild(TOC.nav);   // 本文の横の帯に置く（上のお知らせ・下の地図に重ねない）
+    TOC.nav.innerHTML = '<div class="hs-toc-in"><p class="hs-toc-h">このページ</p><ol>' + lis + "</ol></div>";
     if (fd) {
       if (!box) { box = document.createElement("div"); box.className = "fd-toc"; fd.insertBefore(box, fd.firstChild); }
       var qv = $("input", fd);
@@ -454,7 +455,7 @@
       var left = Math.round(main.getBoundingClientRect().left + 16 - TOC_GAP - TOC_W);   // 本文の左端から、すきまと目次の幅を引いた位置
       if (left >= 12) {
         on = true;
-        var v = left + "px";
+        var v = Math.round(left - main.getBoundingClientRect().left - main.clientLeft) + "px";   // main の左端から測る
         if (html.style.getPropertyValue("--hs-toc-left") !== v) html.style.setProperty("--hs-toc-left", v);
       }
     }
@@ -475,9 +476,9 @@
     });
     var a = TOC.nav && $(".hs-toc a.is-on");
     if (a) {   // 目次が長いときは、目次の中だけ送って、いまの項目を見える所へ
-      var nr = TOC.nav.getBoundingClientRect(), ar = a.getBoundingClientRect();
-      if (ar.top < nr.top + 24) TOC.nav.scrollTop -= nr.top + 24 - ar.top;
-      else if (ar.bottom > nr.bottom - 8) TOC.nav.scrollTop += ar.bottom - nr.bottom + 8;
+      var bx = $(".hs-toc-in", TOC.nav), nr = bx.getBoundingClientRect(), ar = a.getBoundingClientRect();
+      if (ar.top < nr.top + 24) bx.scrollTop -= nr.top + 24 - ar.top;
+      else if (ar.bottom > nr.bottom - 8) bx.scrollTop += ar.bottom - nr.bottom + 8;
     }
   }
   function tocGo(id) {

@@ -2,7 +2,7 @@
 // 見出し（h2）を持つ節を拾う：section[id] / .card / .home-sec。画面で隠れている節は入れない。
 // 過去問演習のように、あとから節が出たり消えたりするページでは、そのたびに作り直す。
 (function () {
-  var nav, ol, links = [], secs = [], ticking = false, key = "";
+  var nav, box, ol, topA, rail = false, links = [], secs = [], ticking = false, key = "";
 
   // 見出しの文字：h2 があればそれ、なければ data-toc-label
   function labelOf(s) {
@@ -55,7 +55,14 @@
       ol = document.createElement("ol");
       var top = document.createElement("a"); top.className = "toc-top"; top.href = "#"; top.textContent = "トップへ戻る";
       top.addEventListener("click", function (ev) { ev.preventDefault(); window.scrollTo({top: 0, behavior: "smooth"}); history.replaceState(null, "", location.pathname + location.search); });
-      nav.append(head, ol, top);
+      topA = top;
+      // 中身を1枚の箱に入れ、本文の横の帯（本文の上端〜下端）の中だけで付いてくるようにする（2026-12-22 本人「他の見出しを邪魔しないか」）。
+      // 帯の外へは出ないので、上のお知らせにも下の「サイトの地図」にも重ならない。右の枠（.mk-aside）が目次の下に固定されるページだけは、前の置き方のまま
+      box = document.createElement("div"); box.className = "toc-in";
+      box.append(head, ol, top); nav.append(box);
+      rail = !document.querySelector(".mk-aside");
+      if (rail) nav.classList.add("toc-rail");
+      box.addEventListener("scroll", edges, {passive: true});
       var anchor = document.querySelector("main .k-title, main .hero, main .kk-title");
       if (anchor) anchor.after(nav); else document.querySelector("main").prepend(nav);
     }
@@ -71,6 +78,7 @@
       if (g && groupLink[g]) return groupLink[g];
       var li = document.createElement("li"), a = document.createElement("a");
       a.href = "#" + s.id; a.textContent = g || labelOf(s);
+      if (s.dataset.tocGap !== undefined && i) li.className = "toc-gap";   // 教科の変わり目は少し空ける
       li.append(a); ol.append(li);
       if (g) groupLink[g] = a;
       return a;
@@ -82,23 +90,46 @@
   function update() {
     ticking = false;
     if (!links.length) return;
-    var line = window.innerHeight / 3, cur = 0;
+    var line = window.innerHeight / 3, cur = -1;   // まだ最初の節に着いていないときは、どれにも印を付けない
     secs.forEach(function (s, i) { if (s.getBoundingClientRect().top <= line) cur = i; });
     if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) cur = secs.length - 1;
     var on = links[cur];   // 教科でまとめたときは、同じ a が何度も入っている
     links.forEach(function (a) { a.classList.toggle("is-on", a === on); if (a === on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+    topA.classList.toggle("is-shown", window.scrollY > window.innerHeight / 2);
     follow(links[cur]);
+    edges();
+    if (!rail) keepOut();
+  }
+
+  // 目次の上下に続きがあるとき、その端をうすくする
+  function edges() {
+    if (!box) return;
+    var el = scroller(), more = el.scrollHeight - el.clientHeight;
+    box.classList.toggle("more-up", rail && el.scrollTop > 4);
+    box.classList.toggle("more-down", rail && more - el.scrollTop > 4);
+  }
+  function scroller() { return rail ? box : nav; }
+
+  // 画面に固定したままのページ：ページの頭では本文の上端まで下げ、終わりでは「サイトの地図」に重なる前に消す
+  function keepOut() {
+    if (window.innerWidth < 1200) return;
+    var main = document.querySelector("main").getBoundingClientRect(), ft = document.querySelector("body > footer");
+    var base = nav.offsetTop, push = Math.max(0, Math.round(main.top + 16 - base));
+    document.body.style.setProperty("--toc-push", push + "px");
+    var side = document.querySelector(".mk-aside"), low = base + nav.offsetHeight;
+    if (side && getComputedStyle(side).position === "fixed") low = Math.max(low, side.offsetTop + side.offsetHeight);
+    document.body.classList.toggle("toc-end", !!ft && ft.getBoundingClientRect().top < low + 8);
   }
 
   // 目次が画面より長く、目次の中で送れるとき：読んでいる項目が目次の中で見える位置に来るよう寄せる（ページ自体は動かさない）
   var lastCur = null;
   function follow(a) {
-    if (!a || a === lastCur || !nav || nav.scrollHeight <= nav.clientHeight + 1) { lastCur = a; return; }
+    if (!a || a === lastCur || !nav || scroller().scrollHeight <= scroller().clientHeight + 1) { lastCur = a; return; }
     lastCur = a;
-    var nr = nav.getBoundingClientRect(), ar = a.getBoundingClientRect(), pad = 48;
+    var el = scroller(), nr = el.getBoundingClientRect(), ar = a.getBoundingClientRect(), pad = 48;
     if (ar.top < nr.top + pad || ar.bottom > nr.bottom - pad) {
-      var to = nav.scrollTop + (ar.top - nr.top) - nav.clientHeight / 3;
-      nav.scrollTo({top: Math.max(0, to), behavior: "smooth"});
+      var to = el.scrollTop + (ar.top - nr.top) - el.clientHeight / 3;
+      el.scrollTo({top: Math.max(0, to), behavior: "smooth"});
     }
   }
 
@@ -107,6 +138,7 @@
     build();
     window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, {passive: true});
     window.addEventListener("resize", update);
+    if (window.ResizeObserver) new ResizeObserver(function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }).observe(document.body);   // 上のお知らせ・子の行があとから入ったとき
     var t = null;
     new MutationObserver(function () { clearTimeout(t); t = setTimeout(build, 200); })
       .observe(document.querySelector("main"), {childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"]});
