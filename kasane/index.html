@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0b0f" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<title>共通テスト国語の解説を、問題冊子の PDF に重ねて見る — 星飛ぶの勉強部屋</title>
+<meta name="description" content="共通テスト国語（2024〜2026年 本試験）の評論と小説の解説を、手持ちの問題冊子の PDF の上に、蛍光ペン・矢印・番号で重ねて見る道具。PDF はどこにも送らない。">
+<link rel="canonical" href="https://hoshitobu.github.io/hoshitobu-survey/kasane/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap">
+<link rel="stylesheet" href="../style.css?v=20261125a">
+<link rel="stylesheet" href="../kyotsu/kyotsu.css?v=20261125a">
+<script src="../sitemap-nav.js?v=20261125a" defer></script>
+<script src="../kyotsu/toc.js?v=20261125a" defer></script>
+<style>
+main.kasane{--ink:#2b2a28;--sub:#6b6762;--line:#d8d3ca;--bg:#f7f4ee;--ma:#252b60;--accent:#252b60;background:var(--bg);color:var(--ink)}
+main.kasane *{box-sizing:border-box}
+main.kasane{max-width:1080px;margin:0 auto;padding:16px}
+main.kasane h1{font-size:20px;margin:0 0 4px}
+main.kasane p{margin:0 0 8px}
+main.kasane .sub{color:var(--sub);font-size:14px}
+main.kasane button,main.kasane .pick{font:inherit;border:1px solid var(--ma);background:#fff;color:var(--ma);border-radius:6px;padding:8px 14px;min-height:44px;cursor:pointer}
+main.kasane button[aria-pressed=true],main.kasane .pick{background:var(--ma);color:#fff}
+main.kasane .pick{display:inline-block}
+main.kasane .pick:focus-within,main.kasane button:focus-visible{outline:3px solid #e8a33d;outline-offset:2px}
+main.kasane .pick input{position:absolute;opacity:0;width:1px;height:1px}
+main.kasane #open{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px;margin-top:12px}
+main.kasane #msg{color:#a3341f;margin-top:8px}
+main.kasane #steps{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+main.kasane #wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:8px}
+main.kasane #stage{position:relative;display:flex;flex-direction:row-reverse;justify-content:center;gap:46px;width:max-content;min-width:100%;padding:12px 20px}
+main.kasane .men h2{font-size:14px;margin:0;text-align:center;line-height:1.4;white-space:nowrap}
+main.kasane .men .ba{font-size:12px;color:var(--sub);text-align:center;height:18px}
+main.kasane .men .nos{position:relative;height:16px;font-size:11px;color:var(--sub)}
+main.kasane .men .nos span{position:absolute;transform:translateX(-50%)}
+main.kasane .kami{position:relative;border:1px solid var(--line)}
+main.kasane .kami canvas{display:block}
+main.kasane .ans{writing-mode:vertical-rl;border:2px solid var(--ink);border-radius:6px;padding:12px 8px;margin-top:90px;font-size:15px;line-height:2.1;min-height:330px;visibility:hidden}
+main.kasane .ans.on{visibility:visible}
+main.kasane .ans span{padding:6px 1px;border-radius:2px}
+main.kasane #ov{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;overflow:visible}
+main.kasane #ov .mk{mix-blend-mode:multiply}
+main.kasane #ov .hit{pointer-events:stroke;stroke:transparent;stroke-width:26;fill:none;cursor:pointer}
+main.kasane #ov text{font-size:12px;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
+main.kasane #ov g.dim{opacity:.22}
+main.kasane #ov g.old{opacity:.4}
+main.kasane #ex{list-style:none;margin:12px 0;padding:0}
+main.kasane #ex li{background:#fff;border:1px solid var(--line);border-left:6px solid var(--c,#999);border-radius:6px;padding:8px 12px;margin-bottom:8px;cursor:pointer}
+main.kasane #ex li.sel{border-color:var(--ink);border-left-color:var(--c,#999)}
+main.kasane .yn{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-weight:700}
+main.kasane .yn .n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;display:grid;place-items:center}
+main.kasane .ya{display:inline-block;text-align:center;font-size:13px;line-height:1.45;min-width:96px}
+main.kasane .ya svg{display:block;width:100%;height:16px;overflow:visible;stroke:var(--ink);fill:var(--ink)}
+main.kasane #kata{display:flex;flex-wrap:wrap;gap:4px 20px;margin:12px 0 0;padding:0;list-style:none;font-size:13px}
+main.kasane #kata li{display:flex;align-items:center;gap:8px}
+main.kasane #kata svg{width:52px;height:16px;overflow:visible;stroke:var(--ink);fill:var(--ink)}
+main.kasane .ya small{font-size:12px;font-weight:400;color:var(--sub);display:block}
+main.kasane #ex p{margin:4px 0 0}
+main.kasane .src{font-size:12px;color:var(--sub)}
+main.kasane #toi{font:inherit;min-height:44px;padding:8px;border:1px solid var(--ma);border-radius:6px;background:#fff;color:var(--ink);max-width:100%}
+main.kasane [hidden]{display:none!important}
+@media print{.hd,.kasane .crumbs,#open,.kasane p:has(#toi),#steps{display:none}#wrap{border:0;overflow:visible}main.kasane{max-width:none;padding:0;background:#fff}}
+body:has(main.kasane){background:#f7f4ee}
+main.kasane .sub{border:0;margin:0 0 6px;padding:0}
+main.kasane #ti{font-size:18px;margin:14px 0 0;padding:0;border:0}
+main.kasane .crumbs a{color:var(--ma)}
+main.kasane #tsukai{margin:0 0 12px;padding-left:1.4em}
+</style>
+</head>
+<body>
+<header class="hd hd-a">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.1 7.4 7.4 2.1-7.4 2.1L12 21.5l-2.1-7.4L2.5 12l7.4-2.1z" fill="currentColor"/></svg>
+    <div><a class="sitename" href="../index.html">星飛ぶの勉強部屋</a></div>
+  </div>
+  <nav class="hd-nav" aria-label="サイトのメニュー">
+    <div class="hd-item has-kids"><a href="../kakomon.html" aria-current="true">解く<i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="../kakomon.html">過去問演習<small>時間を計って、1年分を解く</small></a><a href="../ruidai/index.html">類題演習<small>テーマごとに、同じ型の問題を解く</small></a></div></div>
+    <div class="hd-item has-kids"><a href="../kakomon.html?view=quick"><span class="nm">点数と集計</span><span class="nx" aria-hidden="true" style="display:none">点数</span><i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="../kakomon.html?view=quick">点数を入れる<small>偏差値と順位が出る</small></a><a href="../kyotsu/index.html">平均点・正答率<small>2021〜2026・年度×科目</small></a><a href="../results.html">サイトの集計<small>送られた点数の分布とランキング</small></a></div></div>
+    <div class="hd-item has-kids"><a href="../seiri/index.html"><span class="nm">知識の整理</span><span class="nx" aria-hidden="true" style="display:none">整理</span><i class="cv" aria-hidden="true"></i></a><div class="hd-drop"><a href="../seiri/index.html#today">今日の10分<small>まちがえた問い・早押し・類題</small></a><a href="../seiri/index.html#muki">無機化学<small>化学｜早押し・類題演習・流れをつかむ・辞書</small></a><a href="../seiri/index.html#zukei">図形の性質<small>数学ⅠA｜早押し・類題演習・流れをつかむ</small></a><a href="../seiri/index.html#keiryo">図形と計量<small>数学ⅠA｜早押し・類題演習</small></a></div></div>
+    <div class="hd-item"><a href="../videos.html">解説動画</a></div>
+    <div class="hd-item"><a href="../books.html"><span class="nl">予想問題集</span><span class="ns" aria-hidden="true" style="display:none">問題集</span></a></div>
+    <button type="button" class="hd-find" data-focus="1" aria-expanded="false" aria-controls="fd"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.8 12.8L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>検索・地図</span></button>
+  </nav>
+</header>
+<main class="kasane">
+<nav class="crumbs" aria-label="パンくず"><a href="../index.html">トップ</a> › <a href="../kaisetsu.html#k-kokugo">国語の解説</a> › <span>問題冊子に重ねる</span></nav>
+<h1>国語の解説を、問題冊子に重ねる</h1>
+<p>持っている問題冊子の PDF の上に、解説の蛍光ペン・矢印・番号を重ねます。❶から順にボタンを押すと、設問文から答えまでの道が1段ずつ出ます。</p>
+<p class="sub">使えるのは、2024〜2026年 本試験の第1問（論理的文章）と第2問（小説）です。漢字と語句の問いと、2024年 第2問の問6は入っていません。</p>
+<p class="sub">小説の行の番号は、問題冊子の本文の上に印刷されている番号です。</p>
+<p><label>設問 <select id="toi"></select></label></p>
+<section id="open">
+  <p>この問題の PDF を選んでください。使えるのは、大学入試センターが公表した「<span id="nm"></span>」だけです。</p>
+  <p class="sub">写真・スキャン・印刷し直した PDF は、位置がずれるので使えません。</p>
+  <label class="pick">問題の PDF を選ぶ<input type="file" id="file" accept="application/pdf"></label>
+  <p class="sub" style="margin-top:8px">PDF はこの端末の中だけで開きます。どこにも送りません。</p>
+  <p id="msg" role="alert"></p>
+</section>
+<section id="view" hidden>
+  <h2 id="ti"></h2>
+  <div id="steps" role="group" aria-label="解く順番"></div>
+  <div id="wrap" tabindex="0" aria-label="問題冊子に解説を重ねた図"><div id="stage"></div></div>
+  <ul id="kata" aria-label="矢印の形"></ul>
+  <ul id="ex"></ul>
+  <p class="src">色・線・番号・〈〉は、解説のために加えたものです。</p>
+</section>
+<p class="src">この解説は作成者によるもので、大学入試センターが公表したものではありません。このページに、問題の文章・選択肢・PDF は入っていません。</p>
+</main>
+<script type="module">
+import * as pdfjs from "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
+pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+// 設問の一覧（サイトへ置く.py が data/ から作る）
+const TOI = [["2026_1_2", "2026年 第1問 問2", "2026年 第1問 論理的文章"], ["2026_1_3", "2026年 第1問 問3", "2026年 第1問 論理的文章"], ["2026_1_4", "2026年 第1問 問4", "2026年 第1問 論理的文章"], ["2026_1_5", "2026年 第1問 問5", "2026年 第1問 論理的文章"], ["2026_1_6", "2026年 第1問 問6", "2026年 第1問 論理的文章"], ["2026_2_1", "2026年 第2問 問1", "2026年 第2問 小説"], ["2026_2_2", "2026年 第2問 問2", "2026年 第2問 小説"], ["2026_2_3", "2026年 第2問 問3", "2026年 第2問 小説"], ["2026_2_4", "2026年 第2問 問4", "2026年 第2問 小説"], ["2026_2_5", "2026年 第2問 問5", "2026年 第2問 小説"], ["2026_2_6_1", "2026年 第2問 問6(i)", "2026年 第2問 小説"], ["2026_2_6_2", "2026年 第2問 問6(ii)", "2026年 第2問 小説"], ["2025_1_2", "2025年 第1問 問2", "2025年 第1問 論理的文章"], ["2025_1_3", "2025年 第1問 問3", "2025年 第1問 論理的文章"], ["2025_1_4", "2025年 第1問 問4", "2025年 第1問 論理的文章"], ["2025_1_5", "2025年 第1問 問5", "2025年 第1問 論理的文章"], ["2025_1_6", "2025年 第1問 問6", "2025年 第1問 論理的文章"], ["2025_2_1", "2025年 第2問 問1", "2025年 第2問 小説"], ["2025_2_2", "2025年 第2問 問2", "2025年 第2問 小説"], ["2025_2_3", "2025年 第2問 問3", "2025年 第2問 小説"], ["2025_2_4", "2025年 第2問 問4", "2025年 第2問 小説"], ["2025_2_5", "2025年 第2問 問5", "2025年 第2問 小説"], ["2025_2_6", "2025年 第2問 問6", "2025年 第2問 小説"], ["2025_2_7", "2025年 第2問 問7", "2025年 第2問 小説"], ["2024_1_2", "2024年 第1問 問2", "2024年 第1問 論理的文章"], ["2024_1_3", "2024年 第1問 問3", "2024年 第1問 論理的文章"], ["2024_1_4", "2024年 第1問 問4", "2024年 第1問 論理的文章"], ["2024_1_5", "2024年 第1問 問5", "2024年 第1問 論理的文章"], ["2024_1_6_1", "2024年 第1問 問6(i)", "2024年 第1問 論理的文章"], ["2024_1_6_2", "2024年 第1問 問6(ii)", "2024年 第1問 論理的文章"], ["2024_1_6_3", "2024年 第1問 問6(iii)", "2024年 第1問 論理的文章"], ["2024_2_2", "2024年 第2問 問2", "2024年 第2問 小説"], ["2024_2_3", "2024年 第2問 問3", "2024年 第2問 小説"], ["2024_2_4", "2024年 第2問 問4", "2024年 第2問 小説"], ["2024_2_5", "2024年 第2問 問5", "2024年 第2問 小説"], ["2024_2_7_1", "2024年 第2問 問7(i)", "2024年 第2問 小説"], ["2024_2_7_2", "2024年 第2問 問7(ii)", "2024年 第2問 小説"]];
+let K, doc = null, mieru = false;   // 今の設問、開いている PDF、重ね終わったか
+const $ = i => document.getElementById(i);
+const COL = {黄:"#f7dc6f", 橙:"#f6b583", 赤:"#f598a2", 緑:"#a9e3b5", 青:"#93bef2", 紫:"#d3a6f2", 灰:"#cfcac2"};
+const NS = "http://www.w3.org/2000/svg";
+// 矢印の形は、つながりの種類で決める。根拠になる言葉は、矢印の上の〈〉に書く
+const KATA = {同: "同じ中身", 似: "似た例を重ねる", 反: "反対", 因: "だから（原因と結果）", 後: "そのあと（順番だけ）", 指: "指す", 逆: "しかし（認めて、別の話へ）", 加: "さらに（足す）", 広: "広げる", 説: "説明を足す"};
+const MIJIKA = {同: "同じ中身", 似: "似た例", 反: "反対", 因: "だから", 後: "そのあと", 指: "指す", 逆: "しかし", 加: "さらに", 広: "広げる", 説: "説明を足す"};
+// 横向きの矢印（説明の札と、形の一覧で使う）
+function yaji(k, back) {
+  const T = '<svg x="100%" y="8" overflow="visible"><path d="M0 0l-9 -5v10z" stroke="none"/></svg>', H = '<svg x="0" y="8" overflow="visible"><path d="M0 0l9 -5v10z" stroke="none"/></svg>';
+  const ln = (y, x = "") => `<line x1="${back || k === "反" ? 5 : 0}" x2="${back || k === "同" || k === "似" || k === "説" ? 100 : 97}%" y1="${y}" y2="${y}" stroke-width="2" ${x}/>`, e = back ? H : T;
+  const naka = t => `<svg x="50%" y="8" overflow="visible">${t}</svg>`;
+  return "<svg aria-hidden='true'>" + ({
+    同: ln(5) + ln(11), 似: ln(5, 'stroke-dasharray="6 4"') + ln(11, 'stroke-dasharray="6 4"'), 反: ln(5) + ln(11) + H + T, 因: ln(8) + e, 後: ln(8, 'stroke-dasharray="1 5" stroke-linecap="round" style="stroke-width:3"') + e, 指: ln(8, 'stroke-dasharray="7 4"') + e,
+    逆: ln(8) + naka('<path d="M-5 6L-1 -6M1 6L5 -6" fill="none" stroke-width="2"/>') + e, 加: ln(8) + naka('<circle r="7" fill="#fff" stroke-width="1.5"/><path d="M-4 0H4M0 -4V4" stroke-width="2"/>') + e,
+    広: '<svg viewBox="0 0 100 16" preserveAspectRatio="none" width="100%" height="16"><path d="M0 7.4L100 1V15L0 8.6z" stroke="none"/></svg>', 説: ln(8, 'style="stroke-width:1.2"') + `<svg x="${back ? 0 : "100%"}" y="8" overflow="visible"><circle r="3.5" stroke="none"/></svg>`}[k] || ln(8, 'style="stroke-width:1.2"') + e) + "</svg>";
+}
+const S = innerWidth > 900 ? 1.3 : 1.05;   // 画面での倍率（1 = 72dpi）
+let step = 1, sel = null, kami = {};
+const yomu = id => new Promise((ok, ng) => { const s = document.createElement("script"); s.src = "data/" + id + ".js"; s.onload = () => { s.remove(); ok(window.KASANE); }; s.onerror = ng; document.head.append(s); });
+for (const [id, t, g] of TOI) { let o = [...$("toi").children].find(x => x.label === g); if (!o) { o = document.createElement("optgroup"); o.label = g; $("toi").append(o); } o.append(new Option(t, id)); }
+async function kaeru(id) {
+  $("toi").disabled = true;
+  try {
+    const k = await yomu(id), onaji = K && K.pdf名 === k.pdf名;
+    mieru = false; K = k; step = 1; sel = null; $("toi").value = id; $("ti").textContent = K.題; $("nm").textContent = K.pdf名; $("msg").textContent = "";
+    try { history.replaceState(null, "", "#q" + id.replaceAll("_", "-")); } catch {}
+    // 同じ PDF を使う設問なら、選び直さずに重ねる
+    if (doc && onaji) await kasaneru(doc); else { doc = null; $("view").hidden = true; $("open").hidden = false; }
+  } finally { $("toi").disabled = false; }
+}
+$("toi").onchange = e => kaeru(e.target.value);
+const hajime = location.hash.slice(2).replaceAll("-", "_");
+await kaeru(TOI.some(([id]) => id === hajime) ? hajime : "2026_1_2");
+
+$("file").onchange = async e => { const f = e.target.files[0]; if (f) await open(await f.arrayBuffer()); e.target.value = ""; };
+
+const DAME = {
+  写真: "写真や画像は使えません。大学入試センターが公表した PDF を選んでください。",
+  大きさ: "紙の大きさが、センターの PDF と違います。ほかの試験の PDF か、印刷し直した物のようです。",
+  頁数: "ページの数が違います。ほかの年度か、ページを抜いた PDF のようです。",
+  位置: "字の位置が、センターの PDF と合いません。ほかの年度か、写真やスキャンから作った PDF のようです。"};
+const dame = k => Object.assign(new Error(k), {dame: k});
+
+// 字の対応表。外から読みこめない場所でも動くように、data/cmap_aj1.js に入れてある
+class Taiou {
+  async fetch({name}) {
+    if (name !== "Adobe-Japan1-UCS2") throw new Error("対応表が無い: " + name);
+    if (!window.CMAP_AJ1) await new Promise((ok, ng) => { const e = document.createElement("script"); e.src = "data/cmap_aj1.js"; e.onload = ok; e.onerror = ng; document.head.append(e); });
+    return {cMapData: new TextEncoder().encode(window.CMAP_AJ1), isCompressed: false};
+  }
+}
+
+async function open(buf) {
+  $("msg").textContent = "PDF を確かめています…";
+  try {
+    if (!new TextDecoder("latin1").decode(new Uint8Array(buf, 0, Math.min(1024, buf.byteLength))).includes("%PDF-")) throw dame("写真");
+    const d = await pdfjs.getDocument({data: buf, CMapReaderFactory: Taiou, cMapUrl: "data/", cMapPacked: false, useWorkerFetch: false}).promise;
+    return await kasaneru(d);
+  } catch (err) { return komaru(err); }
+}
+
+async function kasaneru(d) {
+  mieru = false;
+  try {
+    // 調べ終わるまで、解説は重ねない
+    for (const n of Object.keys(K.墨)) {
+      if (+n > d.numPages) throw dame("頁数");
+      const v = (await d.getPage(+n)).getViewport({scale: 1});
+      if (Math.abs(v.width - K.大きさ[0]) > 1 || Math.abs(v.height - K.大きさ[1]) > 1) throw dame("大きさ");
+    }
+    if (d.numPages !== K.頁数) throw dame("頁数");
+    for (const n of Object.keys(K.墨)) if (!await onaji(await d.getPage(+n), K.墨[n])) throw dame("位置");
+    await draw(d);
+    doc = d; mieru = true; $("open").hidden = true; $("msg").textContent = "";
+  } catch (err) { return komaru(err); }
+  return $("msg").textContent;
+}
+
+function komaru(err) {
+    doc = null; $("view").hidden = true; $("open").hidden = false;
+    $("msg").textContent = err.dame ? DAME[err.dame] + "必要なのは「" + K.pdf名 + "」です。" : "PDF を開けませんでした。ファイルがこわれていないか確かめて、もう一度選んでください。";
+    if (!err.dame) console.error(err);
+  return $("msg").textContent;
+}
+
+// 紙面の墨の並びが、センターの PDF と同じか。ずれが無いときだけ合格にする
+async function onaji(pg, [X, Y]) {
+  const v = pg.getViewport({scale: 2}), c = document.createElement("canvas"); c.width = Math.round(v.width); c.height = Math.round(v.height);
+  const g = c.getContext("2d", {willReadFrequently: true}); await pg.render({canvasContext: g, viewport: v}).promise;
+  const a = g.getImageData(0, 0, c.width, c.height).data, x = new Float64Array(X.length), y = new Float64Array(Y.length);
+  for (let j = 0; j < y.length * 4; j++) for (let i = 0; i < x.length * 4; i++) {
+    const k = (j * c.width + i) * 4, d = 255 - (a[k] * .3 + a[k + 1] * .59 + a[k + 2] * .11); if (d > 0) { x[i >> 2] += d; y[j >> 2] += d; }
+  }
+  const R = (p, q, s) => { let n = 0, a = 0, b = 0, aa = 0, bb = 0, ab = 0; for (let i = 3; i < p.length - 3; i++) { const u = +p[i], w = q[i + s]; n++; a += u; b += w; aa += u * u; bb += w * w; ab += u * w; } return (n * ab - a * b) / Math.sqrt((n * aa - a * a) * (n * bb - b * b) || 1); };
+  return [[X, x], [Y, y]].every(([p, q]) => { const r = [-3, -2, -1, 0, 1, 2, 3].map(s => R(p, q, s)); console.debug("一致", r.map(t => t.toFixed(3)).join(" ")); return r[3] > .93 && r[3] === Math.max(...r); });
+}
+
+async function draw(d) {
+  $("view").hidden = false;
+  const st = $("stage"); st.innerHTML = ""; kami = {};
+  for (const f of K.面) {
+    const m = document.createElement("div"); m.className = "men";
+    m.innerHTML = `<h2>${f.題}</h2><div class="ba">${f.場所 || ""}</div><div class="nos"></div>`;
+    st.append(m);
+    if (f.文) {
+      const a = document.createElement("div"); a.className = "ans"; a.id = "ans";
+      for (const t of f.文) { const s = document.createElement("span"); s.textContent = t.文; s.id = "t_" + t.id; if (t.色) s.style.background = COL[t.色]; a.append(s, document.createElement("br")); }
+      m.append(a); continue;
+    }
+    const [x0, y0, x1, y1] = f.枠, r = Math.max(2, devicePixelRatio || 1), k = document.createElement("div"), c = document.createElement("canvas");
+    k.className = "kami"; c.width = (x1 - x0) * S * r; c.height = (y1 - y0) * S * r;
+    c.style.width = (x1 - x0) * S + "px"; c.style.height = (y1 - y0) * S + "px";
+    k.append(c); m.append(k); kami[f.id] = {el: k, c, f, r};
+    for (const [n, x] of f.行番号 || []) { const s = document.createElement("span"); s.textContent = n; s.style.left = (x - x0) * S + "px"; m.querySelector(".nos").append(s); }
+    const pg = await d.getPage(f.頁);
+    await pg.render({canvasContext: c.getContext("2d", {willReadFrequently: true}), viewport: pg.getViewport({scale: S * r, offsetX: -x0 * S * r, offsetY: -y0 * S * r})}).promise;
+  }
+  const o = document.createElementNS(NS, "svg"); o.id = "ov"; st.append(o);
+  $("steps").innerHTML = "";
+  K.段.forEach(([t], i) => { const b = document.createElement("button"); b.textContent = t; b.onclick = () => { step = i + 1; sel = null; paint(); }; $("steps").append(b); });
+  paint(); $("wrap").scrollLeft = 1e5;
+}
+
+function boxes(id) {
+  const o = $("stage").getBoundingClientRect(), t = $("t_" + id);
+  if (t) { const r = t.getBoundingClientRect(); return [[r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top]]; }
+  const b = K.帯.find(x => x.id === id), {c, f} = kami[b.面], r = c.getBoundingClientRect();
+  return b.箱.map(h => [(h[0] - f.枠[0]) * S + r.left - o.left, (h[1] - f.枠[1]) * S + r.top - o.top, (h[2] - f.枠[0]) * S + r.left - o.left, (h[3] - f.枠[1]) * S + r.top - o.top]);
+}
+const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p.append(e); return e; };
+const color = id => { const b = K.帯.find(x => x.id === id); return COL[b ? b.色 : (K.面.find(f => f.文).文.find(t => t.id === id) || {}).色] || "#999"; };
+
+function paint() {
+  [...$("steps").children].forEach((b, i) => b.setAttribute("aria-pressed", i + 1 === step));
+  $("ans").classList.toggle("on", step >= 3);
+  // 正解の選択肢は、❹まで見せない
+  document.querySelectorAll(".men").forEach((m, i) => { m.style.visibility = K.面[i].題.startsWith("❹") && step < 4 ? "hidden" : ""; });
+  const o = $("ov"), ex = $("ex"); o.innerHTML = ""; ex.innerHTML = "";
+  const L = K.線.map((l, i) => ({...l, i})).filter(l => l.段 <= step);
+  const act = l => sel === null || sel === l.i;
+  for (const b of K.帯) if (b.段 <= step) {
+    const on = sel === null || L.some(l => sel === l.i && (l.から === b.id || l.まで === b.id)), g = el("g", {class: on ? "" : "dim"}, o);
+    if (b.囲) { const h = boxes(b.id)[0], x = (h[0] + h[2]) / 2, w = 7; for (const d of [`M${x - w} ${h[1]}l${w} -5l${w} 5`, `M${x - w} ${h[3]}l${w} 5l${w} -5`]) el("path", {d, fill: "none", stroke: "#c0392b", "stroke-width": 2.2}, g); }
+    else for (const h of boxes(b.id)) el("rect", {x: h[0], y: h[1], width: h[2] - h[0], height: h[3] - h[1], class: "mk", ...(b.枠 ? {fill: "none", stroke: COL[b.色], "stroke-width": 4} : {fill: COL[b.色]})}, g);
+  }
+  const tags = [];
+  for (const l of L) {
+    const A = boxes(l.から)[0], B = boxes(l.まで)[0], g = el("g", {class: !act(l) ? "dim" : sel === null && l.段 < step ? "old" : ""}, o);
+    let left = (A[0] + A[2]) > (B[0] + B[2]), x1 = left ? A[0] : A[2], x2 = left ? B[2] : B[0], y1 = (A[1] + A[3]) / 2, y2 = (B[1] + B[3]) / 2;
+    let d;
+    if (Math.abs((A[0] + A[2]) - (B[0] + B[2])) < 8) { x1 = A[2]; x2 = B[2]; d = `M${x1} ${y1}C${x1 + 26} ${y1} ${x2 + 26} ${y2} ${x2} ${y2}`; }
+    else { const m = (x1 + x2) / 2; d = `M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`; }
+    const h = el("path", {d, class: "hit"}, g); h.onclick = () => pick(l.i);
+    sen(g, h, d, l, color(l.から));
+    if (l.番) tags.push([l, h.getPointAtLength(h.getTotalLength() / 2), g]);
+  }
+  // 番号どうしが重ならないように、下へずらす
+  const put = [];
+  for (const [l, p, g] of tags.sort((a, b) => a[1].y - b[1].y)) {
+    let y = p.y; for (const r of put) if (Math.hypot(r.x - p.x, r.y - y) < 22) y = r.y + 22;
+    put.push({x: p.x, y});
+    el("circle", {cx: p.x, cy: y, r: 9, fill: "#2b2a28", stroke: "#fff", "stroke-width": 1.5}, g);
+    el("text", {x: p.x, y, style: "fill:#fff"}, g).textContent = l.番;
+  }
+  $("kata").innerHTML = step === 2 ? Object.keys(KATA).filter(k => L.some(l => l.段 === 2 && l.種 === k)).map(k => `<li>${yaji(k)}${KATA[k]}</li>`).join("") : "";
+  for (const l of L) if (l.段 === step && l.説明) {
+    const li = document.createElement("li"); li.style.setProperty("--c", color(l.から)); li.className = sel === l.i ? "sel" : "";
+    // 化学反応式の矢印の形：上に根拠になる言葉、下に関係
+    const y = document.createElement("div"); y.className = "yn";
+    const sp = (c, t, tag = "span") => { const e = document.createElement(tag); e.className = c; e.textContent = t; return e; };
+    const a = document.createElement("span"); a.className = "ya"; a.append(l.上); a.insertAdjacentHTML("beforeend", yaji(l.種, l.戻る)); a.append(sp("", MIJIKA[l.種] && l.段 === 2 ? MIJIKA[l.種] : l.下, "small"));
+    y.append(sp("n", l.番), sp("", l.左), a, sp("", l.右)); li.append(y, sp("", l.説明, "p"));
+    li.onclick = () => pick(l.i); ex.append(li);
+  }
+}
+// 紙面に重ねる線。形の決まりは yaji と同じ
+function sen(g, h, d, l, c) {
+  const k = l.種, n = h.getTotalLength(), at = t => h.getPointAtLength(Math.max(0, Math.min(n, t))), ps = (w, x) => el("path", {d, fill: "none", stroke: c, "stroke-width": w, class: "mk", ...x}, g);
+  const yaj = (t, u) => { const p = at(t), q = at(u), a = Math.atan2(p.y - q.y, p.x - q.x) * 180 / Math.PI; el("path", {d: "M1 0l-10 -5.5v11z", fill: c, stroke: "#2b2a28", "stroke-width": 1, transform: `translate(${p.x} ${p.y})rotate(${a})`}, g); };
+  const naka = (t, dd) => { const p = at(t), q = at(t + 2), a = Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI; el("path", {d: dd, fill: "none", stroke: "#2b2a28", "stroke-width": 2.4, transform: `translate(${p.x} ${p.y})rotate(${a})`}, g); };
+  const saki = () => l.戻る ? yaj(0, 10) : yaj(n, n - 10);
+  if (k === "同" || k === "似" || k === "反") { for (const y of [-3.6, 3.6]) ps(3, {transform: `translate(0 ${y})`, ...(k === "似" ? {"stroke-dasharray": "10 6"} : {})}); if (k === "反") { yaj(0, 10); yaj(n, n - 10); } return; }
+  if (k === "広") { const a = [], b = []; for (let i = 0; i <= 24; i++) { const t = n * i / 24, p = at(t), q = at(t + 1), o = at(t - 1), r = Math.hypot(q.x - o.x, q.y - o.y) || 1, w = 1.5 + 7 * i / 24, u = -(q.y - o.y) / r * w, v = (q.x - o.x) / r * w; a.push(`${p.x + u} ${p.y + v}`); b.unshift(`${p.x - u} ${p.y - v}`); } el("path", {d: "M" + a.concat(b).join("L") + "z", fill: c, class: "mk"}, g); return; }
+  if (k === "説") { ps(3); const p = at(l.戻る ? 0 : n); el("circle", {cx: p.x, cy: p.y, r: 5, fill: c, stroke: "#2b2a28", "stroke-width": 1}, g); return; }
+  if (!k) { ps(5, {"stroke-linecap": "round"}); return; }
+  ps(5, k === "指" ? {"stroke-dasharray": "12 6"} : k === "後" ? {"stroke-dasharray": "0.1 9", "stroke-linecap": "round"} : {});
+  const t = n * .5 + Math.min(24, n * .25);
+  if (k === "逆") naka(t, "M-6 8L-1 -8M1 8L6 -8");
+  if (k === "加") naka(t, "M-7 0H7M0 -7V7");
+  saki();
+}
+function pick(i) { sel = sel === i ? null : i; paint(); }
+addEventListener("resize", () => { if (mieru) paint(); });
+</script>
+</body>
+</html>
