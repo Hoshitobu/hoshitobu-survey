@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0b0f" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>この感覚、おかしくない？ — 星飛ぶの勉強部屋</title>
+<meta name="description" content="解説冊子の「この年の取り方」が、解いた感覚と違うと感じたら送れます。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css?v=20261222b">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="sitemap-nav.js?v=20261222b" defer></script>
+<style>
+/* 感覚のずれを送るページだけの見た目。色は style.css の変数だけを使う */
+.kn { max-width: 640px; margin: 0 auto; }
+.kn h1 { font-size: 22px; line-height: 1.5; margin: 20px 0 6px; }
+.kn-lead { margin: 0; font-size: 15px; line-height: 1.7; color: var(--sub); }
+.kn fieldset { border: 0; border-top: 1px solid var(--line); margin: 12px 0 0; padding: 0; min-width: 0; }
+.kn legend { float: left; width: 100%; margin: 0; padding: 12px 0 8px; font-size: 16px; font-weight: 700; color: var(--ink); }
+.kn legend + * { clear: both; }
+.kn legend label { display: inline; margin: 0; font: inherit; color: inherit; }
+.kn-tag { margin-left: .5em; font-size: 13px; font-weight: 400; color: var(--sub); }
+.kn-now { display: flex; align-items: center; gap: 0 16px; flex-wrap: wrap; margin: 0; font-size: 18px; }
+.kn-now button { min-height: 44px; min-width: 64px; }
+.kn-sel { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px; }
+.kn-sel select { min-height: 48px; }
+.kn-first legend { float: none; width: auto; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.kn-first { padding-top: 6px !important; }
+.kn-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.kn-goals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.kn-chip { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 10px; text-align: left; line-height: 1.4;
+  font: inherit; font-size: 15px; color: var(--ink); background: var(--field); border: 1px solid var(--line-strong); border-radius: 8px; cursor: pointer; }
+.kn-chip { word-break: keep-all; overflow-wrap: anywhere; }
+.kn-chip:hover { border-color: var(--ink); }
+.kn-chip::before { content: ""; flex: none; width: 16px; height: 16px; border: 1px solid var(--faint); border-radius: 3px; font-size: 12px; line-height: 14px; text-align: center; }
+.kn-chip[aria-pressed="true"] { font-weight: 700; color: var(--accent-ink); background: var(--accent-soft); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.kn-chip[aria-pressed="true"]::before { content: "✓"; color: var(--on-accent); background: var(--accent-fill); border-color: var(--accent-fill); }
+.kn-goals .kn-chip { justify-content: center; gap: 5px; padding: 6px 2px; }
+.kn-goals .kn-chip::before { border-radius: 50%; width: 14px; height: 14px; line-height: 12px; font-size: 10px; }
+.kn input[type="text"] { min-height: 48px; }
+.kn-min { display: flex; align-items: center; gap: 8px; }
+.kn-min input { width: 7em; }
+.kn textarea { min-height: 7.5em; resize: none; overflow-y: hidden; line-height: 1.7; }
+.kn-help { margin: 0 0 8px; font-size: 14px; color: var(--sub); }
+.kn-count { margin-top: 2px; text-align: right; font-size: 13px; color: var(--sub); }
+.kn-count.over { color: var(--warn); font-weight: 700; }
+.kn-msg { margin: 16px 0 0; font-weight: 700; color: var(--warn); }
+.kn-msg:empty { margin: 0; }
+.kn-send { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 12px; }
+.kn-send .kn-help { margin: 0; }
+.kn button.primary { min-height: 52px; margin-top: 8px; }
+.kn-done { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 8px; }
+.kn-done h2 { font-size: 18px; line-height: 1.7; margin: 16px 0 8px; }
+@media (max-width: 359px) { .kn-chips { grid-template-columns: minmax(0, 1fr); } .kn-goals { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<header class="hd hd-a">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.1 7.4 7.4 2.1-7.4 2.1L12 21.5l-2.1-7.4L2.5 12l7.4-2.1z" fill="currentColor"/></svg>
+    <div><a class="sitename" href="index.html">星飛ぶの勉強部屋</a></div>
+  </div>
+  <nav class="hd-nav" aria-label="サイトのメニュー" data-nav="20261221c">
+    <div class="hd-item has-kids"><a href="yotei.html"><span class="nl">今日の予定</span><span class="ns" aria-hidden="true" style="display:none">予定</span></a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-today_p" aria-label="「今日の予定」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-today_p"><a href="yotei.html">今日やること<small>過去問・解き直し・早押し</small></a><a href="yotei.html#ytSetupCard">予定を組む<small>何を・いつを自分で決める</small></a><a href="kaijo.html">みんなで解こう<small>週末に、同じ時刻でいっしょに解く</small></a><a href="jikosaiten.html">本番の自己採点<small>1月16日・17日</small></a></div></div>
+    <div class="hd-item has-kids"><a href="kakomon.html">解く</a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-solve" aria-label="「解く」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-solve"><a href="kakomon.html">過去問演習<small>時間を計って、1年分を解く</small></a><a href="mondai.html">問題 PDF の一覧<small>2021〜2026・全科目の問題冊子</small></a><a href="kaisetsu.html">解説 PDF・動画<small>解いたあとに。まちがえた1問から引ける</small></a><a href="ruidai/index.html">類題演習<small>テーマごとに、同じ型の問題を解く</small></a><a href="marksheet.html">マークシートを印刷<small>A4 で印刷して、紙で解く</small></a><a href="books.html">予想問題集<small>パックと科目別の本の選び方</small></a></div></div>
+    <div class="hd-item has-kids"><a href="bunseki.html">記録</a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-record" aria-label="「記録」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-record"><a href="bunseki.html">分析<small>全体・科目・小問の順に、点数を見渡す</small></a><a href="kakomon.html?view=quick">点数を入れる<small>解いた点を入れる。偏差値と順位が出る</small></a><a href="seiseki.html">成績の推移・予想得点<small>点数と偏差値の流れ、本番の予想点</small></a><a href="kiroku.html">勉強時間<small>日ごと・参考書ごとに見る</small></a><a href="shindan.html">つまずき診断<small>全国と比べて、落としやすい分野を出す</small></a><a href="kyotsu/index.html">平均点・正答率<small>2021〜2026・年度×科目</small></a><a href="results.html">みんなの集計<small>送られた点数の分布とランキング</small></a></div></div>
+    <div class="hd-item has-kids"><a href="seiri/index.html">知識</a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-seiri" aria-label="「知識」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-seiri"><a href="seiri/index.html#today">今日の10分<small>まちがえた問い・早押し・類題</small></a><a href="seiri/index.html#muki">無機化学<small>化学｜早押し・類題演習・流れをつかむ・辞書</small></a><a href="seiri/index.html#zukei">図形の性質<small>数学ⅠA｜早押し・類題演習・流れをつかむ</small></a><a href="seiri/index.html#keiryo">図形と計量<small>数学ⅠA｜早押し・類題演習</small></a></div></div>
+    <div class="hd-item has-kids"><a href="kaisetsu.html">解説</a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-videos" aria-label="「解説」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-videos"><a href="kaisetsu.html">解説 PDF・動画<small>年度・科目ごと。まちがえた1問から引ける</small></a><a href="niji.html">二次試験の解説<small>旧帝大7校・前期の理科（生物・化学）</small></a><a href="videos.html">動画の一覧<small>全問解説・図形シリーズ・過去問の使い方</small></a></div></div>
+    <button type="button" class="hd-find" data-focus="1" aria-expanded="false" aria-controls="fd"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.8 12.8L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>検索・地図</span></button>
+  </nav>
+</header>
+<main>
+<div class="kn">
+  <h1>この感覚、おかしくない？</h1>
+  <p class="kn-lead">冊子の「使う分」や「見込む点」は、作成者の感覚、ウェブ検索で集めた情報、AIの感覚をもとにした見立てです。AIの感覚は、作成者も信じきれていません。解いてみて違うと感じたら、その感覚がいちばんの手がかりになります。</p>
+  <noscript><p class="warnbox">送るには JavaScript が必要です。</p></noscript>
+
+  <form id="knForm" novalidate hidden>
+    <fieldset class="kn-first">
+      <legend>科目と年度（必須）</legend>
+      <p class="kn-now" id="knNow" hidden><b id="knNowText"></b><button type="button" class="link" id="knChange">変える</button></p>
+      <div class="kn-sel" id="knSel">
+        <select id="knYear" aria-label="年度（必須）"></select>
+        <select id="knSubject" aria-label="科目（必須）"></select>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>どこがずれていますか<span class="kn-tag">必須・いくつでも</span></legend>
+      <div class="kn-chips" id="knGaps">
+        <button type="button" class="kn-chip" aria-pressed="false">時間が足りない</button>
+        <button type="button" class="kn-chip" aria-pressed="false">時間が余る</button>
+        <button type="button" class="kn-chip" aria-pressed="false">書いてある点は<wbr>取れない</button>
+        <button type="button" class="kn-chip" aria-pressed="false">もっと取れる</button>
+        <button type="button" class="kn-chip" aria-pressed="false">解く順が合わない</button>
+        <button type="button" class="kn-chip" aria-pressed="false">説明が飛んでいる・<wbr>分からない</button>
+        <button type="button" class="kn-chip" aria-pressed="false">ここで泥沼に<wbr>はまった</button>
+        <button type="button" class="kn-chip" aria-pressed="false">その他</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend><label for="knWhere">どの表・どの小問ですか</label><span class="kn-tag">任意</span></legend>
+      <input type="text" id="knWhere" maxlength="60" autocomplete="off" enterkeyhint="next" placeholder="例：8割の表の第3問">
+    </fieldset>
+
+    <fieldset>
+      <legend>自分の目標<span class="kn-tag">任意</span></legend>
+      <div class="kn-goals" id="knGoals">
+        <button type="button" class="kn-chip" aria-pressed="false">6割</button>
+        <button type="button" class="kn-chip" aria-pressed="false">8割</button>
+        <button type="button" class="kn-chip" aria-pressed="false">9割</button>
+        <button type="button" class="kn-chip" aria-pressed="false">満点</button>
+        <button type="button" class="kn-chip" aria-pressed="false">ほか</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend><label for="knMin">実際にかかった時間</label><span class="kn-tag">任意</span></legend>
+      <div class="kn-min"><input type="text" id="knMin" inputmode="numeric" maxlength="4" autocomplete="off" enterkeyhint="next"> 分</div>
+    </fieldset>
+
+    <fieldset>
+      <legend><label for="knText">ひとこと・はまった話</label><span class="kn-tag" id="knTextTag">任意</span></legend>
+      <p class="kn-help" id="knTextHelp">どこで止まって、何を試したか。解けないまま終わった話も歓迎です。思ったままの言葉で大丈夫です。AIで書き直さずに、そのまま送ってください。</p>
+      <textarea id="knText" rows="4" aria-describedby="knTextHelp knCount"></textarea>
+      <div class="kn-count" id="knCount"></div>
+    </fieldset>
+
+    <div class="hp" aria-hidden="true"><label for="knHp">空のままにしてください</label><input type="text" id="knHp" name="hp" tabindex="-1" autocomplete="off"></div>
+
+    <p class="kn-msg" id="knMsg" role="alert"></p>
+    <div class="kn-send">
+      <p class="kn-help">名前は要りません。送られた内容は、冊子を直すために使います。</p>
+      <button type="submit" class="primary" id="knBtn">送る</button>
+    </div>
+  </form>
+
+  <section class="kn-done" id="knDone" hidden>
+    <h2 id="knDoneText" tabindex="-1">ありがとうございます。読んで、冊子を直す手がかりにします。</h2>
+    <p class="kn-help">続けて送るときは、1分ほど空けてください。</p>
+    <button type="button" class="secondary" id="knAgain">もう1つ送る</button>
+  </section>
+</div>
+</main>
+<script src="app-config.js"></script>
+<script src="kankaku.js"></script>
+</body>
+</html>
