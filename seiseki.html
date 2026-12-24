@@ -83,6 +83,33 @@
   .sj-tbl.is-all th:nth-child(3) { width: 5.4em; }
   .sj-big b { font-size: 30px; }
 }
+/* 全科目の形（kata.js） */
+.kt-ctl { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.kt-pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; }
+.kt-pick button { border: 1px solid var(--line-strong); border-radius: 99px; background: transparent; color: var(--ink); padding: 6px 13px; font-size: 13px; line-height: 1.5; cursor: pointer; width: auto; margin: 0; min-height: 0; }
+.kt-pick button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.kt-svg { display: block; width: 100%; max-width: 640px; height: auto; margin: 6px auto 0; overflow: visible; }
+.kt-out { fill: none; stroke: var(--line-strong); } .kt-axis { stroke: var(--line); }
+.kt-band { fill: none; stroke: var(--sub); stroke-width: 1.4; stroke-linejoin: round; }
+.kt-band.b0 { opacity: .4; } .kt-band.b1 { opacity: .52; } .kt-band.b2 { opacity: .66; } .kt-band.b3 { opacity: .8; }
+.kt-fill { fill: var(--sj-1); opacity: .16; } .kt-me { fill: none; stroke: var(--sj-1); stroke-width: 3; stroke-linecap: round; } .kt-me.is-gap { stroke-width: 2; stroke-dasharray: 2 7; }
+.kt-dot { fill: var(--sj-1); stroke: var(--bg); stroke-width: 2; } .kt-dot.is-aim { fill: var(--bg); stroke: var(--sj-1); stroke-width: 2.5; }
+.kt-bl { font-size: 12px; fill: var(--sub); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+.kt-n { font-size: 15px; font-weight: 700; fill: var(--ink); } .kt-v { font-size: 14px; fill: var(--ink); font-variant-numeric: tabular-nums; } .kt-v.is-no { fill: var(--faint); }
+.kt-leg { justify-content: center; } .kt-leg .kt-k1 { border-color: var(--sj-1); border-top-width: 3px; } .kt-leg .kt-k2 { border-color: var(--sub); }
+#ktBox { margin-bottom: 30px; } #ktBox h3 { margin: 26px 0 6px; font-size: 16px; line-height: 1.6; }
+.kt-now { margin: 4px 0; font-size: 15px; line-height: 1.8; }
+.kt-ty, .kt-gap { list-style: none; margin: 6px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.kt-ty li, .kt-gap li { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.7; }
+.kt-ty span { color: var(--sub); } .kt-gap li { justify-content: space-between; } .kt-gap b { font-variant-numeric: tabular-nums; }
+.kt-more { margin-top: 24px; } .kt-more summary { cursor: pointer; font-size: 15px; font-weight: 700; }
+.kt-tbl { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.sj .kt-tbl th, .sj .kt-tbl td { padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400; white-space: nowrap; } .sj .kt-tbl th:first-child { text-align: left; padding-left: 0; }
+.sj .kt-tbl thead th { font-size: 12px; color: var(--sub); } .sj .kt-tbl td.kt-you { font-weight: 700; } .sj .kt-tbl td.is-over { background: color-mix(in srgb, var(--sj-1) 18%, transparent); }
+@media (max-width: 760px) {
+  .kt-svg { margin-left: -6px; margin-right: -6px; width: calc(100% + 12px); } .kt-n { font-size: 20px; } .kt-v { font-size: 19px; } .kt-bl { font-size: 17px; }
+  .kt-tbl { font-size: 13px; } .sj .kt-tbl th, .sj .kt-tbl td { padding: 7px 3px; }
+}
 /* 次に狙う設問（nerai.js） */
 .sj-goal { margin: 8px 0 0; font-size: 15px; line-height: 1.8; }
 .sj-ref.is-goal { stroke: var(--sj-1); }
@@ -189,6 +216,7 @@
 <div class="card">
   <h2>全科目</h2>
   <div>
+    <div id="ktBox"></div>
     <table class="sj-tbl is-all">
       <thead><tr><th>科目</th><th>最新の点</th><th>偏差値</th><th>予想得点</th><th>回数</th></tr></thead>
       <tbody id="sjAll"></tbody>
@@ -207,6 +235,8 @@
     <li>予想問題集・追試験など、全国の値がない試験は、点数と得点率だけを出します。</li>
     <li>予想得点は、新しい5回までの偏差値を、新しい回ほど重くして平均し、最新の本試験の平均点・標準偏差で点数に戻した値です。</li>
     <li>「次に狙う設問」の「7割の人」などの正答率は、このサイトに集まった記録と、大学入試センターが公表した設問別の正答率から推定した値です。</li>
+    <li>「全科目の形」の5〜9割の人の点は、このサイトに3科目以上の本試験の点数を送った人の記録から推定した、2026本試での平均です。</li>
+    <li>5割と9割の人、地学・公共・倫理・理科基礎は、もとの記録が少ないので、ほかより粗い目安です。</li>
     <li>同じ問題がまた出るわけではありません。その設問で使う手を、覚えるための一覧です。</li>
     <li>出典：大学入試センター『科目別成績分布』『設問別得点率及び正答率』。</li>
   </ul>
@@ -225,7 +255,9 @@
 <script src="kakomon/kakomon-data.js"></script>
 <script src="nerai-data.js?v=20261224a"></script>
 <script src="nerai.js?v=20261224a"></script>
-<script src="seiseki.js?v=20261224a"></script>
+<script src="kata-data.js?v=20261224a"></script>
+<script src="kata.js?v=20261224b"></script>
+<script src="seiseki.js?v=20261224b"></script>
 <script src="study-timer.js?v=20261201a" defer></script>
 </body>
 </html>

@@ -236,6 +236,7 @@
 
   // 全科目の一覧
   function drawOverview() {
+    if (window.KATA_UI) window.KATA_UI.draw(state.subs);
     var body = $("sjAll"); body.textContent = "";
     var anyPred = false, adj = [];
     state.subs.forEach(function (s) {
