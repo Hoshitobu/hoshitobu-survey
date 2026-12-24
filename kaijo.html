@@ -211,7 +211,7 @@
 <script src="kakomon/kakomon-pdf.js?v=20261222a"></script>
 <script src="plan-store.js?v=20261221a"></script>
 <script src="social.js?v=20261202a"></script>
-<script src="kaijo-data.js?v=20261222a"></script>
+<script src="kaijo-data.js?v=20261224a"></script>
 <script src="jikosaiten/jikosaiten-config.js?v=20261202a"></script>
 <script src="jikosaiten/jiko-core.js?v=20261202b"></script>
 <script>
@@ -426,7 +426,7 @@
           var ex = REXAMS.filter(function (e) { return s.sids.indexOf(e.sid) >= 0; });
           h += '<div class="kj-slot"><h3>' + esc(name) + "<span>" + time + "</span></h3>";
           if (!ex.length) {
-            h += '<p class="note">この年度は、過去問演習にまだありません。問題は <a href="https://www.dnc.ac.jp/kyotsu/kakomondai/" target="_blank" rel="noopener">大学入試センターのサイト ↗</a> にあります。</p></div>';
+            h += '<p class="note">この枠の問題は、<a href="https://www.dnc.ac.jp/kyotsu/kakomondai/" target="_blank" rel="noopener">大学入試センターのサイト ↗</a> にあります。</p></div>';
             return;
           }
           h += '<ul class="kj-ex">' + ex.map(function (e) {

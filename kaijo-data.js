@@ -30,8 +30,8 @@ window.KAIJO_TIMES = {
   },
   "old": {
     1: [
-      {name: "地理歴史・公民（第1解答科目）", from: "08:30", to: "09:30", sids: []},
-      {name: "地理歴史・公民（第2解答科目）", from: "09:40", to: "10:40", sids: []},
+      {name: "地理歴史・公民（第1解答科目）", from: "08:30", to: "09:30", sids: ["chiri_b", "nihonshi_b", "sekaishi_b", "chiri_a", "nihonshi_a", "sekaishi_a", "gensha", "rinri", "seikei", "rinsei"]},
+      {name: "地理歴史・公民（第2解答科目）", from: "09:40", to: "10:40", sids: ["chiri_b", "nihonshi_b", "sekaishi_b", "chiri_a", "nihonshi_a", "sekaishi_a", "gensha", "rinri", "seikei", "rinsei"]},
       {name: "国語", from: "10:55", to: "12:15", sids: ["kokugo"]},
       {name: "英語リーディング", from: "13:05", to: "14:25", sids: ["eng_r"]},
       {name: "英語リスニング", from: "14:35", to: "15:05", sids: ["eng_l"]}
