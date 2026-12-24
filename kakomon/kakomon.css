@@ -547,3 +547,10 @@
   .kk .kk-pkbtns button { width: 38px; height: 38px; }
   .kk .kk-pklab { min-width: 1.6em; }
 }
+
+/* 予想問題集を持っていない人の入口（過去問演習 → books.html） */
+.card > p.pk-none { margin: 14px 0 0; }
+.pk-none a { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 12px 18px; border: 1px solid var(--line-strong); border-radius: 8px; color: var(--ink); text-decoration: none; transition: border-color .15s; }
+.pk-none a:hover, .pk-none a:focus-visible { border-color: var(--accent); }
+.pk-none b { font-size: 17px; }
+.pk-none span { font-size: 15px; color: var(--accent); }

@@ -141,6 +141,14 @@
   .report .kpi { display: grid; grid-template-columns: 180px minmax(0, 1fr); column-gap: 24px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--line); }
   .report .kpi .k { grid-column: 1; grid-row: 1 / span 2; font-size: 16px; font-weight: 700; color: var(--ink); }
   .report .kpi .v { grid-column: 2; grid-row: 1; font-weight: 300; font-size: 30px; font-variant-numeric: tabular-nums; line-height: 1.2; letter-spacing: -.01em; }
+  /* 見出しの行：スクロールしても、上のヘッダーのすぐ下に残す */
+  #honban th, #practice th { position: sticky; top: var(--hdr-h, 0px); z-index: 2; background: linear-gradient(var(--line-strong), var(--line-strong)) 0 100% / 100% 1px no-repeat var(--bg); padding-top: 10px; border-bottom: 0; }
+  .tablewrap.fit { overflow: visible; }
+  .tablewrap:not(.fit) th { position: static; }
+  /* 横にはみ出す表（スマホ）：見出しだけの行を重ねて残す。横の位置は表に合わせる */
+  .headcopy { position: sticky; top: var(--hdr-h, 0px); z-index: 2; overflow: hidden; background: var(--bg); }
+  .headcopy table { table-layout: fixed; }
+  .headcopy + .tablewrap th { visibility: hidden; }
   td.yosou, #practice td:nth-child(2), #practice td:last-child .link { white-space: nowrap; }
   #practice td:first-child { line-height: 1.5; }
   td.yosou small { display: inline-block; min-width: 2.4em; margin-left: 5px; text-align: left; font-size: 12px; color: var(--sub); }
@@ -651,6 +659,31 @@ function table(rows, firstCols, view) {
   return wrap;
 }
 
+// 見出しの行を上に残す。画面に収まる表は CSS の sticky、横にはみ出す表（スマホ）は見出しの写しを重ねる
+function fitTables() {
+  document.querySelectorAll(".headcopy").forEach(h => h.remove());
+  const ws = [...document.querySelectorAll("#honban .tablewrap, #practice .tablewrap")];
+  ws.forEach(w => { w.classList.remove("fit"); w.style.marginTop = ""; });
+  const m = ws.map(w => ({fit: w.scrollWidth <= w.clientWidth + 1, h: w.querySelector("tr").offsetHeight, tw: w.querySelector("table").offsetWidth,
+                          cols: [...w.querySelector("tr").children].map(c => c.getBoundingClientRect().width)}));
+  ws.forEach((w, i) => {
+    w.classList.toggle("fit", m[i].fit);
+    if (m[i].fit) return;
+    const box = document.createElement("div"), t = document.createElement("table"), row = w.querySelector("tr").cloneNode(true);
+    box.className = "headcopy"; box.setAttribute("aria-hidden", "true");
+    t.style.width = `${m[i].tw}px`;
+    [...row.children].forEach((c, k) => { c.style.width = `${m[i].cols[k]}px`; c.style.boxSizing = "border-box"; });
+    t.append(row); box.append(t);
+    box.style.height = `${m[i].h}px`; w.style.marginTop = `${-m[i].h}px`;
+    w.before(box);
+    const sync = () => { t.style.transform = `translateX(${-w.scrollLeft}px)`; };
+    w.onscroll = sync; sync();
+  });
+}
+let fitW = innerWidth;
+addEventListener("resize", () => { if (innerWidth !== fitW) { fitW = innerWidth; fitTables(); } });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTables);
+
 function card(title, sub, content) {
   const c = document.createElement("div");
   c.className = "card";
@@ -728,6 +761,7 @@ function renderList() {
     p.textContent = "まだ集計できる記録がありません。";
     $("practice").append(card("記録", "", p));
   }
+  fitTables();
 }
 
 async function init() {
