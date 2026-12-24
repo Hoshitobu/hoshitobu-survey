@@ -523,7 +523,7 @@
 }
 
 /* マークして採点・メモ（2026-12-21 利用者の要望） */
-.kk .kk-pick { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 2px 0 4px 84px; align-items: flex-start; }
+.kk .kk-pick[role="group"] { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 2px 0 4px 84px; align-items: flex-start; }
 .kk .kk-pk { display: flex; align-items: flex-start; gap: 8px; max-width: 100%; }
 .kk .kk-pklab { flex: none; min-width: 2.2em; padding-top: 7px; font-size: 14px; color: var(--kk-faint); text-align: right; }
 .kk .kk-pkbtns { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
@@ -543,7 +543,7 @@
 .kk .kk-memohead { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; }
 .kk .kk-memotext { margin-top: 4px; font-size: 15px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 640px) {
-  .kk .kk-pick, .kk .kk-memo { padding-left: 0; }
+  .kk .kk-pick[role="group"], .kk .kk-memo { padding-left: 0; }
   .kk .kk-pkbtns button { width: 38px; height: 38px; }
   .kk .kk-pklab { min-width: 1.6em; }
 }

@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css?v=20261222b">
-<link rel="stylesheet" href="kakomon/kakomon.css?v=20261222b">
+<link rel="stylesheet" href="kakomon/kakomon.css?v=20261224a">
 <link rel="stylesheet" href="score-grid.css?v=20261222b">
 <style>
   /* お知らせ・題字も「左に見出し・右に中身」の2段 */
@@ -471,7 +471,7 @@
     [go, root].forEach(function (el) { if (el) io.observe(el); });
   } else document.body.classList.add("kk-dock-on");
   // 年度×科目のページの「時間を計って解く」（?exam=…）から来たときは、1・2 を飛ばして「3 始める」から見せる
-  if (go && new URLSearchParams(location.search).get("exam") && !location.hash) setTimeout(function () { go.scrollIntoView({block: "start"}); }, 120);
+  if (go && new URLSearchParams(location.search).get("exam") && !location.hash) setTimeout(function () { go.scrollIntoView({block: "start", behavior: "instant"}); }, 120);
 })();
 </script>
 </body>
