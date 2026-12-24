@@ -214,6 +214,7 @@
     k("予想得点", s.pred ? s.pred.score + "点" : "—", s.pred ? "満点 " + s.max + "点" : "まだ出せません");
     k("記録した回数", s.recs.length + "回", ymd(s.recs[0].ts) + " から");
     drawPred(s);
+    if (window.NERAI_UI) window.NERAI_UI.draw(s);
     drawChart(s);
     drawTable(s);
   }
@@ -226,6 +227,8 @@
       return;
     }
     box.appendChild(el("p", {"class": "sj-big"}, [el("b", {text: "予想 " + p.score + "点"}), el("span", {text: "（" + s.max + "点満点）"})]));
+    var g = window.NERAI_UI && window.NERAI_UI.goal(s);
+    if (g) box.appendChild(el("p", {"class": "sj-goal"}, [g.name + "（" + g.point + "点）まで、あと" + g.rest + "点。", el("a", {href: "#nerai", text: "次に狙う設問を見る"})]));
     box.appendChild(el("p", {"class": "sj-small", text: "直近" + p.n + "回から。" + p.ref.key + "の全国平均・標準偏差で換算。予想偏差値 " + fmt1(p.dev) + "。"}));
     box.appendChild(el("p", {"class": "sj-owner", text: OWNER_TEXT}));
     p.adj.forEach(function (t) { box.appendChild(el("p", {"class": "sj-small", text: t})); });
@@ -299,7 +302,8 @@
     var rates = recs.map(function (r) { return 100 * r.score / r.max; });
     var devs = recs.map(function (r) { return r.dev; });
     var dv = devs.filter(function (d) { return d !== null; });
-    var r1 = niceRange(rates, 5, 10, 30, [0, 100]);
+    var gl = window.NERAI_UI ? window.NERAI_UI.goal(s) : null;   // 次の段階（7割など）の線
+    var r1 = niceRange(gl ? rates.concat([gl.rate]) : rates, 5, 10, 30, [0, 100]);
     var r2 = dv.length ? niceRange(dv.concat([50]), 3, 5, 20) : [30, 70];
     function Y1(v) { return y1a + PH * (1 - (v - r1[0]) / (r1[1] - r1[0])); }
     function Y2(v) { return y2a + PH * (1 - (v - r2[0]) / (r2[1] - r2[0])); }
@@ -316,6 +320,10 @@
       });
     }
     panel("点数（得点率 %）", r1[0], r1[1], Y1, y1a, "");
+    if (gl) {
+      svg.appendChild(NS("line", {x1: L, x2: W - R, y1: Y1(gl.rate), y2: Y1(gl.rate), "class": "sj-ref is-goal"}));
+      svg.appendChild(NS("text", {x: W - R, y: Y1(gl.rate) - 4, "text-anchor": "end", "class": "sj-tick is-goal"}, "次の目標 " + gl.name));
+    }
     panel("全国偏差値", r2[0], r2[1], Y2, y2a, "");
     svg.appendChild(NS("line", {x1: L, x2: W - R, y1: Y2(50), y2: Y2(50), "class": "sj-ref"}));
     svg.appendChild(NS("text", {x: W - R, y: Y2(50) - 4, "text-anchor": "end", "class": "sj-tick"}, "平均（50）"));
@@ -411,5 +419,6 @@
     window.addEventListener("resize", function () { cancelAnimationFrame(rz); rz = requestAnimationFrame(function () { if (state.subs.length && cur()) drawChart(cur()); }); });
     window.addEventListener("storage", render);
     render();
+    if (location.hash === "#nerai" && state.subs.length) $("nerai").scrollIntoView();   // 欄は render のあとに出るので、ここで送る
   });
 })();

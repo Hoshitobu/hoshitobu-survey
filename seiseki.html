@@ -83,6 +83,33 @@
   .sj-tbl.is-all th:nth-child(3) { width: 5.4em; }
   .sj-big b { font-size: 30px; }
 }
+/* 次に狙う設問（nerai.js） */
+.sj-goal { margin: 8px 0 0; font-size: 15px; line-height: 1.8; }
+.sj-ref.is-goal { stroke: var(--sj-1); }
+.sj-tick.is-goal { fill: var(--sub); }
+#nerai { scroll-margin-top: calc(var(--hdr-h) + 12px); }
+.nr-now { margin: 0 0 12px; font-size: 16px; line-height: 1.8; }
+#nrBox h3 { margin: 28px 0 6px; font-size: 16px; line-height: 1.6; }
+#nrBox .nr-seg { margin-bottom: 0; }
+.nr-list { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.nr-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 20px; padding: 10px 0; border-bottom: 1px solid var(--line); margin: 0; }
+.nr-t { font-size: 15px; line-height: 1.6; min-width: 0; }
+.nr-mk { display: inline-block; width: 1.5em; font-weight: 700; }
+.nr-mk.is-x { color: var(--warn); } .nr-mk.is-o { color: var(--ink); }
+.nr-p { font-size: 13px; line-height: 1.85; color: var(--sub); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nr-p b { font-size: 15px; color: var(--ink); }
+.nr-s { grid-column: 1 / -1; font-size: 13px; line-height: 1.7; color: var(--faint); }
+.nr-f { list-style: none; margin: 8px 0 0; padding: 0; }
+.nr-f li { display: grid; grid-template-columns: 12.5em minmax(0, 1fr) 4em; gap: 12px; align-items: center; margin: 0; padding: 5px 0; font-size: 14px; line-height: 1.5; }
+.nr-f b { text-align: right; font-variant-numeric: tabular-nums; }
+.nr-bar i { display: block; height: 12px; background: var(--sj-1); border-radius: 0 4px 4px 0; min-width: 2px; }
+.nr-late { margin-top: 28px; }
+.nr-late summary { cursor: pointer; font-size: 16px; font-weight: 700; line-height: 1.6; }
+@media (max-width: 760px) {
+  .nr-row { grid-template-columns: minmax(0, 1fr); }
+  .nr-f li { grid-template-columns: 8.5em minmax(0, 1fr) 3.4em; gap: 8px; font-size: 13px; }
+  .nr-seg { display: flex; } .nr-seg button { flex: 1; padding: 8px 4px; font-size: 13px; }
+}
 </style>
 
 </head>
@@ -106,7 +133,7 @@
 
 <div class="page-title">
   <h1>成績の推移・予想得点</h1>
-  <div class="note">過去問演習で記録した点数と、送った点数を、科目ごとに並べます。点数と全国偏差値の移り変わり、いまの予想得点が分かります。</div>
+  <div class="note">過去問演習で記録した点数と、送った点数を、科目ごとに並べます。点数と全国偏差値の移り変わり、いまの予想得点、次に狙う設問が分かります。</div>
 </div>
 
 <div class="card" id="sjEmpty" hidden>
@@ -130,6 +157,11 @@
 <div class="card">
   <h2>予想得点</h2>
   <div id="sjPred"></div>
+</div>
+
+<div class="card" id="nerai">
+  <h2>次に狙う設問</h2>
+  <div id="nrBox"></div>
 </div>
 
 <div class="card">
@@ -174,7 +206,9 @@
     <li>過去の年の受験者の値なので、本番の偏差値とは一致しません。</li>
     <li>予想問題集・追試験など、全国の値がない試験は、点数と得点率だけを出します。</li>
     <li>予想得点は、新しい5回までの偏差値を、新しい回ほど重くして平均し、最新の本試験の平均点・標準偏差で点数に戻した値です。</li>
-    <li>出典：大学入試センター『科目別成績分布』。</li>
+    <li>「次に狙う設問」の「7割の人」などの正答率は、このサイトに集まった記録と、大学入試センターが公表した設問別の正答率から推定した値です。</li>
+    <li>同じ問題がまた出るわけではありません。その設問で使う手を、覚えるための一覧です。</li>
+    <li>出典：大学入試センター『科目別成績分布』『設問別得点率及び正答率』。</li>
   </ul>
 </div>
 </div>
@@ -189,7 +223,9 @@
 <script src="national-stats.js"></script>
 <script src="kakomon/kakomon-adjust.js?v=20261123a"></script>
 <script src="kakomon/kakomon-data.js"></script>
-<script src="seiseki.js?v=20261221b"></script>
+<script src="nerai-data.js?v=20261224a"></script>
+<script src="nerai.js?v=20261224a"></script>
+<script src="seiseki.js?v=20261224a"></script>
 <script src="study-timer.js?v=20261201a" defer></script>
 </body>
 </html>
