@@ -89,14 +89,15 @@
 .kt-pick button { border: 1px solid var(--line-strong); border-radius: 99px; background: transparent; color: var(--ink); padding: 6px 13px; font-size: 13px; line-height: 1.5; cursor: pointer; width: auto; margin: 0; min-height: 0; }
 .kt-pick button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .kt-svg { display: block; width: 100%; max-width: 640px; height: auto; margin: 6px auto 0; overflow: visible; }
-.kt-out { fill: none; stroke: var(--line-strong); } .kt-axis { stroke: var(--line); }
-.kt-band { fill: none; stroke: var(--sub); stroke-width: 1.4; stroke-linejoin: round; }
+.kt-ring { fill: none; stroke: var(--faint); opacity: .42; } .kt-ring.is-main { opacity: .75; } .kt-axis { stroke: var(--line); }
+.kt-tk { font-size: 11px; fill: var(--sub); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+.kt-band { fill: none; stroke: var(--sj-2); stroke-width: 1.6; stroke-linejoin: round; }
 .kt-band.b0 { opacity: .4; } .kt-band.b1 { opacity: .52; } .kt-band.b2 { opacity: .66; } .kt-band.b3 { opacity: .8; }
 .kt-fill { fill: var(--sj-1); opacity: .16; } .kt-me { fill: none; stroke: var(--sj-1); stroke-width: 3; stroke-linecap: round; } .kt-me.is-gap { stroke-width: 2; stroke-dasharray: 2 7; }
 .kt-dot { fill: var(--sj-1); stroke: var(--bg); stroke-width: 2; } .kt-dot.is-aim { fill: var(--bg); stroke: var(--sj-1); stroke-width: 2.5; }
-.kt-bl { font-size: 12px; fill: var(--sub); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+.kt-bl { font-size: 12px; fill: var(--sj-2); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
 .kt-n { font-size: 15px; font-weight: 700; fill: var(--ink); } .kt-v { font-size: 14px; fill: var(--ink); font-variant-numeric: tabular-nums; } .kt-v.is-no { fill: var(--faint); }
-.kt-leg { justify-content: center; } .kt-leg .kt-k1 { border-color: var(--sj-1); border-top-width: 3px; } .kt-leg .kt-k2 { border-color: var(--sub); }
+.kt-leg { justify-content: center; } .kt-leg .kt-k1 { border-color: var(--sj-1); border-top-width: 3px; } .kt-leg .kt-k2 { border-color: var(--sj-2); }
 #ktBox { margin-bottom: 30px; } #ktBox h3 { margin: 26px 0 6px; font-size: 16px; line-height: 1.6; }
 .kt-now { margin: 4px 0; font-size: 15px; line-height: 1.8; }
 .kt-ty, .kt-gap { list-style: none; margin: 6px 0 0; padding: 0; border-top: 1px solid var(--line); }
@@ -107,7 +108,7 @@
 .sj .kt-tbl th, .sj .kt-tbl td { padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400; white-space: nowrap; } .sj .kt-tbl th:first-child { text-align: left; padding-left: 0; }
 .sj .kt-tbl thead th { font-size: 12px; color: var(--sub); } .sj .kt-tbl td.kt-you { font-weight: 700; } .sj .kt-tbl td.is-over { background: color-mix(in srgb, var(--sj-1) 18%, transparent); }
 @media (max-width: 760px) {
-  .kt-svg { margin-left: -6px; margin-right: -6px; width: calc(100% + 12px); } .kt-n { font-size: 20px; } .kt-v { font-size: 19px; } .kt-bl { font-size: 17px; }
+  .kt-svg { margin-left: -6px; margin-right: -6px; width: calc(100% + 12px); } .kt-n { font-size: 22px; } .kt-v { font-size: 21px; } .kt-bl { font-size: 18px; } .kt-tk { font-size: 15px; }
   .kt-tbl { font-size: 13px; } .sj .kt-tbl th, .sj .kt-tbl td { padding: 7px 3px; }
 }
 /* 次に狙う設問（nerai.js） */
@@ -256,7 +257,7 @@
 <script src="nerai-data.js?v=20261224a"></script>
 <script src="nerai.js?v=20261224a"></script>
 <script src="kata-data.js?v=20261224a"></script>
-<script src="kata.js?v=20261224b"></script>
+<script src="kata.js?v=20261224d"></script>
 <script src="seiseki.js?v=20261224b"></script>
 <script src="study-timer.js?v=20261201a" defer></script>
 </body>

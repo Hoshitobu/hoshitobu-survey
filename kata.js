@@ -51,25 +51,29 @@
     return T.map(function (p, i) { return {name: K.kata[i + 1], z: (m(p[0]) - m(p[1])) / K.csd[side][i]}; }).filter(function (x) { return x.z >= .7; }).sort(function (a, b) { return b.z - a.z; });
   }
 
-  function radar(ax, side) {
-    var W = 640, H = 560, cx = W / 2, cy = H / 2 + 4, R = 196, n = ax.length, dev = st.mode === "dev", lo = dev ? 30 : 20, hi = dev ? 80 : 100, P = K.P[side][st.kata];
-    var rr = function (x) { return R * Math.max(.03, Math.min(1, (x - lo) / (hi - lo))); };
+  var MQ = window.matchMedia("(max-width: 760px)");
+  function radar(ax, side) {   // 目盛り：点数は1割ごと、偏差値は5ごと。灰の線が目盛り、橙の線が5〜9割の人
+    var sm = MQ.matches, n = ax.length, dev = st.mode === "dev", lo = dev ? 30 : 0, hi = dev ? 80 : 100, step = dev ? 5 : 10, P = K.P[side][st.kata];
+    var W = 640, R = sm ? 196 : 216, lh = sm ? 25 : 19, H = 2 * R + (sm ? 202 : 124), cx = W / 2, cy = H / 2 + (sm ? 10 : 6);
+    var rr = function (x) { return R * Math.max(.015, Math.min(1, (x - lo) / (hi - lo))); };
     var val = function (a, q) { return dev ? q[1] : 100 * q[0] / K.max[a.i]; };
     var pt = function (k, r) { var t = -Math.PI / 2 + 2 * Math.PI * k / n; return [cx + r * Math.cos(t), cy + r * Math.sin(t)]; };
     var path = function (L) { return L.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(""); };
     var svg = sv("svg", {viewBox: "0 0 " + W + " " + H, "class": "kt-svg", role: "img", "aria-label": "全科目の形。" + ax.map(function (a) { return a.name + (a.v ? a.v.score + "点、偏差値" + f1(a.v.dev) : "は記録なし"); }).join("。")});
-    svg.appendChild(sv("path", {d: path(ax.map(function (a, k) { return pt(k, R); })) + "Z", "class": "kt-out"}));
+    for (var g = lo + step; g <= hi; g += step) svg.appendChild(sv("path", {d: path(ax.map(function (a, k) { return pt(k, rr(g)); })) + "Z", "class": "kt-ring" + ((g - lo) % (2 * step) ? "" : " is-main")}));
     ax.forEach(function (a, k) { var p = pt(k, R); svg.appendChild(sv("line", {x1: cx, y1: cy, x2: p[0], y2: p[1], "class": "kt-axis"})); });
     P.forEach(function (row, b) { svg.appendChild(sv("path", {d: path(ax.map(function (a, k) { return pt(k, rr(val(a, row[a.i]))); })) + "Z", "class": "kt-band b" + b})); });
     var me = ax.map(function (a, k) { return a.v ? pt(k, rr(val(a, [a.v.score, a.v.dev]))) : null; }), on = me.map(function (p, k) { return p ? k : -1; }).filter(function (k) { return k >= 0; });
     if (on.length > 2) svg.appendChild(sv("path", {d: path(on.map(function (k) { return me[k]; })) + "Z", "class": "kt-fill"}));
     if (on.length > 1) on.forEach(function (k, q) { var z = on[(q + 1) % on.length]; svg.appendChild(sv("path", {d: path([me[k], me[z]]), "class": "kt-me" + ((k + 1) % n === z ? "" : " is-gap")})); });
-    P.forEach(function (row, b) { var p = pt(0, rr(val(ax[0], row[ax[0].i]))); svg.appendChild(sv("text", {x: p[0] + 7, y: p[1] + 4, "class": "kt-bl"}, K.bands[b] / 10 + "割")); });
+    for (g = lo + (dev ? 10 : step); g <= hi; g += dev ? 10 : step) svg.appendChild(sv("text", {x: cx - 6, y: cy - rr(g) + (sm ? 6 : 4), "text-anchor": "end", "class": "kt-tk"}, g));
+    P.forEach(function (row, b) { var p = pt(1, rr(val(ax[1], row[ax[1].i]))); svg.appendChild(sv("text", {x: p[0] + 5, y: p[1] + (sm ? 16 : 13), "class": "kt-bl"}, K.bands[b] / 10 + "割")); });
     on.forEach(function (k) { svg.appendChild(sv("circle", {cx: me[k][0], cy: me[k][1], r: 5, "class": "kt-dot" + (ax[k].v.aim ? " is-aim" : "")})); });
-    ax.forEach(function (a, k) {
-      var p = pt(k, R + 16), c = (p[0] - cx) / R, an = Math.abs(c) < .25 ? "middle" : c > 0 ? "start" : "end", y = p[1] + (p[1] < cy - R * .8 ? -21 : p[1] > cy + R * .8 ? 14 : -2);
-      svg.appendChild(sv("text", {x: p[0], y: y, "text-anchor": an, "class": "kt-n"}, a.name));
-      svg.appendChild(sv("text", {x: p[0], y: y + 21, "text-anchor": an, "class": "kt-v" + (a.v ? "" : " is-no")}, a.v ? a.v.score + "点・" + f1(a.v.dev) + (a.v.aim ? "*" : "") : "記録なし"));
+    ax.forEach(function (a, k) {   // スマホでは、点数と偏差値を2行に分ける
+      var p = pt(k, R + (k ? 13 : sm ? 24 : 20)), c = (p[0] - cx) / R, s = (p[1] - cy) / R, an = Math.abs(c) < .15 ? "middle" : c > 0 ? "start" : "end";
+      var v = !a.v ? ["記録なし"] : sm ? [a.v.score + "点", "偏差値" + f1(a.v.dev) + (a.v.aim ? "*" : "")] : [a.v.score + "点・" + f1(a.v.dev) + (a.v.aim ? "*" : "")], L = [a.name].concat(v), h = L.length - 1;
+      var y = p[1] + 5 - h * lh / 2 + s * h * lh / 2, x = sm && an !== "middle" ? (c > 0 ? Math.min(p[0], W - 104) : Math.max(p[0], 104)) : p[0];
+      L.forEach(function (w, q) { svg.appendChild(sv("text", {x: x, y: y + q * lh, "text-anchor": an, "class": q ? "kt-v" + (a.v ? "" : " is-no") : "kt-n"}, w)); });
     });
     return svg;
   }
@@ -103,6 +107,8 @@
     if (SAY[st.kata]) box.appendChild(el("p", {"class": "sj-small", text: "「" + SAY[st.kata] + "」という人の形です。合計は、どの型でも同じ5〜9割です。"}));
     box.appendChild(radar(ax, side));
     box.appendChild(el("p", {"class": "sj-leg kt-leg"}, [el("span", null, [el("i", {"class": "kt-k1"}), document.createTextNode("いまの自分（点数・偏差値）")]), el("span", null, [el("i", {"class": "kt-k2"}), document.createTextNode("合計が5・6・7・8・9割の人の平均")])]));
+    if (st.mode === "score") box.appendChild(el("p", {"class": "sj-small", text: "灰色の線は、1割ごとの目盛りです。国語（200点満点）と理科基礎（50点満点）も、100点満点に直した位置に置いています。"}));
+    else box.appendChild(el("p", {"class": "sj-small", text: "灰色の線は、偏差値5ごとの目盛りです。"}));
     if (have.some(function (a) { return a.v.aim; })) box.appendChild(el("p", {"class": "sj-small", text: "* と白い丸は、予想得点がまだ出せない科目です。最新の点数をそのまま使い、偏差値は2026本試の平均点から出した目安です。"}));
 
     if (have.length > 2) {
@@ -124,5 +130,6 @@
     }
     box.appendChild(el("details", {"class": "kt-more"}, [el("summary", {text: "5〜9割の人の、科目ごとの" + (st.mode === "dev" ? "偏差値" : "点数")}), table(ax, side), el("p", {"class": "sj-small", text: "色のついたマスは、いまの自分がもう届いている所です。"})]));
   }
+  if (MQ.addEventListener) MQ.addEventListener("change", paint);
   window.KATA_UI = {draw: function (subs) { st.subs = subs; paint(); }};
 })();
