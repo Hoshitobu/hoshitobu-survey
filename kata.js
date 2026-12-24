@@ -7,7 +7,7 @@
   var BASE = ["国語", "数学IA", "数学IIBC", "英語R", "英語L", "情報I"];
   var SAY = {"理系特化型": "数学と理科で点を取り、国語・英語・社会はこれから", "文系特化型": "国語・英語・社会で点を取り、数学と理科はこれから", "数学先行型": "数学が、ほかの科目より先に進んでいる",
     "英語先行型": "英語が、ほかの科目より先に進んでいる", "国語先行型": "国語が、ほかの科目より先に進んでいる", "理科・社会先行型": "理科と社会が、国語・英語・数学より先に進んでいる"};
-  var st = {mode: "score", kata: "平均", side: null, subs: []};
+  var st = {mode: "score", kata: "平均", side: null, nen: "普", subs: []};
   var $ = function (id) { return document.getElementById(id); };
   function el(t, a, kids) { var e = document.createElement(t); Object.keys(a || {}).forEach(function (k) { if (k === "text") e.textContent = a[k]; else e.setAttribute(k, a[k]); }); (kids || []).forEach(function (c) { if (c) e.appendChild(c); }); return e; }
   function sv(t, a, text) { var e = document.createElementNS("http://www.w3.org/2000/svg", t); Object.keys(a || {}).forEach(function (k) { e.setAttribute(k, a[k]); }); if (text != null) e.textContent = text; return e; }
@@ -19,8 +19,8 @@
     subs.forEach(function (s) {
       var n = MAP[s.name] || s.name, i = K.subs.indexOf(n); if (i < 0) return;
       var last = s.recs[s.recs.length - 1], v;
-      if (s.pred) v = {score: s.pred.score, dev: s.pred.dev};
-      else { var sc = last.score / last.max * K.max[i]; v = {score: Math.round(sc), dev: 50 + 10 * (sc - K.mean[i]) / K.sd[i], aim: true}; }
+      var dev = s.pred ? s.pred.dev : 50 + 10 * (last.score / last.max * K.max[i] - K.nen["普"].mean[i]) / K.nen["普"].sd[i], y = K.nen[st.nen];
+      v = {dev: dev, aim: !s.pred, score: Math.round(Math.max(0, Math.min(K.max[i], y.mean[i] + y.sd[i] * (dev - 50) / 10)))};   // 偏差値はそのまま、点だけを選んだ年の難しさに直す
       by[n] = v;
     });
     return K.subs.map(function (n, i) { return {name: n, i: i, v: by[n] || null}; }).filter(function (a) { return a.v || BASE.indexOf(a.name) >= 0; });
@@ -31,14 +31,14 @@
     return h(/基礎$/) || h(/^(地理|日本史|世界史|政経|公共・倫理)$/) > 1 ? "文" : "理";
   }
   function level(ax, side) {   // 記録のある科目の合計が、何割の人の平均と同じか（5割より下・9割より上は、端で止める）
-    var A = ax.filter(function (a) { return a.v; }), P = K.P[side]["平均"], me = 0;
+    var A = ax.filter(function (a) { return a.v; }), P = K.P[st.nen][side]["平均"], me = 0;
     A.forEach(function (a) { me += a.v.score; });
     var sum = P.map(function (row) { return A.reduce(function (t, a) { return t + row[a.i][0]; }, 0); }), n = sum.length;
     if (me <= sum[0]) return {t: K.bands[0], edge: me < sum[0] ? -1 : 0, me: me, sum: sum};
     for (var j = 1; j < n; j++) if (me <= sum[j]) return {t: K.bands[j - 1] + 10 * (me - sum[j - 1]) / (sum[j] - sum[j - 1]), edge: 0, me: me, sum: sum};
     return {t: K.bands[n - 1], edge: 1, me: me, sum: sum};
   }
-  function devAt(side, t, i) { var P = K.P[side]["平均"], x = Math.min(3.9999, Math.max(0, (t - 50) / 10)), j = Math.floor(x); return P[j][i][1] * (1 - x + j) + P[j + 1][i][1] * (x - j); }
+  function devAt(side, t, i) { var P = K.P[st.nen][side]["平均"], x = Math.min(3.9999, Math.max(0, (t - 50) / 10)), j = Math.floor(x); return P[j][i][1] * (1 - x + j) + P[j + 1][i][1] * (x - j); }
   function types(ax, side, lv) {   // 1つに決めつけず、当てはまる型を強い順に
     var g = K.groups[side], R = {}, all = {"国": ["国語"], "英": ["英語R", "英語L"], "数": ["数学IA", "数学IIBC"], "理": /^(物理|化学|生物|地学)/, "社": /^(地理|日本史|世界史|政経|公共・倫理)$/, "情": ["情報I"]};
     Object.keys(g).forEach(function (k) {
@@ -57,7 +57,7 @@
     return lv.edge ? (j === e ? [e] : [j, e]) : j + 1 === e ? [j, e] : [j, j + 1, e];
   }
   function radar(ax, side, show) {   // 目盛り：点数は1割ごと、偏差値は5ごと。灰の線が目盛り、橙の線がくらべる人
-    var sm = MQ.matches, n = ax.length, dev = st.mode === "dev", lo = dev ? 30 : 0, hi = dev ? 80 : 100, step = dev ? 5 : 10, P = K.P[side][st.kata];
+    var sm = MQ.matches, n = ax.length, dev = st.mode === "dev", lo = dev ? 30 : 0, hi = dev ? 80 : 100, step = dev ? 5 : 10, P = K.P[st.nen][side][st.kata];
     var W = 640, R = sm ? 196 : 216, lh = sm ? 25 : 19, H = 2 * R + (sm ? 202 : 124), cx = W / 2, cy = H / 2 + (sm ? 10 : 6);
     var rr = function (x) { return R * Math.max(.015, Math.min(1, (x - lo) / (hi - lo))); };
     var val = function (a, q) { return dev ? q[1] : 100 * q[0] / K.max[a.i]; };
@@ -83,7 +83,7 @@
   }
 
   function table(ax, side) {
-    var P = K.P[side][st.kata], dev = st.mode === "dev", f = function (q) { return dev ? f1(q[1]) : String(Math.round(q[0])); };
+    var P = K.P[st.nen][side][st.kata], dev = st.mode === "dev", f = function (q) { return dev ? f1(q[1]) : String(Math.round(q[0])); };
     var body = el("tbody");
     ax.forEach(function (a) {
       var me = a.v ? (dev ? a.v.dev : a.v.score) : null;
@@ -107,13 +107,14 @@
     var pick = el("div", {"class": "kt-pick", role: "group", "aria-label": "くらべる型"});
     K.kata.forEach(function (k) { var b = el("button", {type: "button", "aria-pressed": String(k === st.kata), text: k === "平均" ? "オールラウンド型（平均）" : k}); b.addEventListener("click", function () { st.kata = k; paint(); }); pick.appendChild(b); });
     box.appendChild(el("div", {"class": "kt-ctl"}, [seg([["score", "点数"], ["dev", "偏差値"]], st.mode, function (v) { st.mode = v; }, "目盛り"), seg([["理", "理系の人と"], ["文", "文系の人と"]], side, function (v) { st.side = v; }, "くらべる相手")]));
+    box.appendChild(el("div", {"class": "kt-ctl"}, [seg(["普", "易", "難"].map(function (k) { return [k, K.nen[k].name]; }), st.nen, function (v) { st.nen = v; }, "どの年の難しさで見るか")]));
     box.appendChild(pick);
     if (SAY[st.kata]) box.appendChild(el("p", {"class": "sj-small", text: "「" + SAY[st.kata] + "」という人の形です。合計の点は、どの型でも同じです。"}));
     var show = near(lv); box.appendChild(radar(ax, side, show));
     box.appendChild(el("p", {"class": "sj-leg kt-leg"}, [el("span", null, [el("i", {"class": "kt-k1"}), document.createTextNode("いまの自分（点数・偏差値）")]), el("span", null, [el("i", {"class": "kt-k2"}), document.createTextNode("合計が" + show.map(function (b) { return K.bands[b] / 10 + "割"; }).join("・") + "の人の平均")])]));
-    if (st.mode === "score") box.appendChild(el("p", {"class": "sj-small", text: "灰色の線は、1割ごとの目盛りです。国語（200点満点）と理科基礎（50点満点）も、100点満点に直した位置に置いています。"}));
+    if (st.mode === "score") box.appendChild(el("p", {"class": "sj-small", text: "点数は、" + K.nen[st.nen].note + "の本試験の難しさなら取れる点です。灰色の線は、1割ごとの目盛りです。国語（200点満点）と理科基礎（50点満点）も、100点満点に直した位置に置いています。"}));
     else box.appendChild(el("p", {"class": "sj-small", text: "灰色の線は、偏差値5ごとの目盛りです。"}));
-    if (have.some(function (a) { return a.v.aim; })) box.appendChild(el("p", {"class": "sj-small", text: "* と白い丸は、予想得点がまだ出せない科目です。最新の点数をそのまま使い、偏差値は2026本試の平均点から出した目安です。"}));
+    if (have.some(function (a) { return a.v.aim; })) box.appendChild(el("p", {"class": "sj-small", text: "* と白い丸は、予想得点がまだ出せない科目です。最新の点数を、2024年の本試験の点とみなした目安です。"}));
 
     if (have.length > 2) {
       box.appendChild(el("h3", {text: "いまの形"}));
@@ -126,7 +127,7 @@
       }
       var nx = lv.sum.findIndex(function (s) { return s > lv.me; });
       if (nx >= 0) {
-        var gap = have.map(function (a) { return {n: a.name, d: K.P[side][st.kata][nx][a.i][0] - a.v.score}; }).filter(function (g) { return g.d > 0; }).sort(function (a, b) { return b.d - a.d; }).slice(0, 4);
+        var gap = have.map(function (a) { return {n: a.name, d: K.P[st.nen][side][st.kata][nx][a.i][0] - a.v.score}; }).filter(function (g) { return g.d > 0; }).sort(function (a, b) { return b.d - a.d; }).slice(0, 4);
         box.appendChild(el("h3", {text: "次の" + K.bands[nx] / 10 + "割の、" + (st.kata === "平均" ? "オールラウンド型" : st.kata) + "まで"}));
         if (gap.length) box.appendChild(el("ul", {"class": "kt-gap"}, gap.map(function (g) { return el("li", null, [el("span", {text: g.n}), el("b", {text: "あと" + g.d + "点"})]); })));
         box.appendChild(el("p", {"class": "sj-small", text: "上の型を選びかえると、同じ合計でも、どの科目で取るかが変わります。自分に合う伸ばし方を選んでください。"}));

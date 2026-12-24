@@ -84,7 +84,7 @@
   .sj-big b { font-size: 30px; }
 }
 /* 全科目の形（kata.js） */
-.kt-ctl { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.kt-ctl { display: flex; flex-wrap: wrap; gap: 0 14px; } .kt-ctl .sj-seg button { white-space: nowrap; }
 .kt-pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; }
 .kt-pick button { border: 1px solid var(--line-strong); border-radius: 99px; background: transparent; color: var(--ink); padding: 6px 13px; font-size: 13px; line-height: 1.5; cursor: pointer; width: auto; margin: 0; min-height: 0; }
 .kt-pick button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
@@ -109,6 +109,7 @@
 .sj .kt-tbl thead th { font-size: 12px; color: var(--sub); } .sj .kt-tbl td.kt-you { font-weight: 700; } .sj .kt-tbl td.is-over { background: color-mix(in srgb, var(--sj-1) 18%, transparent); }
 @media (max-width: 760px) {
   .kt-svg { margin-left: -6px; margin-right: -6px; width: calc(100% + 12px); } .kt-n { font-size: 22px; } .kt-v { font-size: 21px; } .kt-bl { font-size: 18px; } .kt-tk { font-size: 15px; }
+  .kt-ctl .sj-seg button { padding: 8px 11px; font-size: 13px; }
   .kt-tbl { font-size: 13px; } .sj .kt-tbl th, .sj .kt-tbl td { padding: 7px 3px; }
 }
 /* 次に狙う設問（nerai.js） */
@@ -236,7 +237,8 @@
     <li>予想問題集・追試験など、全国の値がない試験は、点数と得点率だけを出します。</li>
     <li>予想得点は、新しい5回までの偏差値を、新しい回ほど重くして平均し、最新の本試験の平均点・標準偏差で点数に戻した値です。</li>
     <li>「次に狙う設問」の「7割の人」などの正答率は、このサイトに集まった記録と、大学入試センターが公表した設問別の正答率から推定した値です。</li>
-    <li>「全科目の形」の5〜9割の人の点は、このサイトに3科目以上の本試験の点数を送った人の記録から推定した、2026本試での平均です。</li>
+    <li>「全科目の形」の5〜9割の人の点は、このサイトに3科目以上の本試験の点数を送った人の記録から推定した平均です。</li>
+    <li>同じ力の人でも、点数は年の難しさで変わります。そこで、偏差値はそのままにして、2024年・2025年・難しい年（2022年と2026年の平均）の全国の平均点と標準偏差で、点数に直しています。2024年に無い情報Ⅰは、2025年と2026年の平均を使っています。</li>
     <li>5割と9割の人、地学・公共・倫理・理科基礎は、もとの記録が少ないので、ほかより粗い目安です。</li>
     <li>同じ問題がまた出るわけではありません。その設問で使う手を、覚えるための一覧です。</li>
     <li>出典：大学入試センター『科目別成績分布』『設問別得点率及び正答率』。</li>
@@ -256,8 +258,8 @@
 <script src="kakomon/kakomon-data.js"></script>
 <script src="nerai-data.js?v=20261224a"></script>
 <script src="nerai.js?v=20261224a"></script>
-<script src="kata-data.js?v=20261224a"></script>
-<script src="kata.js?v=20261224e"></script>
+<script src="kata-data.js?v=20261224b"></script>
+<script src="kata.js?v=20261224f"></script>
 <script src="seiseki.js?v=20261224b"></script>
 <script src="study-timer.js?v=20261201a" defer></script>
 </body>
