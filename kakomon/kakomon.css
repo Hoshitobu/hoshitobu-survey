@@ -562,3 +562,6 @@
 .kk .kk-au p { margin: 4px 0 0; font-variant-numeric: tabular-nums; }
 .kk .kk-au .kk-btn, .kk .kk-au-link { margin-top: 8px; }
 .kk .kk-au-link:not([hidden]) { display: inline-block; }
+.kk .kk-au-mv { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+.kk .kk-au-mv[hidden] { display: none; }
+.kk .kk-au-mv input[type=range] { grid-column: 1 / -1; width: 100%; height: 36px; margin: 4px 0 0; accent-color: var(--kk-accent, #4350e0); }

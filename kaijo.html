@@ -433,7 +433,7 @@
             var P = PDF[e.id] || {};
             return "<li><b>" + esc(e.label || e.subject) + "</b>" +
               (P.mondai ? '<a href="' + esc(pdfUrl(P.mondai)) + '" target="_blank" rel="noopener">問題（PDF）</a>' : "") +
-              (P.audio ? '<a href="' + esc(pdfUrl(P.audio)) + '" target="_blank" rel="noopener">音声</a>' : "") +
+              (P.audio ? '<a href="oto.html?id=' + encodeURIComponent(e.id) + '">音声</a>' : "") +
               '<a href="kakomon.html?exam=' + encodeURIComponent(e.id) + '">過去問演習で解く</a></li>';
           }).join("") + "</ul>";
           var NO = window.KAKOMON_NO_MONDAI;   // 自主的に置かない問題（2021〜2023 の国語）

@@ -156,7 +156,7 @@
     <div class="kk-hero-actions">
       <a class="kk-btn kk-btn-secondary" id="kk-pdf-q" href="#" target="_blank" rel="noopener" hidden>問題（PDF）</a>
       <a class="kk-btn kk-btn-secondary" id="kk-pdf-a" href="#" target="_blank" rel="noopener" hidden>正解（PDF）</a>
-      <a class="kk-btn kk-btn-secondary" id="kk-pdf-au" href="#" target="_blank" rel="noopener" hidden>音声（Internet Archive）</a>
+      <a class="kk-btn kk-btn-secondary" id="kk-pdf-au" href="#" hidden>音声（Internet Archive）</a>
       <a class="kk-btn kk-btn-secondary" id="kk-pdf-sc" href="#" target="_blank" rel="noopener" hidden>スクリプト（Internet Archive）</a>
       <a class="kk-btn kk-btn-secondary" id="kk-dnc" href="https://www.dnc.ac.jp/kyotsu/kakomondai/" target="_blank" rel="noopener">問題と正解（大学入試センター）↗</a>
     </div>
@@ -222,6 +222,11 @@
       <div class="kk-au" id="kk-au" hidden>
         <label class="kk-au-sw"><input type="checkbox" id="kk-au-on"> 「開始」と同時に、音声も流す</label>
         <p class="kk-faint" id="kk-au-st" role="status"></p>
+        <div class="kk-au-mv" id="kk-au-mv" hidden>
+          <button type="button" class="kk-btn kk-btn-secondary" data-aumv="-10">10秒戻す</button>
+          <button type="button" class="kk-btn kk-btn-secondary" data-aumv="10">10秒進める</button>
+          <input type="range" id="kk-au-bar" min="0" max="1750" step="1" value="0" aria-label="音声の位置">
+        </div>
         <button type="button" class="kk-btn kk-btn-secondary" id="kk-au-btn" hidden></button>
         <a class="kk-au-link" id="kk-au-link" href="#" target="_blank" rel="noopener" hidden>センターのサイトで音声を開く ↗</a>
       </div>
@@ -441,7 +446,9 @@
       });
       const AUX = !!(PDF && /^https?:/.test(PDF.audio || ""));   // 音声がよそのサイトにあるか。2024〜 の音声も、途切れないように 2026-12-25 からこのサイトに置いた
       auSetup(PDF && PDF.audio && (DNC || SELF) ? pdfUrl(PDF.audio) : "", DNC && AUX);
-      q("#kk-pdf-au").textContent = DNC && AUX ? "音声（センター）↗" : DNC || SELF ? "音声" : "音声（Internet Archive）";
+      // このサイトの音声は、戻るボタンのある oto.html で開く（mp3 をじかに開くと、ホーム画面のアプリでは戻れなくなる）
+      if (PDF && PDF.audio) { const a = q("#kk-pdf-au"); if (AUX) { a.target = "_blank"; a.rel = "noopener"; } else { a.removeAttribute("target"); a.href = "oto.html?id=" + encodeURIComponent(E.id); } }
+      q("#kk-pdf-au").textContent = DNC && AUX ? "音声（センター）↗" : DNC || SELF ? "音声だけを聞く" : "音声（Internet Archive）";
       q("#kk-pdf-sc").textContent = SELF ? "スクリプト（PDF）" : "スクリプト（Internet Archive）";
       q("#kk-pdf-q").textContent = PDF && PDF.host === "dnc" ? "問題（PDF・センター）↗" : ARC ? "問題PDF（Internet Archive）" : "問題（PDF）";
       q("#kk-pdf-a").textContent = PDF && PDF.host === "dnc" ? "正解（PDF・センター）↗" : ARC ? "正解PDF（Internet Archive）" : "正解（PDF）";
@@ -719,7 +726,7 @@
       if (AU) { const o = AU; AU = null; o.mine = true; clearTimeout(o.tm); o.el.pause(); o.el.removeAttribute("src"); }
       if (!url) return;
       const el = new Audio(); el.preload = "none"; el.src = url;
-      const A = AU = {el, url, dnc, held: !!S.since, mine: false, seek: 0, pos: 0, back: 0};
+      const A = AU = {el, url, dnc, held: !!S.since, mine: false, seek: 0, pos: S.started && S.au > 0 ? S.au : 0, back: 0};
       const live = f => () => { if (AU === A) f(); };
       // 位置はこちらで覚えておく（A.pos）。iPhone は、止めている間に音声を読み直して、はじめに戻ることがある（2026-12-25 本人「再開したら最初になる」）
       const back = () => {   // 流し始めた位置より前に戻っていたら、そこへ動かす。動かないときに繰り返さないよう、8回まで
@@ -778,9 +785,9 @@
       if (want) {
         const t = totalMs() / 1000;
         // 一度流していれば、止まった所の続きから。開き直したあとや、途中で音声を入れたときは、時計に合わせる
-        if (auDone(A)) {}
-        else if (el.paused && !A.starting && t < (el.duration || 1750)) { A.wa = 0; auPlay(A.played || A.pos > 0 ? null : t > 3 ? t - 2 : 0); }
-        else if (t < (el.duration || 1750)) auWatch();
+        const more = A.played || A.pos > 0 ? !auDone(A) : t < (el.duration || 1750);   // 戻して聞いたときは、時計が29分をこえても続きを流す
+        if (more && el.paused && !A.starting) { A.wa = 0; auPlay(A.played || A.pos > 0 ? null : t > 3 ? t - 2 : 0); }
+        else if (more) auWatch();
       } else if (!A.test) {
         if (!el.paused || A.starting) { A.mine = true; A.starting = false; clearTimeout(A.tm); el.pause(); }
         if (!S.started && (el.currentTime > 0 || A.pos > 0)) { A.played = false; A.seek = A.pos = 0; A.cut = false; el.currentTime = 0; }
@@ -788,21 +795,32 @@
       }
       auDraw();
     }
+    // 音声だけを動かす（時計はそのまま）。2026-12-25 本人「音声のところは元に戻るができないの困るかも」
+    function auMove(to) {
+      const A = AU; if (!A || A.err || !S.started) return;
+      const el = A.el, dur = el.duration > 60 ? el.duration : 1746;
+      A.pos = A.seek = Math.max(0, Math.min(dur - 1, to)); A.back = 0; A.wa = 0; A.played = true;
+      try { el.currentTime = A.pos; } catch (e) {}
+      auSync();
+    }
     function auTestEnd() { const A = AU; A.test = false; A.mine = true; A.starting = false; clearTimeout(A.tm); A.el.pause(); A.played = false; A.seek = A.pos = 0; A.el.currentTime = 0; auDraw(); }
     function auDraw() {
       const box = q("#kk-au"), A = AU; box.hidden = !A; if (!A) return;
+      if (S.started && !A.test && Math.abs((S.au || 0) - A.pos) >= 3 && A.pos > 0) { S.au = Math.floor(A.pos); save(); }   // 開き直しても続きから流せるように、位置も残す
       const el = A.el, on = auOn(), mmss = x => fmt(Math.floor(x) * 1000), len = el.duration > 0 && isFinite(el.duration) ? ` / ${mmss(el.duration)}` : "";
       q("#kk-au-on").checked = on;
-      const set = (id, t) => { const e = q(id); if (e.textContent !== t) e.textContent = t; };
+      const set = (id, t) => { if (id === "#kk-au-st" && A.drag) return; const e = q(id); if (e.textContent !== t) e.textContent = t; };
       set("#kk-au-st", A.err ? `音声を流せませんでした。時計は止めてあります。${A.dnc ? "センターのサイトで音声を開いて、上の印を外してから「開始」を押すと、時計だけを動かせます。" : "電波のよい所で、もう一度試してください。"}`
         : A.test ? "音量を確かめています（はじめの6秒）…"
         : !on ? "時計だけを動かします。"
         : A.held ? "ページを開き直したので、音声が止まっています。"
         : auDone(A) ? "音声は終わりました。残りの時間で見直せます。"
-        : S.since ? (A.starting && !A.played ? "音声を読みこんでいます…" : `音声を流しています　${mmss(Math.max(el.currentTime, A.pos))}${len}`)
+        : S.since ? (A.starting && !A.played ? "音声を読みこんでいます…" : `音声を流しています　${mmss(A.pos)}${len}`)
         : A.cut ? "音声が止まったので、時計も止めました。「再開」で続きから流れます。"
-        : S.started ? "「再開」で、音声も続きから流れます。"
+        : S.started ? `「再開」で、音声も続き${A.pos > 0 ? `（${mmss(A.pos)}）` : ""}から流れます。`
         : `「開始」を押すと、音声も始まります（約29分・約9MB）。${A.dnc ? "大学入試センターのサイトの音声を流します。" : ""}`);
+      const mv = q("#kk-au-mv"), bar = q("#kk-au-bar"); mv.hidden = !(on && S.started && !A.err && !A.held);
+      if (!mv.hidden && !A.drag) { const d = Math.floor(el.duration > 60 ? el.duration : 1746); if (+bar.max !== d) bar.max = d; bar.value = Math.floor(A.pos); bar.setAttribute("aria-valuetext", mmss(A.pos)); }
       const b = q("#kk-au-btn"), t = A.err ? "もう一度試す" : on && A.held && S.since ? "音声を続きから流す" : A.test ? "止める" : on && !S.started ? "音量を確かめる" : "";
       b.hidden = !t; set("#kk-au-btn", t);
       const a = q("#kk-au-link"); a.hidden = !(A.err && A.dnc); if (!a.hidden) a.href = A.url;
@@ -812,6 +830,9 @@
       if (AU && e.target.checked && S.since) { AU.played = false; AU.pos = 0; AU.held = false; }   // 途中で入れたら、時計の位置から
       auSync(); drawTimer();
     });
+    q("#kk-au-mv").addEventListener("click", e => { const b = e.target.closest("[data-aumv]"); if (b && AU) auMove(AU.pos + +b.dataset.aumv); });
+    q("#kk-au-bar").addEventListener("input", e => { if (!AU) return; AU.drag = true; q("#kk-au-st").textContent = `音声を ${fmt(+e.target.value * 1000)} へ動かします`; });
+    q("#kk-au-bar").addEventListener("change", e => { if (!AU) return; AU.drag = false; auMove(+e.target.value); });
     q("#kk-au-btn").addEventListener("click", () => {
       const A = AU; if (!A) return;
       if (A.err) { A.err = false; A.fix = 0; A.wa = 0; A.played = false; A.el.src = A.url; A.el.load(); auDraw(); return; }
