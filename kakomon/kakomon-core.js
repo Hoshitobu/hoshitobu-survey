@@ -439,8 +439,9 @@
       [["#kk-pdf-au", PDF && PDF.audio, ARC || DNC || SELF], ["#kk-pdf-sc", PDF && PDF.script, ARC || SELF]].forEach(([sel, u, ok]) => {
         const a = q(sel); a.hidden = !(ok && u); if (ok && u) a.href = pdfUrl(u);
       });
-      auSetup(PDF && PDF.audio && (DNC || SELF) ? pdfUrl(PDF.audio) : "", DNC);
-      q("#kk-pdf-au").textContent = DNC ? "音声（センター）↗" : SELF ? "音声" : "音声（Internet Archive）";
+      const AUX = !!(PDF && /^https?:/.test(PDF.audio || ""));   // 音声がよそのサイトにあるか。2024〜 の音声も、途切れないように 2026-12-25 からこのサイトに置いた
+      auSetup(PDF && PDF.audio && (DNC || SELF) ? pdfUrl(PDF.audio) : "", DNC && AUX);
+      q("#kk-pdf-au").textContent = DNC && AUX ? "音声（センター）↗" : DNC || SELF ? "音声" : "音声（Internet Archive）";
       q("#kk-pdf-sc").textContent = SELF ? "スクリプト（PDF）" : "スクリプト（Internet Archive）";
       q("#kk-pdf-q").textContent = PDF && PDF.host === "dnc" ? "問題（PDF・センター）↗" : ARC ? "問題PDF（Internet Archive）" : "問題（PDF）";
       q("#kk-pdf-a").textContent = PDF && PDF.host === "dnc" ? "正解（PDF・センター）↗" : ARC ? "正解PDF（Internet Archive）" : "正解（PDF）";
@@ -467,7 +468,7 @@
         : ARC
         ? "Internet Archive に保存された、大学入試センターの当時のファイルが開きます" + (PDF.audio || PDF.script ? "（問題・正解・リスニングの音声とスクリプト）。" : "（問題・正解）。")
         : PDF && PDF.mondai
-        ? (DNC && PDF.audio ? "問題・正解・音声のボタンは、大学入試センターのサイトのファイルを開きます。" : "問題と正解のボタンは、大学入試センターのサイトの PDF を開きます。")
+        ? (DNC && PDF.audio ? `問題と正解のボタンは、大学入試センターのサイトの PDF を開きます。音声の出典：大学入試センター「令和${E.year - 2018}年度 大学入学共通テスト ${E.kind} 英語（リスニング）」音声問題。` : "問題と正解のボタンは、大学入試センターのサイトの PDF を開きます。")
         : "問題と正解は、大学入試センターの「過去問題」のページから開いてください。";
       if (WB) q("#kk-srcnote").insertAdjacentHTML("beforeend", ' 持っていない人は、<a href="books.html">予想問題集の選び方</a>へ。');
       q("#kk-oxnote").textContent = SEC
