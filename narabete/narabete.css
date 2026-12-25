@@ -1,0 +1,97 @@
+:root{--navy:#1b2747;--ecru:#f6f1e4;--paper:#fffdf7;--gold:#b59a5a;--ink:#1f2230;--sub:#5a5d6b;--shu:#8c3b16}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;background:var(--ecru);color:var(--ink);font-family:"Yu Gothic UI","Hiragino Kaku Gothic ProN",Meiryo,sans-serif;font-size:15px}
+button,a{-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer;background:var(--paper);color:var(--ink);border:1px solid var(--gold);border-radius:0;min-height:44px;min-width:44px;padding:0 12px}
+:focus-visible{outline:2px solid var(--shu);outline-offset:-2px}
+header{flex:none;border-bottom:1px solid var(--gold)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--navy);color:var(--ecru);padding:0 12px}
+h1{font-size:16px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick{display:flex;flex:none;gap:6px;margin-left:auto;padding:2px 0}
+.pick select{font:inherit;min-height:44px;min-width:88px;padding:0 6px;background:var(--navy);color:var(--ecru);border:1px solid var(--gold);border-radius:0;cursor:pointer}
+.audio{display:flex;align-items:center;gap:10px;padding:2px 12px;border-bottom:1px solid #ddd3b8}
+.audio[hidden]{display:none}
+.audio audio{flex:1;min-width:0;max-width:520px;height:44px}
+.audio a{display:flex;align-items:center;min-height:44px;min-width:44px;color:var(--ink);font-size:13px;white-space:nowrap}
+.ans label[hidden]{display:none}
+.row{display:flex;overflow-x:auto;scrollbar-width:thin;padding:0 8px;border-bottom:1px solid #ddd3b8}
+.row button{flex:none;border:0;border-bottom:3px solid transparent;background:none;white-space:nowrap}
+.row button[aria-current]{border-bottom-color:var(--gold);background:var(--navy);color:var(--ecru);font-weight:700}
+.ans{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;padding:4px 12px}
+.ans b{white-space:nowrap}
+.ans label{display:flex;align-items:center;gap:6px;min-height:44px;margin-left:auto;color:var(--sub);font-size:13px;cursor:pointer}
+.ans input{width:18px;height:18px;accent-color:var(--navy)}
+#answer{display:flex;flex-wrap:wrap;gap:2px 22px;align-items:baseline}
+#answer[hidden],#show[hidden]{display:none}
+#answer strong{font-size:19px;margin:0 4px}
+#answer small{color:var(--sub);font-size:13px}
+main{flex:1;min-height:0;display:flex;position:relative}
+.pane{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+#pm{flex:0 0 var(--left,50%)}
+#pk{flex:1 1 0}
+#bar{flex:none;width:11px;cursor:col-resize;touch-action:none;background:linear-gradient(90deg,transparent 5px,var(--gold) 5px,var(--gold) 6px,transparent 6px)}
+.tools{display:flex;align-items:center;gap:6px;padding:2px 8px;border-bottom:1px solid #ddd3b8}
+.tools h2{font-size:14px;margin:0 auto 0 0}
+.tools a{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 6px;color:var(--ink);font-size:13px}
+.tools button{padding:0 10px}
+.scroll{flex:1;min-height:0;overflow:auto;position:relative;background:#e9e2cf;overscroll-behavior:contain}
+.page{position:relative;margin:0 auto 8px;background:#fff}
+.page canvas{display:block;width:100%;height:100%}
+.msg{padding:24px 16px;line-height:1.9}
+.msg a{display:inline-flex;align-items:center;min-height:44px;margin-right:16px;color:var(--ink)}
+footer{flex:none;font-size:11px;color:var(--sub);padding:2px 12px;border-top:1px solid #ddd3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#swap{display:none}
+
+/* せまい縦の画面：1つを大きく出し、下のボタンで入れかえる（隠した側の位置はそのまま） */
+@media (max-width:899px) and (orientation:portrait),(max-width:599px){
+  #bar{display:none}
+  .pane{position:absolute;inset:0}
+  body[data-view="m"] #pk,body[data-view="k"] #pm{visibility:hidden}
+  #swap{display:block;flex:none;margin:6px 12px calc(6px + env(safe-area-inset-bottom));min-height:52px;background:var(--navy);color:var(--ecru);font-weight:700;font-size:17px}
+  h1{display:none}
+  .pick{margin:0 auto}
+  .row,.scroll{scrollbar-width:none}
+  .row button{padding:0 10px}
+  .ans{padding:2px 10px;gap:0 10px}
+  .tools{position:absolute;right:6px;bottom:6px;z-index:2;background:var(--ecru);border:1px solid var(--gold);gap:0;padding:0}
+  .tools h2,.tools a{display:none}
+  .tools button{border:0}
+  .tools button:not([aria-label]){border-left:1px solid var(--gold);order:-1}
+}
+/* 低い横の画面：上を詰める */
+@media (max-height:500px){
+  body{font-size:13px}
+  h1,footer{display:none}
+  header{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.4fr)}
+  .top{grid-column:1;padding:0 6px}
+  .pick{gap:4px}
+  .pick select{min-width:76px;max-width:104px}
+  .audio{grid-column:1/3;order:1;padding:0 8px}
+  .ans{grid-column:1/-1;order:2;padding:0 8px}
+  header:has(.audio:not([hidden])) .ans{grid-column:3}
+  .row{border-bottom:1px solid #ddd3b8;scrollbar-width:none}
+  .tools{position:absolute;right:14px;bottom:6px;z-index:2;background:var(--ecru);border:1px solid #ddd3b8;padding:0 4px}
+  .tools h2,.tools a{display:none}
+}
+
+.top #back{display:flex;align-items:center;flex:none;min-height:44px;padding:0 12px 0 0;color:var(--ecru);text-decoration:none;font-weight:700}
+.tools .at{font-size:13px;color:var(--ink);margin-right:auto}
+.tools.frame h2{margin-right:10px}
+.msg.wait{position:absolute;inset:0;margin:0}
+#answer small{margin-left:8px}
+.scroll iframe{position:relative;display:block;width:100%;height:100%;border:0}
+.msg p{margin:0 0 14px;line-height:1.8}
+.msg .big{min-height:52px;font-weight:700;background:var(--navy);color:var(--ecru);padding:0 18px;margin-bottom:14px}
+.small{font-size:13px;color:var(--sub)}
+.small.err{margin:0;padding:8px 12px;color:var(--shu);font-weight:700}
+.small.err[hidden],#sei[hidden]{display:none}
+#sei{display:flex;align-items:center;min-height:44px;color:var(--ink)}
+@media (max-width:899px) and (orientation:portrait),(max-width:599px){
+  .top #back{padding-left:4px}
+  .pick{margin:0 0 0 auto}
+  .pick select{min-width:0;max-width:38vw}
+  .tools.frame{position:static;border:0;border-bottom:1px solid #ddd3b8;padding:4px 12px}
+  .tools.frame a,.tools.frame h2{display:none}
+  .tools.frame button{border:0}
+}

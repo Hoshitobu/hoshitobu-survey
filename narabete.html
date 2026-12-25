@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b2747">
+<meta name="referrer" content="same-origin">
+<title>問題と解説を並べて見る — 星飛ぶの勉強部屋</title>
+<meta name="description" content="共通テスト（2021〜2026年）の問題・正解・解説を、1つの画面で小問ごとに見られるページです。">
+<link rel="canonical" href="https://hoshitobu.github.io/hoshitobu-survey/narabete.html">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="narabete/narabete.css?v=20261226a">
+</head>
+<body>
+<header>
+  <div class="top">
+    <a id="back" href="kaisetsu.html">← 戻る</a>
+    <h1 id="title">問題と解説を並べて見る</h1>
+    <div class="pick">
+      <select id="subj" aria-label="科目"></select>
+      <select id="year" aria-label="年度と、本試験・追試験"></select>
+    </div>
+  </div>
+  <div class="audio" id="au" hidden><audio controls preload="none"></audio></div>
+  <div class="row" id="secs" aria-label="大問"></div>
+  <div class="row" id="subs" aria-label="小問"></div>
+  <div class="ans">
+    <b id="now"></b>
+    <button type="button" id="show">答えを見る</button>
+    <a id="sei" target="_blank" rel="noopener" hidden>正解のPDFを開く</a>
+    <div id="answer" hidden></div>
+    <label><input type="checkbox" id="all">いつも出す</label>
+  </div>
+</header>
+<main id="main">
+  <section class="pane" id="pm" aria-label="問題"></section>
+  <div id="bar" role="separator" aria-orientation="vertical" aria-label="幅を変える" tabindex="0"></div>
+  <section class="pane" id="pk" aria-label="解説"></section>
+</main>
+<footer id="src">出典：大学入試センター</footer>
+<button type="button" id="swap">解説を見る</button>
+<script src="narabete/config.js?v=20261226a"></script>
+<script src="narabete/data/index.js?v=20261226a"></script>
+<script src="narabete/narabete.js?v=20261226a" type="module"></script>
+</body>
+</html>
