@@ -554,3 +554,11 @@
 .pk-none a:hover, .pk-none a:focus-visible { border-color: var(--accent); }
 .pk-none b { font-size: 17px; }
 .pk-none span { font-size: 15px; color: var(--accent); }
+/* リスニング：時計と一緒に流す音声 */
+.kk .kk-au { margin: 10px 0 0; padding: 10px 12px; border: 1px solid var(--kk-line); border-radius: var(--kk-r); text-align: left; }
+.kk .kk-au[hidden] { display: none; }
+.kk .kk-au-sw { display: flex; align-items: center; gap: 8px; min-height: 32px; font-weight: 700; cursor: pointer; }
+.kk .kk-au-sw input { width: 20px; height: 20px; flex: none; }
+.kk .kk-au p { margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+.kk .kk-au .kk-btn, .kk .kk-au-link { margin-top: 8px; }
+.kk .kk-au-link:not([hidden]) { display: inline-block; }

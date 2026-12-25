@@ -59,6 +59,7 @@ self.addEventListener("fetch", function (e) {
   var url = new URL(req.url);
   var scope = new URL(self.registration.scope);
   if (url.origin !== scope.origin || url.pathname.indexOf(scope.pathname) !== 0) return;   // 外のもの・ほかのアプリには触らない
+  if (/\.mp3$/i.test(url.pathname)) return;   // 音声は途中から読む（Range）ので、ブラウザにまかせる
   var nav = req.mode === "navigate";
   if (/\.pdf$/i.test(url.pathname)) {
     // PDF は大きいので、開いただけでは写さない。「まとめて取りこむ」で入れてあれば、つながらないときに出す
