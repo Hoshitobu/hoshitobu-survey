@@ -23,7 +23,7 @@ for (const i of examsOf(me.key)) $("year").append(h("option", {value: i, textCon
 const goExam = i => location.replace("?e=" + encodeURIComponent(i));      // 1回の「戻る」で、来たページに戻れるように
 $("subj").onchange = () => { const l = examsOf($("subj").value); goExam(l.find(i => kaiOf(i) === kaiOf(eid)) || l.find(i => INDEX[i].year === me.year) || l[0]); };
 $("year").onchange = () => goExam($("year").value);
-$("back").onclick = e => { if (history.length > 1 && document.referrer.startsWith(location.origin)) { e.preventDefault(); history.back(); } };
+$("back").onclick = e => { if (history.length > 1) { e.preventDefault(); history.back(); } };
 await new Promise((ok, ng) => document.head.append(h("script", {src: at("data/" + eid + ".js") + VER, onload: ok, onerror: ng})));
 const D = window.NARABETE_DATA;
 const place = (tpl, path) => tpl.replace("{file}", path).replace("{path}", path);

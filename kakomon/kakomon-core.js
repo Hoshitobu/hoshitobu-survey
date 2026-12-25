@@ -39,11 +39,10 @@
   const WHY_MAX_CUSTOM = 8, WHY_MAX_LEN = 16;
   // 学校専売などの問題集（自分で一覧に足す）。この端末だけに記録し、点数集計には送らない（同じ本を解いた人と比べられないため）
   const OWN_ROUNDS = 20;
-  // 解説の冊子 PDF（2026-12-09 本人「問題を提出したときのバナーに出す」）。試験の id → 公開サイトの PDF。
-  // 公開サイト（build_pages.py の KAISETSU_SUBJ）に冊子を足したら、ここにも足す。スケジューラからも開けるよう絶対 URL
-  // 2026-12-21 置き場所を一番上の住所の kaisetsu-pdf/ へ移した（build_pages.py の KAISETSU_URL と同じ）
-  const KAISETSU_PDF = Object.fromEntries([2021, 2022, 2023, 2024, 2025, 2026].map(y =>
-    [`${y}-IA`, `https://hoshitobu.github.io/kaisetsu-pdf/${y}/math1a_kaisetsu.pdf`]));
+  // 解説の冊子がある試験は、採点した後の画面から「問題と解説を並べて見る」ページ（narabete.html）へ送る（2026-12-26）。
+  // スケジューラからも開けるよう絶対 URL。冊子を足したら、この式にも足す（work/narabete/data にある試験と同じ）
+  const NARABE = "https://hoshitobu.github.io/hoshitobu-survey/narabete.html?e=";
+  const hasNarabe = id => /^202[1-6]-(IA|IIBC?|honshi-(bio|chem|phys|earth|eng_[lr]|geo|polieco|info1|chiri_b|seikei))$|^202[4-6]-tsuishi-(math1a|math2bc|bio|chem|phys|earth|eng_[lr]|geo|polieco|info1|chiri_b|seikei)$/.test(id);
   const REVIEW_MIN = 6;   // 目安の初期値：見直しに残す分
   // 1分に満たない大問は、その時間で解けたのではなく「たどり着けなかった」とみなす（目安や平均の計算に使わない）
   const REACH_MS = 60000;
@@ -1762,11 +1761,13 @@
         `<tr class="kk-total"><td>合計</td><td></td><td class="r">${on ? R.total : "—"} / ${E.full}</td><td class="r">${natQ || NAT() ? (E.mean ?? "—") : (rp && rp.ok ? rp.siteMean.toFixed(1) : "—")}</td>` +
         (prev ? `<td class="r">${prev.total}</td>` : "") + `<td class="r">${fmt(totalMs())} / ${E.minutes}分</td></tr></tbody>`;
       // 7割に届かなかった大問は、表の上にも並べる（解説動画のその大問の始まりへ）
-      // 採点したら、この試験の解説 PDF を成績表の上の帯で出す
-      const pdfU = KAISETSU_PDF[E.id];
-      q("#kk-pdfbanner").hidden = !pdfU;
-      q("#kk-pdfbanner").innerHTML = pdfU ? `<div class="kk-pb-txt"><b>解説 PDF</b><span>この試験の全問を、小問ごとに問題・方針・解答・型の順にまとめた冊子です（A4）。</span></div>` +
-        `<a class="kk-pb-go" href="${esc(pdfU)}" target="_blank" rel="noopener">PDF を開く</a>` : "";
+      // 採点したら、この試験の問題と解説を並べて見るページを、成績表の上の帯で出す。× とまぐれの所へは、番号から直接とべる
+      const nb = hasNarabe(E.id) ? NARABE + encodeURIComponent(E.id) : "", nbq = {};
+      if (nb) E.items.forEach((it, i) => { if (chosen().includes(it[0]) && (S.marks[i] === "x" || (S.marks[i] === "o" && S.luck[i]))) (nbq[it[0]] = nbq[it[0]] || []).push(it[1]); });
+      q("#kk-pdfbanner").hidden = !nb;
+      q("#kk-pdfbanner").innerHTML = nb ? `<div class="kk-pb-txt"><b>問題と解説を並べて見る</b><span>${Object.keys(nbq).length ? "まちがえた所の番号を押すと、その小問の問題と解説が並んで開きます。" : "小問を押すと、問題と解説が並んで開きます。"}</span></div>` +
+        `<a class="kk-pb-go" href="${esc(nb)}">最初から見る</a>` +
+        (Object.keys(nbq).length ? `<div class="kk-pb-q">` + Object.keys(nbq).map(k => `<div><span>第${k}問</span>` + nbq[k].map(l => `<a href="${esc(nb + "&q=" + k + "-" + encodeURIComponent(l.split(/[–・]/)[0]))}">${esc(l)}</a>`).join("") + `</div>`).join("") + `</div>` : "") : "";
       q("#kk-qreview").hidden = !weak.length;
       q("#kk-qreview").innerHTML = weak.length ? `<span class="kk-faint">7割に届かなかった大問の解説：</span>` +
         weak.map(r => { const c = ((E.chapters || {})[r.q] || [])[0]; return `<a href="${esc(c && E.vid ? `https://www.youtube.com/watch?v=${E.vid}` + (c[0] ? `&t=${c[0]}s` : "") : E.videos[r.q])}" target="_blank" rel="noopener">第${r.q}問${c ? `（${hms(c[0])}から）` : ""}</a>`; }).join("") : "";
