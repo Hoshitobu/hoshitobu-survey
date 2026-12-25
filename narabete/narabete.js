@@ -11,7 +11,7 @@ const store = {get: k => { try { return localStorage.getItem("narabete." + k); }
 
 const INDEX = window.NARABETE_INDEX, CONF = window.NARABETE_CONFIG;
 const SUBJECTS = [["math1a", "数学ⅠA"], ["math2bc", "数学ⅡBC・ⅡB"], ["eng_r", "英語R"], ["eng_l", "英語L"], ["phys", "物理"],
-  ["chem", "化学"], ["bio", "生物"], ["earth", "地学"], ["info1", "情報Ⅰ"], ["jkb", "情報関係基礎"], ["geo", "地理"], ["polieco", "公共・政経"]];
+  ["chem", "化学"], ["bio", "生物"], ["earth", "地学"], ["info1", "情報Ⅰ"], ["jkb", "情報関係基礎"], ["phys_basic", "物理基礎"], ["chem_basic", "化学基礎"], ["bio_basic", "生物基礎"], ["earth_basic", "地学基礎"], ["geo", "地理"], ["polieco", "公共・政経"]];
 const VER = new URL(import.meta.url).search;
 const params = new URLSearchParams(location.search);
 const eid = INDEX[params.get("e")] ? params.get("e") : "2026-IA";
@@ -19,9 +19,12 @@ const me = INDEX[eid];
 const kaiOf = i => INDEX[i].year * 10 + (INDEX[i].tsui ? 0 : 1);        // 年度と本試験・追試験
 const examsOf = key => Object.keys(INDEX).filter(i => INDEX[i].key === key).sort((a, b) => kaiOf(b) - kaiOf(a));
 for (const [k, name] of SUBJECTS) if (examsOf(k).length) $("subj").append(h("option", {value: k, textContent: name, selected: k === me.key}));
+$("subj").append(h("option", {value: "kokugo", textContent: "国語（問題に重ねて見る）"}));      // 国語は、別のページ（kasane/）へ送る
 for (const i of examsOf(me.key)) $("year").append(h("option", {value: i, textContent: INDEX[i].year + (INDEX[i].tsui ? " 追試験" : " 本試験"), selected: i === eid}));
 const goExam = i => location.replace("?e=" + encodeURIComponent(i));      // 1回の「戻る」で、来たページに戻れるように
-$("subj").onchange = () => { const l = examsOf($("subj").value); goExam(l.find(i => kaiOf(i) === kaiOf(eid)) || l.find(i => INDEX[i].year === me.year) || l[0]); };
+$("subj").onchange = () => {
+  if ($("subj").value === "kokugo") { $("subj").value = me.key; return location.assign(at("../kasane/") + "#q" + (!me.tsui && me.year >= 2024 ? me.year : 2026) + "-1-2"); }
+  const l = examsOf($("subj").value); goExam(l.find(i => kaiOf(i) === kaiOf(eid)) || l.find(i => INDEX[i].year === me.year) || l[0]); };
 $("year").onchange = () => goExam($("year").value);
 $("back").onclick = e => { if (history.length > 1) { e.preventDefault(); history.back(); } };
 await new Promise((ok, ng) => document.head.append(h("script", {src: at("data/" + eid + ".js") + VER, onload: ok, onerror: ng})));

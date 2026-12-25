@@ -42,7 +42,7 @@
   // 解説の冊子がある試験は、採点した後の画面から「問題と解説を並べて見る」ページ（narabete.html）へ送る（2026-12-26）。
   // スケジューラからも開けるよう絶対 URL。冊子を足したら、この式にも足す（work/narabete/data にある試験と同じ）
   const NARABE = "https://hoshitobu.github.io/hoshitobu-survey/narabete.html?e=";
-  const hasNarabe = id => /^202[1-6]-(IA|IIBC?|honshi-(bio|chem|phys|earth|eng_[lr]|geo|polieco|info1|chiri_b|seikei))$|^202[4-6]-tsuishi-(math1a|math2bc|bio|chem|phys|earth|eng_[lr]|geo|polieco|info1|chiri_b|seikei)$/.test(id);
+  const hasNarabe = id => /^202[1-6]-(IA|IIBC?|honshi-(bio|chem|phys|earth|eng_[lr]|geo|polieco|info1|chiri_b|seikei|(?:phys|chem|bio|earth)_basic))$|^202[4-6]-tsuishi-(math1a|math2bc|bio|chem|phys|earth|eng_[lr]|geo|polieco|info1|chiri_b|seikei)$/.test(id);
   const REVIEW_MIN = 6;   // 目安の初期値：見直しに残す分
   // 1分に満たない大問は、その時間で解けたのではなく「たどり着けなかった」とみなす（目安や平均の計算に使わない）
   const REACH_MS = 60000;
@@ -1764,10 +1764,13 @@
       // 採点したら、この試験の問題と解説を並べて見るページを、成績表の上の帯で出す。× とまぐれの所へは、番号から直接とべる
       const nb = hasNarabe(E.id) ? NARABE + encodeURIComponent(E.id) : "", nbq = {};
       if (nb) E.items.forEach((it, i) => { if (chosen().includes(it[0]) && (S.marks[i] === "x" || (S.marks[i] === "o" && S.luck[i]))) (nbq[it[0]] = nbq[it[0]] || []).push(it[1]); });
-      q("#kk-pdfbanner").hidden = !nb;
+      // 国語（2024年からの本試験）は、問題冊子に重ねて見るページへ
+      const ks = /^(202[4-6])-honshi-kokugo$/.exec(E.id);
+      q("#kk-pdfbanner").hidden = !nb && !ks;
       q("#kk-pdfbanner").innerHTML = nb ? `<div class="kk-pb-txt"><b>問題と解説を並べて見る</b><span>${Object.keys(nbq).length ? "まちがえた所の番号を押すと、その小問の問題と解説が並んで開きます。" : "小問を押すと、問題と解説が並んで開きます。"}</span></div>` +
         `<a class="kk-pb-go" href="${esc(nb)}">最初から見る</a>` +
-        (Object.keys(nbq).length ? `<div class="kk-pb-q">` + Object.keys(nbq).map(k => `<div><span>第${k}問</span>` + nbq[k].map(l => `<a href="${esc(nb + "&q=" + k + "-" + encodeURIComponent(l.split(/[–・]/)[0]))}">${esc(l)}</a>`).join("") + `</div>`).join("") + `</div>` : "") : "";
+        (Object.keys(nbq).length ? `<div class="kk-pb-q">` + Object.keys(nbq).map(k => `<div><span>第${k}問</span>` + nbq[k].map(l => `<a href="${esc(nb + "&q=" + k + "-" + encodeURIComponent(l.split(/[–・]/)[0]))}">${esc(l)}</a>`).join("") + `</div>`).join("") + `</div>` : "") : ks ? `<div class="kk-pb-txt"><b>国語の解説を、問題に重ねて見る</b><span>論理的文章と小説は、問題冊子の PDF に解説の線や印を重ねられます。ほかの設問は、解説の冊子のそのページを開けます。</span></div>` +
+        `<a class="kk-pb-go" href="https://hoshitobu.github.io/hoshitobu-survey/kasane/#q${ks[1]}-1-2">重ねて見る</a>` : "";
       q("#kk-qreview").hidden = !weak.length;
       q("#kk-qreview").innerHTML = weak.length ? `<span class="kk-faint">7割に届かなかった大問の解説：</span>` +
         weak.map(r => { const c = ((E.chapters || {})[r.q] || [])[0]; return `<a href="${esc(c && E.vid ? `https://www.youtube.com/watch?v=${E.vid}` + (c[0] ? `&t=${c[0]}s` : "") : E.videos[r.q])}" target="_blank" rel="noopener">第${r.q}問${c ? `（${hms(c[0])}から）` : ""}</a>`; }).join("") : "";
