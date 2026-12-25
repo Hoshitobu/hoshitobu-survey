@@ -719,11 +719,17 @@
       if (AU) { const o = AU; AU = null; o.mine = true; clearTimeout(o.tm); o.el.pause(); o.el.removeAttribute("src"); }
       if (!url) return;
       const el = new Audio(); el.preload = "none"; el.src = url;
-      const A = AU = {el, url, dnc, held: !!S.since, mine: false, seek: 0};
+      const A = AU = {el, url, dnc, held: !!S.since, mine: false, seek: 0, pos: 0, back: 0};
       const live = f => () => { if (AU === A) f(); };
-      el.addEventListener("loadedmetadata", live(() => { if (A.seek > 0 && Math.abs(el.currentTime - A.seek) > 1.5) el.currentTime = A.seek; }));
-      el.addEventListener("playing", live(() => { A.played = true; A.starting = false; clearTimeout(A.tm); auDraw(); }));
-      el.addEventListener("timeupdate", live(() => { if (A.test && el.currentTime >= 6) auTestEnd(); auDraw(); }));
+      // 位置はこちらで覚えておく（A.pos）。iPhone は、止めている間に音声を読み直して、はじめに戻ることがある（2026-12-25 本人「再開したら最初になる」）
+      const back = () => {   // 流し始めた位置より前に戻っていたら、そこへ動かす。動かないときに繰り返さないよう、8回まで
+        if (!(A.seek > 1.5) || el.currentTime >= A.seek - 1.5) return false;
+        if (A.back++ < 8) { try { el.currentTime = A.seek; } catch (e) {} }
+        return true;
+      };
+      ["loadedmetadata", "canplay"].forEach(n => el.addEventListener(n, live(back)));
+      el.addEventListener("playing", live(() => { A.played = true; A.starting = false; clearTimeout(A.tm); back(); auDraw(); }));
+      el.addEventListener("timeupdate", live(() => { if (A.test) { if (el.currentTime >= 6) auTestEnd(); } else if (!el.paused && !back()) A.pos = el.currentTime; auDraw(); }));
       el.addEventListener("ended", live(auDraw));
       el.addEventListener("error", live(() => auFail()));
       // イヤホンが抜けた・電話が来たなどで音声だけが止まったら、時計も止める
@@ -731,6 +737,17 @@
         if (!el.paused || A.mine || A.test || el.ended || !S.since) return;
         commit(); S.since = null; A.cut = true; save(); drawTimer();
       }));
+    }
+    // 本当に最後まで流れたか（iPhone は、読み直しに失敗したときも ended になることがある）
+    const auDone = A => A.el.ended && A.pos > (A.el.duration > 60 ? A.el.duration : 1720) - 8;
+    // 流しているはずなのに7秒進まなければ、つなぎ直して、覚えている位置から。3回だめなら知らせる
+    function auWatch() {
+      const A = AU, el = A.el, now = Date.now();
+      if (A.wt !== el.currentTime || !A.wa) { if (A.wt !== undefined && el.currentTime > A.wt && !el.paused) A.fix = 0; A.wt = el.currentTime; A.wa = now; return; }
+      if (now - A.wa < 7000) return;
+      A.wa = now; A.fix = (A.fix || 0) + 1;
+      if (A.fix > 3) { auFail(); return; }
+      const pos = A.pos; A.mine = true; el.src = A.url + (A.url.includes("?") ? "&" : "?") + "r=" + now; el.load(); auPlay(pos);
     }
     function auFail() {
       const A = AU; if (!A || A.err) return;
@@ -745,8 +762,9 @@
     function auPlay(from) {
       const A = AU, el = A.el;
       A.mine = false; A.starting = true; A.cut = false;
-      if (from !== null) { A.seek = from; try { if (Math.abs(el.currentTime - from) > 1.5) el.currentTime = from; } catch (e) {} }
-      clearTimeout(A.tm); A.tm = setTimeout(() => { if (AU === A && A.starting) auFail(); }, 15000);
+      A.seek = from !== null ? from : A.pos; A.pos = A.seek; A.back = 0;
+      try { if (Math.abs(el.currentTime - A.seek) > 1.5) el.currentTime = A.seek; } catch (e) {}
+      clearTimeout(A.tm); A.tm = setTimeout(() => { if (AU === A && A.starting) auFail(); }, 25000);
       const p = el.play();
       if (p) p.then(() => { A.starting = false; }, e => {
         A.starting = false; if (AU !== A || e.name === "AbortError") return;
@@ -760,15 +778,17 @@
       if (want) {
         const t = totalMs() / 1000;
         // 一度流していれば、止まった所の続きから。開き直したあとや、途中で音声を入れたときは、時計に合わせる
-        if (el.paused && !A.starting && !(A.played && el.ended) && t < (el.duration || 1750)) auPlay(A.played ? null : t > 3 ? t - 2 : 0);
+        if (auDone(A)) {}
+        else if (el.paused && !A.starting && t < (el.duration || 1750)) { A.wa = 0; auPlay(A.played || A.pos > 0 ? null : t > 3 ? t - 2 : 0); }
+        else if (t < (el.duration || 1750)) auWatch();
       } else if (!A.test) {
         if (!el.paused || A.starting) { A.mine = true; A.starting = false; clearTimeout(A.tm); el.pause(); }
-        if (!S.started && el.currentTime > 0) { A.played = false; A.seek = 0; A.cut = false; el.currentTime = 0; }
+        if (!S.started && (el.currentTime > 0 || A.pos > 0)) { A.played = false; A.seek = A.pos = 0; A.cut = false; el.currentTime = 0; }
         if (!S.since) A.held = false;
       }
       auDraw();
     }
-    function auTestEnd() { const A = AU; A.test = false; A.mine = true; A.starting = false; clearTimeout(A.tm); A.el.pause(); A.played = false; A.seek = 0; A.el.currentTime = 0; auDraw(); }
+    function auTestEnd() { const A = AU; A.test = false; A.mine = true; A.starting = false; clearTimeout(A.tm); A.el.pause(); A.played = false; A.seek = A.pos = 0; A.el.currentTime = 0; auDraw(); }
     function auDraw() {
       const box = q("#kk-au"), A = AU; box.hidden = !A; if (!A) return;
       const el = A.el, on = auOn(), mmss = x => fmt(Math.floor(x) * 1000), len = el.duration > 0 && isFinite(el.duration) ? ` / ${mmss(el.duration)}` : "";
@@ -778,8 +798,8 @@
         : A.test ? "音量を確かめています（はじめの6秒）…"
         : !on ? "時計だけを動かします。"
         : A.held ? "ページを開き直したので、音声が止まっています。"
-        : A.played && el.ended ? "音声は終わりました。残りの時間で見直せます。"
-        : S.since ? (A.starting && !A.played ? "音声を読みこんでいます…" : `音声を流しています　${mmss(el.currentTime)}${len}`)
+        : auDone(A) ? "音声は終わりました。残りの時間で見直せます。"
+        : S.since ? (A.starting && !A.played ? "音声を読みこんでいます…" : `音声を流しています　${mmss(Math.max(el.currentTime, A.pos))}${len}`)
         : A.cut ? "音声が止まったので、時計も止めました。「再開」で続きから流れます。"
         : S.started ? "「再開」で、音声も続きから流れます。"
         : `「開始」を押すと、音声も始まります（約29分・約9MB）。${A.dnc ? "大学入試センターのサイトの音声を流します。" : ""}`);
@@ -789,12 +809,12 @@
     }
     q("#kk-au-on").addEventListener("change", e => {
       store.set("audioWithTimer", e.target.checked ? "" : "0");
-      if (AU && e.target.checked && S.since) { AU.played = false; AU.held = false; }   // 途中で入れたら、時計の位置から
+      if (AU && e.target.checked && S.since) { AU.played = false; AU.pos = 0; AU.held = false; }   // 途中で入れたら、時計の位置から
       auSync(); drawTimer();
     });
     q("#kk-au-btn").addEventListener("click", () => {
       const A = AU; if (!A) return;
-      if (A.err) { A.err = false; A.played = false; A.el.load(); auDraw(); return; }
+      if (A.err) { A.err = false; A.fix = 0; A.wa = 0; A.played = false; A.el.src = A.url; A.el.load(); auDraw(); return; }
       if (A.held && S.since) { A.held = false; A.played = false; auSync(); return; }
       if (A.test) { auTestEnd(); return; }
       if (!S.started) { A.test = true; auPlay(0); auDraw(); }
