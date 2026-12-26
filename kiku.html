@@ -6,15 +6,15 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0a0b0f" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
-<title>数学の質問をする（止まった所から AI と一緒に考える）— 星飛ぶの勉強部屋</title>
-<meta name="description" content="いま解いている数学の問題について、止まった所から質問できるページです。写真でも聞けます。東大数学（理科）2021〜2026年の解説の分からない所も聞けます。AI（Claude）が答えます。">
+<title>勉強の質問をする（止まった所から AI と一緒に考える）— 星飛ぶの勉強部屋</title>
+<meta name="description" content="いま解いている問題について、止まった所から質問できるページです。数学、英語、理科、国語、地理・歴史・公民、情報に答えます。写真でも聞けます。英単語のニュアンスや、自分で書いた英文の添削も聞けます。AI（Claude）が答えます。">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://hoshitobu.github.io/hoshitobu-survey/kiku.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="星飛ぶの勉強部屋">
 <meta property="og:locale" content="ja_JP">
-<meta property="og:title" content="数学の質問をする（止まった所から AI と一緒に考える）— 星飛ぶの勉強部屋">
-<meta property="og:description" content="いま解いている数学の問題について、止まった所から質問できるページです。写真でも聞けます。東大数学（理科）2021〜2026年の解説の分からない所も聞けます。AI（Claude）が答えます。">
+<meta property="og:title" content="勉強の質問をする（止まった所から AI と一緒に考える）— 星飛ぶの勉強部屋">
+<meta property="og:description" content="いま解いている問題について、止まった所から質問できるページです。数学、英語、理科、国語、地理・歴史・公民、情報に答えます。写真でも聞けます。英単語のニュアンスや、自分で書いた英文の添削も聞けます。AI（Claude）が答えます。">
 <meta property="og:url" content="https://hoshitobu.github.io/hoshitobu-survey/kiku.html">
 <meta property="og:image" content="https://hoshitobu.github.io/hoshitobu-survey/img/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -30,11 +30,11 @@
 <link rel="stylesheet" href="style.css?v=20261222b">
 <link rel="stylesheet" href="kyotsu/kyotsu.css?v=20261222b">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
-<link rel="stylesheet" href="kiku/kiku.css?v=20261226d">
+<link rel="stylesheet" href="kiku/kiku.css?v=20261226j">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
-<script defer src="kiku/config.js?v=20261226d"></script>
-<script defer src="kiku/kiku.js?v=20261226d"></script>
+<script defer src="kiku/config.js?v=20261226j"></script>
+<script defer src="kiku/kiku.js?v=20261226j"></script>
 <script src="sitemap-nav.js?v=20261222b" defer></script>
 </head>
 <body>
@@ -54,16 +54,17 @@
 </header>
 <nav class="sub" aria-label="「解説」の中" data-nav="20261221c"><div class="sub-in"><a href="kaisetsu.html">解説 PDF・動画</a><a href="niji.html" aria-current="page">二次試験の解説</a><a href="videos.html">動画の一覧</a></div></nav>
 <main>
-<nav class="crumbs" aria-label="パンくず"><a href="index.html">トップ</a> › <a href="kaisetsu.html">解説</a> › <span>数学の質問をする</span></nav>
+<nav class="crumbs" aria-label="パンくず"><a href="index.html">トップ</a> › <a href="kaisetsu.html">解説</a> › <span>勉強の質問をする</span></nav>
 <div class="k-title">
-  <h1>数学の質問をする</h1>
+  <h1>勉強の質問をする</h1>
 </div>
-<p class="note kk-lead">いま解いている数学の問題について、止まった所から聞けます。問題集でも、模試でも、学校の問題でもかまいません。問題とノートは、写真でも送れます。答えをそのまま渡すのではなく、次の1手までを一緒に考えます。東大数学（2021〜2026年・理科）は、この部屋の解説の分からない所も聞けます。答えるのは AI（Claude）です。人ではありません。</p>
+<p class="note kk-lead">いま解いている問題について、止まった所から聞けます。数学、英語、理科、国語、地理・歴史・公民、情報に答えます。英単語のニュアンスや、自分で書いた英文の添削も聞けます。問題とノートは、写真でも送れます。答えをそのまま渡すのではなく、次の1手までを一緒に考えます。<span class="kk-todai" hidden>東大数学（2021〜2026年・理科）は、この部屋の解説について聞けます。</span>答えるのは AI（Claude）です。人ではありません。</p>
 
 <section class="card" id="kk-mon">
 <h2>何について聞く？</h2>
 <div class="kk-pick">
-  <div><label for="kk-y">問題</label><select id="kk-y"></select></div>
+  <div><label for="kk-y">聞く物</label><select id="kk-y"></select></div>
+  <div id="kk-kabox"><label for="kk-ka">科目</label><select id="kk-ka"></select></div>
   <div id="kk-qbox"><label for="kk-q">大問</label><select id="kk-q"></select></div>
 </div>
 <p class="kk-title" id="kk-title"></p>
@@ -77,8 +78,8 @@
 <h2>質問する</h2>
 <div id="kk-thread" aria-live="polite"></div>
 <form id="kk-form" novalidate>
-  <fieldset class="kk-fs" id="kk-fs1"><legend id="kk-fs1t">1　どこで止まった？</legend><div id="kk-dan" class="kk-list"></div></fieldset>
-  <fieldset class="kk-fs" id="kk-fs2" hidden><legend id="kk-fs2t">2　どう止まった？</legend><div id="kk-kata" class="kk-list"></div></fieldset>
+  <fieldset class="kk-fs" id="kk-fs1"><legend id="kk-fs1t">1　どこで止まった？</legend><button type="button" class="kk-erabu" id="kk-danb" aria-haspopup="dialog"><span></span></button><dialog class="kk-sheet" id="kk-dans" aria-labelledby="kk-dant"><div class="kk-shead"><strong id="kk-dant"></strong><button type="button" class="kk-toji" aria-label="閉じる">×</button></div><div id="kk-dan" class="kk-list"></div></dialog></fieldset>
+  <fieldset class="kk-fs" id="kk-fs2" hidden><legend id="kk-fs2t">2　どう止まった？</legend><button type="button" class="kk-erabu" id="kk-katab" aria-haspopup="dialog"><span></span></button><dialog class="kk-sheet" id="kk-katas" aria-labelledby="kk-katat"><div class="kk-shead"><strong id="kk-katat"></strong><button type="button" class="kk-toji" aria-label="閉じる">×</button></div><div id="kk-kata" class="kk-list"></div></dialog></fieldset>
   <fieldset class="kk-fs" id="kk-fs3" hidden><legend id="kk-fs3t">3　空らんを埋める</legend>
     <div class="kk-pic">
       <label class="kk-file" for="kk-file"><span id="kk-filet">写真を付ける</span></label><input type="file" id="kk-file" accept="image/*">
@@ -93,7 +94,7 @@
     <label class="kk-age"><input type="checkbox" id="kk-age"> <span>18歳以上です。または、保護者の了解をもらっています。</span></label>
     <div id="kk-keepq" class="kk-hou" role="group" aria-labelledby="kk-keepl" hidden>
       <p class="kk-title" id="kk-keepl">最初に1回だけ：質問の文を残してもよいですか？</p>
-      <p class="note small">どこで止まる人が多いかを知って、解説と答え方を良くするためだけに使います。残すのは、質問の文と1行の要約だけです。写真、問題文、AI の答え、だれの質問かは残りません。どちらを選んでも、使える回数と答えは同じです。</p>
+      <p class="note small">どこで止まる人が多いかを知って、答え方を良くするためだけに使います。残すのは、質問の文と1行の要約だけです。写真、問題文、自分で書いた英文、AI の答え、だれの質問かは残りません。どちらを選んでも、使える回数と答えは同じです。</p>
       <button type="button" data-v="1">残してよい</button><button type="button" data-v="0">残さない</button>
     </div>
     <button type="submit" class="primary" id="kk-send">この質問を送る</button>
@@ -112,11 +113,11 @@
 <section class="card" id="kk-mae2">
 <h2>使う前に</h2>
 <ul class="note kk-ul">
-  <li>宿題の答えを出すための物ではありません。自分の問題では、最後の答えは書かず、止まった所と次の1手までを答えます。</li>
-  <li>AI の答えは、間違うことがあります。大事な所は、自分でも計算して確かめてください。解説の冊子と食い違ったときも同じです。間違いを見つけたら、「答えが間違っている」から知らせてください。その質問で減った回数を戻します（自動で戻せるのは、1台につき3回まで）。</li>
-  <li>1台につき <span id="kk-per">5</span>回分まで無料です。減る回数は、言葉や公式の確認が0.25回、式の変わり方や問題文の意味が1回、そのほかの質問と写真つきが1.5回です。一緒に方針を考えるのは3往復までで、2回目からは1回です。答えの下に「もう少し深く考え直す」が出たときは、全部で3回まで使えます。減る回数は、ボタンに書いてあります。全員で使える分には1日の上限もあり、朝7時に新しくなります。用意した分がなくなったら終わります。</li>
-  <li>質問と写真は、答えを作るために、Claude を動かしている Anthropic 社へ送ります。このサイトには、写真も、AI の答えも、入力した問題文も残しません。残すのは次の2つだけです。1つは、質問の文と、どこで止まったかの1行の要約です。解説を直すためだけに使い、だれの質問かは分からない形にして、1年で消します。「残さない」に変えると、この機種に控えがある質問の記録も消します。もう1つは、「答えが間違っている」から自分で送った文で、90日で消します。Anthropic 社では、決まった期間だけ保管されます。使いすぎを防ぐために、同じ回線から来た回数を、元に戻せない印にして1日だけ数えます。やりとりの文は、いま使っている機種の中にだけ残ります。<button type="button" class="link" id="kk-clear">この機種のやりとりを消す</button></li>
-  <li>東京大学が公表した解答ではありません。採点の話は、この部屋で置いた推定です。</li>
+  <li>宿題の答えを出すための物ではありません。自分の問題では、最後の答えは書かず、止まった所と次の1手までを答えます。英文添削では、直す所と理由を答えます。英文を代わりに書くことはしません。</li>
+  <li>AI の答えは、間違うことがあります。大事な所は、自分でも計算したり、教科書で調べたりして確かめてください。<span class="kk-todai" hidden>解説の冊子と食い違ったときも同じです。</span>間違いを見つけたら、「答えが間違っている」から知らせてください。その質問で減った回数を戻します（自動で戻せるのは、1台につき3回まで）。</li>
+  <li>1台につき <span id="kk-per">5</span>回分まで無料です。質問1つで1回分です。自分のノートや問題の写真を付けても変わりません。ちがうのは2つだけです。言葉や公式の確認と、英単語の質問は、4問で1回分です。参考書の解説の写真を付けた質問は、読む量が多いので2回分です。一緒に方針を考えるのは、3往復までです。答えの下に「もう少し深く考え直す」が出たときは、全部で3回まで使えます。減る回数は、ボタンに書いてあります。全員で使える分には1日の上限もあり、朝7時に新しくなります。用意した分がなくなったら終わります。</li>
+  <li>質問と写真は、答えを作るために、Claude を動かしている Anthropic 社へ送ります。このサイトには、写真も、AI の答えも、入力した問題文や英文も残しません。残すのは次の2つだけです。1つは、質問の文と、どこで止まったかの1行の要約です。答え方を良くするためだけに使い、だれの質問かは分からない形にして、1年で消します。「残さない」に変えると、この機種に控えがある質問の記録も消します。もう1つは、「答えが間違っている」から自分で送った文で、90日で消します。Anthropic 社では、決まった期間だけ保管されます。使いすぎを防ぐために、同じ回線から来た回数を、元に戻せない印にして1日だけ数えます。やりとりの文は、いま使っている機種の中にだけ残ります。<button type="button" class="link" id="kk-clear">この機種のやりとりを消す</button></li>
+  <li class="kk-todai" hidden>東京大学が公表した解答ではありません。採点の話は、この部屋で置いた推定です。</li>
 </ul>
 </section>
 </main>
