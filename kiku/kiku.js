@@ -176,7 +176,7 @@
     x.textContent = ""; $("kk-fs3").hidden = !kata; if (!kata) return;
     var m = MAE[cur.id] && /^(tsuzuki|bure2)$/.test(kata); $("kk-mae").hidden = !m || !!IMG;
     KATA[kata].r.forEach(function (r, i) {
-      var l = el("label", "", r[0] + (kata === "bure2" ? "（" + OUFUKU + "往復のうち" + (ou(log[cur.id] || []) + 1) + "回目）" : "") + (r[3] ? "（写真に写っていれば、書かなくてよい）" : "")), t = el(r[2] ? "textarea" : "input"); t.id = "kk-r" + i; l.htmlFor = t.id; t.placeholder = r[1]; t.maxLength = r[2] > 1 ? r[2] : r[2] ? 500 : 120; if (r[2]) t.rows = r[2] > 1 && r[2] < 300 ? 2 : 5;
+      var l = el("label", "", r[0] + (kata === "bure2" ? "（" + OUFUKU + "往復のうち" + (ou(log[cur.id] || []) + 1) + "回目）" : "") + (r[3] ? "（写真に写っていれば、書かなくてよい）" : "")), t = el(r[2] ? "textarea" : "input"); t.id = "kk-r" + i; l.htmlFor = t.id; t.placeholder = cur !== FREE && cur.id !== "2026-1" && kata !== "bure2" ? r[1].replace(/^例：/, "ほかの問題の例：") : r[1]; t.maxLength = r[2] > 1 ? r[2] : r[2] ? 500 : 120; if (r[2]) t.rows = r[2] > 1 && r[2] < 300 ? 2 : 5;
       t.autocomplete = "off"; t.oninput = pre; t.dataset.l = kata.slice(0, 1) === "t" ? "" : r[0]; if (cur === FREE && r[3] && old[r[0]]) t.value = old[r[0]]; x.appendChild(l); x.appendChild(t);
     });
     if (KATA[kata].saga) { var g = el("div"); g.id = "kk-sagabox"; SG = []; x.appendChild(g); saga(g); }
