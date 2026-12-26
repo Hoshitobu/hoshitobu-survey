@@ -23,11 +23,14 @@
     awaF: {b: "答えが合わない・自信がない", c: "最後まで解いたので、どこがあやしいかを見てほしい", q: "【問題】\n{0}\n【自分の答えと、そこまでの式】\n{1}\n【あやしいと思う所】\n{2}", r: [["問題文か式", "例：x>0, y>0, x+2y=4 のとき、1/x + 1/y の最小値を求めよ。", 500, 1], ["自分の答えと、そこまでの式", "例：最小値は √2。1/x+1/y ≥ 2/√(xy) に、xy ≤ 2 を入れた", 400, 0, 5], ["あやしいと思う所", "例：2つの不等式を続けて使った所", 200, 0, 4]]},
     kotobaF: {b: "言葉や公式の意味を確かめたい", c: "自分の思っている意味で合っているか", q: "「{0}」の意味を確かめたいです。自分は「{1}」だと思っています。合っていますか。", r: [["確かめたい言葉や公式", "例：必要条件", 120], ["自分はこう思っている", "例：それがあれば必ず成り立つ条件", 200, 0, 4]]},
     // 英語だけ。soeF＝英文添削、soe2＝直した英文をもう一度見てもらう。6つ目が 1 の欄は、空のままでよい
-    soeF: {b: "英文を添削してほしい", c: "自分で書いた英文の、直す所と理由を知りたい", q: "【お題】\n{0}\n【自分の英文】\n{1}\n【気になる所】\n{2}", r: [["お題と条件", "例：高校生はアルバイトをすべきか。60〜80語", 400, 0, 0, 1], ["自分の英文", "例：I think high school students should have a part-time job because ...", 1200, 1, 10], ["気になる所", "例：because を2回使ってよいか", 200, 0, 0, 1]]},
-    soe2: {b: "", q: "{0}", r: [["直した英文か、聞きたいこと", "例：I agree with this idea for two reasons. First, ...", 1200]]},
+    soeF: {b: "英文を添削してほしい", c: "直す所と理由、点の目安（やさしめ・厳しめ）", q: "【お題】\n{0}\n【自分の英文】\n{1}\n【気になる所】\n{2}", r: [["お題と条件", "例：高校生はアルバイトをすべきか。60〜80語", 400, 0, 0, 1], ["自分の英文", "例：I think high school students should have a part-time job because ...", 3000, 1, 10], ["気になる所", "例：because を2回使ってよいか", 200, 0, 0, 1]]},
+    soe2: {b: "", q: "{0}", r: [["直した英文か、聞きたいこと", "例：I agree with this idea for two reasons. First, ...", 3000]]},
     tangoF: {b: "英単語の意味やニュアンスを知りたい", c: "似た語との違い、文の中での感じ", q: "【単語】\n{0}\n【出てきた文】\n{1}\n【知りたいこと】\n{2}", r: [["単語や熟語", "例：assume", 80], ["出てきた文", "例：We tend to assume that others think the way we do.", 400, 0, 0, 1], ["知りたいこと", "例：「思う」と訳したが、think とどう違うのか", 200, 0, 4]]},
     bunF: {b: "この英文の意味が分からない", c: "1〜2文ずつ、文の形から見ていく", q: "【英文】\n{0}\n【分からない所】\n{1}", r: [["英文", "例：What matters is not what you say but how you say it.", 500, 1, 5], ["分からない所", "例：What matters が、なぜ主語になるのか", 250, 0, 4]]},
     yakuF: {b: "自分の訳が合っているか確かめたい", c: "ずれている所と、その理由を知りたい", q: "【英文】\n{0}\n【自分の訳】\n{1}\n【自信のない所】\n{2}", r: [["英文", "例：What matters is not what you say but how you say it.", 500, 1, 5], ["自分の訳", "例：大切なのは、何を言うかではなく、どう言うかだ。", 400, 0, 4], ["自信のない所", "例：not A but B の訳し方", 200, 0, 0, 1]]},
+    // 類題：ruiF＝出してもらう、rui2＝解いた所を見てもらう
+    ruiF: {b: "類題を出してほしい", c: "同じ手を使う問題を1問。解いた所も見てもらえる", q: "類題を1問出してください。\n【問題】\n{0}\n【練習したい所】\n{1}", r: [["問題文か式", "例：x>0, y>0, x+2y=4 のとき、1/x + 1/y の最小値を求めよ。", 500, 1], ["練習したい所", "例：何をかければよいかを思いつく所", 200, 0, 4]]},
+    rui2: {b: "", q: "【類題で自分がやった所】\n{0}", r: [["類題を解いた式と答え", "例：3行目まで書いて、ここで止まった。途中まででもよい。ノートの写真でもよい", 1200, 1, 2]]},
     // 何が分からないのかも言えないとき：下の SAGASU を上から選ぶと、止まっている所が決まる（AI は使わない）
     saga: {b: "何が分からないのかも、分からない", saga: 1, q: "まだ手が出ません。\n{S}", r: []},
     sagaF: {b: "何が分からないのかも、分からない", c: "選んでいくと、止まった所が見つかる", saga: 1, q: "【問題】\n{0}\n{S}", r: [["問題文か式", "例：x>0, y>0, x+2y=4 のとき、1/x + 1/y の最小値を求めよ。", 500, 1]]},
@@ -177,12 +180,12 @@
   // 一緒に方針を考えるのは3往復まで。いま続いている分が、何往復したか（考え直しは数えない）
   var OUFUKU = 3;
   function ou(l) { var i = l.map(function (y) { return y.b; }).lastIndexOf(2); return i < 0 || !l.length || !l[l.length - 1].b ? 0 : l.slice(i).filter(function (y) { return y.up !== 2; }).length; }
-  function tsuzu() { var z = (log[cur.id] || []).slice(-1)[0]; if (z && /^soe/.test(z.k)) return "soe2"; var n = ou(log[cur.id] || []); return n && n < OUFUKU ? "bure2" : "tsuzuki"; }
+  function tsuzu() { var z = (log[cur.id] || []).slice(-1)[0]; if (z && /^soe/.test(z.k)) return "soe2"; if (z && z.k === "ruiF") return "rui2"; var n = ou(log[cur.id] || []); return n && n < OUFUKU ? "bure2" : "tsuzuki"; }
   function dans() {
     var x = $("kk-dan"); x.textContent = "";
     (cur.free ? $("kk-fs1") : $("kk-dans")).appendChild(x); $("kk-danb").hidden = cur.free; $("kk-dant").textContent = "どこで止まった？";
     var l = log[cur.id] || [];
-    if (cur.free) { if (!dan) dan = {n: -3}; if (l.length && dan.n === -3) btn(x, false, "続き", tsuzu() === "soe2" ? "直した英文を、もう一度見てもらう" : "さっきの答え", function () { dan = {n: -1}; kata = tsuzu(); dans(); }); $("kk-fs1").hidden = !l.length || dan.n !== -3; katas(); return; }
+    if (cur.free) { if (!dan) dan = {n: -3}; if (l.length && dan.n === -3) btn(x, false, "続き", {soe2: "直した英文を、もう一度見てもらう", rui2: "類題を解いた所を見てもらう"}[tsuzu()] || "さっきの答え", function () { dan = {n: -1}; kata = tsuzu(); dans(); }); $("kk-fs1").hidden = !l.length || dan.n !== -3; katas(); return; }
     var na = !dan ? "" : dan.n === -1 ? "さっきの答えの続き" : dan.n === -2 ? "ほか（自分の言葉で書く）" : !dan.n ? "まだ手が出ない・問題文が分からない" : dan.n > 100 ? "(" + dan.s + ") 始め　" + dan.t : (dan.s ? "(" + dan.s + ") " : "") + "段" + dan.n + "　" + dan.t;
     era("kk-dan", na);
     function pick(d) { return function () { var o = toji("kk-dan"); dan = d; kata = ""; ma = null; dans(); if (d.n === -1) { kata = tsuzu(); } katas(); if (o && d.n >= 0) hiraku("kk-kata"); else if (o) focus(); }; }
@@ -195,7 +198,7 @@
   function katas() {
     var x = $("kk-kata"); x.textContent = ""; $("kk-fs2").hidden = !dan || (dan.n < 0 && !cur.free); $("kk-katat").textContent = cur.free ? "いま、どうなっている？" : "どう止まった？"; $("kk-fs2t").textContent = cur.free ? "1　いま、どうなっている？" : "2　どう止まった？";
     if (dan && dan.n === -2) kata = "jiyu";
-    if (dan && cur.free) (cur.id === "f-ei" ? [["英文を書いた", ["soeF"]], ["英文を読んでいる", ["tangoF", "bunF", "yakuF"]], ["問題を解いている", ["teF", "komaF"]], ["解いたあと", ["awaF", "kaiF"]], ["いつでも", ["kotobaF", "sagaF"]]] : [["解く前", ["imiF", "teF", "bureF"]], ["解いている途中", ["komaF"]], ["解いたあと", ["awaF", "kaiF"]], ["いつでも", ["kotobaF", "sagaF"]]]).forEach(function (g) { x.appendChild(el("p", "kk-gun", g[0])); g[1].forEach(add); });
+    if (dan && cur.free) (cur.id === "f-ei" ? [["英文を書いた", ["soeF"]], ["英文を読んでいる", ["tangoF", "bunF", "yakuF"]], ["問題を解いている", ["teF", "komaF"]], ["解いたあと", ["awaF", "kaiF"]], ["いつでも", ["kotobaF", "ruiF", "sagaF"]]] : [["解く前", ["imiF", "teF", "bureF"]], ["解いている途中", ["komaF"]], ["解いたあと", ["awaF", "kaiF"]], ["いつでも", ["kotobaF", "ruiF", "sagaF"]]]).forEach(function (g) { x.appendChild(el("p", "kk-gun", g[0])); g[1].forEach(add); });
     if (dan && dan.n >= 0) {
       (dan.n ? ["omoi", "shiki", "jibun"] : ["hajime", "imi", "saga", "bure"]).forEach(add);
       if (dan.n) cur.miss.filter(function (m) { return m.n === dan.n; }).forEach(function (m) { btn(x, kata === "miss" && ma === m, "よくある間違え方", m.t, function () { toji("kk-kata"); kata = "miss"; ma = m; katas(); focus(); }); });
@@ -218,13 +221,13 @@
   function rans() {
     var x = $("kk-ran"), old = {}; Array.prototype.forEach.call(x.querySelectorAll("input,textarea"), function (t) { old[t.dataset.l] = t.value; });
     x.textContent = ""; $("kk-fs3").hidden = !kata; if (!kata) return;
-    var m = MAE[cur.id] && /^(tsuzuki|bure2|soe2)$/.test(kata); $("kk-mae").hidden = !m || !!IMG;
+    var m = MAE[cur.id] && /^(tsuzuki|bure2|soe2|rui2)$/.test(kata); $("kk-mae").hidden = !m || !!IMG;
     rr().forEach(function (r, i) {
       var l = el("label", "", r[0] + (kata === "bure2" ? "（" + OUFUKU + "往復のうち" + (ou(log[cur.id] || []) + 1) + "回目）" : "") + (r[5] ? "（無ければ、空のままでよい）" : r[3] ? "（写真に写っていれば、書かなくてよい）" : "")), t = el(r[2] ? "textarea" : "input"); t.id = "kk-r" + i; l.htmlFor = t.id; t.placeholder = !cur.free && cur.id !== "2026-1" && kata !== "bure2" ? r[1].replace(/^例：/, "ほかの問題の例：") : r[1]; t.maxLength = r[2] > 1 ? r[2] : r[2] ? 500 : 120; if (r[2]) t.rows = r[2] > 1 && r[2] < 300 ? 2 : 5;
-      t.autocomplete = "off"; t.oninput = pre; t.dataset.l = /^(tsuzuki|soe2)$/.test(kata) ? "" : r[0]; if (cur.free && r[3] && old[r[0]]) t.value = old[r[0]]; x.appendChild(l); x.appendChild(t);
+      t.autocomplete = "off"; var kire = el("p", "note small kk-err"); kire.setAttribute("role", "status"); t.oninput = function () { kire.textContent = t.value.length >= t.maxLength ? "この欄は" + t.maxLength + "字までです。続きが切れていないか、確かめてください。" : ""; pre(); }; t.dataset.l = /^(tsuzuki|soe2|rui2)$/.test(kata) ? "" : r[0]; if (cur.free && r[3] && old[r[0]]) t.value = old[r[0]]; x.appendChild(l); x.appendChild(t); x.appendChild(kire);
     });
     if (KATA[kata].saga) { var g = el("div"); g.id = "kk-sagabox"; SG = []; x.appendChild(g); saga(g); }
-    if (cur.free) $("kk-fs3t").textContent = kata === "kotobaF" ? "2　自分の思っている意味を書く" : kata === "tangoF" ? "2　単語と、知りたいことを書く" : kata === "soe2" ? "続きを書く" : kata === "soeF" ? "2　自分で書いた英文を送る" : kata === "bunF" || kata === "yakuF" ? "2　英文と、分からない所を書く" : KATA[kata].saga ? "2　選んで、止まった所を見つける" : "2　できない理由を、自分の言葉にする";
+    if (cur.free) $("kk-fs3t").textContent = kata === "kotobaF" ? "2　自分の思っている意味を書く" : kata === "tangoF" ? "2　単語と、知りたいことを書く" : kata === "ruiF" ? "2　練習したい所を書く" : /^(soe2|rui2)$/.test(kata) ? "続きを書く" : kata === "soeF" ? "2　自分で書いた英文を送る" : kata === "bunF" || kata === "yakuF" ? "2　英文と、分からない所を書く" : KATA[kata].saga ? "2　選んで、止まった所を見つける" : "2　できない理由を、自分の言葉にする";
     pre();
   }
   function vals() { return rr().map(function (r, i) { return $("kk-r" + i).value.trim(); }); }
@@ -251,7 +254,7 @@
     i.onerror = function () { URL.revokeObjectURL(u); msg("この写真は開けませんでした。スクリーンショットにするか、文字で書いてください。", true); };
     i.src = u;
   }
-  function pics() { $("kk-imgbox").hidden = !IMG; $("kk-file").value = ""; $("kk-filet").textContent = IMG ? "写真を選びなおす" : "写真を付ける"; if (kata) { $("kk-mae").hidden = !!IMG || !(MAE[cur.id] && /^(tsuzuki|bure2|soe2)$/.test(kata)); pre(); } }
+  function pics() { $("kk-imgbox").hidden = !IMG; $("kk-file").value = ""; $("kk-filet").textContent = IMG ? "写真を選びなおす" : "写真を付ける"; if (kata) { $("kk-mae").hidden = !!IMG || !(MAE[cur.id] && /^(tsuzuki|bure2|soe2|rui2)$/.test(kata)); pre(); } }
   function pre() { text($("kk-pre"), build(vals())); if (!busy) $("kk-send").textContent = "この質問を送る（" + heru() + "回分）"; }
   function mondai() {
     if (!$("kk-det").open || $("kk-montext").firstChild) return;
@@ -269,6 +272,12 @@
     go(cur, {q: x.q, s: x.s, k: x.k, b: x.b ? 1 : undefined, up: 2, st: x.st === 1 ? 2 : 1}, {id: cur.id, sub: x.s, q: x.q, kind: x.k, up: true, step: x.st === 1 ? 2 : 1, mode: x.b ? "bure" : undefined, last: ou(l.slice(0, i + 1)) === OUFUKU || undefined, rc: x.rc, img: (x.p && MAE[cur.id]) || undefined,
       prev: l.slice(Math.max(hj, 0), i + 1).slice(-5).map(function (y) { return {q: y.q, a: y.a}; })}, function () { x.used = 1; });
   }
+  // 答えの下のボタンから、同じ手を使う類題を出してもらう
+  function rui(x) {
+    if (busy) return;
+    var im = (x.p && MAE[cur.id]) || undefined;
+    go(cur, {q: "いま止まった所と同じ手を使う類題を、1問出してください。", s: "", k: "ruiF", p: im ? 1 : undefined}, {id: cur.id, sub: "", q: "いま止まった所と同じ手を使う類題を、1問出してください。", kind: "ruiF", prev: [{q: x.q, a: x.a}], img: im, keep: KEEP === true}, function () { delete MAE[cur.id]; });
+  }
   function one(x, i) {
     var d = el("div", "kk-one");
     d.appendChild(el("p", "kk-who", "あなたの質問"));
@@ -283,6 +292,7 @@
       r.appendChild(b);
     });
     if (canUp(x) && x.r !== "good") { var u = el("button", "kk-up"); u.appendChild(el("span", "", "もう少し深く考え直す")); u.appendChild(el("small", "", (x.cc < 1 ? "さっきの分と合わせて1回分" : x.cc + "回分使います") + "・残り" + upn + "回")); u.type = "button"; u.onclick = function () { again(x); }; r.appendChild(u); }
+    if (cur.free && i === (log[cur.id] || []).length - 1 && x.t && !x.b && x.k !== "ruiF" && x.r !== "bad" && !busy && left > 0) { var ru = el("button", "kk-rui"); ru.appendChild(el("span", "", "類題を出す")); ru.appendChild(el("small", "", "1回分")); ru.type = "button"; ru.onclick = function () { rui(x); }; r.appendChild(ru); }
     // 控え（rc）のある答えは、間違いを知らせられる。考え直した答えがあるときは、新しいほうにだけ出す
     if (x.rc && !x.w && !x.used) { var g = el("button", "", "答えが間違っている"); g.type = "button"; g.onclick = function () { var o = d.querySelector(".kk-hou"); if (o) d.removeChild(o); else { o = hou(x); d.appendChild(o); o.querySelector("textarea").focus(); } }; r.appendChild(g); }
     d.appendChild(r);
@@ -327,7 +337,8 @@
   function msg(s, err) { $("kk-left").textContent = s; $("kk-left").className = "note small" + (err ? " kk-err" : ""); }
   function count(rest) {
     if (left == null) return;
-    msg("あと " + left + "回分です。" + (rest != null ? "（全員分の残り：約" + rest + "%）" : ""));
+    var hon = Math.floor(left + 1e-6), kot = Math.round((left - hon) * 4);
+    msg("あと " + (hon || !kot ? hon + "回分" : "") + (hon && kot ? "と、" : "") + (kot ? "言葉や英単語の質問" + kot + "問分" : "") + "です。" + (rest != null ? "（全員分の残り：約" + rest + "%）" : ""));
     if (left <= 0) close("used");
   }
   // 聞けなくなったときの画面。続きがほしいかを1回だけ聞く
@@ -350,7 +361,7 @@
   function send(ev) {
     ev.preventDefault();
     if (busy || !kata) return;
-    var c = cur, s = dan.s || "", v = vals(), aki = v.findIndex(function (x, i) { var w = rr()[i]; return !w[5] && (x.length < (w[4] || 2) || /^(特に)?(なし|無し|ない|分かりません|わかりません|分からない|わからない|分からん|わからん|全部|ぜんぶ|すべて)[。．.！!]*$/.test(x)) && !(IMG && w[3]); }), bu = !!KATA[kata].bure, img = IMG || (/^(tsuzuki|bure2|soe2)$/.test(kata) && MAE[c.id]) || "";
+    var c = cur, s = dan.s || "", v = vals(), aki = v.findIndex(function (x, i) { var w = rr()[i]; return !w[5] && (x.length < (w[4] || 2) || /^(特に)?(なし|無し|ない|分かりません|わかりません|分からない|わからない|分からん|わからん|全部|ぜんぶ|すべて)[。．.！!]*$/.test(x)) && !(IMG && w[3]); }), bu = !!KATA[kata].bure, img = IMG || (/^(tsuzuki|bure2|soe2|rui2)$/.test(kata) && MAE[c.id]) || "";
     if (aki >= 0) {
       var na = rr()[aki][0].replace(/（.*/, "");
       msg("「" + na + "」を" + (rr()[aki][3] ? "書くか、写真を付けてください。" : "、もう少し書いてください。うまく言えなくて大丈夫です。どこまでは分かって、何が決まらないのかを書くと、そこから答えられます。それも言えないときは、上の「何が分からないのかも、分からない」を選んでください。" + (/^例：/.test(rr()[aki][1]) ? "（" + rr()[aki][1] + "）" : "")).replace(/^、/, ""), true);
@@ -365,7 +376,7 @@
     if (KEEP === null) { msg("「質問の文を残してもよいですか？」の、どちらかを選んでください。", true); $("kk-keepq").querySelector("button").focus(); return; }
     ls.set("kiku:age", true);
     var old = log[c.id] || [], hj = bu ? old.map(function (y) { return y.b; }).lastIndexOf(2) : -1, prev = old.slice(Math.max(hj, 0)).slice(bu ? -5 : -1).map(function (y) { return {q: y.q, a: y.a}; });
-    if (kata === "bure" || (c.free && !/^(tsuzuki|bure2|soe2)$/.test(kata))) prev = [];   // 新しく始めるときは、前の話を持ちこまない
+    if (kata === "bure" || (c.free && !/^(tsuzuki|bure2|soe2|rui2)$/.test(kata))) prev = [];   // 新しく始めるときは、前の話を持ちこまない
     var k0 = kata;
     go(c, {q: q, s: s, k: kata, b: !bu ? undefined : kata === "bure2" ? 1 : 2, p: img ? 1 : undefined}, {id: c.id, sub: s, q: q, prev: prev, img: img || undefined, mode: bu ? "bure" : undefined, last: (kata === "bure2" && ou(old) === OUFUKU - 1) || undefined, kind: kata, keep: KEEP === true},
       function () { if (img) MAE[c.id] = img; else delete MAE[c.id]; IMG = ""; }, function () { if (cur.id === c.id && kata === k0) $("kk-fs3").hidden = false; });
@@ -379,7 +390,7 @@
     var d = el("div", "kk-one"), mq = el("div", "kk-mine kk-text"), box = el("div", "kk-text"), last = 0;
     d.appendChild(el("p", "kk-who", "あなたの質問")); text(mq, x.up === 2 ? "（同じ質問を、もう少し深く考え直してもらう）" : x.q); d.appendChild(mq); d.appendChild(el("p", "kk-who", "AI の答え"));
     box.appendChild(el("p", "kk-wait", "考えています。10〜30秒ほどかかります。")); d.appendChild(box);
-    Array.prototype.forEach.call(document.querySelectorAll(".kk-up"), function (y) { y.hidden = true; });
+    Array.prototype.forEach.call(document.querySelectorAll(".kk-up,.kk-rui"), function (y) { y.hidden = true; });
     $("kk-thread").appendChild(d); msg("");
     if (d.scrollIntoView) d.scrollIntoView({block: "start", behavior: "smooth"});
     function draw() {
