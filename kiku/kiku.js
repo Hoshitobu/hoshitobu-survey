@@ -28,6 +28,9 @@
     tangoF: {b: "英単語の意味やニュアンスを知りたい", c: "似た語との違い、文の中での感じ", q: "【単語】\n{0}\n【出てきた文】\n{1}\n【知りたいこと】\n{2}", r: [["単語や熟語", "例：assume", 80], ["出てきた文", "例：We tend to assume that others think the way we do.", 400, 0, 0, 1], ["知りたいこと", "例：「思う」と訳したが、think とどう違うのか", 200, 0, 4]]},
     bunF: {b: "この英文の意味が分からない", c: "1〜2文ずつ、文の形から見ていく", q: "【英文】\n{0}\n【分からない所】\n{1}", r: [["英文", "例：What matters is not what you say but how you say it.", 500, 1, 5], ["分からない所", "例：What matters が、なぜ主語になるのか", 250, 0, 4]]},
     yakuF: {b: "自分の訳が合っているか確かめたい", c: "ずれている所と、その理由を知りたい", q: "【英文】\n{0}\n【自分の訳】\n{1}\n【自信のない所】\n{2}", r: [["英文", "例：What matters is not what you say but how you say it.", 500, 1, 5], ["自分の訳", "例：大切なのは、何を言うかではなく、どう言うかだ。", 400, 0, 4], ["自信のない所", "例：not A but B の訳し方", 200, 0, 0, 1]]},
+    // 選ばずに、自由に書いて送る
+    jiyuF: {b: "自由に書いて送る", q: "{0}", r: [["聞きたいこと", "例：対数って、結局なんのためにあるの？　例：あと3週間で数学を60点から70点にしたい。何からやればいい？", 2000, 1]]},
+    jiyu2: {b: "", q: "{0}", r: [["続き", "例：じゃあ、底が1より小さいときはどうなるの？", 2000, 1]]},
     // 類題：ruiF＝出してもらう、rui2＝解いた所を見てもらう
     ruiF: {b: "類題を出してほしい", c: "同じ手を使う問題を1問。解いた所も見てもらえる", q: "類題を1問出してください。\n【問題】\n{0}\n【練習したい所】\n{1}", r: [["問題文か式", "例：x>0, y>0, x+2y=4 のとき、1/x + 1/y の最小値を求めよ。", 500, 1], ["練習したい所", "例：何をかければよいかを思いつく所", 200, 0, 4]]},
     rui2: {b: "", q: "【類題で自分がやった所】\n{0}", r: [["類題を解いた式と答え", "例：3行目まで書いて、ここで止まった。途中まででもよい。ノートの写真でもよい", 1200, 1, 2]]},
@@ -180,12 +183,12 @@
   // 一緒に方針を考えるのは3往復まで。いま続いている分が、何往復したか（考え直しは数えない）
   var OUFUKU = 3;
   function ou(l) { var i = l.map(function (y) { return y.b; }).lastIndexOf(2); return i < 0 || !l.length || !l[l.length - 1].b ? 0 : l.slice(i).filter(function (y) { return y.up !== 2; }).length; }
-  function tsuzu() { var z = (log[cur.id] || []).slice(-1)[0]; if (z && /^soe/.test(z.k)) return "soe2"; if (z && z.k === "ruiF") return "rui2"; var n = ou(log[cur.id] || []); return n && n < OUFUKU ? "bure2" : "tsuzuki"; }
+  function tsuzu() { var z = (log[cur.id] || []).slice(-1)[0]; if (z && /^soe/.test(z.k)) return "soe2"; if (z && z.k === "ruiF") return "rui2"; if (z && /^jiyu[F2]$/.test(z.k)) return "jiyu2"; var n = ou(log[cur.id] || []); return n && n < OUFUKU ? "bure2" : "tsuzuki"; }
   function dans() {
     var x = $("kk-dan"); x.textContent = "";
-    (cur.free ? $("kk-fs1") : $("kk-dans")).appendChild(x); $("kk-danb").hidden = cur.free; $("kk-dant").textContent = "どこで止まった？";
+    (cur.free ? $("kk-fs1") : $("kk-dans")).appendChild(x); $("kk-danb").hidden = cur.free; $("kk-jiyub").hidden = !cur.free; $("kk-dant").textContent = "どこで止まった？";
     var l = log[cur.id] || [];
-    if (cur.free) { if (!dan) dan = {n: -3}; if (l.length && dan.n === -3) btn(x, false, "続き", {soe2: "直した英文を、もう一度見てもらう", rui2: "類題を解いた所を見てもらう"}[tsuzu()] || "さっきの答え", function () { dan = {n: -1}; kata = tsuzu(); dans(); }); $("kk-fs1").hidden = !l.length || dan.n !== -3; katas(); return; }
+    if (cur.free) { if (!dan) dan = {n: -3}; if (l.length && dan.n === -3) btn(x, false, "続き", {soe2: "直した英文を、もう一度見てもらう", rui2: "類題を解いた所を見てもらう", jiyu2: "この話の続きを送る"}[tsuzu()] || "さっきの答え", function () { dan = {n: -1}; kata = tsuzu(); dans(); }); $("kk-fs1").hidden = !l.length || dan.n !== -3; katas(); return; }
     var na = !dan ? "" : dan.n === -1 ? "さっきの答えの続き" : dan.n === -2 ? "ほか（自分の言葉で書く）" : !dan.n ? "まだ手が出ない・問題文が分からない" : dan.n > 100 ? "(" + dan.s + ") 始め　" + dan.t : (dan.s ? "(" + dan.s + ") " : "") + "段" + dan.n + "　" + dan.t;
     era("kk-dan", na);
     function pick(d) { return function () { var o = toji("kk-dan"); dan = d; kata = ""; ma = null; dans(); if (d.n === -1) { kata = tsuzu(); } katas(); if (o && d.n >= 0) hiraku("kk-kata"); else if (o) focus(); }; }
@@ -221,13 +224,13 @@
   function rans() {
     var x = $("kk-ran"), old = {}; Array.prototype.forEach.call(x.querySelectorAll("input,textarea"), function (t) { old[t.dataset.l] = t.value; });
     x.textContent = ""; $("kk-fs3").hidden = !kata; if (!kata) return;
-    var m = MAE[cur.id] && /^(tsuzuki|bure2|soe2|rui2)$/.test(kata); $("kk-mae").hidden = !m || !!IMG;
+    var m = MAE[cur.id] && /^(tsuzuki|bure2|soe2|rui2|jiyu2)$/.test(kata); $("kk-mae").hidden = !m || !!IMG;
     rr().forEach(function (r, i) {
       var l = el("label", "", r[0] + (kata === "bure2" ? "（" + OUFUKU + "往復のうち" + (ou(log[cur.id] || []) + 1) + "回目）" : "") + (r[5] ? "（無ければ、空のままでよい）" : r[3] ? "（写真に写っていれば、書かなくてよい）" : "")), t = el(r[2] ? "textarea" : "input"); t.id = "kk-r" + i; l.htmlFor = t.id; t.placeholder = !cur.free && cur.id !== "2026-1" && kata !== "bure2" ? r[1].replace(/^例：/, "ほかの問題の例：") : r[1]; t.maxLength = r[2] > 1 ? r[2] : r[2] ? 500 : 120; if (r[2]) t.rows = r[2] > 1 && r[2] < 300 ? 2 : 5;
-      t.autocomplete = "off"; var kire = el("p", "note small kk-err"); kire.setAttribute("role", "status"); t.oninput = function () { kire.textContent = t.value.length >= t.maxLength ? "この欄は" + t.maxLength + "字までです。続きが切れていないか、確かめてください。" : ""; pre(); }; t.dataset.l = /^(tsuzuki|soe2|rui2)$/.test(kata) ? "" : r[0]; if (cur.free && r[3] && old[r[0]]) t.value = old[r[0]]; x.appendChild(l); x.appendChild(t); x.appendChild(kire);
+      t.autocomplete = "off"; var kire = el("p", "note small kk-err"); kire.setAttribute("role", "status"); t.oninput = function () { kire.textContent = t.value.length >= t.maxLength ? "この欄は" + t.maxLength + "字までです。続きが切れていないか、確かめてください。" : ""; pre(); }; t.dataset.l = /^(tsuzuki|soe2|rui2|jiyu2)$/.test(kata) ? "" : r[0]; if (cur.free && r[3] && old[r[0]]) t.value = old[r[0]]; x.appendChild(l); x.appendChild(t); x.appendChild(kire);
     });
     if (KATA[kata].saga) { var g = el("div"); g.id = "kk-sagabox"; SG = []; x.appendChild(g); saga(g); }
-    if (cur.free) $("kk-fs3t").textContent = kata === "kotobaF" ? "2　自分の思っている意味を書く" : kata === "tangoF" ? "2　単語と、知りたいことを書く" : kata === "ruiF" ? "2　練習したい所を書く" : /^(soe2|rui2)$/.test(kata) ? "続きを書く" : kata === "soeF" ? "2　自分で書いた英文を送る" : kata === "bunF" || kata === "yakuF" ? "2　英文と、分からない所を書く" : KATA[kata].saga ? "2　選んで、止まった所を見つける" : "2　できない理由を、自分の言葉にする";
+    if (cur.free) $("kk-fs3t").textContent = kata === "kotobaF" ? "2　自分の思っている意味を書く" : kata === "tangoF" ? "2　単語と、知りたいことを書く" : kata === "jiyuF" ? "自由に書く" : kata === "ruiF" ? "2　練習したい所を書く" : /^(soe2|rui2|jiyu2)$/.test(kata) ? "続きを書く" : kata === "soeF" ? "2　自分で書いた英文を送る" : kata === "bunF" || kata === "yakuF" ? "2　英文と、分からない所を書く" : KATA[kata].saga ? "2　選んで、止まった所を見つける" : "2　できない理由を、自分の言葉にする";
     pre();
   }
   function vals() { return rr().map(function (r, i) { return $("kk-r" + i).value.trim(); }); }
@@ -254,7 +257,7 @@
     i.onerror = function () { URL.revokeObjectURL(u); msg("この写真は開けませんでした。スクリーンショットにするか、文字で書いてください。", true); };
     i.src = u;
   }
-  function pics() { $("kk-imgbox").hidden = !IMG; $("kk-file").value = ""; $("kk-filet").textContent = IMG ? "写真を選びなおす" : "写真を付ける"; if (kata) { $("kk-mae").hidden = !!IMG || !(MAE[cur.id] && /^(tsuzuki|bure2|soe2|rui2)$/.test(kata)); pre(); } }
+  function pics() { $("kk-imgbox").hidden = !IMG; $("kk-file").value = ""; $("kk-filet").textContent = IMG ? "写真を選びなおす" : "写真を付ける"; if (kata) { $("kk-mae").hidden = !!IMG || !(MAE[cur.id] && /^(tsuzuki|bure2|soe2|rui2|jiyu2)$/.test(kata)); pre(); } }
   function pre() { text($("kk-pre"), build(vals())); if (!busy) $("kk-send").textContent = "この質問を送る（" + heru() + "回分）"; }
   function mondai() {
     if (!$("kk-det").open || $("kk-montext").firstChild) return;
@@ -361,7 +364,7 @@
   function send(ev) {
     ev.preventDefault();
     if (busy || !kata) return;
-    var c = cur, s = dan.s || "", v = vals(), aki = v.findIndex(function (x, i) { var w = rr()[i]; return !w[5] && (x.length < (w[4] || 2) || /^(特に)?(なし|無し|ない|分かりません|わかりません|分からない|わからない|分からん|わからん|全部|ぜんぶ|すべて)[。．.！!]*$/.test(x)) && !(IMG && w[3]); }), bu = !!KATA[kata].bure, img = IMG || (/^(tsuzuki|bure2|soe2|rui2)$/.test(kata) && MAE[c.id]) || "";
+    var c = cur, s = dan.s || "", v = vals(), aki = v.findIndex(function (x, i) { var w = rr()[i]; return !w[5] && (x.length < (w[4] || 2) || /^(特に)?(なし|無し|ない|分かりません|わかりません|分からない|わからない|分からん|わからん|全部|ぜんぶ|すべて)[。．.！!]*$/.test(x)) && !(IMG && w[3]); }), bu = !!KATA[kata].bure, img = IMG || (/^(tsuzuki|bure2|soe2|rui2|jiyu2)$/.test(kata) && MAE[c.id]) || "";
     if (aki >= 0) {
       var na = rr()[aki][0].replace(/（.*/, "");
       msg("「" + na + "」を" + (rr()[aki][3] ? "書くか、写真を付けてください。" : "、もう少し書いてください。うまく言えなくて大丈夫です。どこまでは分かって、何が決まらないのかを書くと、そこから答えられます。それも言えないときは、上の「何が分からないのかも、分からない」を選んでください。" + (/^例：/.test(rr()[aki][1]) ? "（" + rr()[aki][1] + "）" : "")).replace(/^、/, ""), true);
@@ -375,8 +378,8 @@
     if (!$("kk-age").checked) { msg("「18歳以上です。または、保護者の了解をもらっています。」に印を付けてください。", true); $("kk-age").focus(); return; }
     if (KEEP === null) { msg("「質問の文を残してもよいですか？」の、どちらかを選んでください。", true); $("kk-keepq").querySelector("button").focus(); return; }
     ls.set("kiku:age", true);
-    var old = log[c.id] || [], hj = bu ? old.map(function (y) { return y.b; }).lastIndexOf(2) : -1, prev = old.slice(Math.max(hj, 0)).slice(bu ? -5 : -1).map(function (y) { return {q: y.q, a: y.a}; });
-    if (kata === "bure" || (c.free && !/^(tsuzuki|bure2|soe2|rui2)$/.test(kata))) prev = [];   // 新しく始めるときは、前の話を持ちこまない
+    var old = log[c.id] || [], hj = bu ? old.map(function (y) { return y.b; }).lastIndexOf(2) : -1, prev = old.slice(Math.max(hj, 0)).slice(bu ? -5 : kata === "jiyu2" ? -Math.min(3, Math.max(1, old.length - old.map(function (y) { return y.k; }).lastIndexOf("jiyuF"))) : -1).map(function (y) { return {q: y.q, a: y.a}; });
+    if (kata === "bure" || (c.free && !/^(tsuzuki|bure2|soe2|rui2|jiyu2)$/.test(kata))) prev = [];   // 新しく始めるときは、前の話を持ちこまない
     var k0 = kata;
     go(c, {q: q, s: s, k: kata, b: !bu ? undefined : kata === "bure2" ? 1 : 2, p: img ? 1 : undefined}, {id: c.id, sub: s, q: q, prev: prev, img: img || undefined, mode: bu ? "bure" : undefined, last: (kata === "bure2" && ou(old) === OUFUKU - 1) || undefined, kind: kata, keep: KEEP === true},
       function () { if (img) MAE[c.id] = img; else delete MAE[c.id]; IMG = ""; }, function () { if (cur.id === c.id && kata === k0) $("kk-fs3").hidden = false; });
@@ -452,6 +455,7 @@
     Array.prototype.forEach.call($("kk-keepq").querySelectorAll("button"), function (y) { y.onclick = function () { setKeep(y.dataset.v === "1"); msg(""); $("kk-send").focus(); }; });
     $("kk-keepb").onclick = function () { setKeep(KEEP !== true); };
     ["kk-dan", "kk-kata"].forEach(function (i) { var d = $(i + "s"); $(i + "b").onclick = function () { hiraku(i); }; d.querySelector(".kk-toji").onclick = function () { toji(i); }; d.addEventListener("click", function (e) { if (e.target === d) toji(i); }); });
+    $("kk-jiyub").onclick = function () { dan = {n: -3}; kata = "jiyuF"; ma = null; katas(); focus(); };
     $("kk-form").onsubmit = send;
     $("kk-file").onchange = function () { photo(this.files[0]); };
     $("kk-imgx").onclick = function () { IMG = ""; pics(); };
