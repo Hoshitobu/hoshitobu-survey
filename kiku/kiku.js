@@ -123,7 +123,7 @@
     cur = free ? FREE : IDX.filter(function (x) { return x.y === +$("kk-y").value && x.q === +$("kk-q").value; })[0];
     $("kk-qbox").hidden = $("kk-kai").hidden = free; $("kk-fs1").hidden = false; $("kk-fs1t").textContent = free ? "続きを話す" : "1　どこで止まった？"; $("kk-fs3t").textContent = free ? "2　できない理由を、自分の言葉にする" : "3　空らんを埋める";
     if (free) {
-      $("kk-title").textContent = "高校数学や二次試験の数学で、自分が解いている問題について聞けます。この部屋の解説を読むのは東大数学だけで、ここでは AI が自分で解いて答えます。";
+      $("kk-title").textContent = "高校数学の範囲なら、どの問題でも聞けます。ここでは、AI が自分で解いてから答えます。";
       $("kk-title").className = "note"; try { history.replaceState(null, "", "#free"); } catch (e) { /* file: など */ }
       dan = null; kata = ""; ma = null; thread(); dans(); return;
     }
@@ -386,9 +386,9 @@
 
   fetch("kiku/data/index.json" + V).then(function (r) { return r.json(); }).then(function (j) {
     IDX = j;
-    var m = /^#(20\d\d)-([1-6])$/.exec(location.hash) || [0, location.hash === "#free" ? "free" : j[0].y, j[0].q], ys = [];
+    var m = /^#(20\d\d)-([1-6])$/.exec(location.hash) || [0, "free", j[0].q], ys = [];
     j.forEach(function (x) { if (ys.indexOf(x.y) < 0) ys.push(x.y); });
-    fill($("kk-y"), ys.map(function (y) { return [y, "東大数学 " + y + "年"]; }).concat([["free", "自分の問題（ほかの数学）"]]), m[1]);
+    fill($("kk-y"), [["free", "自分が解いている問題"]].concat(ys.map(function (y) { return [y, "東大数学 " + y + "年の解説"]; })), m[1]);
     fill($("kk-q"), [1, 2, 3, 4, 5, 6].map(function (n) { return [n, "第" + n + "問"]; }), m[2]);
     $("kk-y").onchange = $("kk-q").onchange = show; $("kk-det").ontoggle = mondai;
     $("kk-age").checked = ls.get("kiku:age", false); keep();

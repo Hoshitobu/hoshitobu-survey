@@ -6,15 +6,15 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0a0b0f" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
-<title>数学の質問をする（東大数学の解説つき・AI が答える）— 星飛ぶの勉強部屋</title>
-<meta name="description" content="東大数学（理科）2021〜2026年の解説の分からない所や、自分が解いている数学の問題を質問できるページです。AI（Claude）が答えます。">
+<title>数学の質問をする（止まった所から AI と一緒に考える）— 星飛ぶの勉強部屋</title>
+<meta name="description" content="いま解いている数学の問題について、止まった所から質問できるページです。写真でも聞けます。東大数学（理科）2021〜2026年の解説の分からない所も聞けます。AI（Claude）が答えます。">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://hoshitobu.github.io/hoshitobu-survey/kiku.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="星飛ぶの勉強部屋">
 <meta property="og:locale" content="ja_JP">
-<meta property="og:title" content="数学の質問をする（東大数学の解説つき・AI が答える）— 星飛ぶの勉強部屋">
-<meta property="og:description" content="東大数学（理科）2021〜2026年の解説の分からない所や、自分が解いている数学の問題を質問できるページです。AI（Claude）が答えます。">
+<meta property="og:title" content="数学の質問をする（止まった所から AI と一緒に考える）— 星飛ぶの勉強部屋">
+<meta property="og:description" content="いま解いている数学の問題について、止まった所から質問できるページです。写真でも聞けます。東大数学（理科）2021〜2026年の解説の分からない所も聞けます。AI（Claude）が答えます。">
 <meta property="og:url" content="https://hoshitobu.github.io/hoshitobu-survey/kiku.html">
 <meta property="og:image" content="https://hoshitobu.github.io/hoshitobu-survey/img/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -30,11 +30,11 @@
 <link rel="stylesheet" href="style.css?v=20261222b">
 <link rel="stylesheet" href="kyotsu/kyotsu.css?v=20261222b">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
-<link rel="stylesheet" href="kiku/kiku.css?v=20261226b">
+<link rel="stylesheet" href="kiku/kiku.css?v=20261226c">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
-<script defer src="kiku/config.js?v=20261226b"></script>
-<script defer src="kiku/kiku.js?v=20261226b"></script>
+<script defer src="kiku/config.js?v=20261226c"></script>
+<script defer src="kiku/kiku.js?v=20261226c"></script>
 <script src="sitemap-nav.js?v=20261222b" defer></script>
 </head>
 <body>
@@ -54,11 +54,11 @@
 </header>
 <nav class="sub" aria-label="「解説」の中" data-nav="20261221c"><div class="sub-in"><a href="kaisetsu.html">解説 PDF・動画</a><a href="niji.html" aria-current="page">二次試験の解説</a><a href="videos.html">動画の一覧</a></div></nav>
 <main>
-<nav class="crumbs" aria-label="パンくず"><a href="index.html">トップ</a> › <a href="kaisetsu.html">解説</a> › <a href="niji.html">二次試験の解説</a> › <span>数学の質問をする</span></nav>
+<nav class="crumbs" aria-label="パンくず"><a href="index.html">トップ</a> › <a href="kaisetsu.html">解説</a> › <span>数学の質問をする</span></nav>
 <div class="k-title">
   <h1>数学の質問をする</h1>
 </div>
-<p class="note kk-lead">東大数学（2021〜2026年・理科）の解説の分からない所と、自分が解いている数学の問題について聞けます。答えを言わずに、方針を一緒に考えてもらうこともできます。答えるのは AI（Claude）です。人ではありません。</p>
+<p class="note kk-lead">いま解いている数学の問題について、止まった所から聞けます。問題集でも、模試でも、学校の問題でもかまいません。問題とノートは、写真でも送れます。答えをそのまま渡すのではなく、次の1手までを一緒に考えます。東大数学（2021〜2026年・理科）は、この部屋の解説の分からない所も聞けます。答えるのは AI（Claude）です。人ではありません。</p>
 
 <section class="card" id="kk-mon">
 <h2>何について聞く？</h2>
@@ -114,7 +114,7 @@
 <ul class="note kk-ul">
   <li>宿題の答えを出すための物ではありません。自分の問題では、最後の答えは書かず、止まった所と次の1手までを答えます。</li>
   <li>AI の答えは、間違うことがあります。大事な所は、自分でも計算して確かめてください。解説の冊子と食い違ったときも同じです。間違いを見つけたら、「答えが間違っている」から知らせてください。その質問で減った回数を戻します（自動で戻せるのは、1台につき3回まで）。</li>
-  <li>1台につき <span id="kk-per">10</span>回分まで無料です。減る回数は、言葉や公式の確認が0.25回、式の変わり方や問題文の意味が1回、そのほかの質問と写真つきが1.5回です。一緒に方針を考えるのは3往復までで、2回目からは1回です。答えの下に「もう少し深く考え直す」が出たときは、全部で6回まで使えます。減る回数は、ボタンに書いてあります。用意した分がなくなったら終わります。</li>
+  <li>1台につき <span id="kk-per">5</span>回分まで無料です。減る回数は、言葉や公式の確認が0.25回、式の変わり方や問題文の意味が1回、そのほかの質問と写真つきが1.5回です。一緒に方針を考えるのは3往復までで、2回目からは1回です。答えの下に「もう少し深く考え直す」が出たときは、全部で3回まで使えます。減る回数は、ボタンに書いてあります。用意した分がなくなったら終わります。</li>
   <li>質問と写真は、答えを作るために、Claude を動かしている Anthropic 社へ送ります。このサイトには、写真も、AI の答えも、入力した問題文も残しません。残すのは次の2つだけです。1つは、質問の文と、どこで止まったかの1行の要約です。解説を直すためだけに使い、だれの質問かは分からない形にして、1年で消します。「残さない」に変えると、この機種に控えがある質問の記録も消します。もう1つは、「答えが間違っている」から自分で送った文で、90日で消します。Anthropic 社では、決まった期間だけ保管されます。使いすぎを防ぐために、同じ回線から来た回数を、元に戻せない印にして1日だけ数えます。やりとりの文は、いま使っている機種の中にだけ残ります。<button type="button" class="link" id="kk-clear">この機種のやりとりを消す</button></li>
   <li>東京大学が公表した解答ではありません。採点の話は、この部屋で置いた推定です。</li>
 </ul>
