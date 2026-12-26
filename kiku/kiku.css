@@ -1,0 +1,67 @@
+.kk-lead{margin:0 0 8px}
+.kk-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.kk-pick label{margin-top:0}
+.kk-pick select{min-height:44px}
+.kk-title{margin:14px 0 2px;font-weight:700;line-height:1.7}
+#kk-det summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--accent)}
+#kk-det summary::before{content:"＋";margin-right:.4em}
+#kk-det[open] summary::before{content:"－"}
+.kk-text{line-height:1.95;overflow-wrap:anywhere}
+.kk-text p{margin:0 0 .7em}
+.kk-text .katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:.6em 0}
+.kk-text .katex{font-size:1.08em}
+.kk-fs{border:0;padding:0;margin:0 0 18px;min-width:0}
+.kk-fs legend{font-weight:700;padding:0;margin:0 0 8px}
+.kk-list{display:grid;gap:6px}
+.kk-list button{display:flex;gap:10px;align-items:baseline;min-height:44px;padding:8px 12px;border:1px solid var(--line-strong);border-radius:var(--radius);background:none;color:var(--ink);font:inherit;font-size:15px;line-height:1.7;cursor:pointer;text-align:left;overflow-wrap:anywhere}
+.kk-list button:hover{border-color:var(--ink)}
+.kk-list button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);font-weight:700}
+.kk-list button small{flex:none;color:var(--faint);font-size:13px;font-weight:400;min-width:3em}
+.kk-list button span{min-width:0}
+.kk-list .kk-more{border-style:dashed}
+#kk-ran label{color:var(--ink);font-size:15px;margin:10px 0 4px}
+#kk-pre p{margin:0}
+#kk-pre .kk-aki{color:var(--faint)}
+.kk-age{display:flex;gap:10px;align-items:flex-start;font-size:15px;color:var(--sub);cursor:pointer;padding:8px 0;margin:4px 0 0}
+.kk-age input{flex:none;width:20px;height:20px;margin:2px 0 0}
+#kk-form .primary{margin-top:8px;min-height:48px}
+.kk-one{scroll-margin-top:calc(var(--hdr-h,56px) + 12px);border-top:1px solid var(--line);padding:16px 0}
+.kk-one:last-child{margin-bottom:12px;border-bottom:1px solid var(--line)}
+.kk-who{font-size:13px;color:var(--faint);margin:0 0 2px}
+.kk-mine{margin:0 0 14px;padding-left:12px;border-left:3px solid var(--line-strong);overflow-wrap:anywhere;color:var(--sub)}
+.kk-rate{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:var(--faint)}
+.kk-rate button,.kk-vote button{min-height:44px;padding:0 16px;border:1px solid var(--line-strong);border-radius:var(--radius);background:none;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.kk-rate button:hover,.kk-vote button:hover{border-color:var(--ink)}
+.kk-vote{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+#kk-left.kk-err{color:var(--warn)}
+.kk-ul{padding-left:1.2em;margin:0}
+.kk-ul li{margin:0 0 .5em}
+@media (max-width:480px){.kk-pick{gap:8px}}
+.kk-wait{color:var(--faint)}
+#kk-form [hidden],.card [hidden]{display:none}
+.kk-pic{margin:0 0 6px}
+.kk-pic input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+#kk-form .kk-file{display:inline-flex;align-items:center;min-height:44px;margin:0 10px 0 0;padding:0 16px;border:1px solid var(--line-strong);border-radius:var(--radius);color:var(--ink);font-size:15px;cursor:pointer}
+#kk-form .kk-file:hover{border-color:var(--ink)}
+.kk-pic:focus-within .kk-file{outline:2px solid var(--accent);outline-offset:2px}
+#kk-imgbox{margin-top:10px}
+#kk-img{display:block;max-width:100%;max-height:240px;border:1px solid var(--line-strong);border-radius:var(--radius)}
+#kk-imgx{min-height:44px}
+.kk-pick:has(#kk-qbox[hidden]){grid-template-columns:minmax(0,1fr)}
+.kk-pic>.note{display:block;margin:6px 0 0}
+.kk-sagaq{margin:16px 0 6px;font-weight:700}
+#kk-ran .kk-title{margin:14px 0 4px}
+.kk-rate .kk-up{border-color:var(--accent);color:var(--ink)}
+.kk-rate [hidden]{display:none!important}
+.kk-up{display:grid;padding:6px 16px!important}
+.kk-up small{color:var(--faint);font-size:13px}
+.kk-hou{margin-top:12px;padding:12px;border:1px solid var(--line-strong);border-radius:var(--radius)}
+.kk-hou label{display:block;font-size:15px;margin:0 0 6px}
+.kk-hou textarea{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line-strong);border-radius:var(--radius);background:none;color:var(--ink);font:inherit;font-size:16px}
+.kk-hou button{min-height:44px;margin:10px 8px 0 0}
+.kk-hou button:not(.primary){padding:0 16px;border:1px solid var(--line-strong);border-radius:var(--radius);background:none;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.kk-hou .kk-err{color:var(--warn)}
+.kk-set{margin:0 0 4px;font-size:15px;color:var(--ink)}
+#kk-keepm{margin:0 0 18px;min-height:1.2em}
+#kk-form .kk-hou{margin:8px 0}
+.kk-hou .kk-title{margin:0 0 6px}
