@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0b0f" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<title>1問を、解けるまで（デモ版・AI と一緒に考える）— 星飛ぶの勉強部屋</title>
+<meta name="description" content="分からない問題を1つ送ると、解き終わるまで AI と一緒に考えるページです。15往復まで。先着で、1日1問まで無料です。">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://hoshitobu.github.io/hoshitobu-survey/tokoton.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="星飛ぶの勉強部屋">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="1問を、解けるまで（デモ版・AI と一緒に考える）— 星飛ぶの勉強部屋">
+<meta property="og:description" content="分からない問題を1つ送ると、解き終わるまで AI と一緒に考えるページです。15往復まで。先着で、1日1問まで無料です。">
+<meta property="og:url" content="https://hoshitobu.github.io/hoshitobu-survey/tokoton.html">
+<meta property="og:image" content="https://hoshitobu.github.io/hoshitobu-survey/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css?v=20261222b">
+<link rel="stylesheet" href="kyotsu/kyotsu.css?v=20261222b">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+<link rel="stylesheet" href="kiku/tokoton.css?v=20261228k">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script defer src="app-config.js?v=20261123a"></script>
+<script defer src="kiku/config.js?v=20261228k"></script>
+<script defer src="kiku/tokoton.js?v=20261228k"></script>
+<script src="sitemap-nav.js?v=20261222b" defer></script>
+</head>
+<body>
+<header class="hd hd-a">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.1 7.4 7.4 2.1-7.4 2.1L12 21.5l-2.1-7.4L2.5 12l7.4-2.1z" fill="currentColor"/></svg>
+    <div><a class="sitename" href="index.html">星飛ぶの勉強部屋</a></div>
+  </div>
+  <nav class="hd-nav" aria-label="サイトのメニュー" data-nav="20261221c">
+    <div class="hd-item has-kids"><a href="yotei.html"><span class="nl">今日の予定</span><span class="ns" aria-hidden="true" style="display:none">予定</span></a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-today_p" aria-label="「今日の予定」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-today_p"><a href="yotei.html">今日やること<small>過去問・解き直し・早押し</small></a><a href="yotei.html#ytSetupCard">予定を組む<small>何を・いつを自分で決める</small></a><a href="kaijo.html">みんなで解こう<small>週末に、同じ時刻でいっしょに解く</small></a><a href="jikosaiten.html">本番の自己採点<small>1月16日・17日</small></a></div></div>
+    <div class="hd-item has-kids"><a href="kakomon.html">解く</a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-solve" aria-label="「解く」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-solve"><a href="kakomon.html">過去問演習<small>時間を計って、1年分を解く</small></a><a href="mondai.html">問題 PDF の一覧<small>2021〜2026・全科目の問題冊子</small></a><a href="kaisetsu.html">解説 PDF・動画<small>解いたあとに。まちがえた1問から引ける</small></a><a href="ruidai/index.html">類題演習<small>テーマごとに、同じ型の問題を解く</small></a><a href="marksheet.html">マークシートを印刷<small>A4 で印刷して、紙で解く</small></a><a href="books.html">予想問題集<small>パックと科目別の本の選び方</small></a></div></div>
+    <div class="hd-item has-kids"><a href="bunseki.html">記録</a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-record" aria-label="「記録」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-record"><a href="bunseki.html">分析<small>全体・科目・小問の順に、点数を見渡す</small></a><a href="kakomon.html?view=quick">点数を入れる<small>解いた点を入れる。偏差値と順位が出る</small></a><a href="seiseki.html">成績の推移・予想得点<small>点数と偏差値の流れ、本番の予想点</small></a><a href="kiroku.html">勉強時間<small>日ごと・参考書ごとに見る</small></a><a href="shindan.html">つまずき診断<small>全国と比べて、落としやすい分野を出す</small></a><a href="kyotsu/index.html">平均点・正答率<small>2021〜2026・年度×科目</small></a><a href="results.html">みんなの集計<small>送られた点数の分布とランキング</small></a></div></div>
+    <div class="hd-item has-kids"><a href="seiri/index.html">知識</a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-seiri" aria-label="「知識」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-seiri"><a href="seiri/index.html#today">今日の10分<small>まちがえた問い・早押し・類題</small></a><a href="seiri/index.html#muki">無機化学<small>化学｜早押し・類題演習・流れをつかむ・辞書</small></a><a href="seiri/index.html#zukei">図形の性質<small>数学ⅠA｜早押し・類題演習・流れをつかむ</small></a><a href="seiri/index.html#keiryo">図形と計量<small>数学ⅠA｜早押し・類題演習</small></a></div></div>
+    <div class="hd-item has-kids"><a href="kaisetsu.html" aria-current="true">解説</a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-videos" aria-label="「解説」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-videos"><a href="kaisetsu.html">解説 PDF・動画<small>年度・科目ごと。まちがえた1問から引ける</small></a><a href="niji.html">二次試験の解説<small>旧帝大7校・前期の生物・化学と、東大数学</small></a><a href="videos.html">動画の一覧<small>全問解説・図形シリーズ・過去問の使い方</small></a></div></div>
+    <button type="button" class="hd-find" data-focus="1" aria-expanded="false" aria-controls="fd"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.8 12.8L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>検索・地図</span></button>
+  </nav>
+</header>
+<nav class="sub" aria-label="「解説」の中" data-nav="20261221c"><div class="sub-in"><a href="kaisetsu.html">解説 PDF・動画</a><a href="niji.html" aria-current="page">二次試験の解説</a><a href="videos.html">動画の一覧</a></div></nav>
+<main>
+<nav class="crumbs" aria-label="パンくず"><a href="index.html">トップ</a> › <span>1問をとことん</span></nav>
+<h1>1問を、解けるまで。</h1>
+<div class="tk-demo"><p class="tk-ev">年末イベント！ 先着・1日約300人</p>
+<p>無料で使える分を用意しました。なくなったら終わりです。</p>
+<p><strong>デモ版です。</strong>AI の答えが間違っていたり、途中で止まったりすることがあります。使える回数や決まりも、変わることがあります。<button type="button" class="link" id="tk-kohe">直してほしい所を送る</button></p></div>
+<p class="note kk-lead">分からない問題を1つ送ってください。解き終わるまで、AI と一緒に考えます（15往復まで）。答えをそのまま渡すのではなく、止まった所を1つずつほどきます。先着で、1日1問まで無料です。答えるのは AI（Claude）です。人ではありません。</p>
+<section id="tk-hajime" hidden>
+  <div class="tk-tab" id="tk-tab" role="group" aria-label="することを選ぶ" hidden><button type="button" class="secondary" data-tab="1" aria-pressed="true">1問を解く</button><button type="button" class="secondary" data-tab="2" aria-pressed="false">作戦会議</button></div>
+  <form id="tk-form">
+    <label class="tk-l" for="tk-id">科目</label>
+    <select id="tk-id"><option value="free">数学</option><option value="f-ei">英語</option><option value="f-bu">物理</option><option value="f-ka">化学</option><option value="f-se">生物</option><option value="f-ti">地学</option><option value="f-ko">国語</option><option value="f-sy">地理・歴史・公民</option><option value="f-jo">情報</option></select>
+    <div class="tk-rei" role="group" aria-label="問題の例">
+      <p class="tk-l">例えば、東大数学</p>
+      <button type="button" class="secondary" data-rei="26-3">2026年 第3問<small>球面と三角形</small></button>
+      <button type="button" class="secondary" data-rei="25-5">2025年 第5問<small>札の並べかえ</small></button>
+      <button type="button" class="secondary" data-rei="26-6">2026年 第6問<small>約数の個数</small></button>
+      <p class="note small" id="tk-de" hidden>出典：東京大学 前期日程 数学（理科）<span></span>。式は、文字で読める形に書き直しています。AI の返事は、東京大学が公表した解答ではありません。</p>
+    </div>
+    <label class="tk-l" for="tk-q">問題 <small>写真を付けるなら、書かなくて大丈夫です</small></label>
+    <textarea id="tk-q" rows="4" maxlength="2200" placeholder="例：a を実数とする。f(x)=x^2-4x+5 の、a≦x≦a+2 での最小値を a で表せ"></textarea>
+    <div class="tk-pic"><label class="tk-file"><input type="file" accept="image/*" data-to="0"><span>問題の写真を付ける</span></label><img alt="付けた問題の写真" hidden><button type="button" class="link" hidden>写真をはずす</button></div>
+    <label class="tk-l" for="tk-y">自分でやった所</label>
+    <textarea id="tk-y" rows="3" maxlength="1200" placeholder="例：f(a) と f(a+2) を出して比べた"></textarea>
+    <label class="tk-l" for="tk-k">困っていること</label>
+    <textarea id="tk-k" rows="2" maxlength="600" placeholder="例：なぜ答えが3つに分かれるのか分からない"></textarea>
+    <label class="kk-age"><input type="checkbox" id="tk-age"> <span>18歳以上です。または、保護者の了解をもらっています。</span></label>
+    <button type="submit" class="primary" id="tk-go">この1問を始める</button>
+    <p class="note small">式は x^2 や √3 のように、ふつうの字で書いて大丈夫です。名前、学校名、人の顔は、書いたり写したりしないでください。</p>
+  </form>
+  <form id="tk-sform" hidden>
+    <p class="note">残りの時間を何に使うか、本番でどう時間を使うかを、話しながら決めます。自分の言葉で作戦を書けたら終わりです（15往復まで）。</p>
+    <label class="tk-l" for="tk-s0">試験と科目</label>
+    <input type="text" id="tk-s0" maxlength="200" placeholder="例：二次試験の数学。150分で大問6つ">
+    <label class="tk-l" for="tk-s1">残りの日数と、1日に使える時間</label>
+    <input type="text" id="tk-s1" maxlength="200" placeholder="例：あと8週間。数学は平日1時間半、休日4時間">
+    <label class="tk-l" for="tk-s2">いまの点数と、目標</label>
+    <textarea id="tk-s2" rows="2" maxlength="1800" placeholder="例：過去問で30点前後。50点ほしい"></textarea>
+    <button type="button" class="link" id="tk-kiroku" hidden>この機種にある点数の記録を入れる</button>
+    <label class="tk-l" for="tk-s3">いつも困ること</label>
+    <textarea id="tk-s3" rows="3" maxlength="600" placeholder="例：3問目で40分以上はまって、後ろの問題が白紙になる"></textarea>
+    <label class="kk-age"><input type="checkbox" id="tk-sage"> <span>18歳以上です。または、保護者の了解をもらっています。</span></label>
+    <button type="submit" class="primary" id="tk-sgo">作戦会議を始める</button>
+    <p class="note small">だいたいで大丈夫です。分からない所は、空けておけます。名前や学校名は書かないでください。</p>
+  </form>
+</section>
+<p class="note" id="tk-msg" role="status"></p>
+<section id="tk-man" hidden>
+  <p>待っている間も、勉強部屋のほかのページは、いつでも無料で使えます。</p>
+  <p><a class="tk-iku" href="index.html">勉強部屋のトップへ</a></p>
+</section>
+<section id="tk-heya" hidden>
+  <p class="tk-n" id="tk-n"></p>
+  <div id="tk-list"></div>
+  <form id="tk-hen" hidden>
+    <label class="tk-l" for="tk-t"><span id="tk-tl">やってみた所を送る</span> <small id="tk-ts">途中まででも、間違っていても大丈夫です</small></label>
+    <textarea id="tk-t" rows="3" maxlength="2000"></textarea>
+    <button type="button" class="link" id="tk-ugo">手が動かなかった</button>
+    <div class="tk-pic"><label class="tk-file"><input type="file" accept="image/*" data-to="1"><span>ノートの写真を付ける</span></label><img alt="付けたノートの写真" hidden><button type="button" class="link" hidden>写真をはずす</button></div>
+    <button type="submit" class="primary" id="tk-send">送る</button>
+  </form>
+  <div id="tk-owari" hidden></div>
+</section>
+<details class="tk-koe" id="tk-koe">
+  <summary>直してほしい所を送る</summary>
+  <form id="tk-kform" novalidate>
+    <label class="tk-l" for="tk-ks">どんなこと <small>選ばなくても送れます</small></label>
+    <select id="tk-ks"><option value="">選んでください</option><option>AI の答えが間違っていた</option><option>ヒントが分かりにくい</option><option>答えを言うのが早すぎる</option><option>話が長い、進まない</option><option>画面が使いにくい、動かない</option><option>こんな機能がほしい</option><option>そのほか</option></select>
+    <label class="tk-l" for="tk-kt">くわしく <small>1文でも大丈夫です</small></label>
+    <textarea id="tk-kt" rows="3" maxlength="800" placeholder="例：3往復目のヒントで、どこを見ればいいのか分からなかった"></textarea>
+    <button type="submit" class="secondary" id="tk-ksend">送る</button>
+    <p class="note small">一緒に送るのは、科目、往復の数、終わったかどうかだけです。会話の文は送りません。返信はできません。名前や学校名は書かないでください。</p>
+    <p class="note" id="tk-kmsg" role="status"></p>
+  </form>
+</details>
+<section class="tk-mae">
+<h2>使う前に</h2>
+<ul class="note kk-ul">
+  <li>この部屋は、1つの問題のための場所です。その問題を自分で解き終わったら、終わりです。<span class="tk-kai" hidden>作戦会議は、1つの試験の作戦を、自分の言葉で書けたら終わりです。使えるのは、どちらか1つを1日1回です。</span>次の問題は、次の日に聞けます。朝7時に新しくなります。</li>
+  <li>先着です。全員で使える分には1日の上限があり、なくなった日は、新しい問題を受け付けません。始めた人が続けるための分は、別に取ってあります。最後に送ってから48時間たつと、閉じます。</li>
+  <li>AI の答えは、間違うことがあります。大事な所は、自分でも計算したり、教科書で調べたりして確かめてください。</li>
+  <li>宿題の答えを出すための物ではありません。写して出せる答案は書きません。</li>
+  <li>質問と写真は、答えを作るために、Claude を動かしている Anthropic 社へ送ります。Anthropic 社では、決まった期間だけ保管されます。このサイトには、会話の文も写真も残しません。残すのは、科目、往復の数、終わり方、かかった費用、「わかった」などのボタンと、元に戻せない形にした機種と会話の印だけで、90日で消します。「直してほしい所」に書いて送った文は、直すために残します。同じ回線から来た数も、元に戻せない印にして1日だけ数えます。</li>
+  <li>会話は、いま使っている機種の中にだけ残ります。同じ機種を何人かで使うときは、次の人にも見えるので、使い終わったら消してください。<button type="button" class="link" id="tk-kesu">この機種の会話を消す</button></li>
+  <li>つらいときは、勉強のことでなくても、身近な大人に話してください。よりそいホットライン（0120-279-338）は、24時間、無料でつながります。</li>
+</ul>
+</section>
+</main>
+<footer class="ft"><div class="ft-in">
+  <p class="ft-h"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5l5-2 6 2 5-2v12l-5 2-6-2-5 2z M7 3v12 M13 5v12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>サイトの地図</p>
+  <ul class="tree" data-nav="20261221c"><li><a class="t-p" href="yotei.html">今日の予定</a><ul><li><a href="yotei.html">今日やること</a></li><li><a href="yotei.html#ytSetupCard">予定を組む</a></li><li><a href="kaijo.html">みんなで解こう</a></li><li><a href="jikosaiten.html">本番の自己採点</a></li></ul></li><li><a class="t-p" href="kakomon.html">解く</a><ul><li><a href="kakomon.html">過去問演習</a></li><li><a href="mondai.html">問題 PDF の一覧</a></li><li><a href="kaisetsu.html">解説 PDF・動画</a></li><li><a href="ruidai/index.html">類題演習</a></li><li><a href="marksheet.html">マークシートを印刷</a></li><li><a href="books.html">予想問題集</a></li></ul></li><li><a class="t-p" href="bunseki.html">記録</a><ul><li><a href="bunseki.html">分析</a></li><li><a href="kakomon.html?view=quick">点数を入れる</a></li><li><a href="seiseki.html">成績の推移・予想得点</a></li><li><a href="kiroku.html">勉強時間</a></li><li><a href="shindan.html">つまずき診断</a></li><li><a href="kyotsu/index.html">平均点・正答率</a><ul><li><span>各年度・科目のページ</span></li></ul></li><li><a href="results.html">みんなの集計</a></li></ul></li><li><a class="t-p" href="seiri/index.html">知識</a><ul><li><a href="seiri/index.html#today">今日の10分</a></li><li><a href="seiri/index.html#muki">無機化学</a><ul><li><a href="hayaoshi/muki.html">早押し<small>無機化学の早押し</small></a></li><li><a href="ruidai/index.html#subj2">類題演習<small>化学の類題</small></a></li><li><a href="muki/card.html">流れをつかむ<small>粒で見る</small></a></li><li><a href="muki/index.html">辞書<small>無機化学の辞書</small></a></li></ul></li><li><a href="seiri/index.html#zukei">図形の性質</a><ul><li><a href="hayaoshi/zukei.html">早押し<small>図形の性質の早押し</small></a></li><li><a href="ruidai/index.html#subj1">類題演習<small>図形の性質の類題</small></a></li><li><a href="seiri/kusari.html">流れをつかむ<small>誘導をたどる</small></a></li></ul></li><li><a href="seiri/index.html#keiryo">図形と計量</a><ul><li><a href="hayaoshi/keiryo.html">早押し<small>図形と計量の早押し</small></a></li><li><a href="ruidai/math-keiryo-1.html">類題演習<small>図形と計量の類題</small></a></li></ul></li></ul></li><li><a class="t-p" href="kaisetsu.html">解説</a><ul><li><a href="kaisetsu.html">解説 PDF・動画</a></li><li><a href="niji.html" aria-current="page">二次試験の解説</a></li><li><a href="videos.html">動画の一覧</a></li></ul></li><li><span class="t-p">このサイト</span><ul><li><a href="index.html">トップ</a></li><li><a href="koushin.html">更新情報</a></li><li><a href="app.html">ホーム画面に置く</a></li><li><a href="hikitsugi.html">記録を別の端末へ</a></li><li><a href="kaisetsu.html">解説 PDF・動画</a></li><li><a href="videos.html">動画の一覧</a></li><li><a href="https://www.youtube.com/channel/UCr70QjMPBkxJ1PT0CQhJvQA" target="_blank" rel="noopener">YouTube「星飛ぶ」↗</a></li><li><a href="https://www.dnc.ac.jp/kyotsu/kakomondai/" target="_blank" rel="noopener">大学入試センター（問題・正解PDF）↗</a></li></ul><div class="th"><p class="th-h">サイトの色<small>いつもの色</small></p><div class="th-row" role="group" aria-label="サイトの色"><button type="button" class="th-dot" data-theme="default" aria-pressed="true" aria-label="いつもの色" title="いつもの色"></button><button type="button" class="th-dot" data-theme="sakura" aria-pressed="false" aria-label="桜" title="桜"></button><button type="button" class="th-dot" data-theme="wakaba" aria-pressed="false" aria-label="若葉" title="若葉"></button><button type="button" class="th-dot" data-theme="yuuyake" aria-pressed="false" aria-label="夕焼け" title="夕焼け"></button><button type="button" class="th-dot" data-theme="umi" aria-pressed="false" aria-label="海" title="海"></button><button type="button" class="th-dot" data-theme="sumire" aria-pressed="false" aria-label="すみれ" title="すみれ"></button></div></div></li></ul>
+  <p class="ft-src">平均点・正答率などの数値の出典：大学入試センター『実施結果の概要』『科目別成績分布』『設問別得点率及び正答率』（<a href="https://www.dnc.ac.jp/" rel="noopener">大学入試センター</a>）。
+  名前やメールアドレスは聞きません。<a href="kakomon.html?view=quick">送る内容について</a></p>
+</div></footer>
+</body>
+</html>
