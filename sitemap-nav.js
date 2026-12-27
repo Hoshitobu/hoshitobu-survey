@@ -810,13 +810,38 @@
     ytOpen(v, a);
   });
 
+  // 訪問数の解析（Cloudflare Web Analytics、2026-12-27）。全ページがこの JS を読むので、入れるのはここだけ。
+  // 公開版の住所でだけ数える（手元の下見・枠の中・つながっていないときは読まない）。引きつぎのページは、住所に合言葉や記録が入ることがあるので外す。
+  // spa は切る：タブを替えて # が変わるたびに1回と数えられ、# の中身（点数など）も送られるため。
+  var CF_TOKEN = "7d6a0efc4137468fb7925e2237e0e369";
+  function cfBeacon() {
+    if (location.hostname !== "hoshitobu.github.io" || window.top !== window.self || navigator.onLine === false) return;
+    if (/\/hikitsugi(\.html)?$/.test(location.pathname)) return;
+    if (document.querySelector("script[data-cf-beacon]")) return;
+    var s = document.createElement("script");
+    s.type = "module";
+    s.src = "https://static.cloudflareinsights.com/beacon.min.js";
+    s.setAttribute("data-cf-beacon", JSON.stringify({token: CF_TOKEN, spa: false}));
+    document.head.appendChild(s);
+  }
+  cfBeacon();
+  // フッターの「名前やメールアドレスは聞きません」の行に、解析を使っていることを足す
+  function cfNote() {
+    var p = document.querySelector("footer .ft-src");
+    if (!p || p.querySelector(".ft-cf")) return;
+    var n = document.createElement("span");
+    n.className = "ft-cf"; n.style.display = "block";
+    n.textContent = "訪問数を数えるために、Cloudflare Web Analytics を使っています。";
+    p.appendChild(n);
+  }
+
   function start() {
     // 書きこんだ定義（EMBED）と site-nav.js の新しいほう。どちらもなければ site-nav.js を読む
     N = window.SITE_NAV && window.SITE_NAV.rev && (!EMBED || window.SITE_NAV.rev >= EMBED.rev) ? window.SITE_NAV : EMBED;
-    if (N && N.rev) { mount(); return; }
+    if (N && N.rev) { mount(); cfNote(); return; }
     var s = document.createElement("script");
     s.src = base + "site-nav.js" + (ver ? "?" + ver : "");
-    s.onload = function () { N = window.SITE_NAV; if (N && N.rev) mount(); };
+    s.onload = function () { N = window.SITE_NAV; if (N && N.rev) { mount(); cfNote(); } };
     document.head.appendChild(s);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();

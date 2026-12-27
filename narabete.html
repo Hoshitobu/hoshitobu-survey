@@ -42,6 +42,15 @@
 </main>
 <footer id="src">出典：大学入試センター</footer>
 <button type="button" id="swap">解説を見る</button>
+<script>
+// 訪問数の解析（Cloudflare Web Analytics）。このページは sitemap-nav.js を読まないので、ここに同じものを置く
+if (location.hostname === "hoshitobu.github.io" && window.top === window.self && navigator.onLine !== false) {
+  var cf = document.createElement("script");
+  cf.type = "module"; cf.src = "https://static.cloudflareinsights.com/beacon.min.js";
+  cf.setAttribute("data-cf-beacon", '{"token": "7d6a0efc4137468fb7925e2237e0e369", "spa": false}');
+  document.head.appendChild(cf);
+}
+</script>
 <script src="narabete/config.js?v=20261226d"></script>
 <script src="narabete/data/index.js?v=20261226d"></script>
 <script src="narabete/narabete.js?v=20261226d" type="module"></script>
