@@ -158,3 +158,4 @@ html:has(.kk-sheet[open]){overflow:hidden}
 .tk-nr span { flex: 0 0 5.6em; font-weight: 700; }
 .tk-nr select { flex: 1; min-width: 0; font-size: 16px; }
 .tk-ne button { width: 100%; margin-top: .6rem; }
+.tk-za .tk-btn { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: .4rem 0 0; }

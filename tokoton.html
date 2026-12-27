@@ -30,12 +30,12 @@
 <link rel="stylesheet" href="style.css?v=20261222b">
 <link rel="stylesheet" href="kyotsu/kyotsu.css?v=20261222b">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
-<link rel="stylesheet" href="kiku/tokoton.css?v=20261228o">
+<link rel="stylesheet" href="kiku/tokoton.css?v=20261228p">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
 <script defer src="app-config.js?v=20261123a"></script>
-<script defer src="kiku/config.js?v=20261228o"></script>
-<script defer src="kiku/tokoton.js?v=20261228o"></script>
+<script defer src="kiku/config.js?v=20261228p"></script>
+<script defer src="kiku/tokoton.js?v=20261228p"></script>
 <script src="sitemap-nav.js?v=20261222b" defer></script>
 </head>
 <body>
@@ -81,8 +81,6 @@
     <label class="tk-l" for="tk-k">困っていること</label>
     <textarea id="tk-k" rows="2" maxlength="600" placeholder="例：なぜ答えが3つに分かれるのか分からない"></textarea>
     <label class="kk-age"><input type="checkbox" id="tk-age"> <span>18歳以上です。または、保護者の了解をもらっています。</span></label>
-    <div class="tk-nk" hidden><p class="note small">会話の中で止まった所と、動き出したきっかけは、AI が短くまとめて、解説冊子づくりに使うことがあります。会話の文や写真は残しません。名前、学校名、点数も入れません。</p>
-    <label class="kk-age"><input type="checkbox" class="tk-nkx"> <span>使わないでほしい</span></label></div>
     <button type="submit" class="primary" id="tk-go">この1問を始める</button>
     <p class="note small">式は x^2 や √3 のように、ふつうの字で書いて大丈夫です。名前、学校名、人の顔は、書いたり写したりしないでください。</p>
   </form>
@@ -98,8 +96,6 @@
     <label class="tk-l" for="tk-s3">いつも困ること</label>
     <textarea id="tk-s3" rows="3" maxlength="600" placeholder="例：3問目で40分以上はまって、後ろの問題が白紙になる"></textarea>
     <label class="kk-age"><input type="checkbox" id="tk-sage"> <span>18歳以上です。または、保護者の了解をもらっています。</span></label>
-    <div class="tk-nk" hidden><p class="note small">会話の中で止まった所と、動き出したきっかけは、AI が短くまとめて、解説冊子づくりに使うことがあります。会話の文や写真は残しません。名前、学校名、点数も入れません。</p>
-    <label class="kk-age"><input type="checkbox" class="tk-nkx"> <span>使わないでほしい</span></label></div>
     <button type="submit" class="primary" id="tk-sgo">作戦会議を始める</button>
     <p class="note small">だいたいで大丈夫です。分からない所は、空けておけます。名前や学校名は書かないでください。</p>
   </form>
@@ -144,7 +140,7 @@
   <li>先着です。全員で使える分には1日の上限があり、なくなった日は、新しい問題を受け付けません。始めた人が続けるための分は、別に取ってあります。最後に送ってから48時間たつと、閉じます。</li>
   <li>AI の答えは、間違うことがあります。大事な所は、自分でも計算したり、教科書で調べたりして確かめてください。</li>
   <li>宿題の答えを出すための物ではありません。写して出せる答案は書きません。</li>
-  <li>質問と写真は、答えを作るために、Claude を動かしている Anthropic 社へ送ります。Anthropic 社では、決まった期間だけ保管されます。このサイトには、会話の文も写真も残しません。残すのは、科目、往復の数、終わり方、かかった費用、「わかった」などのボタンと、値段や回数の質問への答え、元に戻せない形にした機種と会話の印で、90日で消します。<span class="tk-nk" hidden>ほかに、会話の核（止まった所と、動き出したきっかけ）の短いまとめを、だれの物か分からない形で1年残し、解説冊子づくりに使うことがあります。始める前に「使わないでほしい」に印を付けた会話からは、作りません。</span>「直してほしい所」に書いて送った文は、直すために残します。同じ回線から来た数も、元に戻せない印にして1日だけ数えます。</li>
+  <li>質問と写真は、答えを作るために、Claude を動かしている Anthropic 社へ送ります。Anthropic 社では、決まった期間だけ保管されます。このサイトには、会話の文も写真も残しません。残すのは、科目、往復の数、終わり方、かかった費用、「わかった」などのボタンと、値段や回数の質問への答え、元に戻せない形にした機種と会話の印で、90日で消します。<span class="tk-nk" hidden>解き終わったあとに「使ってよい」を選んだ会話からは、出てきた疑問の短いまとめ（どこで止まり、何で動き出したか）を作り、解説冊子づくりの材料にすることがあります。まとめは、だれの物か分からない形で1年残します。</span>「直してほしい所」に書いて送った文は、直すために残します。同じ回線から来た数も、元に戻せない印にして1日だけ数えます。</li>
   <li>会話は、いま使っている機種の中にだけ残ります。同じ機種を何人かで使うときは、次の人にも見えるので、使い終わったら消してください。<button type="button" class="link" id="tk-kesu">この機種の会話を消す</button></li>
   <li>つらいときは、勉強のことでなくても、身近な大人に話してください。よりそいホットライン（0120-279-338）は、24時間、無料でつながります。</li>
 </ul>
