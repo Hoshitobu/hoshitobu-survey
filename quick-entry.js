@@ -62,7 +62,7 @@ function updateRow(el) {
   if (subject && excluded(subject, book)) { select.value = ""; subject = null; }
   const roundWrap = el.querySelector("[data-round]");
   roundWrap.hidden = mode !== "practice" || (book && book.rounds === "none");
-  const rs = roundWrap.querySelector("select"), top = book && book.group === "予想問題パック" && (book.roundsBy && subject && book.roundsBy[subject.id] || book.roundCount) || CFG.roundMax;   // その問題集にある回だけ選べる
+  const rs = roundWrap.querySelector("select"), top = book && (book.roundsBy || book.group === "予想問題パック") && (book.roundsBy && subject && book.roundsBy[subject.id] || book.roundCount) || CFG.roundMax;   // その問題集にある回だけ選べる
   for (const o of rs.options) o.hidden = o.disabled = Number(o.value) > top;
   if (Number(rs.value) > top) rs.value = "";
   roundWrap.querySelector("label").textContent = book && book.rounds === "optional" ? "回（任意）" : "回";
@@ -126,14 +126,18 @@ function buildSections(el, subject, book) {
   updateSectionSum(el, false);
 }
 
-function bookOptions() {  // 予想問題集・共通テスト過去問・センター試験過去問…のグループに分ける
-  const groups = new Map();
-  for (const b of CFG.books) {
-    const label = b.group || "その他";
-    if (!groups.has(label)) { const g = document.createElement("optgroup"); g.label = label; groups.set(label, g); }
-    groups.get(label).append(option(b.id, b.name));
-  }
-  return [...groups.values()];
+// 棚：過去問（本試験・追試験）・センター試験・予想問題集・パック・模試。先に棚を選ぶと、問題集の欄がその棚の物だけになる
+const SHELVES = ["過去問（本試験）", "過去問（追試験）", "センター試験", "予想問題集", "パック", "模試", "その他"];
+function shelfOf(b) {
+  if (b.group === "共通テスト過去問") return /追試|第2日程/.test(b.name) ? SHELVES[1] : SHELVES[0];
+  return {"センター試験過去問": "センター試験", "予想問題集": "予想問題集", "予想問題パック": "パック", "模試": "模試"}[b.group] || "その他";
+}
+function fillBooks(el, value) {  // 棚の欄に合わせて、問題集の選択肢を作り直す
+  const sel = el.querySelector('[data-f="book"]'), shelf = el.querySelector("[data-shelf]").value;
+  const list = CFG.books.filter(b => shelfOf(b) === shelf);
+  sel.replaceChildren(option("", shelf ? "選んでください" : "先に種類を選んでください"), ...list.map(b => option(b.id, b.name)));
+  sel.disabled = !shelf;
+  sel.value = value && list.some(b => b.id === value) ? value : list.length === 1 ? list[0].id : "";
 }
 
 function renumber() {
@@ -154,8 +158,12 @@ function carryOver(el) {
 
 function addRow(carry) {
   const el = $("rowTpl").content.firstElementChild.cloneNode(true);
-  const book = el.querySelector('[data-f="book"]');
-  book.append(option("", "選んでください"), ...bookOptions());
+  const shelf = el.querySelector("[data-shelf]");
+  shelf.append(option("", "選んでください"), ...SHELVES.filter(n => CFG.books.some(b => shelfOf(b) === n)).map(n => option(n, n)));
+  const had = carry && CFG.books.find(b => b.id === carry.book);
+  if (had) shelf.value = shelfOf(had);
+  fillBooks(el, had && had.id);
+  shelf.addEventListener("change", () => fillBooks(el));
   const round = el.querySelector('[data-f="round"]');
   round.append(option("", "選んでください"));
   for (let n = 1; n <= Math.max(CFG.roundMax, ...CFG.books.flatMap(b => [b.roundCount || 0, ...Object.values(b.roundsBy || {})])); n++) round.append(option(String(n), `第${n}回`));
@@ -164,7 +172,7 @@ function addRow(carry) {
   const month = el.querySelector('[data-f="month"]');
   month.append(option("", "—"), ...monthOptions().map(([v, t]) => option(v, t)));
   if (carry) {  // 同じ問題集・回で科目だけ変えて続けて入力しやすいように引き継ぐ
-    for (const f in carry) el.querySelector(`[data-f="${f}"]`).value = carry[f];
+    for (const f of ["round", "month"]) el.querySelector(`[data-f="${f}"]`).value = carry[f];
   }
   el.querySelectorAll("[data-practice-only]").forEach(x => { x.hidden = mode !== "practice"; });
   el.addEventListener("change", () => updateRow(el));

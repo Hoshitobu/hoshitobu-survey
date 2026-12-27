@@ -88,6 +88,7 @@
     body.is-quick .sg > .sg-prof { order: 4; }
     body.is-quick .sg > .sg-result { order: 3; }
   }
+@media (max-width: 700px) { .grid > .shelf { grid-column: 1 / -1; } }
 </style>
 <meta property="og:image" content="https://hoshitobu.github.io/hoshitobu-survey/img/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -245,7 +246,8 @@
   <div class="rec">
     <div class="rec-head"><span data-title></span><button type="button" class="link" data-remove>この記録を消す</button></div>
     <div class="grid">
-      <div class="wide" data-practice-only><label>問題集</label><select data-f="book"></select></div>
+      <div class="shelf" data-practice-only><label>種類</label><select data-shelf aria-label="過去問・予想問題集・パックなどの種類"></select></div>
+      <div class="wide" data-practice-only><label>年度・問題集</label><select data-f="book"></select></div>
       <div data-round><label>回</label><select data-f="round"></select></div>
       <div><label>科目</label><select data-f="subject"></select></div>
       <div><label>点数（<span data-max>100</span>点満点）</label><input type="number" data-f="score" min="0" step="1" inputmode="numeric"></div>
@@ -268,11 +270,11 @@
 <script src="kakomon/kakomon-pdf.js?v=20261225a"></script>
 <script src="kakomon/hoshitobu-link.js?v=20261202a"></script>
 <script src="kakomon/kakomon-adjust.js?v=20261123a"></script>
-<script src="score-grid.js?v=20261227p"></script>
-<script src="quick-entry.js?v=20261227p"></script>
+<script src="score-grid.js?v=20261227q"></script>
+<script src="quick-entry.js?v=20261227q"></script>
 <script src="plan-store.js?v=20261221a"></script>
 <script src="social.js?v=20261202a"></script>
-<script src="kakomon/kakomon-core.js?v=20261227p"></script>
+<script src="kakomon/kakomon-core.js?v=20261227q"></script>
 <script src="pick-data.js?v=20261222b"></script>
 <script src="pick.js?v=20261222b"></script>
 <script>

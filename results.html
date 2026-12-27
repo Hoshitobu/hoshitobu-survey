@@ -350,19 +350,25 @@ function currentCell() { return CELLS.find(c => c.key === $("detailCell").value)
 
 // 回のプルダウンの並び：本番の自己採点 → 共通テストの過去問（2026本試が一番上）→ センター試験の過去問 → 予想問題集 → 模試 → その他。
 // 同じまとまりの中は集計の並び（過去問は新しい年から、本試→追試）。集計の並びのままだと、予想問題集が一番上に来てしまうため
-const GROUP_ORDER = ["共通テスト過去問", "センター試験過去問", "予想問題パック", "予想問題集", "模試", "その他"];
+const GROUP_ORDER = ["共通テスト過去問", "センター試験過去問", "予想問題集", "予想問題パック", "模試", "その他"];
+const SHELF_NAMES = {"1.0": "過去問（本試験）", "1.5": "過去問（追試験）", "2.0": "センター試験（本試験）", "2.5": "センター試験（追試験）", "3.0": "予想問題集", "4.0": "パック", "5.0": "模試", "6.0": "その他"};
 function cellOrder(c) {
   if (c.book === "") return [0, 0, 0];
   const books = (CONFIG && CONFIG.books) || [], i = books.findIndex(b => b.name === c.book);
   const g = i >= 0 ? GROUP_ORDER.indexOf(books[i].group) : /^20\d\d(本試|追試|第[12]日程)/.test(c.book) ? 0 : -1;
-  return [1 + (g < 0 ? GROUP_ORDER.length : g), i < 0 ? 999 : i, c.round || 0];
+  const late = g >= 0 && g < 2 && /追試|第2日程/.test(c.book) ? .5 : 0;   // 過去問は、本試験の年度 → 追試験の年度 の順
+  return [1 + (g < 0 ? GROUP_ORDER.length : g) + late, i < 0 ? 999 : i, c.round || 0];
 }
 const byCellOrder = (a, b) => { const x = cellOrder(a), y = cellOrder(b); for (let k = 0; k < x.length; k++) if (x[k] !== y[k]) return x[k] - y[k]; return 0; };
 function fillCellSelect(subject, selectKey) {
   const sel = $("detailCell");
   sel.innerHTML = "";
+  let box = null, name = null;
   CELLS.filter(c => c.subject === subject).sort(byCellOrder).forEach(c => {
-    const o = document.createElement("option"); o.value = c.key; o.textContent = cellLabel(c); sel.append(o);
+    const o = document.createElement("option"); o.value = c.key; o.textContent = cellLabel(c);
+    const n = c.book === "" ? "" : SHELF_NAMES[cellOrder(c)[0].toFixed(1)] || "その他";
+    if (n !== name) { name = n; box = n ? document.createElement("optgroup") : sel; if (n) { box.label = n; sel.append(box); } }
+    box.append(o);
   });
   if (selectKey) sel.value = selectKey;
   else sel.selectedIndex = 0;

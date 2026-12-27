@@ -138,18 +138,20 @@
   <div class="kk-hero">
     <div>
       <div class="kk-tabs" role="tablist" id="kk-tabs">
-        <button type="button" role="tab" data-tab="past">共通テストの過去問</button>
+        <button type="button" role="tab" data-tab="past">過去問</button>
         <button type="button" role="tab" data-tab="wb">予想問題集</button>
+        <button type="button" role="tab" data-tab="pack" hidden>パック</button>
       </div>
       <div class="kk-pick" id="kk-pickpast">
-        <label class="kk-select-wrap"><span>年度</span><select class="kk-select" id="kk-year"></select></label>
         <label class="kk-select-wrap"><span>試験</span><select class="kk-select" id="kk-kind"></select></label>
+        <label class="kk-select-wrap"><span>年度</span><select class="kk-select" id="kk-year"></select></label>
         <label class="kk-select-wrap kk-grow"><span>科目</span><select class="kk-select" id="kk-subj"></select></label>
       </div>
       <div class="kk-pick" id="kk-pickwb" hidden>
-        <label class="kk-select-wrap kk-grow"><span>問題集</span><select class="kk-select" id="kk-book"></select></label>
-        <label class="kk-select-wrap kk-grow"><span>科目</span><select class="kk-select" id="kk-wbsubj"></select></label>
+        <label class="kk-select-wrap kk-grow"><span id="kk-booklbl">問題集</span><select class="kk-select" id="kk-book"></select></label>
+        <label class="kk-select-wrap" hidden><span>種類</span><select class="kk-select" id="kk-ptype"></select></label>
         <label class="kk-select-wrap"><span>回</span><select class="kk-select" id="kk-round"></select></label>
+        <label class="kk-select-wrap kk-grow"><span>科目</span><select class="kk-select" id="kk-wbsubj"></select></label>
       </div>
       <div class="kk-ownbook" id="kk-ownadd" hidden>
         <label class="kk-select-wrap kk-grow"><span>足す問題集の名前</span><input type="text" class="kk-select" id="kk-ownname" maxlength="30" placeholder="例）学校で配られた共通テスト対策問題集" autocomplete="off"></label>
@@ -442,7 +444,7 @@
       FIXNOTE = null; ANS = null; ANSPDF = null;
       if (!(E.id in H) && host.historyFor) H[E.id] = normList(host.historyFor(E.id));
       store.set("lastExam", E.id);
-      store.set(WB ? "lastWB" : "lastPast", E.id);
+      store.set({past: "lastPast", wb: "lastWB", pack: "lastPack"}[tabOf()], E.id);
       syncPick();
       // 問題・正解の PDF：2024〜はセンターの PDF へ直接、消えた年度の数学・理科はこのサイトに置いたもの（kakomon-pdf.js）
       const PDF = WB ? null : (window.KAKOMON_PDF || {})[E.id] || null;
@@ -601,22 +603,41 @@
     const years = [...new Set(EXAMS.map(e => e.year))].sort((a, b) => b - a);
     const opts = (list, cur) => list.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(cur) ? " selected" : ""}>${esc(t)}</option>`).join("");
     const pastOf = (y, k) => EXAMS.filter(e => e.year === y && e.kind === k).sort((a, b) => SUBJ_ORDER.indexOf(a.sid) - SUBJ_ORDER.indexOf(b.sid));
+    // 棚は3つ：過去問（試験 → 年度）・予想問題集（会社 → 回）・パック（パック → 種類 → 回）（2026-12-27 本人の案）
+    const PACK_SETS = [
+      ["青パック（駿台）", {psundai: "市販", psundaisch: "学校専売"}], ["緑パック（Z会）", {pzkai: "市販", pzkaisch: "学校専売"}], ["桃パック（河合）", {pkawai: "市販"}],
+      ["K-パック（河合 学校専売）", {pkawaisch: "学校専売"}], ["パックV（駿台 学校専売）", {psundaiv: "学校専売"}], ["プレパック（Benesse 学校専売）", {plearns: "学校専売"}]];
+    const packSet = id => PACK_SETS.find(p => id in p[1]);
+    const MAKERS = {sundai: "駿台（青本）", kawai: "河合（黒本）", zkai: "Z会（緑本）", plearnsc: "Benesse（直前演習 学校専売）", yozemi: "代ゼミ（白本）", toshin: "東進（実戦問題集）"};
+    const mkOrder = Object.keys(MAKERS), makerBooks = () => {
+      const rank = b => mkOrder.includes(b.id) ? mkOrder.indexOf(b.id) : 99;
+      return WBD.books.filter(b => !packSet(b.id)).map((b, i) => [b, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
+    };
+    const packHas = p => Object.keys(p[1]).filter(id => WBD.books.some(b => b.id === id));   // 点数集計が知っているものだけ
+    const tabOf = () => !WB ? "past" : packSet(E.book) ? "pack" : "wb";
     function syncPick() {
-      root.querySelectorAll("#kk-tabs [data-tab]").forEach(b => { const on = (b.dataset.tab === "wb") === WB; b.classList.toggle("is-on", on); b.setAttribute("aria-selected", on); });
+      const tab = tabOf(), packs = PACK_SETS.filter(p => packHas(p).length);
+      root.querySelectorAll("#kk-tabs [data-tab]").forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle("is-on", on); b.setAttribute("aria-selected", on); });
+      q('#kk-tabs [data-tab="pack"]').hidden = !packs.length;
       q("#kk-tabs").hidden = !WB_ON;
       q("#kk-pickpast").hidden = WB;
       q("#kk-pickwb").hidden = !WB;
       q("#kk-ownadd").hidden = true;
       q("#kk-ownnote").hidden = !(WB && E.own);
       if (WB) {
-        q("#kk-book").innerHTML = opts(WBD.books.map(b => [b.id, b.name]), E.book) + `<option value="__add">＋ 学校専売などの問題集を足す…</option>`;
+        const PS = packSet(E.book), kinds = PS ? packHas(PS) : [];
+        q("#kk-booklbl").textContent = PS ? "パック" : "会社・問題集";
+        q("#kk-book").innerHTML = PS ? opts(packs.map(p => [packHas(p)[0], p[0]]), kinds[0])
+          : opts(makerBooks().map(b => [b.id, MAKERS[b.id] || b.name]), E.book) + `<option value="__add">＋ ほかの問題集を足す…</option>`;
+        q("#kk-ptype").innerHTML = opts(kinds.map(id => [id, PS[1][id]]), E.book);
+        q("#kk-ptype").closest("label").hidden = kinds.length < 2;
         const WBK = WBD.books.find(b => b.id === E.book) || {};
         q("#kk-wbsubj").innerHTML = opts(WBD.subjects.filter(s => !(WBK.ex || []).includes(s.sid)).map(s => [wbCode(s), s.subject]), wbCode(E));
         q("#kk-round").innerHTML = opts(Array.from({length: wbRounds(WBD, WBK, E.sid)}, (_, i) => [i + 1, `第${i + 1}回`]), E.round);
         q("#kk-round").closest("label").hidden = !!WBK.one;
       } else {
-        q("#kk-year").innerHTML = opts(years.map(y => [y, `${y}年${y === 2021 ? "（第1日程）" : ""}`]), E.year);
-        q("#kk-kind").innerHTML = opts(KINDS.filter(k => pastOf(E.year, k).length).map(k => [k, E.year === 2021 ? (k === "本試験" ? "本試験（第1日程）" : "追試験（第2日程）") : k]), E.kind);
+        q("#kk-kind").innerHTML = opts(KINDS.filter(k => EXAMS.some(e => e.kind === k)).map(k => [k, k]), E.kind);
+        q("#kk-year").innerHTML = opts(years.filter(y => pastOf(y, E.kind).length).map(y => [y, `${y}年${y === 2021 ? (E.kind === "本試験" ? "（第1日程）" : "（第2日程）") : ""}`]), E.year);
         q("#kk-subj").innerHTML = opts(pastOf(E.year, E.kind).map(e => [e.id, subjName(e) + (e.mode === "sections" ? "（大問ごとに入力）" : "")]), E.id);
       }
     }
@@ -631,19 +652,29 @@
       if (same) go(same.id);
     }
     q("#kk-year").addEventListener("change", () => pickPast(+q("#kk-year").value, E.kind));
-    q("#kk-kind").addEventListener("change", () => pickPast(E.year, q("#kk-kind").value));
+    q("#kk-kind").addEventListener("change", () => {   // いまの年度にその試験が無ければ、ある年度のうちいちばん新しい年度にする
+      const k = q("#kk-kind").value;
+      pickPast(pastOf(E.year, k).length ? E.year : years.find(y => pastOf(y, k).length), k);
+    });
     q("#kk-subj").addEventListener("change", () => go(q("#kk-subj").value));
-    const wbPick = () => {
+    const wbPick = ev => {
       if (q("#kk-book").value === "__add") {   // 学校専売などを足す：名前を聞く（選んだ表示は元の問題集に戻しておく）
         q("#kk-book").value = E.book; q("#kk-ownadd").hidden = false; q("#kk-ownname").value = ""; q("#kk-ownname").focus(); return;
       }
-      const b = WBD.books.find(x => x.id === q("#kk-book").value);
+      // パックは「種類」（市販・学校専売）がどの冊子かを決める。パックを替えたら、同じ種類があればそれ、なければそのパックのはじめの種類
+      let bid = q("#kk-book").value;
+      const ps = packSet(bid);
+      if (ps) {
+        const has = packHas(ps), was = (packSet(E.book) || [0, {}])[1][E.book];
+        bid = ev && ev.target.id === "kk-book" ? has.find(id => ps[1][id] === was) || has[0] : has.includes(q("#kk-ptype").value) ? q("#kk-ptype").value : has[0];
+      }
+      const b = WBD.books.find(x => x.id === bid);
       // その問題集に無い科目（地学など）を開いていたら、はじめの科目にする
       const c = q("#kk-wbsubj").value, sb = WBD.subjects.find(x => wbCode(x) === c), c2 = b && sb && (b.ex || []).includes(sb.sid) ? wbCode(WBD.subjects[0]) : c;
       const r = Math.min(+q("#kk-round").value || 1, wbRounds(WBD, b, (WBD.subjects.find(x => wbCode(x) === c2) || {}).sid));
-      go(`wb-${q("#kk-book").value}-${c2}-${r}`);
+      go(`wb-${bid}-${c2}-${r}`);
     };
-    ["#kk-book", "#kk-wbsubj", "#kk-round"].forEach(s => q(s).addEventListener("change", wbPick));
+    ["#kk-book", "#kk-ptype", "#kk-wbsubj", "#kk-round"].forEach(s => q(s).addEventListener("change", wbPick));
     function addOwnBook() {
       const name = q("#kk-ownname").value.replace(/\s+/g, " ").trim().slice(0, 30);
       if (!name) { q("#kk-ownname").focus(); return; }
@@ -668,12 +699,16 @@
       go(`wb-${(BASE_BOOKS.find(x => x.id === "sundai") || BASE_BOOKS[0]).id}-${wbCode(E)}-1`);
     });
     q("#kk-tabs").addEventListener("click", e => {
-      const b = e.target.closest("[data-tab]"); if (!b || (b.dataset.tab === "wb") === WB) return;
+      const b = e.target.closest("[data-tab]"); if (!b || b.dataset.tab === tabOf()) return;
       if (b.dataset.tab === "wb") {
         const last = store.get("lastWB");
         // 前に開いた予想問題集、なければ いま開いている科目の駿台の第1回
         const code = E.part || E.sid;
         go(last && examById(last) ? last : examById(`wb-sundai-${code}-1`) ? `wb-sundai-${code}-1` : `wb-${WBD.books[0].id}-${wbCode(WBD.subjects[0])}-1`);
+      } else if (b.dataset.tab === "pack") {
+        // 前に開いたパック、なければ いま開いている科目のはじめのパック
+        const last = store.get("lastPack"), ids = PACK_SETS.flatMap(packHas), code = E.part || E.sid;
+        go(last && examById(last) ? last : (ids.map(id => `wb-${id}-${code}-1`).find(examById) || `wb-${ids[0]}-${wbCode(WBD.subjects[0])}-1`));
       } else {
         const last = store.get("lastPast");
         go(last && examById(last) ? last : (EXAMS.find(e => e.sid === E.sid && e.kind === "本試験") || EXAMS[0]).id);

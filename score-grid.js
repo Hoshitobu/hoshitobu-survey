@@ -90,7 +90,7 @@
   // ---- 科目・問題集の決まり（Code.gs と同じ）
   function maxOf(s, book) { return book && book.max && book.max[s.id] !== undefined ? book.max[s.id] : s.max; }
   function excluded(s, book, round) {
-    if (book && round && book.roundCount && book.group === "予想問題パック" && round > ((book.roundsBy || {})[s.id] || book.roundCount)) return true;   // その科目に無い回
+    if (book && round && book.roundCount && (book.roundsBy || book.group === "予想問題パック") && round > ((book.roundsBy || {})[s.id] || book.roundCount)) return true;   // その科目に無い回
     return !!(book && book.exclude && book.exclude.indexOf(s.id) >= 0);
   }
   var SHORT = {kokugo: "国語", eng_r: "英R", eng_l: "英L", math1a: "IA", math2bc: "IIBC", chem: "化学", bio: "生物", phys: "物理", earth: "地学",
@@ -166,7 +166,8 @@
   // ---- 表（行の組）の一覧
   function roundRows(book, long) {
     var out = [];
-    for (var n = 1; n <= CFGROUND; n++) out.push({book: book, round: n, label: long ? book.name + " 第" + n + "回" : "第" + n + "回"});
+    var most = book.roundCount || CFGROUND; for (var k in book.roundsBy || {}) most = Math.max(most, book.roundsBy[k]);
+    for (var n = 1; n <= most; n++) out.push({book: book, round: n, label: long ? book.name + " 第" + n + "回" : "第" + n + "回"});
     return out;
   }
   var CFGROUND = 6;
@@ -443,9 +444,15 @@
       var ctl = h("div", {class: "sg-ctl"});
       if (!fixedBooks) {
         ui.table = h("select", {"aria-label": "表"});
-        var gOther = h("optgroup", {label: "予想問題集"});
-        S.tables.forEach(function (t) { (t.group ? gOther : ui.table).append(option(t.id, t.label)); });
-        if (gOther.children.length) ui.table.append(gOther);
+        // 過去問・予想問題集・パック・模試の棚に分ける
+        var SHELF = {"g:共通テスト過去問": ["過去問", "共通テスト（本試験・追試験）"], "g:センター試験過去問": ["過去問", "センター試験（本試験・追試験）"], "g:予想問題パック": ["パック", "予想問題パック（青・緑・桃など）"]};
+        var shelves = {};
+        ["過去問", "予想問題集", "パック", "模試"].forEach(function (n) { shelves[n] = h("optgroup", {label: n}); });
+        S.tables.forEach(function (t) {
+          var p = SHELF[t.id] || [t.group || t.label, t.label];
+          (shelves[p[0]] || (shelves[p[0]] = h("optgroup", {label: p[0]}))).append(option(t.id, p[1]));
+        });
+        Object.keys(shelves).forEach(function (n) { if (shelves[n].children.length) ui.table.append(shelves[n]); });
         ui.table.value = S.table.id;
         ui.table.addEventListener("change", function () {
           S.table = S.tables.find(function (x) { return x.id === ui.table.value; }) || S.tables[0];
