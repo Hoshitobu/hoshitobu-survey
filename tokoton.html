@@ -6,14 +6,14 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0a0b0f" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
-<title>1問を、解けるまで（デモ版・AI と一緒に考える）— 星飛ぶの勉強部屋</title>
+<title>AI に質問｜1問を、解けるまで（デモ版）— 星飛ぶの勉強部屋</title>
 <meta name="description" content="分からない問題を1つ送ると、解き終わるまで AI と一緒に考えるページです。最大15往復まで。先着で、1日1問まで無料です。">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://hoshitobu.github.io/hoshitobu-survey/tokoton.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="星飛ぶの勉強部屋">
 <meta property="og:locale" content="ja_JP">
-<meta property="og:title" content="1問を、解けるまで（デモ版・AI と一緒に考える）— 星飛ぶの勉強部屋">
+<meta property="og:title" content="AI に質問｜1問を、解けるまで（デモ版）— 星飛ぶの勉強部屋">
 <meta property="og:description" content="分からない問題を1つ送ると、解き終わるまで AI と一緒に考えるページです。最大15往復まで。先着で、1日1問まで無料です。">
 <meta property="og:url" content="https://hoshitobu.github.io/hoshitobu-survey/tokoton.html">
 <meta property="og:image" content="https://hoshitobu.github.io/hoshitobu-survey/img/og.jpg">
@@ -30,12 +30,12 @@
 <link rel="stylesheet" href="style.css?v=20261222b">
 <link rel="stylesheet" href="kyotsu/kyotsu.css?v=20261222b">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
-<link rel="stylesheet" href="kiku/tokoton.css?v=20261228p">
+<link rel="stylesheet" href="kiku/tokoton.css?v=20261228q">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
 <script defer src="app-config.js?v=20261123a"></script>
-<script defer src="kiku/config.js?v=20261228p"></script>
-<script defer src="kiku/tokoton.js?v=20261228p"></script>
+<script defer src="kiku/config.js?v=20261228q"></script>
+<script defer src="kiku/tokoton.js?v=20261228q"></script>
 <script src="sitemap-nav.js?v=20261222b" defer></script>
 </head>
 <body>
@@ -55,13 +55,22 @@
 </header>
 <nav class="sub" aria-label="「解説」の中" data-nav="20261221c"><div class="sub-in"><a href="kaisetsu.html">解説 PDF・動画</a><a href="niji.html" aria-current="page">二次試験の解説</a><a href="videos.html">動画の一覧</a></div></nav>
 <main>
-<nav class="crumbs" aria-label="パンくず"><a href="index.html">トップ</a> › <span>1問をとことん</span></nav>
-<h1>1問を、解けるまで。</h1>
+<nav class="crumbs" aria-label="パンくず"><a href="index.html">トップ</a> › <span>AI に質問</span></nav>
+<h1>AI に質問<small class="tk-sub">1問を、解けるまで。</small></h1>
+<p class="note kk-lead">分からない問題を1つ送ると、解き終わるまで AI（Claude）が一緒に考えます。答えをそのまま渡すのではなく、止まった所を1つずつほどきます。勉強の作戦会議もできます。</p>
 <div class="tk-demo"><p class="tk-ev">年末イベント！ 先着・1日約300人</p>
-<p>無料で使える分を用意しました。なくなったら終わりです。</p>
-<p><strong>デモ版です。</strong>AI の答えが間違っていたり、途中で止まったりすることがあります。使える回数や決まりも、変わることがあります。<button type="button" class="link" id="tk-kohe">直してほしい所を送る</button></p></div>
-<p class="note kk-lead">分からない問題を1つ送ってください。解き終わるまで、AI と一緒に考えます（最大15往復まで）。答えをそのまま渡すのではなく、止まった所を1つずつほどきます。<strong>手元に問題がなければ、勉強の作戦会議もできます。</strong>先着で、どちらか1つを、1日1回まで無料で使えます。答えるのは AI（Claude）です。人ではありません。</p>
+<p>1日1回、無料です。デモ版なので、AI が間違えることもあります。</p></div>
 <section id="tk-hajime" hidden>
+  <div class="tk-mi">
+    <p class="tk-l">例えば、こんなやりとりになります</p>
+    <p><b>質問した人</b>f(x)=x^2-4x+5 の a≦x≦a+2 での最小値。両端の小さいほうだと思ったのに、答えは3つに分かれていた。なぜ？</p>
+    <p class="tk-mi-a"><b>AI</b>本当に両端だけでよいか、a=1 で確かめてみましょう。f(1)、f(2)、f(3) のどれが一番小さいですか。</p>
+    <p><b>質問した人</b>2、1、2 になった。端じゃない所が最小になることもあるのか…</p>
+    <p class="tk-mi-n">（あいだは省略）</p>
+    <p><b>質問した人</b>a&lt;0、0≦a≦2、a&gt;2 の3つに分ける？</p>
+    <p class="tk-mi-a"><b>AI</b>合っています。境目を、自分で式にできたのが良いですね。</p>
+    <p class="note small">AI に受験生の役をさせて試した会話を、短くしたものです。</p>
+  </div>
   <div class="tk-tab" id="tk-tab" role="group" aria-label="することを選ぶ" hidden><button type="button" class="secondary" data-tab="1" aria-pressed="true">1問を解く</button><button type="button" class="secondary" data-tab="2" aria-pressed="false">作戦会議</button></div>
   <form id="tk-form">
     <label class="tk-l" for="tk-id">科目</label>
@@ -120,6 +129,7 @@
   </form>
   <div id="tk-owari" hidden></div>
 </section>
+<p class="note small">デモ版です。途中で止まったり、使える回数や決まりが変わったりすることがあります。用意した分がなくなったら終わりです。<button type="button" class="link" id="tk-kohe">直してほしい所を送る</button></p>
 <details class="tk-koe" id="tk-koe">
   <summary>直してほしい所を送る</summary>
   <form id="tk-kform" novalidate>
@@ -138,6 +148,7 @@
 <ul class="note kk-ul">
   <li>この部屋は、1つの問題のための場所です。その問題を自分で解き終わったら、終わりです。<span class="tk-kai" hidden>作戦会議は、1つの試験の作戦を、自分の言葉で書けたら終わりです。使えるのは、どちらか1つを1日1回です。</span>次の問題は、次の日に聞けます。朝7時に新しくなります。</li>
   <li>先着です。全員で使える分には1日の上限があり、なくなった日は、新しい問題を受け付けません。始めた人が続けるための分は、別に取ってあります。最後に送ってから48時間たつと、閉じます。</li>
+  <li>答えるのは AI（Claude）です。人ではありません。1つの問題で、最大15往復まで話せます。</li>
   <li>AI の答えは、間違うことがあります。大事な所は、自分でも計算したり、教科書で調べたりして確かめてください。</li>
   <li>宿題の答えを出すための物ではありません。写して出せる答案は書きません。</li>
   <li>質問と写真は、答えを作るために、Claude を動かしている Anthropic 社へ送ります。Anthropic 社では、決まった期間だけ保管されます。このサイトには、会話の文も写真も残しません。残すのは、科目、往復の数、終わり方、かかった費用、「わかった」などのボタンと、値段や回数の質問への答え、元に戻せない形にした機種と会話の印で、90日で消します。<span class="tk-nk" hidden>解き終わったあとに「使ってよい」を選んだ会話からは、出てきた疑問の短いまとめ（どこで止まり、何で動き出したか）を作り、解説冊子づくりの材料にすることがあります。まとめは、だれの物か分からない形で1年残します。</span>「直してほしい所」に書いて送った文は、直すために残します。同じ回線から来た数も、元に戻せない印にして1日だけ数えます。</li>

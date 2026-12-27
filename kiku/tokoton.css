@@ -159,3 +159,9 @@ html:has(.kk-sheet[open]){overflow:hidden}
 .tk-nr select { flex: 1; min-width: 0; font-size: 16px; }
 .tk-ne button { width: 100%; margin-top: .6rem; }
 .tk-za .tk-btn { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: .4rem 0 0; }
+.tk-sub { display: block; margin-top: .3rem; font-size: 1.1rem; font-weight: 700; }
+.tk-mi { margin: 0 0 1.6rem; padding: .2rem 1rem .6rem; border: 1px solid var(--line, currentColor); border-radius: 6px; line-height: 1.75; }
+.tk-mi p { margin: .6rem 0; }
+.tk-mi b { display: block; font-size: .8rem; opacity: .75; }
+.tk-mi .tk-mi-a { padding-left: .8rem; border-left: 3px solid var(--accent, currentColor); }
+.tk-mi .tk-mi-n { text-align: center; font-size: .85rem; opacity: .75; }
