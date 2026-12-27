@@ -323,6 +323,7 @@ async function init() {
     // 先に config.json（10分ごとに書き出している。速い）、無い・読めないときは集計サーバー
     const cj = await fetch("config.json", {cache: "no-cache"}).then(r => r.ok ? r.json() : null).catch(() => null);
     CFG = cj && cj.ok ? cj : await window.surveyApi.get("config");
+    if (CFG && CFG.books) CFG.books.forEach(function (b) { if (b.id === "plearnsc") b.group = "予想問題集"; });   // 直前演習は、7回分などを解く本なので「予想問題集」の棚
     if (!CFG.ok) throw new Error(CFG.error);
   } catch (e) {
     $("loadError").textContent = "集計サーバーにつながりませんでした。時間をおいて再読み込みしてください。";

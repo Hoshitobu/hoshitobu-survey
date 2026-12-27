@@ -788,6 +788,7 @@ async function init() {
     const cj = await fetch("config.json", {cache: "no-cache"}).then(r => r.ok ? r.json() : null).catch(() => null);
     const c = cj && cj.ok ? cj : await window.surveyApi.get("config");
     if (c && c.ok) CONFIG = c;
+    if (CONFIG && CONFIG.books) CONFIG.books.forEach(function (b) { if (b.id === "plearnsc") b.group = "予想問題集"; });   // 直前演習は、7回分などを解く本なので「予想問題集」の棚
   } catch (e) { /* なくても表示できる */ }
   try { MINE = JSON.parse(localStorage.getItem("hoshitobu-survey:mine") || "[]"); } catch (e) { MINE = []; }
   STATS.practice.forEach(c => { c.key = keyOf(c.subject, c.book, c.round); });
