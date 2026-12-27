@@ -30,12 +30,12 @@
 <link rel="stylesheet" href="style.css?v=20261222b">
 <link rel="stylesheet" href="kyotsu/kyotsu.css?v=20261222b">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
-<link rel="stylesheet" href="kiku/tokoton.css?v=20261228q">
+<link rel="stylesheet" href="kiku/tokoton.css?v=20261228r">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
 <script defer src="app-config.js?v=20261123a"></script>
-<script defer src="kiku/config.js?v=20261228q"></script>
-<script defer src="kiku/tokoton.js?v=20261228q"></script>
+<script defer src="kiku/config.js?v=20261228r"></script>
+<script defer src="kiku/tokoton.js?v=20261228r"></script>
 <script src="sitemap-nav.js?v=20261222b" defer></script>
 </head>
 <body>
@@ -62,14 +62,13 @@
 <p>1日1回、無料です。デモ版なので、AI が間違えることもあります。</p></div>
 <section id="tk-hajime" hidden>
   <div class="tk-mi">
-    <p class="tk-l">例えば、こんなやりとりになります</p>
-    <p><b>質問した人</b>f(x)=x^2-4x+5 の a≦x≦a+2 での最小値。両端の小さいほうだと思ったのに、答えは3つに分かれていた。なぜ？</p>
-    <p class="tk-mi-a"><b>AI</b>本当に両端だけでよいか、a=1 で確かめてみましょう。f(1)、f(2)、f(3) のどれが一番小さいですか。</p>
-    <p><b>質問した人</b>2、1、2 になった。端じゃない所が最小になることもあるのか…</p>
-    <p class="tk-mi-n">（あいだは省略）</p>
-    <p><b>質問した人</b>a&lt;0、0≦a≦2、a&gt;2 の3つに分ける？</p>
-    <p class="tk-mi-a"><b>AI</b>合っています。境目を、自分で式にできたのが良いですね。</p>
-    <p class="note small">AI に受験生の役をさせて試した会話を、短くしたものです。</p>
+    <p class="tk-l">このサイトを作っている僕が、実際に使った会話です</p>
+    <p class="note small">東大数学 2025年 第5問(1)。札の並べかえをくり返す問題です。5往復で、証明を最後まで書けました。これから解く人は、とばしてください。</p>
+    <p><b>僕</b>1回目と6回目です。間は変わらないから、1回目のあとに1番目に来た札が、最後も1になっていないといけないから A<sub>1</sub>, A<sub>2</sub> のどちらかが1、で合っていますか？</p>
+    <p class="tk-mi-a"><b>AI</b>1回目と6回目、そして間の4回で1番目の札が変わらないことは、合っています。ただ、「1回目のあとに1番目に来た札が、最後も1番目に残る」という所が違うので、「どちらかが1」とは言えません。<br>小さい例で確かめてみましょう。（中略）</p>
+    <p><b>僕</b>6行打つのは大変なので紙でやりました。最後に2番目に行きました。だから1番目か2番目になるので2以下で合ってますか？</p>
+    <p class="tk-mi-a"><b>AI</b>合っています。（中略）「最後も1番目」を「1番目か2番目」に直せたのが、(1)の決め手です。</p>
+    <p class="note small">5往復のうち、2往復目と3往復目です。問題の出典：東京大学 前期日程 数学（理科）。AI の返事は、東京大学が公表した解答ではありません。</p>
   </div>
   <div class="tk-tab" id="tk-tab" role="group" aria-label="することを選ぶ" hidden><button type="button" class="secondary" data-tab="1" aria-pressed="true">1問を解く</button><button type="button" class="secondary" data-tab="2" aria-pressed="false">作戦会議</button></div>
   <form id="tk-form">
