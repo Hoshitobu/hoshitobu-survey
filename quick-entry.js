@@ -62,6 +62,9 @@ function updateRow(el) {
   if (subject && excluded(subject, book)) { select.value = ""; subject = null; }
   const roundWrap = el.querySelector("[data-round]");
   roundWrap.hidden = mode !== "practice" || (book && book.rounds === "none");
+  const rs = roundWrap.querySelector("select"), top = book && book.group === "予想問題パック" && (book.roundsBy && subject && book.roundsBy[subject.id] || book.roundCount) || CFG.roundMax;   // その問題集にある回だけ選べる
+  for (const o of rs.options) o.hidden = o.disabled = Number(o.value) > top;
+  if (Number(rs.value) > top) rs.value = "";
   roundWrap.querySelector("label").textContent = book && book.rounds === "optional" ? "回（任意）" : "回";
   el.querySelector("[data-max]").textContent = subject ? maxOf(subject, book) : "—";
   el.querySelector('[data-f="score"]').max = subject ? maxOf(subject, book) : "";
@@ -155,7 +158,7 @@ function addRow(carry) {
   book.append(option("", "選んでください"), ...bookOptions());
   const round = el.querySelector('[data-f="round"]');
   round.append(option("", "選んでください"));
-  for (let n = 1; n <= CFG.roundMax; n++) round.append(option(String(n), `第${n}回`));
+  for (let n = 1; n <= Math.max(CFG.roundMax, ...CFG.books.flatMap(b => [b.roundCount || 0, ...Object.values(b.roundsBy || {})])); n++) round.append(option(String(n), `第${n}回`));
   const subject = el.querySelector('[data-f="subject"]');
   subject.append(option("", "選んでください"), ...CFG.subjects.map(s => option(s.id, `${s.name}（${s.max}点）`)));
   const month = el.querySelector('[data-f="month"]');

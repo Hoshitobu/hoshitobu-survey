@@ -350,7 +350,7 @@ function currentCell() { return CELLS.find(c => c.key === $("detailCell").value)
 
 // 回のプルダウンの並び：本番の自己採点 → 共通テストの過去問（2026本試が一番上）→ センター試験の過去問 → 予想問題集 → 模試 → その他。
 // 同じまとまりの中は集計の並び（過去問は新しい年から、本試→追試）。集計の並びのままだと、予想問題集が一番上に来てしまうため
-const GROUP_ORDER = ["共通テスト過去問", "センター試験過去問", "予想問題集", "模試", "その他"];
+const GROUP_ORDER = ["共通テスト過去問", "センター試験過去問", "予想問題パック", "予想問題集", "模試", "その他"];
 function cellOrder(c) {
   if (c.book === "") return [0, 0, 0];
   const books = (CONFIG && CONFIG.books) || [], i = books.findIndex(b => b.name === c.book);

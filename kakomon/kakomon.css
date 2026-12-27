@@ -569,3 +569,6 @@
 .kk .kk-au-mv { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
 .kk .kk-au-mv[hidden] { display: none; }
 .kk .kk-au-mv input[type=range] { grid-column: 1 / -1; width: 100%; height: 36px; margin: 4px 0 0; accent-color: var(--kk-accent, #4350e0); }
+/* 成績表の下の「AI に質問」への入口 */
+.kk .kk-aibtn { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 12px; }
+.kk .kk-aibtn .kk-btn { text-decoration: none; }

@@ -89,7 +89,10 @@
 
   // ---- 科目・問題集の決まり（Code.gs と同じ）
   function maxOf(s, book) { return book && book.max && book.max[s.id] !== undefined ? book.max[s.id] : s.max; }
-  function excluded(s, book) { return !!(book && book.exclude && book.exclude.indexOf(s.id) >= 0); }
+  function excluded(s, book, round) {
+    if (book && round && book.roundCount && book.group === "予想問題パック" && round > ((book.roundsBy || {})[s.id] || book.roundCount)) return true;   // その科目に無い回
+    return !!(book && book.exclude && book.exclude.indexOf(s.id) >= 0);
+  }
   var SHORT = {kokugo: "国語", eng_r: "英R", eng_l: "英L", math1a: "IA", math2bc: "IIBC", chem: "化学", bio: "生物", phys: "物理", earth: "地学",
     info1: "情報I", chem_basic: "化基", bio_basic: "生基", phys_basic: "物基", earth_basic: "地基", geo: "地理", jhist: "日本史", whist: "世界史",
     ethics: "倫理", polieco: "政経", chirekikou: "地歴公",
@@ -122,9 +125,9 @@
   };
   function socialDef(id) { return SOCIALS.find(function (x) { return x.id === id; }) || SOCIALS[0]; }
   // その行の試験で実際に使う科目（列がまとめ列なら、あるものの先頭）。なければ null
-  function resolveSub(col, book) {
-    if (col.merged) return col.merged.filter(Boolean).find(function (x) { return !excluded(x, book); }) || null;
-    return excluded(col, book) ? null : col;
+  function resolveSub(col, book, round) {
+    if (col.merged) return col.merged.filter(Boolean).find(function (x) { return !excluded(x, book, round); }) || null;
+    return excluded(col, book, round) ? null : col;
   }
   var FIXED = ["kokugo", "eng_r", "eng_l", "math1a", "math2bc", "info1"];
   var PRESETS = [
@@ -170,11 +173,15 @@
   function buildTables(cfg) {
     var out = [], groups = [];
     cfg.books.forEach(function (b) { if (b.group && b.group !== "予想問題集" && b.group !== "その他" && groups.indexOf(b.group) < 0) groups.push(b.group); });
+    // パックは、はじめに開く表（過去問）の次に出す
+    var pi = groups.indexOf("予想問題パック");
+    if (pi === 0 && groups.length > 1) { groups.splice(0, 1); groups.splice(1, 0, "予想問題パック"); }
     groups.forEach(function (g) {
       var rows = [];
       cfg.books.filter(function (b) { return b.group === g; }).forEach(function (b) {
         if (b.roundCount && b.rounds !== "none") {   // 模試：回ごとに1行（河合 全統共通テスト模試 第1回 …）
-          for (var n = 1; n <= b.roundCount; n++) rows.push({book: b, round: n, label: (b.short || b.name) + " 第" + n + "回"});
+          var most = b.roundCount; for (var k in b.roundsBy || {}) most = Math.max(most, b.roundsBy[k]);
+          for (var n = 1; n <= most; n++) rows.push({book: b, round: n, label: (b.short || b.name) + " 第" + n + "回"});
         } else {
           rows.push({book: b, round: null, label: b.short || b.name});
         }
@@ -292,12 +299,12 @@
   // 試験 id：過去問は examId、予想問題集（row.round あり）は wb-<問題集>-<科目コード>-<回>（seiseki.js の examInfo と同じ決まり）
   function practiceScore(row, s, mx) {
     var id = null;
-    if (row.round) {
+    if (row.round || row.book.group === "予想問題パック") {
       var WB = window.KAKOMON_WB, subs = WB && WB.subjects;
       if (!Array.isArray(subs)) return null;
       var sub = subs.filter(function (x) { return x && x.sid === s.id; })[0];
       if (!sub) return null;
-      id = "wb-" + row.book.id + "-" + (sub.part || sub.sid) + "-" + row.round;
+      id = "wb-" + row.book.id + "-" + (sub.part || sub.sid) + "-" + (row.round || 1);
     } else id = examId(row.book.id, s.id);
     if (!id) return null;
     var arr;
@@ -627,7 +634,7 @@
         var tr = h("tr", null, h("th", {class: "sg-rh", scope: "row", text: row.label}));
         var sum = 0, mxAll = 0, mxSent = 0, n = 0, got = 0, devs = [], devAll = true;
         subs.forEach(function (col) {
-          var td = h("td"), s = resolveSub(col, row.book);
+          var td = h("td"), s = resolveSub(col, row.book, row.round);
           if (!s) {
             td.append(h("div", {class: "sg-cell sg-na"}, h("input", {class: "sg-in", disabled: true, "aria-label": row.label + " " + col.name + "（この試験にはありません）"})));
           } else {
@@ -775,7 +782,7 @@
       subs.forEach(function (s) {
         var d = 0, t = 0;
         rows.forEach(function (row) {
-          var a = resolveSub(s, row.book);
+          var a = resolveSub(s, row.book, row.round);
           if (!a) return;
           t++; if (mine[mineKey(a.name, row.book.name, row.round)] !== undefined) d++;
         });

@@ -85,18 +85,23 @@
   // 画面に出す科目名：Ⅰ・Ⅱ・全角の英字を半角で組む（科目の選択肢の「数学IIBC」とそろえる。データの正式名は変えない）
   const disp = s => String(s).replace(/Ⅱ/g, "II").replace(/Ⅰ/g, "I").replace(/[Ａ-Ｚ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
 
+  // 成績表の下の「AI に質問」への入口。無料で開けているあいだだけ出す（有料にするとき・終わるときは false にする）
+  const AI_ON = true;
+
   // 予想問題集（点数集計の問題集・科目・配点の初期値と同じ。kakomon-data.js の KAKOMON_WB）。
   // 設問ごとのデータはないので、大問ごとに点数を入れる。ID は wb-問題集-科目-回（数学は前からの IA／IIBC のまま）
   const WB_ID = /^wb-([a-z]+)-([A-Za-z0-9_]+)-(\d+)$/;
   const wbCode = s => s.part || s.sid;
+  // その問題集の回の数。パック（1回分の全科目セット）は1回で、回を出さない（one）
+  const wbRounds = (WBD, b, sid) => b && b.own ? OWN_ROUNDS : b && b.nx && b.nx[sid] || b && b.n || WBD.rounds || 6;   // nx＝科目で回の数が違うとき
   function workbookExam(WBD, book, code, round) {
     const b = (WBD.books || []).find(x => x.id === book), s = (WBD.subjects || []).find(x => wbCode(x) === code);
-    if (!b || !s || !(round >= 1 && round <= (b.own ? OWN_ROUNDS : WBD.rounds || 6))) return null;
+    if (!b || !s || (b.ex || []).includes(s.sid) || !(round >= 1 && round <= wbRounds(WBD, b, s.sid))) return null;
     return {id: `wb-${book}-${code}-${round}`, kind: "workbook", mode: "sections", book, bookName: b.name, own: !!b.own, sid: s.sid, part: s.part, round,
-            subject: s.subject, label: s.label, title: `${b.name}　${s.label}　第${round}回`, minutes: s.minutes, full: s.full,
+            subject: s.subject, label: s.label, title: `${b.name}　${s.label}${b.one ? "" : `　第${round}回`}`, minutes: s.minutes, full: s.full,
             required: s.required, optional: s.optional, pick: s.pick, mean: null, sd: null, n: null, dist: null,
             qs: s.max.map((mx, i) => [i + 1, s.names[i] || (s.optional.includes(i + 1) ? "選択" : ""), mx, null]), items: [], videos: {},
-            survey: b.own ? null : {subject: s.subject, book: b.name, round, subjectId: s.sid, bookId: b.id}};
+            survey: b.own ? null : {subject: s.subject, book: b.name, round: b.one ? null : round, subjectId: s.sid, bookId: b.id}};
   }
 
   function mount(root, opt) {
@@ -111,7 +116,9 @@
     // 外した問題集は hidden にして残す（同じ名前で足し直すと、前の記録がまた見られる）
     const ownAll = () => readJSON("ownBooks", []).filter(b => b && /^u[a-z]+$/.test(b.id) && b.name);
     const ownBooks = () => ownAll().filter(b => !b.hidden);
-    const syncBooks = () => { WBD.books = [...BASE_BOOKS, ...ownBooks().map(b => ({id: b.id, name: b.name, own: true}))]; };
+    // パック（one が付いている）は、点数集計がそのパックを知っているときだけ一覧に出す（集計サーバーの貼りかえより先に公開しても、送れない物が出ないように）
+    let PACK_OK = false;
+    const syncBooks = () => { WBD.books = [...BASE_BOOKS.filter(b => PACK_OK || !("one" in b)), ...ownBooks().map(b => ({id: b.id, name: b.name, own: true}))]; };
     syncBooks();
     // 自分で書いた落とした理由（科目のまとまりごと）
     const customWhys = g => readJSON("whyCustom", {})[g] || [];
@@ -307,6 +314,13 @@
       <p class="kk-muted">○ にしたうえで「まぐれ」を付けた欄です。点数には入っていますが、次は取れるとは限りません。</p>
       <ul class="kk-miss" id="kk-lucklist"></ul>
     </div>
+  </div>
+
+  <div class="kk-sec" id="kk-aisec" hidden>
+    <h4>解けなかった問題を、AI と解き直す</h4>
+    <p class="kk-muted">1問を選んで、解けるまで AI と話せます。いまの点をもとに、残りの日数の作戦も立てられます。どちらか1つを、1日1回、無料で使えます（デモ版）。</p>
+    <div class="kk-aibtn"><a class="kk-btn kk-btn-secondary" href="tokoton.html?de=1">1問を AI に質問する</a><a class="kk-btn kk-btn-secondary" href="tokoton.html?de=2">AI と作戦会議をする</a></div>
+    <p class="kk-faint">この画面の点数や問題は、自動では AI に送られません。作戦会議では、下の「この結果を記録する」を押した点数を、自分で選んで入れられます。</p>
   </div>
 
   <div class="kk-sec" id="kk-seriessec" hidden>
@@ -596,8 +610,10 @@
       q("#kk-ownnote").hidden = !(WB && E.own);
       if (WB) {
         q("#kk-book").innerHTML = opts(WBD.books.map(b => [b.id, b.name]), E.book) + `<option value="__add">＋ 学校専売などの問題集を足す…</option>`;
-        q("#kk-wbsubj").innerHTML = opts(WBD.subjects.map(s => [wbCode(s), s.subject]), wbCode(E));
-        q("#kk-round").innerHTML = opts(Array.from({length: E.own ? OWN_ROUNDS : WBD.rounds || 6}, (_, i) => [i + 1, `第${i + 1}回`]), E.round);
+        const WBK = WBD.books.find(b => b.id === E.book) || {};
+        q("#kk-wbsubj").innerHTML = opts(WBD.subjects.filter(s => !(WBK.ex || []).includes(s.sid)).map(s => [wbCode(s), s.subject]), wbCode(E));
+        q("#kk-round").innerHTML = opts(Array.from({length: wbRounds(WBD, WBK, E.sid)}, (_, i) => [i + 1, `第${i + 1}回`]), E.round);
+        q("#kk-round").closest("label").hidden = !!WBK.one;
       } else {
         q("#kk-year").innerHTML = opts(years.map(y => [y, `${y}年${y === 2021 ? "（第1日程）" : ""}`]), E.year);
         q("#kk-kind").innerHTML = opts(KINDS.filter(k => pastOf(E.year, k).length).map(k => [k, E.year === 2021 ? (k === "本試験" ? "本試験（第1日程）" : "追試験（第2日程）") : k]), E.kind);
@@ -622,8 +638,10 @@
         q("#kk-book").value = E.book; q("#kk-ownadd").hidden = false; q("#kk-ownname").value = ""; q("#kk-ownname").focus(); return;
       }
       const b = WBD.books.find(x => x.id === q("#kk-book").value);
-      const r = Math.min(+q("#kk-round").value || 1, b && b.own ? OWN_ROUNDS : WBD.rounds || 6);
-      go(`wb-${q("#kk-book").value}-${q("#kk-wbsubj").value}-${r}`);
+      // その問題集に無い科目（地学など）を開いていたら、はじめの科目にする
+      const c = q("#kk-wbsubj").value, sb = WBD.subjects.find(x => wbCode(x) === c), c2 = b && sb && (b.ex || []).includes(sb.sid) ? wbCode(WBD.subjects[0]) : c;
+      const r = Math.min(+q("#kk-round").value || 1, wbRounds(WBD, b, (WBD.subjects.find(x => wbCode(x) === c2) || {}).sid));
+      go(`wb-${q("#kk-book").value}-${c2}-${r}`);
     };
     ["#kk-book", "#kk-wbsubj", "#kk-round"].forEach(s => q(s).addEventListener("change", wbPick));
     function addOwnBook() {
@@ -1678,6 +1696,7 @@
     const luckItems = () => SEC ? [] : E.items.map((it, i) => i).filter(i => S.marks[i] === "o" && S.luck[i] && chosen().includes(E.items[i][0]));
     function drawReport() {
       const R = result(), on = R.done > 0;
+      q("#kk-aisec").hidden = !(AI_ON && on && host.kind === "public");
       const adj = (adjOf(E) || {}).text || "";
       q("#kk-adjnote").textContent = adj; q("#kk-adjnote").hidden = !adj;
       const rp = NATR ? null : siteReport(R);
@@ -2202,8 +2221,12 @@
     // 点数集計の数字を、ほかの場所（集計に送ったあとなど）から読み直す
     const refreshWB = () => { if (E && E.survey) { WBS = null; WB_FRESH = true; loadWB(); } };
     const want = (opt.initialExam) || store.get("lastExam") || (EXAMS[0] && EXAMS[0].id);
-    const startId = examById(want) ? want : EXAMS[0].id;
-    Promise.resolve(host.loadHistory ? host.loadHistory() : {}).catch(() => ({})).then(h => {
+    const PACKS = BASE_BOOKS.filter(b => "one" in b).map(b => b.id), wantPack = PACKS.includes((WB_ID.exec(want || "") || [])[1]);
+    const packReady = !PACKS.length || !window.HoshitobuLink ? Promise.resolve() : window.HoshitobuLink.config().then(c => {
+      PACK_OK = c.books.some(b => PACKS.includes(b.id)); syncBooks(); if (E) syncPick();
+    }).catch(() => {});
+    Promise.all([Promise.resolve(host.loadHistory ? host.loadHistory() : {}).catch(() => ({})), wantPack ? packReady : null]).then(([h]) => {
+      const startId = examById(want) ? want : EXAMS[0].id;
       H = normAll(h); loadExam(startId);
       // 予定の「解き直す」（?fix=1）から来たときは、前回 × だった所だけを出す（plan-store.js があるときだけ。2026-12-02）
       if (window.HSPlan) {

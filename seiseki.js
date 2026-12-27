@@ -107,7 +107,7 @@
     if (m && WB) {
       var b = (WB.books || []).find(function (x) { return x.id === m[1]; });
       var s = (WB.subjects || []).find(function (x) { return (x.part || x.sid) === m[2]; });
-      if (b && s) return {subject: s.subject, book: b.name, round: +m[3], max: s.full};
+      if (b && s) return {subject: s.subject, book: b.name, round: b.one ? null : +m[3], max: s.full};
     }
     return null;
   }

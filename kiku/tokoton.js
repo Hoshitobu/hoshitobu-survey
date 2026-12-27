@@ -229,6 +229,7 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function (b) { b.setAttribute("aria-pressed", String(Number(b.dataset.tab) === n)); });
   }
   Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function (b) { b.onclick = function () { tab(Number(b.dataset.tab)); }; });
+  if (/[?&]de=2\b/.test(location.search)) tab(2);   // 過去問演習の成績表から「作戦会議」で来たとき
   if (kirokuari()) {
     $("tk-kiroku").hidden = false;
     $("tk-kiroku").onclick = function () { var b = this, t = $("tk-s2"); b.disabled = true; kiroku().then(function (s) { t.value = ((t.value.trim() ? t.value.trim() + "\n" : "") + s).slice(0, 1800); t.rows = 8; msg("新しい順に、8回分までを入れました。目標の点も書いてください。見せたくない行は、送る前に消せます。"); }).catch(function () { msg("記録を読みこめませんでした。手で書いてください。", true); }).then(function () { b.disabled = false; }); };
