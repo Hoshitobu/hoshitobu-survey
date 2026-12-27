@@ -153,3 +153,8 @@ html:has(.kk-sheet[open]){overflow:hidden}
 .tk-demo .tk-ev { font-size: 1.2rem; font-weight: 700; margin-top: 0; }
 .tk-x a { display: inline-block; padding: .6rem 1rem; border: 1px solid currentColor; border-radius: 6px; font-weight: 700; }
 .tk-x small { display: block; margin-top: .4rem; }
+.tk-ne { margin: 1.4rem 0; padding: .3rem 1rem 1rem; border: 1px solid var(--line, currentColor); border-radius: 6px; }
+.tk-nr { display: flex; align-items: center; gap: .8rem; margin: .6rem 0; }
+.tk-nr span { flex: 0 0 5.6em; font-weight: 700; }
+.tk-nr select { flex: 1; min-width: 0; font-size: 16px; }
+.tk-ne button { width: 100%; margin-top: .6rem; }

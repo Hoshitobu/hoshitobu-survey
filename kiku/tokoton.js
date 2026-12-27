@@ -1,7 +1,7 @@
 // 1問をとことん。会話はこの機種の中にだけ残し、中継役には会話の全部を毎回送る（中継役は印だけを持ち、同じ会話かを確かめる）
 (function () {
   "use strict";
-  var $ = function (i) { return document.getElementById(i); }, API = window.KIKU_API || "", busy = false, IMG = ["", ""], R = null, MAX = 15;
+  var $ = function (i) { return document.getElementById(i); }, API = window.KIKU_API || "", busy = false, IMG = ["", ""], R = null, MAX = 15, NE = false;
   var ls = {get: function (k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }, set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }, del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }};
   var DEV = ls.get("kiku:dev", "");
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(DEV)) { DEV = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(12)), function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); ls.set("kiku:dev", DEV); }
@@ -44,7 +44,7 @@
   }
   function msg(s, err) { annai(""); $("tk-msg").textContent = s || ""; $("tk-msg").className = "note" + (err ? " kk-err" : ""); }
   function post(b) { b.dev = DEV; return fetch(API, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(b)}); }
-  function keep() { if (!ls.set("kiku:toko", R) && R.img0) { var x = R.img0; R.img0 = ""; ls.set("kiku:toko", R); R.img0 = x; } }
+  function keep() { if (ls.set("kiku:toko", R)) return; if (R.img1) { var y = R.img1; R.img1 = ""; var k = ls.set("kiku:toko", R); R.img1 = y; if (k) return; } if (R.img0) { var x = R.img0; R.img0 = ""; var w = R.img1; R.img1 = ""; ls.set("kiku:toko", R); R.img0 = x; R.img1 = w; } }
   var WHY = {used: "今日の分は、もう使っています。次の朝7時に、また1回使えるようになります。", today: "今日の受け付けは、終わりました。次の朝7時からまた始めます。", end: "用意した分は、全部なくなりました。使ってくれて、ありがとうございました。", man: "いま、たくさんの人が使っています。10分ほどしてから、もう一度開いてください。",
     net: "同じ Wi-Fi から始められる数が、今日の上限になりました。スマホの回線に切りかえると、始められることがあります。", off: "いま準備をしています。もう少し待ってください。", busy: "混み合っていて、答えを作れませんでした。往復の数は減っていません。もう一度送ってください。", no: "この内容には答えられませんでした。書き方を変えて、もう一度送ってください。", img: "写真を読めませんでした。撮り直すか、文字で書いてください。",
     matte: "前に送った分の答えを、まだ作っています。3分ほど待ってから、もう一度送ってください。", toji: "この部屋は、もう閉じています。", kawatta: "この機種に残っている会話と、部屋の会話がちがうので、続けられません。", bad: "送れませんでした。書いた量や写真を確かめてください。"};
@@ -110,12 +110,34 @@
       xa.href = "https://x.com/intent/post?text=" + encodeURIComponent((R.id === "saku" ? "AI との作戦会議で、試験の作戦が決まりました。" : "分からなかった1問を、" + R.n + "往復で解き終わりました。") + "\n1問を、解けるまで｜星飛ぶの勉強部屋\n") + "&url=" + encodeURIComponent("https://hoshitobu.github.io/hoshitobu-survey/tokoton.html");
       xa.target = "_blank"; xa.rel = "noopener noreferrer"; xp.appendChild(xa); xp.appendChild(el("small", "", "問題や会話の中身は入りません。文は、投稿する前に直せます。")); e.appendChild(xp);
     }
+    if (R.st === 1 || R.st === 3) nedan(e);
     var ko = el("button", "link", "直してほしい所を送る"); ko.type = "button";
     ko.onclick = koe;
     e.appendChild(ko);
     var s = el("button", "link", "この会話をしまって、はじめに戻る"); s.type = "button";
     s.onclick = function () { if (confirm("この会話は、この機種から消えます。よいですか？")) { R = null; ls.del("kiku:toko"); IMG = ["", ""]; pic(0); pic(1); draw(); jokyo(); window.scrollTo(0, 0); } };
     e.appendChild(s);
+  }
+  // 値段の声。1台で1回だけ聞く
+  function nedan(e) {
+    if (!NE || ls.get("kiku:ne", 0)) return;
+    var L = [["100円で", [1, 2, 3, 5, 10]], ["500円で", [5, 10, 15, 20, 30, 50]], ["2,000円で", [20, 40, 60, 80, 100, 200]]], f = el("form", "tk-ne"), S = [];
+    f.appendChild(el("p", "tk-l", "もし有料の分ができたら、何問できれば使いたいですか"));
+    f.appendChild(el("p", "note small", "いまは無料です。値段を考えるための質問で、答えても買うことにはなりません。1つだけでも大丈夫です。"));
+    L.forEach(function (x, i) {
+      var l = el("label", "tk-nr"), s = el("select"), o = function (v, t) { var y = el("option", "", t); y.value = v; s.appendChild(y); };
+      l.appendChild(el("span", "", x[0])); o("", "選んでください"); x[1].forEach(function (n) { o(n, n + "問"); }); o(0, "使わない"); s.id = "tk-ne" + i; l.appendChild(s); f.appendChild(l); S.push(s);
+    });
+    var b = el("button", "secondary", "送る"), p = el("p", "note"); b.type = "submit"; p.setAttribute("role", "status"); f.appendChild(b); f.appendChild(p);
+    f.onsubmit = function (ev) {
+      ev.preventDefault();
+      var v = S.map(function (s) { return s.value === "" ? null : Number(s.value); });
+      if (v.every(function (x) { return x === null; })) { p.textContent = "どれか1つを選んでください。"; return; }
+      b.disabled = true; p.textContent = "送っています。";
+      post({a: "tokone", v: v}).then(function (r) { return r.json(); }).then(function (z) { if (!z.ok) throw 0; ls.set("kiku:ne", 1); f.textContent = ""; f.appendChild(el("p", "note", "ありがとうございます。値段を決めるときの参考にします。")); })
+        .catch(function () { b.disabled = false; p.textContent = "送れませんでした。もう一度押してください。"; });
+    };
+    e.appendChild(f);
   }
   // 終わりになったあとでも、分からなければ上限までの残りで続けられる
   function ake() {
@@ -149,7 +171,8 @@
     }).then(function () { if (!fin) throw new Error("切れた"); return fin; }).catch(function () { return {ok: false, error: "kire"}; }).then(function (z) {
       busy = false; $("tk-go").disabled = $("tk-sgo").disabled = $("tk-send").disabled = false;
       if (z.ok) {
-        if (hj) R = {h: z.h, id: b.id, hist: [], img0: b.img || ""};
+        if (hj) R = {h: z.h, id: b.id, hist: [], img0: b.img || ""}; else if (b.img) R.img1 = b.img;
+        R.h1 = z.h1 || ""; R.p1 = z.p1 || 0; if (!R.h1) R.img1 = "";
         MAX = z.max; R.hist.push({q: q, a: z.a}); R.n = z.n; R.st = z.st; R.v = ""; keep(); ok(); draw(); $("tk-list").lastChild.lastChild.scrollIntoView({block: "start"}); return;
       }
       if (!hj && (z.error === "toji" || z.error === "kawatta")) { R.st = 9; keep(); }
@@ -159,9 +182,9 @@
   }
   function jokyo() {
     if (!API) { msg(WHY.off); return; }
-    if (R) return;
+    if (R) { if (R.st && !ls.get("kiku:ne", 0)) post({a: "tokost"}).then(function (r) { return r.json(); }).then(function (z) { NE = !!z.ne; if (R && NE) owari(); }).catch(function () {}); return; }
     $("tk-hajime").hidden = true; msg("受け付けているかを、確かめています。");
-    post({a: "tokost"}).then(function (r) { return r.json(); }).then(function (z) { if (R) return; MAX = z.max || MAX; $("tk-tab").hidden = !z.kai; document.querySelector(".tk-kai").hidden = !z.kai; if (z.can) { msg(""); $("tk-hajime").hidden = false; } else { msg(WHY[z.why] || WHY.off); annai(z.why); } })
+    post({a: "tokost"}).then(function (r) { return r.json(); }).then(function (z) { if (R) return; MAX = z.max || MAX; NE = !!z.ne; $("tk-tab").hidden = !z.kai; document.querySelector(".tk-kai").hidden = !z.kai; if (z.can) { msg(""); $("tk-hajime").hidden = false; } else { msg(WHY[z.why] || WHY.off); annai(z.why); } })
       .catch(function () { msg("受け付けの様子を読みこめませんでした。送ることはできます。"); $("tk-hajime").hidden = false; });
   }
   var KARA = /^(特に)?(なし|無し|ない|分かりません|わかりません|分からない|わからない|全部|ぜんぶ)?[。．.！!]*$/;
@@ -197,7 +220,7 @@
     var t = $("tk-t").value.trim();
     if (!t && !IMG[1]) { msg(R.id === "saku" ? "返事を書いてください。" : "やってみた所を書くか、ノートの写真を付けてください。", true); $("tk-t").focus(); return; }
     var s = t || "（ノートの写真を送った）";
-    okuru({id: R.id, h: R.h, hist: R.hist, img0: R.img0, q: s, img: IMG[1]}, s, function () { $("tk-t").value = ""; IMG[1] = ""; pic(1); });
+    okuru({id: R.id, h: R.h, hist: R.hist, img0: R.img0, k1: 1, h1: R.h1 || "", p1: R.p1 || 0, img1: IMG[1] ? "" : R.img1 || "", q: s, img: IMG[1]}, s, function () { $("tk-t").value = ""; IMG[1] = ""; pic(1); });
   };
   // 直してほしい所。サイトへの連絡と同じ所へ送る（report.js と同じ形）。会話の文は入れない
   $("tk-kform").onsubmit = function (e) {
