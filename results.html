@@ -120,8 +120,13 @@
   .jump a { font-size: 16px; line-height: 2; white-space: nowrap; }
   #practice .card h2:focus { outline: 0; }
   #practice .card { scroll-margin-top: calc(var(--hdr-h, 0px) + 8px); }
-  .buy { display: block; margin-top: 2px; font-weight: 400; font-size: 14px; white-space: nowrap; }
-  .buy small { margin-right: 6px; padding: 0 4px; border: 1px solid var(--line-strong); border-radius: 3px; color: var(--sub); font-size: 11px; }
+  .goukei-sel { max-width: 480px; margin-bottom: 8px; }
+  #practice td.goukei { font-weight: 700; }
+  #practice td.goukei small { font-weight: 400; }
+  .buy, #practice .buy { color: var(--faint); font-weight: 400; font-size: 12px; white-space: nowrap; text-decoration: none; }
+  .buy:hover, .buy:focus-visible { color: var(--sub); text-decoration: underline; }
+  .buy small { margin-right: 4px; font-size: 10px; }
+  #practice td.buycell { width: 1%; padding-left: 16px; padding-right: 0; text-align: right; vertical-align: middle; }
   .foot { margin: 0; padding: 32px 0 0 calc(var(--label) + var(--gap)); border-top: 1px solid var(--line); color: var(--faint); font-size: 14px; }
   /* 分布の数字：仕様表の1行 */
   .stat-row { display: flex; gap: 0; flex-wrap: wrap; margin-top: 24px; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line); padding: 16px 0; }
@@ -167,7 +172,7 @@
   .headcopy { position: sticky; top: var(--hdr-h, 0px); z-index: 2; overflow: hidden; background: var(--bg); }
   .headcopy table { table-layout: fixed; }
   .headcopy + .tablewrap th { visibility: hidden; }
-  td.yosou, #practice td:nth-child(2), #practice td:last-child .link { white-space: nowrap; }
+  td.yosou, #practice td:nth-child(2), #practice td .link { white-space: nowrap; }
   #practice td:first-child { line-height: 1.5; }
   #practice .card h2 { word-break: keep-all; overflow-wrap: anywhere; }
   #practice tr.shelf td { padding-top: 28px; padding-bottom: 8px; color: var(--faint); font-weight: 400; font-size: 14px; }
@@ -176,9 +181,6 @@
     #practice td, #practice th { padding-left: 5px; padding-right: 5px; font-size: 14px; }
     #practice td:first-child, #practice th:first-child { padding-left: 0; }
     #practice td:first-child { white-space: normal; min-width: 6.5em; line-height: 1.45; }
-    #practice .buy { font-size: 13px; }
-    #practice .buy .w { display: none; }
-    #practice .buy small { margin-right: 4px; padding: 0 3px; }
     #practice td.yosou small { display: block; margin: 0; min-width: 0; text-align: right; }
   }
   .report .kpi .v small { font-size: 16px; font-weight: 400; color: var(--faint); }
@@ -680,11 +682,11 @@ function buyLink(b) {
   const a = document.createElement("a"), pr = document.createElement("small");
   a.className = "buy"; a.href = b.url; a.target = "_blank"; a.rel = "sponsored noopener noreferrer";
   a.setAttribute("aria-label", `PR ${b.title}をAmazonで見る（別の窓で開きます）`);
-  pr.textContent = "PR"; const wide = document.createElement("span"); wide.className = "w"; wide.textContent = "で見る"; a.append(pr, "Amazon", wide, " ↗");
+  pr.textContent = "PR"; a.append(pr, "Amazon ↗");
   return a;
 }
 function table(rows, firstCols, view) {
-  const buy = buyLinks(rows);
+  const buy = view === "bands" ? new Map() : buyLinks(rows);
   if (buy.size) $("buyNote").hidden = false;
   const yosou = view !== "bands" && rows.some(yosouOf);
   const wrap = document.createElement("div");
@@ -693,7 +695,7 @@ function table(rows, firstCols, view) {
   const head = document.createElement("tr");
   firstCols.forEach(c => head.append(th(c.label)));
   if (view === "bands") STATS.bandLabels.forEach(b => head.append(th(b, "num")));
-  else head.append(th("人数", "num"), th("平均点", "num"), th("中央値", "num"), ...(yosou ? [th("本番なら", "num")] : []), th(""));
+  else head.append(th("人数", "num"), th("平均点", "num"), th("中央値", "num"), ...(yosou ? [th("本番なら", "num")] : []), th(""), ...(buy.size ? [th("")] : []));
   t.append(head);
   let shelf = "";
   for (const r of rows) {
@@ -703,7 +705,6 @@ function table(rows, firstCols, view) {
     }
     const tr = document.createElement("tr");
     firstCols.forEach(c => tr.append(td(c.get(r))));
-    if (buy.has(r)) tr.firstChild.append(buyLink(buy.get(r)));
     if (view === "bands") r.bands.forEach(b => tr.append(td(fmt(b.mean), "num")));
     else {
       tr.append(td(r.n, "num"), td(fmt(r.mean), "num"), td(fmt(r.median), "num"));
@@ -716,6 +717,7 @@ function table(rows, firstCols, view) {
         cell.append(btn);
       }
       tr.append(cell);
+      if (buy.size) { const c = document.createElement("td"); c.className = "buycell"; if (buy.has(r)) c.append(buyLink(buy.get(r))); tr.append(c); }
     }
     t.append(tr);
   }
@@ -781,17 +783,18 @@ function grouped(name, el) { el.dataset.tocGroup = name; return el; }
 // 上の「科目の表へ」。教科ごとに1行。絞り込んでいるときは、絞り込みを外してから飛ぶ
 function renderJump(names) {
   const by = new Map();
-  ["数学", "英語", "国語", "理科", "情報", "社会"].forEach(k => by.set(k, []));
+  ["合計", "数学", "英語", "国語", "理科", "情報", "社会"].forEach(k => by.set(k, []));
   names.forEach(n => by.get(kyoka(n).name).push(n));
+  if (document.getElementById("s-合計")) by.get("合計").push("合計");
   $("jumpList").innerHTML = "";
   by.forEach((ns, k) => {
     if (!ns.length) return;
     const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k;
     ns.forEach(n => {
-      const a = document.createElement("a"); a.href = "#s-" + encodeURIComponent(n); a.textContent = n === "数学IIBC" ? "数学IIBC・IIB" : n;
+      const a = document.createElement("a"); a.href = "#s-" + encodeURIComponent(n); a.textContent = n === "数学IIBC" ? "数学IIBC・IIB" : n === "合計" ? "1000点満点の予想" : n;
       a.addEventListener("click", ev => {
         ev.preventDefault();
-        if ($("subjectFilter").value) { $("subjectFilter").value = ""; renderList(); }
+        if ($("subjectFilter").value || (n === "合計" && $("view").value === "bands")) { $("subjectFilter").value = ""; if (n === "合計") $("view").value = "main"; renderList(); }
         history.replaceState(null, "", a.href); goSubject(n);
       });
       dd.append(a);
@@ -804,6 +807,46 @@ function goSubject(n) {
   const el = document.getElementById("s-" + n); if (!el) return;
   el.scrollIntoView({behavior: "instant", block: "start"});
   const h = el.querySelector("h2"); h.tabIndex = -1; h.focus({preventScroll: true});
+}
+// 全科目の合計（1000点満点）：科目ごとの「本番なら」を足す。国語200・数学200・英語200・理科2科目200・社会100・情報100。1科目でも足りない回は出さない
+// ± は、科目ごとの ± に、全科目がそろって外れる分（19点）を合わせた目安（_横断/予想平均点/v2/zu_v2.py と同じ）
+const GOUKEI = {rika: "物理,化学", shakai: "地理総合・地理探究"};
+const RIKA_OPT = [["物理,化学", "物理・化学"], ["化学,生物", "化学・生物"], ["物理,地学", "物理・地学"], ["生物,地学", "生物・地学"]];
+const SHAKAI_OPT = [["地理総合・地理探究", "地理"], ["歴史総合・日本史探究", "日本史"], ["歴史総合・世界史探究", "世界史"], ["公共・倫理", "公共・倫理"], ["公共・政治経済", "公共・政治経済"]];
+function goukeiRows(rika, shakai) {
+  const cells = (window.HONBAN_YOSOU || {}).cells || {}, by = new Map();
+  Object.keys(cells).forEach(k => { const [s, b, r] = k.split("|"), id = b + "|" + r; if (!by.has(id)) by.set(id, {book: b, round: r === "" ? null : +r, c: {}}); by.get(id).c[s] = cells[k]; });
+  const G = [["国語", ["国語"]], ["数学", ["数学IA", "数学IIBC"]], ["英語", ["英語R", "英語L"]], ["理科", rika.split(",")], ["社会", [shakai]], ["情報", ["情報I"]]], out = [];
+  by.forEach(x => {
+    if (!G.every(g => g[1].every(s => x.c[s])) || /^センター/.test(x.book)) return;
+    const pick = G.map(g => g[1].map(s => x.c[s])), all = pick.flat(), sum = l => l.reduce((a, v) => a + v[0], 0);
+    out.push({book: x.book, round: x.round, total: sum(all), pm: all.every(v => v.length === 1) ? null : Math.sqrt(all.reduce((a, v) => a + (v[1] || 0) ** 2, 0) + 361), parts: pick.map(sum)});
+  });
+  return out.sort(byCellOrder);
+}
+function goukeiCard() {
+  const box = document.createElement("div"), sels = document.createElement("div"), body = document.createElement("div"); sels.className = "inline goukei-sel";
+  [["理科", RIKA_OPT, "rika"], ["社会", SHAKAI_OPT, "shakai"]].forEach(([l, o, k]) => {
+    const d = document.createElement("div"), lb = document.createElement("label"), se = document.createElement("select"); lb.textContent = l; lb.htmlFor = se.id = "goukei-" + k;
+    o.forEach(([v, t]) => { const p = document.createElement("option"); p.value = v; p.textContent = t; se.append(p); }); se.value = GOUKEI[k];
+    se.addEventListener("change", () => { GOUKEI[k] = se.value; draw(); fitTables(); }); d.append(lb, se); sels.append(d);
+  });
+  function draw() {
+    const rows = goukeiRows(GOUKEI.rika, GOUKEI.shakai), wrap = document.createElement("div"), t = document.createElement("table"), head = document.createElement("tr"); wrap.className = "tablewrap";
+    body.innerHTML = "";
+    if (!rows.length) { const p = document.createElement("p"); p.className = "note"; p.textContent = "この組み合わせで、全科目の予想がそろった回は、まだありません。"; body.append(p); return; }
+    head.append(th("問題集"), th("回"), th("合計", "num"), ...["国語", "数学", "英語", "理科", "社会", "情報"].map(x => th(x, "num"))); t.append(head);
+    let shelf = "";
+    rows.forEach(r => {
+      if (shelfOf(r) !== shelf) { shelf = shelfOf(r); const tr = document.createElement("tr"), c = td(shelf); tr.className = "shelf"; c.colSpan = head.children.length; tr.append(c); t.append(tr); }
+      const tr = document.createElement("tr"), g = td((r.pm === null ? "" : "約") + Math.round(r.total), "num yosou goukei"), s = document.createElement("small"); s.textContent = r.pm === null ? "公表" : "±" + Math.round(r.pm); g.append(s);
+      tr.append(td(r.book), td(r.round === null ? "" : `第${r.round}回`), g, ...r.parts.map(v => td(Math.round(v), "num"))); t.append(tr);
+    });
+    wrap.append(t); body.append(wrap);
+  }
+  draw(); box.append(sels, body);
+  const c = grouped("合計", card("全科目の合計（1000点満点）", "全国の受験生が本番で受けたときの、合計点の予想です。科目ごとの「本番なら」を足しています。1科目でも予想の無い回は出していません。", box));
+  c.id = "s-合計"; return c;
 }
 function renderList() {
   const filter = $("subjectFilter").value;
@@ -837,6 +880,7 @@ function renderList() {
     groups.length = 0;
     groups.push(...rest.slice(0, at), ...sorted, ...rest.slice(at));
   }
+  if (!filter && view !== "bands" && window.HONBAN_YOSOU) $("practice").append(goukeiCard());
   for (const [s, rows] of groups) {
     // センター英語（筆記200・リスニング50）のように満点の違う年度が混ざるときは行ごとに満点を出す
     const maxes = new Set(rows.map(r => r.max));
@@ -877,7 +921,7 @@ async function init() {
     const cj = await fetch("config.json", {cache: "no-cache"}).then(r => r.ok ? r.json() : null).catch(() => null);
     const c = cj && cj.ok ? cj : await window.surveyApi.get("config");
     if (c && c.ok) CONFIG = c;
-    if (CONFIG && CONFIG.books) CONFIG.books.forEach(function (b) { if (b.id === "plearnsc") b.group = "予想問題集"; });   // 直前演習は、7回分などを解く本なので「予想問題集」の棚
+    if (CONFIG && CONFIG.books) CONFIG.books.forEach(function (b) { if (b.id === "plearnsc" || b.id === "psundaiv") { b.group = "予想問題集"; b.roundsBy = b.roundsBy || {}; } });   // 直前演習とパックVは、何回分も解く本なので「予想問題集」の棚（roundsBy があると、回の数を roundCount で決める）
   } catch (e) { /* なくても表示できる */ }
   try { MINE = JSON.parse(localStorage.getItem("hoshitobu-survey:mine") || "[]"); } catch (e) { MINE = []; }
   STATS.practice.forEach(c => { c.key = keyOf(c.subject, c.book, c.round); });

@@ -622,9 +622,9 @@
     // 棚は3つ：過去問（試験 → 年度）・予想問題集（会社 → 回）・パック（パック → 種類 → 回）（2026-12-27 本人の案）
     const PACK_SETS = [
       ["青パック（駿台）", {psundai: "市販", psundaisch: "学校専売"}], ["緑パック（Z会）", {pzkai: "市販", pzkaisch: "学校専売"}], ["桃パック（河合）", {pkawai: "市販"}],
-      ["K-パック（河合 学校専売）", {pkawaisch: "学校専売"}], ["パックV（駿台 学校専売）", {psundaiv: "学校専売"}], ["プレパック（Benesse 学校専売）", {plearns: "学校専売"}]];
+      ["K-パック（河合 学校専売）", {pkawaisch: "学校専売"}], ["プレパック（Benesse 学校専売）", {plearns: "学校専売"}]];
     const packSet = id => PACK_SETS.find(p => id in p[1]);
-    const MAKERS = {sundai: "駿台（青本）", kawai: "河合（黒本）", zkai: "Z会（緑本）", plearnsc: "Benesse（直前演習 学校専売）", yozemi: "代ゼミ（白本）", toshin: "東進（実戦問題集）"};
+    const MAKERS = {sundai: "駿台（青本）", psundaiv: "駿台（パックV 学校専売）", kawai: "河合（黒本）", zkai: "Z会（緑本）", plearnsc: "Benesse（直前演習 学校専売）", yozemi: "代ゼミ（白本）", toshin: "東進（実戦問題集）"};
     const mkOrder = Object.keys(MAKERS), makerBooks = () => {
       const rank = b => mkOrder.includes(b.id) ? mkOrder.indexOf(b.id) : 99;
       return WBD.books.filter(b => !packSet(b.id)).map((b, i) => [b, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);

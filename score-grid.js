@@ -358,7 +358,7 @@
     el.append(h("p", {class: "sg-note", text: "読み込み中…"}));
 
     function build(cfg) {
-      cfg.books.forEach(function (b) { if (b.id === "plearnsc") b.group = "予想問題集"; });   // 直前演習は、7回分などを解く本なので「予想問題集」の棚
+      cfg.books.forEach(function (b) { if (b.id === "plearnsc" || b.id === "psundaiv") { b.group = "予想問題集"; b.roundsBy = b.roundsBy || {}; } });   // 直前演習とパックVは、何回分も解く本なので「予想問題集」の棚（roundsBy があると、回の数を roundCount で決める）
       S.cfg = cfg; CFGROUND = cfg.roundMax || 6;
       S.tables = buildTables(cfg);
       var savedAvg = sget("grid-avg");
