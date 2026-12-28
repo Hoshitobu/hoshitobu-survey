@@ -949,7 +949,7 @@ function goukeiCard() {
       const nm = td(r.book); if (r.round !== null) { const n = document.createElement("span"); n.style.whiteSpace = "nowrap"; n.textContent = `第${r.round}回`; nm.append(" ", n); }
       tr.append(nm, g);
       r.v.forEach((v, i) => {
-        const s = subs[i], c = mass(v.length === 1 ? v[0].toFixed(1) : String(Math.round(v[0])), v[0], r.old && s === "情報I" ? null : H[i]);
+        const s = subs[i], c = mass(v.length === 1 ? v[0].toFixed(1) : String(Math.round(v[0])), v[0], H[i]);
         if (r.old) { const o = s === "情報I" ? "※" : s === "数学IIBC" ? "IIB" : SHAKAI_OLD[s]; if (o) c.append(small(o === "政治・経済" ? "政経" : o)); }
         tr.append(c);
       });
