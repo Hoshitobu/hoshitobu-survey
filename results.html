@@ -121,19 +121,23 @@
   #practice .card h2:focus { outline: 0; }
   #practice .card { scroll-margin-top: calc(var(--hdr-h, 0px) + 8px); }
   /* 全科目の合計：科目ごとに1列、マスの色は偏差値 */
-  :root { --h2: #bfe6da; --h1: #e3f4ef; --l1: #f9ecae; --l2: #f8d2c2; --l3: #ec9f8f; }   /* 緑・黄・赤（どのぐらい低いかがひと目で分かる。2026-12-28 本人）。長く見ても疲れにくいよう、鮮やかさを落とし、真ん中は無色 */
-  @media (prefers-color-scheme: dark) { :root { --h2: #1a4c43; --h1: #122a26; --l1: #4d4318; --l2: #51261e; --l3: #7c3027; } }
+  /* 偏差値50の緑がふつう。下がると40で黄、30以下で赤。上がると70以上で青（5ずつ9段。2026-12-28 本人）。長く見ても疲れにくいよう、鮮やかさは落とす */
+  :root { --g0: #efa094; --g1: #f6c599; --g2: #fbe99c; --g3: #e0e9b5; --g4: #c3e8cc; --g5: #bbe0d6; --g6: #b3d8e0; --g7: #abd0e9; --g8: #a3c8f2; --mark: #3c414b; }
+  @media (prefers-color-scheme: dark) { :root { --g0: #7e2c29; --g1: #774624; --g2: #6d5c1c; --g3: #49552d; --g4: #1d4c36; --g5: #1d4f4d; --g6: #1f5263; --g7: #225479; --g8: #26558f; --mark: #ccd0d9; } }
   .goukei-sel { max-width: 480px; margin: 8px 0; }
   .goukei-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 12px 0 8px; font-size: 13px; color: var(--sub); }
-  .goukei-legend span { padding: 2px 10px; border-radius: 6px; border: 1px solid var(--line-strong); color: var(--ink); }
-  .goukei-legend .h2, #practice .mtx td.h2 { background: var(--h2); }
-  .goukei-legend .h1, #practice .mtx td.h1 { background: var(--h1); }
-  .goukei-legend .l1, #practice .mtx td.l1 { background: var(--l1); }
-  .goukei-legend .l2, #practice .mtx td.l2 { background: var(--l2); }
-  .goukei-legend .l3, #practice .mtx td.l3 { background: var(--l3); }
-  #practice .mtx td:is(.h2, .h1, .l1, .l2, .l3) small { color: var(--mark); }
-  :root { --mark: #454a55; }
-  @media (prefers-color-scheme: dark) { :root { --mark: #c3c8d2; } }
+  .goukei-legend .bar { display: inline-flex; border-radius: 6px; overflow: hidden; color: var(--ink); }
+  .goukei-legend .bar span { min-width: 34px; padding: 3px 5px; text-align: center; white-space: nowrap; }
+  .goukei-legend .g0, #practice .mtx td.g0 { background: var(--g0); }
+  .goukei-legend .g1, #practice .mtx td.g1 { background: var(--g1); }
+  .goukei-legend .g2, #practice .mtx td.g2 { background: var(--g2); }
+  .goukei-legend .g3, #practice .mtx td.g3 { background: var(--g3); }
+  .goukei-legend .g4, #practice .mtx td.g4 { background: var(--g4); }
+  .goukei-legend .g5, #practice .mtx td.g5 { background: var(--g5); }
+  .goukei-legend .g6, #practice .mtx td.g6 { background: var(--g6); }
+  .goukei-legend .g7, #practice .mtx td.g7 { background: var(--g7); }
+  .goukei-legend .g8, #practice .mtx td.g8 { background: var(--g8); }
+  #practice .mtx td:is(.g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7, .g8) small { color: var(--mark); }
   .goukei-wide { margin-left: calc(-1 * (var(--label) + var(--gap))); }
   #practice .mtx th, #practice .mtx td { padding: 10px 7px; text-align: center; vertical-align: top; white-space: nowrap; font-variant-numeric: tabular-nums; }
   #practice .mtx th { font-size: 13px; }
@@ -699,7 +703,7 @@ function yosouTd(r) {
   if (y) { const s = document.createElement("small"); s.textContent = y.length > 1 ? `±${y[1]}` : "公表"; el.append(s); }
   return el;
 }
-// 購入リンク（Amazon の紹介リンク）。予想問題集は、その科目の表で最初に出る回（ふつうは第1回）にだけ、パックは市販の物にだけ付ける。本番の2日め（1/17）からは出さない（books.js と同じ）
+// 購入リンク。予想問題集は、その科目の表で最初に出る回（ふつうは第1回）にだけ、予想問題集のページ（books.html）へ送る（2026-12-28 本人）。パックは市販の物にだけ、Amazon の紹介リンクを付ける。本番の2日め（1/17）からは出さない（books.js と同じ）
 const BUY_UNTIL = new Date("2027-01-17T00:00:00+09:00");
 function buyLinks(rows) {
   const out = new Map(), used = new Set(), sb = ((CONFIG && CONFIG.subjects) || []).find(x => rows[0] && x.name === rows[0].subject);
@@ -707,11 +711,12 @@ function buyLinks(rows) {
   const books = (window.HOSHITOBU_BOOKS || {})[sb.id] || {}, packs = window.HOSHITOBU_PACKS || {};
   rows.forEach(r => {
     const bk = CONFIG.books.find(x => x.name === r.book), id = bk && bk.id;
-    const b = !id ? null : {pzkai: packs.zkai, psundai: packs.sundai, pkawai: packs.kawai}[id] || (["sundai", "kawai", "zkai"].includes(id) ? books[id] : null);
+    const b = !id ? null : {pzkai: packs.zkai, psundai: packs.sundai, pkawai: packs.kawai}[id] || (books[id] ? bookPage(id) : null);
     if (b && !used.has(id)) { used.add(id); out.set(r, b); }
   });
   return out;
 }
+const bookPage = id => ["sundai", "kawai", "zkai"].includes(id) ? {page: id, title: {sundai: "駿台（青本）", kawai: "河合（黒本）", zkai: "Z会（緑本）"}[id]} : null;
 // 市販のパックは全科目の合計の表にも付ける（1冊に全科目が入っている）
 function buyPack(book) {
   const bk = ((CONFIG && CONFIG.books) || []).find(x => x.name === book), packs = window.HOSHITOBU_PACKS || {};
@@ -719,6 +724,7 @@ function buyPack(book) {
 }
 function buyLink(b) {
   const a = document.createElement("a"), pr = document.createElement("small");
+  if (b.page) { a.className = "buy"; a.href = `books.html?pub=${b.page}#subjects`; a.textContent = "本を見る →"; a.setAttribute("aria-label", `${b.title}の予想問題集を、科目ごとに見る`); return a; }
   a.className = "buy"; a.href = b.url; a.target = "_blank"; a.rel = "sponsored noopener noreferrer";
   a.setAttribute("aria-label", `PR ${b.title}をAmazonで見る（別の窓で開きます）`);
   pr.textContent = "PR"; a.append(pr, "Amazon ↗");
@@ -726,7 +732,7 @@ function buyLink(b) {
 }
 function table(rows, firstCols, view) {
   const buy = view === "bands" ? new Map() : buyLinks(rows);
-  if (buy.size) $("buyNote").hidden = false;
+  if ([...buy.values()].some(b => !b.page)) $("buyNote").hidden = false;
   const yosou = view !== "bands" && rows.some(yosouOf);
   const wrap = document.createElement("div");
   wrap.className = "tablewrap";
@@ -915,7 +921,7 @@ function goukeiCard() {
     });
   }
   const small = t => { const e = document.createElement("small"); e.textContent = t; return e; };
-  const mass = (text, v, h, cls) => { const p = h ? Math.round(h(v)) : null, c = td(text, `${cls || ""} ${p === null || (p >= 45 && p < 55) ? "" : p >= 60 ? "h2" : p >= 55 ? "h1" : p >= 40 ? "l1" : p >= 30 ? "l2" : "l3"}`.trim()); if (h) c.append(small(p < 20 ? "20未満" : p > 80 ? "80超" : String(p))); return c; };
+  const mass = (text, v, h, cls) => { const p = h ? Math.round(h(v)) : null, c = td(text, `${cls || ""} ${p === null ? "" : "g" + Math.max(0, Math.min(8, Math.round((h(v) - 30) / 5)))}`.trim()); if (h) c.append(small(p < 20 ? "20未満" : p > 80 ? "80超" : String(p))); return c; };
   function draw() {
     const now = GOUKEI[GOUKEI.course], sha = now.shakai.split(","), subs = ["英語R", "英語L", "数学IA", "数学IIBC", "国語", "情報I", ...now.rika.split(","), ...sha];
     const rows = goukeiRows(subs), wrap = document.createElement("div"), t = document.createElement("table"), head = document.createElement("tr"); wrap.className = "tablewrap mtx";
@@ -923,9 +929,9 @@ function goukeiCard() {
     if (!rows.length) { const p = document.createElement("p"); p.className = "note"; p.textContent = "この組み合わせで、全科目の予想がそろった回は、まだありません。"; body.append(p); return; }
     const {each: H, total: HT} = monosashi(subs, rows);
     const lg = document.createElement("p"); lg.className = "goukei-legend"; lg.append("マスの下の数字は、2021〜2026年の過去問の中での偏差値。高いほど、平均点が高い回です。色：");
-    [["h2", "60以上"], ["h1", "55〜59"], ["", "45〜54"], ["l1", "40〜44"], ["l2", "30〜39"], ["l3", "29以下"]].forEach(([c, x]) => { const e = document.createElement("span"); e.className = c; e.textContent = x; lg.append(e); });
+    const bar = document.createElement("span"); bar.className = "bar"; ["30以下", "35", "40", "45", "50", "55", "60", "65", "70以上"].forEach((x, i) => { const e = document.createElement("span"); e.className = "g" + i; e.textContent = x; bar.append(e); }); lg.append(bar);
     head.append(th("問題集"), th("合計"), ...subs.map(x => th(GNAME[x] || x))); t.append(head);
-    const pr = rows.some(r => buyPack(r.book)); if (pr) { head.append(th("", "buyhead")); $("buyNote").hidden = false; }
+    const pr = new Date() < BUY_UNTIL; if (pr) head.append(th("", "buyhead")); if (rows.some(r => buyPack(r.book))) $("buyNote").hidden = false;
     const kugiri = x => { const tr = document.createElement("tr"), c = document.createElement("td"), n = document.createElement("span"); n.textContent = x; c.append(n); tr.className = "shelf"; c.colSpan = head.children.length; tr.append(c); t.append(tr); };
     let shelf = "", done = false;
     const matome = () => {
@@ -934,7 +940,7 @@ function goukeiCard() {
       l.forEach(r => {
         const tr = document.createElement("tr"); tr.append(td(r.book), r.total === null ? td("—", "goukei") : mass("約" + Math.round(r.total), r.total, HT, "goukei"));
         r.v.forEach((x, i) => { if (!x) { tr.append(td("—")); return; } const c = mass(x.m.toFixed(1), x.m, H[i]); c.append(small(x.n + "回")); tr.append(c); });
-        if (pr) tr.append(td("")); t.append(tr);
+        if (pr) { const c = document.createElement("td"), bk = CONFIG.books.find(x => x.name === r.book), b = bk && bookPage(bk.id); c.className = "buycell"; if (b) c.append(buyLink(b)); tr.append(c); } t.append(tr);
       });
     };
     rows.forEach(r => {

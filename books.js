@@ -238,7 +238,14 @@
       var m = ev.target.closest(".bl-more");
       if (m) { var open = m.getAttribute("aria-expanded") !== "true"; m.setAttribute("aria-expanded", String(open)); document.getElementById(m.getAttribute("aria-controls")).hidden = !open; }
     });
+    // みんなの集計から ?pub=sundai#subjects で来たときは、その出版社を選んだ形で、この場所を出す
+    var q = /[?&]pub=(sundai|kawai|zkai)(&|$)/.exec(location.search); if (q) setPub(q[1]);
     draw();
+    if (q && location.hash === "#subjects") {
+      var sec = document.getElementById("subjects"), moved = false, go2 = function () { if (sec && !moved) sec.scrollIntoView({behavior: "instant", block: "start"}); };
+      ["wheel", "touchstart", "keydown"].forEach(function (e) { addEventListener(e, function () { moved = true; }, {passive: true, once: true}); });
+      [60, 500, 1200].forEach(function (ms) { setTimeout(go2, ms); });   // 上の表紙の画像があとから入って、場所がずれるため
+    }
   }
 
   // mode: "A"（点数を入れたあと）・"T"（タブ）の組み合わせ。ページは "AT" で呼ぶ。now は見本で日付を変えて確かめるため。

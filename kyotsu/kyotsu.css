@@ -147,11 +147,15 @@ main .sg[data-score-grid] .sg-in { height: 48px; font-size: 22px; font-weight: 7
 /* トップの先頭（絵・見出し・ボタン・机）は home.css */
 
 /* 平均点の表：得点率で背景色（高い＝緑、低い＝橙。得点を入れる表の藍とは分ける） */
-:root { --r-hi: #bfe6da; --r-mid: #f9ecae; --r-lo: #f8d2c2; --r-ink: #15171c; }
-@media (prefers-color-scheme: dark) { :root { --r-hi: #1a4c43; --r-mid: #4d4318; --r-lo: #7c3027; --r-ink: #f1f2f6; } }
+:root { --r-hi: #abd0e9; --r-n: #c3e8cc; --r-mid: #fbe99c; --r-lo: #efa094; --r-ink: #15171c; }
+@media (prefers-color-scheme: dark) { :root { --r-hi: #225479; --r-n: #1d4c36; --r-mid: #6d5c1c; --r-lo: #7e2c29; --r-ink: #f1f2f6; } }
 .matrix td.r-hi { background: var(--r-hi); }
 .matrix td.r-mid { background: var(--r-mid); }
 .matrix td.r-lo { background: var(--r-lo); }
+.matrix td:has(.m-pct):not(.r-hi, .r-mid, .r-lo) { background: var(--r-n); }
+.matrix td:has(.m-pct):not(.r-hi, .r-mid, .r-lo) a, .matrix td:has(.m-pct):not(.r-hi, .r-mid, .r-lo) .m-pct, .matrix td:has(.m-pct):not(.r-hi, .r-mid, .r-lo) .m-old { color: var(--r-ink); }
+.matrix td:has(.m-pct):not(.r-hi, .r-mid, .r-lo) a { font-weight: 700; }
+.rate-legend .lg:not(.r-hi, .r-mid, .r-lo) { background: var(--r-n); border-color: transparent; }
 .matrix td.r-hi a, .matrix td.r-mid a, .matrix td.r-lo a { color: var(--r-ink); font-weight: 700; }
 .matrix td .m-pct { display: block; font-size: 12px; line-height: 1.3; color: var(--sub); font-weight: 400; }
 .matrix td.r-hi .m-pct, .matrix td.r-mid .m-pct, .matrix td.r-lo .m-pct { color: var(--r-ink); }
