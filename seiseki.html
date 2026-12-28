@@ -65,10 +65,11 @@
 .sj-tbl thead th { font-size: 12px; color: var(--sub); font-weight: 400; }
 .sj-tbl td:nth-child(n+3), .sj-tbl thead th:nth-child(n+3) { text-align: right; }
 .sj-tbl:not(.is-all) th:nth-child(1) { width: 5.6em; } .sj-tbl:not(.is-all) th:nth-child(3) { width: 5.4em; } .sj-tbl:not(.is-all) th:nth-child(4) { width: 3.6em; } .sj-tbl:not(.is-all) th:nth-child(5) { width: 7.4em; }
-.sj-tbl.is-all th:nth-child(2) { width: 4.2em; } .sj-tbl.is-all th:nth-child(3) { width: 4.6em; } .sj-tbl.is-all th:nth-child(4) { width: 3em; } .sj-tbl.is-all th:nth-child(n+5) { width: 6.4em; }
+.sj-tbl.is-all thead th:nth-child(n+2) { width: 6em; }
+.sj .sj-tbl.is-all tbody td { font-size: 16px; font-weight: 700; white-space: nowrap; } .sj-tbl.is-all tbody th small { display: block; font-size: 12px; font-weight: 400; color: var(--faint); }
 .sj-3y { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
 .sj-3y dt { font-size: 13px; color: var(--sub); } .sj-3y dd { margin: 2px 0 0; font-size: 30px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; } .sj-3y small { font-size: 12px; color: var(--faint); }
-.sj-tbl tfoot th, .sj-tbl tfoot td { border-top: 2px solid var(--line); } .sj-tbl tfoot td { text-align: right; } .sj-tbl tfoot b { font-size: 16px; } .sj-tbl tfoot small { display: block; font-size: 12px; color: var(--faint); }
+.sj-tbl tfoot th, .sj-tbl tfoot td { border-top: 2px solid var(--line); } .sj-tbl tfoot td { text-align: right; } .sj-tbl tfoot b { font-size: 16px; } .sj-tbl tfoot small { display: block; white-space: nowrap; letter-spacing: -.03em; font-size: 12px; color: var(--faint); }
 .sj-tbl.is-all td:nth-child(n+2), .sj-tbl.is-all thead th:nth-child(n+2) { text-align: right; }
 .sj-tbl.is-all td:nth-child(2) { text-align: right; }
 .sj .sj-tbl td { white-space: normal; font-weight: 400; }
@@ -223,7 +224,7 @@
   <div>
     <div id="ktBox"></div>
     <table class="sj-tbl is-all">
-      <thead><tr><th>科目</th><th>最新の点</th><th>偏差値</th><th>回数</th><th>2026年なら</th><th>2025年なら</th><th>2024年なら</th></tr></thead>
+      <thead><tr><th>科目</th><th>2026年なら</th><th>2025年なら</th><th>2024年なら</th></tr></thead>
       <tbody id="sjAll"></tbody>
       <tfoot id="sjAllSum"></tfoot>
     </table>

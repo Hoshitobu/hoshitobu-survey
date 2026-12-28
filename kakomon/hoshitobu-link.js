@@ -59,18 +59,23 @@
     // 回答フォーム（index.html）で入れたニックネーム・ランキング掲載も引き継ぐ
     nickname: ls.get("hoshitobu-link:nickname") ?? ls.get("hoshitobu-survey:nickname") ?? "",
     ranking: (ls.get("hoshitobu-link:ranking") ?? ls.get("hoshitobu-survey:ranking")) === "1",
+    grade: ls.get("hoshitobu-link:grade") ?? ls.get("hoshitobu-survey:grade") ?? "",   // 現役・浪人（任意）
     consent: ls.get("hoshitobu-link:consent") === "1",
     auto: ls.get("hoshitobu-link:auto") === "1",
   });
   L.saveProfile = p => {
     for (const k of ["code", "band", "nickname"]) if (p[k] !== undefined) ls.set("hoshitobu-link:" + k, String(p[k] || ""));
     for (const k of ["ranking", "consent", "auto"]) if (p[k] !== undefined) ls.set("hoshitobu-link:" + k, p[k] ? "1" : "");
+    // 現役・浪人は、そのコードの全部の点に付くので、マス目の側の控えもそろえる
+    if (p.grade !== undefined) for (const k of ["hoshitobu-link:grade", "hoshitobu-survey:grade"]) ls.set(k, String(p.grade || ""));
   };
   /** この端末から、その問題集・科目・回を点数集計に送ったことがあるか（目標点・目標時間は送った人にだけ見せる） */
   L.hasSent = (subjectName, bookName, round) => L.mine().some(m => m.subject === subjectName && m.book === bookName &&
     (m.round === null || m.round === undefined ? !round : m.round === round));
   // この端末から送った記録（集計ページの「あなたの記録」と同じ形）
   L.mine = () => { try { return JSON.parse(ls.get("hoshitobu-link:mine") || "[]"); } catch (e) { return []; } };
+
+  const jstDay = t => new Date(t + 9 * 3600000).toISOString().slice(0, 10);   // 日本時間の日付
 
   /** 点数集計に送る。rows は点数集計の形（{subject, book, round?, score, sections?}） */
   L.send = async rows => {
@@ -81,9 +86,19 @@
     if (!rows.length) throw new Error("点数集計に送れる記録がありません");
     const wait = 3500 - (Date.now() - OPENED);   // 点数集計は、開いてすぐの送信を受け付けない
     if (wait > 0) await new Promise(r => setTimeout(r, wait));
+    // 解いた日と現役・浪人は、点数集計が受け付けるとき（config の solvedDate・grades）だけ送る。solvedAt は演習の記録の時刻で、そのままは送らない
+    const newer = await L.config().catch(() => null);
+    const today = jstDay(Date.now()), first = newer && newer.limits && newer.limits.minMonth ? newer.limits.minMonth + "-01" : "2000-01-01";
+    rows = rows.map(({solvedAt, ...r}) => {
+      const t = Date.parse(solvedAt);
+      if (newer && newer.solvedDate && isFinite(t)) { const d = jstDay(t); if (d >= first && d <= today) r.month = d; }
+      return r;
+    });
+    const grade = newer && (newer.grades || []).some(g => g.id === p.grade) ? p.grade : "";
     const body = {mode: "practice", code: p.code, band: p.band, ranking: !!p.ranking && !!p.nickname,
                   website: "", fillMs: Date.now() - OPENED, rows};
     if (p.nickname) body.nickname = p.nickname;
+    if (grade) body.grade = grade;
     const res = await L.post(body);
     if (!res.ok) throw new Error(res.error || "送信できませんでした");
     const cfg = await L.config();
@@ -91,7 +106,8 @@
     for (const r of rows) {
       const s = cfg.subjects.find(x => x.id === r.subject), b = cfg.books.find(x => x.id === r.book);
       mine.push({kind: "practice", subject: s ? s.name : r.subject, book: b ? b.name : r.book,
-                 round: r.round === undefined ? null : r.round, score: r.score, at, sections: r.sections || null});
+                 round: r.round === undefined ? null : r.round, score: r.score, at, sections: r.sections || null,
+                 code: p.code, solved: r.month, grade: grade || undefined});
     }
     ls.set("hoshitobu-link:mine", JSON.stringify(mine.slice(-300)));
     // 公開サイトでは、集計ページの「あなたの記録・成績表」にも出るように、回答フォームと同じ場所にも残す
@@ -102,6 +118,7 @@
       if (!ls.get("hoshitobu-survey:code")) ls.set("hoshitobu-survey:code", p.code);
     } catch (e) {}
     STATS = null;   // 次に見るときは新しい集計を読む
+    try { window.dispatchEvent(new Event("hoshitobu-mine")); } catch (e) {}
     return res;
   };
 
@@ -219,6 +236,7 @@
     if (!s || !s.subjectId || !s.bookId) return [];
     const row = {subject: s.subjectId, book: s.bookId, score: Math.round(rec.total)};
     if (s.round) row.round = s.round;
+    if (rec.at) row.solvedAt = rec.at;   // 解いた日（send が month に直す）
     const sec = exam.mode === "sections";
     // 大問ごと：時間をはかっていれば、その大問にかけた分（min）も送る（目標時間に使う）。1分に満たない大問は
     // たどり着けなかったものとして、時間は送らない

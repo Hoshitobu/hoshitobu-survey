@@ -223,5 +223,5 @@ body[data-page] .page-title .title-act { margin-top: 8px; }
   .page-toc, .mae { padding-left: 0; }
 }
 @media (min-width: 1000px) { .mini dl { grid-template-columns: 5.5em minmax(0, 1fr) 5.5em minmax(0, 1fr); } }
-.zen .han { display: block; font-size: 16px; } .zen .han strong { font-size: 34px; line-height: 1.2; margin: 0 2px 0 6px; }
-.zen .zen-3y { display: block; } .zen .zen-3y > span { display: inline-block; margin-right: 12px; white-space: nowrap; }
+.zen .zen-up { display: block; }
+#zenOut .zen-3y { display: block; white-space: normal; } .zen .zen-3y > span { display: inline-block; margin-right: 12px; white-space: nowrap; }

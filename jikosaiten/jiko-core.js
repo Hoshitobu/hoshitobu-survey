@@ -574,16 +574,20 @@
         var bx = $("sendBox"), p = L.profile();
         bx.innerHTML = '<p class="note">はじめて送るときだけ、次を決めてください。</p><p class="note">読みこんでいます…</p>';
         L.config().then(function (cfg) {
+          var grades = needBand && cfg.grades && cfg.grades.length ? cfg.grades : null;
           bx.innerHTML = '<div class="js-form">' +
             (needBand ? '<label class="ttl">学力帯（直近の模試の偏差値）<select data-r="band"><option value="">選んでください</option>' +
               cfg.bands.map(function (b) { return '<option value="' + esc(b.id) + '"' + (p.band === b.id ? " selected" : "") + ">" + esc(b.label) + "</option>"; }).join("") + "</select></label>" : "") +
+            (grades ? '<label class="ttl">現役・浪人（任意）<select data-r="grade"><option value="">選んでください</option>' +
+              grades.map(function (g) { return '<option value="' + esc(g.id) + '"' + (p.grade === g.id ? " selected" : "") + ">" + esc(g.label) + "</option>"; }).join("") + "</select></label>" : "") +
+            (cfg.grades || cfg.solvedDate ? '<p class="note">現役・浪人と解いた日は、入れた分だけ一緒に送ります。</p>' : "") +
             '<label class="consent"><input type="checkbox" data-r="consent"' + (p.consent ? " checked" : "") + '><span>点数は匿名で集計し、YouTube『星飛ぶ』の動画で使用します。<b>名前・学校名などの個人情報は送りません。</b>（同意する）</span></label>' +
             '<button type="button" class="primary" data-r="profGo">決めて送る</button></div>';
           $("profGo").addEventListener("click", function () {
             var band = needBand ? $("band").value : p.band;
             if (needBand && !band) { toast("学力帯を選んでください", true); return; }
             if (!$("consent").checked) { toast("同意にチェックを入れてください", true); return; }
-            L.saveProfile({band: band || "", consent: true, code: L.CODE_RE.test(p.code) ? p.code : L.newCode()});
+            L.saveProfile({band: band || "", consent: true, code: L.CODE_RE.test(p.code) ? p.code : L.newCode(), grade: grades ? $("grade").value : undefined});
             bx.innerHTML = "";
             sendFlow();
           });

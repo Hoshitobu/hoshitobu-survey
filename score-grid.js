@@ -8,6 +8,7 @@
  *   <div data-score-grid data-books="honshi2025,tsuishi2025" data-subjects="chem"></div>   … 行・列を固定（選ぶ欄は出ない）
  *
  * 属性: data-books=問題集の id（カンマ区切り。行になる。予想問題集は第1回〜の行に展開）/ data-subjects=科目の id（列）/ data-avg="1"|"0"（平均の表示の初期値）
+ * 解いた日・現役と浪人（2026-12-29 持ち主）：config に solvedDate / grades があるときだけ欄を出し、rows の month と grade を送る。まとめて直すのは kaita.js。
  * JS: ScoreGrid.mount(el, {books, subjects, avg}) / ScoreGrid.refresh()（この端末の「送った記録」を読み直して描き直す）
  * 大問ごと（2026-12-28 利用者の要望）：マスを押すと下に「大問ごとに入れる」が出る。大問の合計がマスに入り、送る行に sections が付く（quick-entry.js と同じ形）。
  * kakomon.html に依存しない。「はじめに」へのリンクは、このスクリプト自身の場所から見た kakomon.html?view=quick。
@@ -37,6 +38,12 @@
   var sget = function (k) { try { return localStorage.getItem(P + k); } catch (e) { return null; } };
   var sset = function (k, v) { try { localStorage.setItem(P + k, v); } catch (e) { /* 保存できなくても使える */ } };
   var lget = function (k) { try { return localStorage.getItem("hoshitobu-link:" + k); } catch (e) { return null; } };
+  var lset = function (k, v) { try { localStorage.setItem("hoshitobu-link:" + k, v); } catch (e) { /* 保存できなくても使える */ } };
+  var KAITA_URL = near("kakomon.html?view=quick#kaita");
+  function jstDay(t) { return new Date(t + 9 * 3600000).toISOString().slice(0, 10); }   // 日本時間の日付
+  function minDay(cfg) { return cfg.limits && cfg.limits.minMonth ? cfg.limits.minMonth + "-01" : "2000-01-01"; }
+  function dayOk(cfg, d) { return /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= minDay(cfg) && d <= jstDay(Date.now()); }
+  function mineChanged() { try { window.dispatchEvent(new Event("hoshitobu-mine")); } catch (e) { /* 古いブラウザ */ } }
 
   function newCode() {
     var a = new Uint32Array(6);
@@ -222,9 +229,11 @@
     cells.forEach(function (c) { keys[mineKey(c.subject.name, c.book.name, c.round)] = true; });
     mine = mine.filter(function (r) { return !(r && r.kind === "practice" && keys[mineKey(r.subject, r.book, r.round)]); });  // 上書きは1件にまとめる
     cells.forEach(function (c) {
-      mine.push({kind: "practice", subject: c.subject.name, book: c.book.name, round: c.round === null ? null : c.round, score: c.score, at: at, sections: c.sections || null, code: code || undefined});
+      mine.push({kind: "practice", subject: c.subject.name, book: c.book.name, round: c.round === null ? null : c.round, score: c.score, at: at, sections: c.sections || null, code: code || undefined,
+        solved: c.solved || undefined, grade: c.grade || undefined});
     });
     sset("mine", JSON.stringify(mine.slice(-300)));
+    mineChanged();
   }
   // 取り消し：送った記録（この端末の控え）から、そのマスの分をすべて消す。取り消した時刻を残す（集計は取り消し後の最新を読むため）
   function findMine(subjectName, bookName, round) {
@@ -235,7 +244,13 @@
   function removeMine(subjectName, bookName, round) {
     var k = mineKey(subjectName, bookName, round);
     sset("mine", JSON.stringify(readMine().filter(function (r) { return !(r && r.kind === "practice" && mineKey(r.subject, r.book, r.round) === k); })));
+    // 解いた直後に送った分の控えからも消す（残ると、日付をまとめて入れる一覧に出る）
+    try {
+      var lk = JSON.parse(lget("mine") || "[]");
+      lset("mine", JSON.stringify(lk.filter(function (r) { return !(r && r.kind === "practice" && mineKey(r.subject, r.book, r.round) === k); })));
+    } catch (e) { /* 読めなくてもよい */ }
     sset("wdAt", String(Date.now()));
+    mineChanged();
   }
   function undoStyle() {
     if (document.head.querySelector("#sg-undo-style")) return;
@@ -320,7 +335,7 @@
       if (!best || t > best.t) best = {t: t, total: r.total};
     });
     if (!best || best.total < 0 || best.total > mx || Math.floor(best.total) !== best.total) return null;
-    return best.total;
+    return {total: best.total, t: best.t};
   }
   function solveHref(eid) { return near("kakomon.html?exam=" + encodeURIComponent(eid)); }
 
@@ -545,6 +560,13 @@
       ui.msg = h("div", {class: "sg-msg", role: "alert"});
       ui.status = h("div", {class: "sg-status", "aria-live": "polite"});
       ui.send = h("button", {type: "button", class: "sg-btn", on: {click: send}}, "入れたマスをまとめて送る");
+      ui.date = null;
+      if (S.cfg.solvedDate) {   // この回に送るマスに付ける日付（任意）
+        ui.date = h("input", {type: "date", min: minDay(S.cfg), max: jstDay(Date.now()), "aria-label": "解いた日（任意）"});
+        el.append(h("div", {class: "sg-date"},
+          h("label", {class: "sg-f"}, h("span", {text: "解いた日（任意）"}), ui.date),
+          h("p", {class: "sg-note", text: "解いた日がわかると、本番なら何点かの予想に使えます。演習で記録した点は、その記録の日を送ります。"})));
+      }
       el.append(h("div", {class: "sg-actions"}, ui.send, ui.status), ui.msg);
 
       el.append(profileBox());
@@ -581,6 +603,17 @@
       ui.band = h("select", {"aria-label": "学力帯"}, option("", "選んでください"));
       cfg.bands.forEach(function (b) { ui.band.append(option(b.id, b.label)); });
       ui.band.value = band;
+      ui.grade = null;
+      if (cfg.grades && cfg.grades.length) {   // 現役・浪人（任意）。config に無いあいだは出さない
+        ui.grade = h("select", {"aria-label": "現役・浪人"}, option("", "選んでください"));
+        cfg.grades.forEach(function (g) { ui.grade.append(option(g.id, g.label)); });
+        var gr = sget("grade"); if (gr === null) gr = lget("grade") || "";
+        ui.grade.value = gr; if (ui.grade.selectedIndex < 0) ui.grade.value = "";
+        ui.grade.addEventListener("change", function () { sset("grade", ui.grade.value); lset("grade", ui.grade.value); sumUp();
+          var q = document.getElementById("grade"); if (q) q.value = ui.grade.value;   // 詳しい入力の欄もそろえる
+          mineChanged();
+        });
+      }
       ui.pass = cfg.passphraseRequired ? h("input", {type: "text", autocomplete: "off", "aria-label": "合言葉"}) : null;
       if (ui.pass) ui.pass.value = sget("passphrase") || "";
       ui.hp = h("input", {tabindex: "-1", autocomplete: "off", "aria-hidden": "true"});
@@ -606,13 +639,15 @@
 
       var consentLine = h("label", {class: "sg-chk sg-consent"}, ui.consent,
         h("span", null, "回答は匿名で集計し、YouTube『星飛ぶ』の動画で使用します。名前・学校名などの個人情報は入力しないでください（同意する）。",
+          cfg.grades || cfg.solvedDate ? "現役・浪人と解いた日は、入れた分だけ一緒に送ります。" : null,
           h("a", {href: INTRO_URL, text: "くわしく"})));
       ui.prof = h("details", {class: "sg-prof"},
         h("summary", null, h("span", {text: "送る人の情報"}), ui.sum),
         h("div", {class: "sg-prof-body"},
           consentLine,
           h("div", {class: "sg-two"},
-            h("label", {class: "sg-f"}, h("span", {text: "学力帯（直近の模試の偏差値）"}), h("div", {class: "sg-sel"}, ui.band))),
+            h("label", {class: "sg-f"}, h("span", {text: "学力帯（直近の模試の偏差値）"}), h("div", {class: "sg-sel"}, ui.band)),
+            ui.grade ? h("label", {class: "sg-f sg-grade"}, h("span", {text: "現役・浪人（任意）"}), h("div", {class: "sg-sel"}, ui.grade)) : null),
           ui.pass ? h("label", {class: "sg-f"}, h("span", {text: "合言葉"}), ui.pass) : null,
           h("div", {class: "sg-codeline"}, h("span", {class: "sg-k", text: "回答者コード"}), ui.codeView, ui.copy,
             h("button", {type: "button", class: "sg-link", on: {click: function () { ui.codeWrap.hidden = !ui.codeWrap.hidden; }}}, "別のコードを入力")),
@@ -624,7 +659,8 @@
     }
     function sumUp() {
       var b = S.cfg.bands.find(function (x) { return x.id === ui.band.value; });
-      ui.sum.textContent = (ui.consent.checked && b ? "学力帯 " + b.label : "未設定") + "・コード " + ui.code;
+      var g = ui.grade && (S.cfg.grades.find(function (x) { return x.id === ui.grade.value; }));
+      ui.sum.textContent = (ui.consent.checked && b ? "学力帯 " + b.label : "未設定") + (g ? "・" + g.label : "") + "・コード " + ui.code;
     }
 
     // ---- マス目
@@ -659,7 +695,7 @@
             } else devAll = false;
             // 送った点数が無く、まだ手で入れていないマスには、この端末の演習の記録の点数をあらかじめ入れる（送るのは本人。自動では送らない）
             var auto = sent === undefined && S.drafts[k] === undefined && !S.noAuto[k] ? practiceScore(row, s, mx) : null;
-            var val = S.drafts[k] !== undefined ? S.drafts[k] : sent !== undefined ? String(sent) : auto !== null ? String(auto) : "";
+            var val = S.drafts[k] !== undefined ? S.drafts[k] : sent !== undefined ? String(sent) : auto !== null ? String(auto.total) : "";
             var tag = col.merged ? (s !== col.merged[0] ? h("span", {class: "sg-tag", text: shortOf(s)}) : null) : rowShort(s, row.book) !== shortOf(s) ? h("span", {class: "sg-tag", text: rowShort(s, row.book)}) : null;
             var input = h("input", {class: "sg-in", type: "number", min: 0, max: mx, step: 1, inputmode: "numeric",
               placeholder: String(mx), "aria-label": row.label + " " + s.name + "（" + mx + "点満点）", "data-k": k});
@@ -668,7 +704,7 @@
             input._cell = {row: row, subject: s, key: k, sent: sent, goal: goal};
             var autoTag = null;
             if (auto !== null) {
-              autoN++; input._auto = auto;
+              autoN++; input._auto = auto.total; input._autoAt = auto.t;
               autoTag = h("span", {class: "sg-auto-tag", title: "時間を計って解くで記録した点数です（まだ送っていません）", text: "演習"});
               input._autoTag = autoTag;
             }
@@ -1019,17 +1055,26 @@
       ui.msg.textContent = ""; ui.result.hidden = true;
       var inputs = dirtyInputs();
       if (!inputs.length) { ui.msg.textContent = "送るマスに点数を入れてください"; return; }
-      var bad = null, cells = [];
+      var bad = null, cells = [], cfg = S.cfg, day = "";
+      if (ui.date) {
+        day = ui.date.value;
+        if ((ui.date.validity && ui.date.validity.badInput) || (day && !dayOk(cfg, day)))
+          return void problem("解いた日は、" + minDay(cfg).replace(/-/g, "/") + "から今日までの日付を入れてください", ui.date);
+      }
       inputs.forEach(function (i) {
         var c = i._cell, v = i.value.trim(), max = maxOf(c.subject, c.row.book);
         if (!/^\d+$/.test(v) || +v > max) { i.classList.add("is-bad"); if (!bad) bad = {i: i, max: max, c: c}; return; }
         var list = sectionTpl(c.subject, c.row.book) ? secList(c.key) : [], why = secProblem(list, v);
         if (why) { if (!bad) bad = {i: i, why: why, c: c}; return; }
-        cells.push({subject: c.subject, book: c.row.book, round: c.row.round, score: Number(v), label: c.row.label, key: c.key,
+        var solved = "";
+        if (cfg.solvedDate) {   // 演習の記録から入ったままのマスは、その記録の日
+          if (i._auto !== undefined && S.drafts[c.key] === undefined && v === String(i._auto)) { var ad = jstDay(i._autoAt); solved = dayOk(cfg, ad) ? ad : ""; }
+          else solved = day;
+        }
+        cells.push({subject: c.subject, book: c.row.book, round: c.row.round, score: Number(v), label: c.row.label, key: c.key, solved: solved,
           sections: list.length ? list.map(function (x) { return {q: x.q, score: Number(x.score), max: Number(x.max)}; }) : null});
       });
       if (bad) return void problem(bad.c.row.label + "の" + bad.c.subject.name + "：" + (bad.why || "点数は0〜" + bad.max + "の整数で入れてください"), bad.i);
-      var cfg = S.cfg;
       if (!ui.consent.checked) { ui.prof.open = true; return void problem("送るには、匿名で集計して動画で使うことへの同意が必要です。「送る人の情報」にチェックを入れてください", ui.consent); }
       if (!ui.band.value) { ui.prof.open = true; return void problem("学力帯（直近の模試の偏差値）を選んでください", ui.band); }
       var nick = ui.nick.value.trim();
@@ -1037,6 +1082,8 @@
       var base = {mode: "practice", code: ui.code, band: ui.band.value, ranking: ui.rank.checked, website: ui.hp.value};
       if (nick) base.nickname = nick;
       if (cfg.passphraseRequired) base.passphrase = ui.pass.value;
+      var grade = ui.grade ? ui.grade.value : "";
+      if (grade) { base.grade = grade; cells.forEach(function (c) { c.grade = grade; }); }
       sset("consent", "1"); sset("band", ui.band.value); sset("nickname", nick); sset("ranking", ui.rank.checked ? "1" : "");
       sumUp();
 
@@ -1054,6 +1101,7 @@
               var r = {subject: c.subject.id, book: c.book.id, score: c.score};
               if (c.book.rounds !== "none" && c.round) r.round = c.round;
               if (c.sections) r.sections = c.sections;
+              if (c.solved) r.month = c.solved;
               return r;
             })});
             res = await apiPost(body);
@@ -1082,6 +1130,7 @@
         S.busy = false; ui.send.disabled = false; ui.status.textContent = "";
       }
       if (sentAll.length) {
+        if (ui.date && sentAll.length === cells.length) ui.date.value = "";   // 次に送る分に、同じ日が気づかず付かないように
         renderGrid();
         if (window.hsFx) window.hsFx.toast(sentAll.length + "件の点数を送りました", false, true);   // 結果の表は下に出るので、送れたことを先に短く知らせる
         showResult(sentAll, null);
@@ -1165,6 +1214,7 @@
         h("p", {class: "sg-note"}, "サイト内の平均は、" + minN + "人以上の点数がたまると出ます。全国平均は本試験だけです。",
           h("a", {href: RESULTS_URL, text: "自分の順位と分布を見る →"})));
       adjNoteEls(anyAdjR).forEach(function (el) { r.append(el); });
+      if (S.cfg.solvedDate) r.append(h("p", {class: "sg-note sg-kaita"}, h("a", {href: KAITA_URL, text: "送った点の解いた日を直す →"})));
       if (sent.some(function (c) { return c.book && /^(honshi202[1-6]|day1_2021)$/.test(c.book.id) && c.subject && c.subject.id === "math1a"; })) r.append(ruidaiLine());
     }
 

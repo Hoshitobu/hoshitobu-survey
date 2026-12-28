@@ -1,0 +1,45 @@
+/* 解いた日をまとめて入れる（kaita.js）。色と部品は score-grid.css の .sg をそのまま使う */
+.sg.kt { margin-top: 32px; border-top: 1px solid var(--sg-line); border-bottom: 1px solid var(--sg-line); scroll-margin-top: 16px; }
+.sg.kt > summary { list-style: none; cursor: pointer; position: relative; min-height: 44px; display: flex; align-items: center; padding: 6px 28px 6px 0; font-weight: 700; }
+.sg.kt > summary::-webkit-details-marker { display: none; }
+.sg.kt > summary::after { content: ""; position: absolute; right: 6px; top: 50%; width: 7px; height: 7px; margin-top: -6px;
+  border-right: 1.5px solid var(--sg-faint); border-bottom: 1.5px solid var(--sg-faint); transform: rotate(45deg); }
+.sg.kt[open] > summary::after { transform: rotate(-135deg); margin-top: -2px; }
+.sg .kt-body { padding: 0 0 16px; }
+.sg .kt-grade { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 16px; margin-top: 14px; }
+.sg .kt-grade > .sg-f { flex: 0 0 auto; }
+.sg .kt-grade > .sg-note { flex: 1 1 16em; margin: 0; }
+.sg .kt-grade select { min-height: 44px; }
+.sg .kt-tabs { display: flex; flex-wrap: wrap; margin-top: 16px; }
+.sg .kt-tabs button { min-height: 44px; margin: 0; width: auto; padding: 0 18px; font: inherit; font-size: 16px; cursor: pointer;
+  border: 1px solid var(--sg-line-strong); background: transparent; color: var(--sg-sub); }
+.sg .kt-tabs button:first-child { border-radius: 4px 0 0 4px; }
+.sg .kt-tabs button:last-child { border-radius: 0 4px 4px 0; border-left: 0; }
+.sg .kt-tabs button[aria-pressed="true"] { background: var(--sg-accent-soft); color: var(--sg-accent-ink); font-weight: 700; }
+.sg .kt-g { margin-top: 24px; }
+.sg .kt-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; padding-bottom: 8px; border-bottom: 1px solid var(--sg-line-strong); }
+.sg .kt-head h4 { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.5; min-width: 0; }
+.sg .kt-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 14px; color: var(--sg-sub); }
+.sg .kt-rows { list-style: none; margin: 0; padding: 0; }
+.sg .kt-rows li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin: 0; padding: 8px 0; border-bottom: 1px solid var(--sg-line); }
+.sg .kt-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; flex: 1 1 14em; min-width: 0; }
+.sg .kt-score { font-size: 14px; color: var(--sg-sub); }
+.sg .kt-tag { font-size: 13px; color: var(--sg-faint); }
+.sg .kt-tag.is-new { color: var(--sg-accent-ink); font-weight: 700; }
+.sg .kt-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; }
+.sg .kt-small { min-height: 44px; min-width: 44px; width: auto; margin: 0; padding: 0 12px; font: inherit; font-size: 14px; cursor: pointer;
+  border: 1px solid var(--sg-line-strong); border-radius: 4px; background: transparent; color: var(--sg-sub); }
+.sg .kt-small:disabled, .sg .kt-tabs button:disabled { opacity: .5; cursor: default; }
+.sg input[type="date"].is-bad { border-color: var(--sg-warn); outline: 1px solid var(--sg-warn); }
+.sg .kt-err { margin: 6px 0 0; font-size: 14px; color: var(--sg-warn); }
+.sg .kt-err:empty { display: none; }
+.sg .kt-send { position: sticky; bottom: 8px; z-index: 3; margin-top: 16px; padding: 10px 12px; background: var(--sg-bg); border: 1px solid var(--sg-line-strong); border-radius: 6px; }
+.sg .kt-send .sg-actions { margin: 0; }
+.sg .kt-send .sg-btn { min-height: 44px; }
+.sg .kt-send .sg-msg { margin-top: 6px; }
+@media (max-width: 760px) {
+  .sg .kt-send { bottom: 128px; }   /* 画面の下のタブと「今日 ○分」の上に出す */
+  .sg .kt-ctl { width: 100%; gap: 6px; }
+  .sg .kt-ctl input[type="date"] { width: 9.8em; }
+  .sg .kt-ctl .kt-small { padding: 0 8px; }
+}

@@ -237,8 +237,38 @@ function collect() {
   return ok ? rows : null;
 }
 
+// 現役・浪人（任意）。config に grades があるときだけ、学力帯のとなりに足す（2026-12-29 持ち主）
+function setupGrade() {
+  if (CFG.solvedDate || (CFG.grades && CFG.grades.length)) {
+    const note = document.createElement("div");
+    note.className = "note"; note.textContent = "現役・浪人と解いた日は、入れた分だけ点数と一緒に送ります。";
+    $("consent").closest(".card").append(note);
+  }
+  if (!CFG.grades || !CFG.grades.length) return;
+  const wrap = document.createElement("div");
+  wrap.setAttribute("data-practice-only", "");
+  wrap.hidden = mode !== "practice";
+  const label = document.createElement("label");
+  label.textContent = "現役・浪人（任意）"; label.htmlFor = "grade";
+  const sel = document.createElement("select");
+  sel.id = "grade";
+  sel.append(option("", "選んでください"), ...CFG.grades.map(g => option(g.id, g.label)));
+  let v = store.get("grade");
+  if (v === null) { try { v = localStorage.getItem("hoshitobu-link:grade"); } catch (e) { v = null; } }
+  sel.value = v || "";
+  if (sel.selectedIndex < 0) sel.value = "";
+  sel.addEventListener("change", () => {
+    store.set("grade", sel.value);
+    try { localStorage.setItem("hoshitobu-link:grade", sel.value); } catch (e) { /* 保存できなくても送れる */ }
+    document.querySelectorAll('.sg-prof select[aria-label="現役・浪人"]').forEach(x => { x.value = sel.value; });
+    window.dispatchEvent(new Event("hoshitobu-mine"));
+  });
+  wrap.append(label, sel);
+  $("band").closest(".inline").append(wrap);
+}
+
 // 送信した自分の点数をこの端末に保存する（集計ページで順位・分布上の位置を表示するため）
-function saveMine(rows) {
+function saveMine(rows, code, grade) {
   let mine = [];
   try { mine = JSON.parse(store.get("mine") || "[]"); } catch (e) { mine = []; }
   const at = new Date().toISOString();
@@ -249,9 +279,11 @@ function saveMine(rows) {
       kind: mode, subject: subject.name, book: book ? book.name : "",
       round: r.round === undefined ? null : r.round, score: r.score, at,
       sections: r.sections || null,   // 集計ページの「成績表」で、大問ごとの復習の提案に使う
+      code: code || undefined, grade: grade || undefined,
     });
   }
   store.set("mine", JSON.stringify(mine.slice(-300)));
+  window.dispatchEvent(new Event("hoshitobu-mine"));
 }
 
 async function submit(ev) {
@@ -272,6 +304,7 @@ async function submit(ev) {
     if ($("nickname").value.trim()) body.nickname = $("nickname").value.trim();
     else if (CFG.nickname.required || $("ranking").checked) { msg.textContent = $("ranking").checked ? "ランキングに載せるには、ニックネームを入れてください" : "ニックネームを入れてください"; return; }
     body.ranking = $("ranking").checked;
+    if ($("grade") && $("grade").value) body.grade = $("grade").value;
   }
   if (CFG.passphraseRequired) body.passphrase = $("passphrase").value;
   const rows = collect();
@@ -288,7 +321,7 @@ async function submit(ev) {
       store.set("ranking", $("ranking").checked ? "1" : "");
     }
     if (CFG.passphraseRequired) store.set("passphrase", $("passphrase").value);
-    saveMine(rows);
+    saveMine(rows, body.code, body.grade);
     store.set("consent", "1");
     if (window.ScoreGrid) window.ScoreGrid.refresh();   // 送った点数をマス目にも反映する
     $("done").innerHTML = "";
@@ -342,6 +375,7 @@ async function init() {
   $("nickMax").textContent = CFG.nickname.maxLength;
   $("nickReq").textContent = CFG.nickname.required ? "必須" : "任意";
   $("maxRows").textContent = CFG.limits.maxRows;
+  setupGrade();
   $("passWrap").hidden = !CFG.passphraseRequired;
   $("passphrase").value = CFG.passphraseRequired ? (store.get("passphrase") || "") : "";
   $("modeCard").hidden = !CFG.honbanEnabled;

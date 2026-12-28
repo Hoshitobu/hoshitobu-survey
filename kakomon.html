@@ -18,7 +18,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css?v=20261222b">
 <link rel="stylesheet" href="kakomon/kakomon.css?v=20261228e">
-<link rel="stylesheet" href="score-grid.css?v=20261228a">
+<link rel="stylesheet" href="score-grid.css?v=20261229a">
+<link rel="stylesheet" href="kaita.css?v=20261229a">
 <style>
   /* お知らせ・題字も「左に見出し・右に中身」の2段 */
   .kk-row { display: grid; grid-template-columns: var(--label) minmax(0, 1fr); column-gap: var(--gap); align-items: baseline; }
@@ -157,6 +158,7 @@
   <div id="kakomon"></div>
   <section id="quickPanel" hidden>
         <div class="qk-grid"><div data-score-grid></div></div>
+    <div data-kaita></div>
     <div class="qk-more"><button type="button" class="link" id="detailToggle" aria-expanded="false" aria-controls="detailBox">大問ごと・所要時間も入れる</button>
       <span class="qk-more-note">「その他」の問題集や、本番の自己採点（2027年1月18日から）もこちらです。</span></div>
     <div id="detailBox" hidden>
@@ -271,13 +273,14 @@
 <script src="kakomon/kakomon-data.js?v=20261228a"></script>
 <script src="kakomon/kakomon-series.js?v=20261123a"></script>
 <script src="kakomon/kakomon-pdf.js?v=20261225a"></script>
-<script src="kakomon/hoshitobu-link.js?v=20261202a"></script>
+<script src="kakomon/hoshitobu-link.js?v=20261229a"></script>
 <script src="kakomon/kakomon-adjust.js?v=20261123a"></script>
-<script src="score-grid.js?v=20261228a"></script>
-<script src="quick-entry.js?v=20261227r"></script>
+<script src="score-grid.js?v=20261229a"></script>
+<script src="quick-entry.js?v=20261229a"></script>
+<script src="kaita.js?v=20261229a"></script>
 <script src="plan-store.js?v=20261228a"></script>
 <script src="social.js?v=20261202a"></script>
-<script src="kakomon/kakomon-core.js?v=20261228g"></script>
+<script src="kakomon/kakomon-core.js?v=20261229a"></script>
 <script src="pick-data.js?v=20261222b"></script>
 <script src="pick.js?v=20261222b"></script>
 <script>
@@ -298,6 +301,9 @@
 
   // 点数集計に送れるのは、点数集計にある問題集・科目（kakomon-data.js の survey に書いてある）
   const sendable = exam => !!(exam.survey && exam.survey.bookId && exam.survey.subjectId);
+  // 現役・浪人と解いた日の欄は、点数集計の決まり（config）にあるときだけ出す
+  let KCFG = null;
+  LINK.config().then(c => { KCFG = c; }, () => {});
   const rowsOf = (exam, rec) => LINK.rowsFromKakomon(exam, rec);
   // 全国の数字がない試験（予想問題集・追試・正答率のない年度）は、送ってもらうと比べる相手が増えるので、はじめからチェックを入れる
   const wantsSend = exam => exam.kind === "workbook" || !exam.dist || (exam.items || []).some(it => it[3] === null);
@@ -351,7 +357,7 @@
           const p = LINK.profile();
           if (extras.ranking && !extras.nickname) throw new Error("ランキングに載せるにはニックネームを入れてください");
           LINK.saveProfile({band: extras.band, consent: true, code: LINK.CODE_RE.test(p.code) ? p.code : LINK.newCode(),
-                            nickname: extras.nickname, ranking: extras.ranking && !!extras.nickname});
+                            nickname: extras.nickname, ranking: extras.ranking && !!extras.nickname, grade: extras.grade});
           const rows = await LINK.fitRows(rowsOf(exam, rec));
           await LINK.send(rows);
           message = `点数集計にも送りました（回答者コード ${LINK.profile().code}）。`;
@@ -388,7 +394,10 @@
       return sched + `<div class="kk-sendbox"><label class="kk-opt"><input type="checkbox" id="kk-tosurvey"${wantsSend(exam) ? " checked" : ""}>この点数を「点数集計」にも送る（匿名）</label>` +
         `<div class="kk-sendmore"><span>学力帯（直近の模試の偏差値）</span><select id="kk-band"><option value="">選んでください</option>` +
         BANDS.map(([id, label]) => `<option value="${id}"${p.band === id ? " selected" : ""}>${esc(label)}</option>`).join("") + `</select>` +
+        (KCFG && KCFG.grades && KCFG.grades.length ? `<span>現役・浪人（任意）</span><select id="kk-grade"><option value="">選んでください</option>` +
+          KCFG.grades.map(g => `<option value="${esc(g.id)}"${p.grade === g.id ? " selected" : ""}>${esc(g.label)}</option>`).join("") + `</select>` : "") +
         `<label class="kk-opt" style="margin:0"><input type="checkbox" id="kk-consent"${p.consent ? " checked" : ""}>匿名で集計し、YouTube『星飛ぶ』の動画で使用することに同意する</label>` +
+        (KCFG && (KCFG.solvedDate || KCFG.grades) ? `<span class="kk-faint">現役・浪人と解いた日は、入れた分だけ一緒に送ります。</span>` : "") +
         `<span>ニックネーム（任意・12文字まで）</span><input type="text" id="kk-nick" maxlength="12" autocomplete="off" placeholder="例: ほしのこ" value="${esc(p.nickname)}">` +
         `<label class="kk-opt" style="margin:0"><input type="checkbox" id="kk-ranking"${p.ranking ? " checked" : ""}>得点率7割以上なら、ニックネームを集計ページのランキングに載せる</label>` +
         `<span class="kk-faint">回答者コード：${p.code ? esc(p.code) : "初めて送るときに作ります"}</span></div></div>`;
@@ -398,6 +407,7 @@
       return {toScheduler: !!(v("#kk-tosched") && v("#kk-tosched").checked),
               toSurvey: !!(v("#kk-tosurvey") && v("#kk-tosurvey").checked), band: v("#kk-band") ? v("#kk-band").value : "",
               consent: !!(v("#kk-consent") && v("#kk-consent").checked),
+              grade: v("#kk-grade") ? v("#kk-grade").value : undefined,
               nickname: v("#kk-nick") ? v("#kk-nick").value.trim() : "", ranking: !!(v("#kk-ranking") && v("#kk-ranking").checked)};
     },
     hostNote(exam) {

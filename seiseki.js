@@ -267,17 +267,14 @@
       });
       if (s.pred) anyPred = true;
       var tr = el("tr", null, [
-        el("th", {scope: "row"}, [b]),
-        el("td", {text: last.score + "点"}),
-        devCell(ld ? ld.dev : null, ld && ld.adj),
-        el("td", {text: s.recs.length + "回"})].concat(PRED_YEARS.map(function (y, i) { var v = s.pred ? s.pred.years[i] : null; return el("td", {text: v === null ? "—" : v + "点"}); })));
+        el("th", {scope: "row"}, [b, el("small", {text: "最新 " + last.score + "点・" + (ld ? "偏差値 " + fmt1(ld.dev) + (ld.adj ? "（目安）" : "") + "・" : "") + s.recs.length + "回"})])].concat(PRED_YEARS.map(function (y, i) { var v = s.pred ? s.pred.years[i] : null; return el("td", {text: v === null ? "—" : v + "点"}); })));
       body.appendChild(tr);
       s.recs.forEach(function (r) { addText(adj, r.adj); });
     });
     var foot = $("sjAllSum"), tots = yearTotals(state.subs.filter(function (s) { return s.pred; }).map(function (s) { return {max: s.max, years: s.pred.years}; }));
     foot.textContent = "";
-    if (anyPred) foot.appendChild(el("tr", null, [el("th", {scope: "row", colspan: "4", text: "合計"})].concat(tots.map(function (t) {
-      return el("td", null, [el("b", {text: t.n ? t.sum + "点" : "—"}), t.n ? el("small", {text: t.max + "点満点・" + t.n + "科目"}) : null]);
+    if (anyPred) foot.appendChild(el("tr", null, [el("th", {scope: "row", text: "合計"})].concat(tots.map(function (t) {
+      return el("td", null, [el("b", {text: t.n ? t.sum + "点" : "—"}), t.n ? el("small", {text: t.max + "点満点"}) : null]);
     }))));
     $("sjAllSumNote").hidden = !anyPred;
     $("sjAllOwner").hidden = !anyPred; $("sjAllOwner").textContent = OWNER_TEXT;

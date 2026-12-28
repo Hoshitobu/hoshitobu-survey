@@ -155,19 +155,28 @@ function zen26(cell, s, year = 2026) {   // 同じ順位になる、その年の
   const p = zenPct(z, 0, s - 1) + zenPct(z, s, s) / 2; let a = 0;
   for (let i = 0; i < y.c.length; i++) { const w = zenPct(y, i, i); if (a + w >= p) return i; a += w; } return y.c.length - 1;
 }
-// 判定 A〜E：センターの段階表示（1〜9）から決める。A＝8・9（上位 約11%）、B＝6・7（約40%まで）、C＝5（約60%まで）、D＝3・4（約89%まで）、E＝1・2。2026-12-29 持ち主「段階表示でABCDE。2026基準じゃなくて」
-function hanBox(x, range) { const e = document.createElement("span"), g = document.createElement("strong"); e.className = "han"; g.textContent = x; e.append("判定 ", g); if (range) e.append(`（${range}）`); return e; }
+// 予想の平均点が、実際の±5点（100点満点で）に入る見込み。2026-12-29 本試験104回を1つずつ隠して当てた外れから：外れの分散＝6.75＋118÷人数。5人64%・10人75%・20人84%・50人90%
+const ATARU = [6.75, 118];
+function ataru(n) {
+  const x = 5 / Math.sqrt(ATARU[0] + ATARU[1] / Math.max(1, n)) / Math.SQRT2, u = 1 / (1 + .3275911 * x);
+  return 100 * (1 - (((((1.061405429 * u - 1.453152027) * u) + 1.421413741) * u - .284496736) * u + .254829592) * u * Math.exp(-x * x));
+}
+// 科目ごとの画面は、あと何点で次の段階かだけを出す。判定A〜Eは、全科目の合計にだけ付ける（2026-12-29 持ち主「全科目合計が出たらそれだけを見るのがいい。科目ごとは、ここまで上げられるを示すだけ」）
+function nextDan(cell, z, s) {
+  const d = danOf(z, s); if (d >= 9) return null;
+  for (let x = s + 1; x <= cell.max; x++) if (danOf(z, x) > d) return {dan: danOf(z, x), up: x - s};
+  return null;
+}
 function zenLine(cell, s, box) {   // 「上位◯%・段階◯」の1行を box に入れる
-  const z = natOf(cell), han = d => d >= 8 ? "A" : d >= 6 ? "B" : d === 5 ? "C" : d >= 3 ? "D" : "E", b = t => { const e = document.createElement("b"); e.textContent = t; return e; }, q = ZENYEARS.map(y => [y, zen26(cell, s, y)]).filter(x => x[1] !== null); box.textContent = "";
-  const tail = () => { if (!q.length) return; const e = document.createElement("span"); e.className = "zen-3y"; e.append("同じ順位の点："); q.forEach(([y, v]) => { const i = document.createElement("span"); i.append(`${y}年 `, b(`約${v}点`)); e.append(i, " "); }); box.append(e); };
-  if (!z.pred) { box.append(hanBox(han(zenDan(z, s))), "全国で上位 ", b(pctText(zenTop(z, s), z.s)), "・段階 ", b(String(zenDan(z, s))), ""); tail(); return; }
+  const z = natOf(cell), nx = nextDan(cell, z, s), b = t => { const e = document.createElement("b"); e.textContent = t; return e; }, q = ZENYEARS.map(y => [y, zen26(cell, s, y)]).filter(x => x[1] !== null); box.textContent = "";
+  const tail = () => { if (nx) { const e = document.createElement("span"); e.className = "zen-up"; e.append(z.pred ? "あと約" : "あと", b(`${nx.up}点`), `で、段階${nx.dan}`); box.append(e); } if (!q.length) return; const e = document.createElement("span"); e.className = "zen-3y"; e.append("同じ順位の点："); q.forEach(([y, v]) => { const i = document.createElement("span"); i.append(`${y}年 `, b(`約${v}点`)); e.append(i, " "); }); box.append(e); };
+  if (!z.pred) { box.append("全国で上位 ", b(pctText(zenTop(z, s), z.s)), "・段階 ", b(String(zenDan(z, s))), ""); tail(); return; }
   const top = pctText(zenTop(z, s), true), r = v => v < 1 ? "1未満" : String(Math.round(v));
   const span = [zenTop(z.lo, s), zenTop(z.hi, s)].sort((a, c) => a - c).map(r);
   const dans = [z.lo, z, z.hi].map(x => danOf(x, s)), d0 = Math.min(...dans), d1 = Math.max(...dans);
   const w = document.createElement("span"); w.append("上位 ", b(top)); if (span[0] !== span[1]) w.append(`（${span[0]}〜${span[1]}%）`);
   const d = document.createElement("span"); d.append("・9段階の ", b(d0 === d1 ? String(d0) : `${d0}〜${d1}`));
-  const h0 = han(d0), h1 = han(d1);
-  box.append(hanBox(han(danOf(z, s)), h0 === h1 ? "" : `${h1}〜${h0}`), "予想では、全国の", w, d); tail();
+  box.append("予想では、全国の", w, d); tail();
 }
 function drawZenkoku(ctx, W, H, cell, mine, frame) {
   const z = natOf(cell), n = cell.max === 50 ? 10 : 20, w = cell.max / n, bins = [];
@@ -323,7 +332,7 @@ function renderDetail() {
   const yo = kuraberu(cell), zen = ZENMODE ? nat : null;
   renderZen(cell);
   const over = [["8割以上", cell.max * .8], ["9割以上", cell.max * .9]];
-  (zen ? [...(zen.pred ? [["平均の予想", `${yo.text}点`]] : [["受験者", `${zen.n.toLocaleString("ja-JP")}人`], ...(yo ? [["全国平均", zenMean(cell) || yo.text]] : [])]), ...over.map(([k, v]) => [k, pctText(zenTop(zen, Math.ceil(v)), zen.s)]), ...(zen.pred || zen.s ? [] : [["満点", pctText(zenTop(zen, cell.max))]])]
+  (zen ? [...(zen.pred ? [["平均の予想", `${yo.text}点`], [`±${5 * cell.max / 100}点に入る見込み`, `約${Math.round(ataru(cell.n))}%`]] : [["受験者", `${zen.n.toLocaleString("ja-JP")}人`], ...(yo ? [["全国平均", zenMean(cell) || yo.text]] : [])]), ...over.map(([k, v]) => [k, pctText(zenTop(zen, Math.ceil(v)), zen.s)]), ...(zen.pred || zen.s ? [] : [["満点", pctText(zenTop(zen, cell.max))]])]
    : [["人数", `${cell.n}人`], ["平均点", fmt(cell.mean)], ...(yo ? [[yo.name, yo.text]] : []), ["中央値", fmt(cell.median)],
    ["最高点", cell.ranking[0].score], ["満点", cell.max]]).forEach(([k, v]) => {
     const d = document.createElement("div"); d.textContent = k;
@@ -337,9 +346,9 @@ function renderDetail() {
     $("myRank").append(`あなた（${mine}点）: ${r.n}人中 `);
     const b = document.createElement("b"); b.textContent = `${r.rank}位`; $("myRank").append(b, `・上位${r.top}%`);
   }
-  const dan = "段階は、全国の受験者を9つに分けたもので、9がいちばん上（上位 約4%）です。判定は、段階から決めています。A＝8・9、B＝6・7、C＝5、D＝3・4、E＝1・2です。全国の受験者の中での位置なので、志望校の合格判定とは別の物です。";
-  if (zen && zen.pred) $("histNote").textContent = `予想の分布です。平均点の予想がずれると、上位%も数ポイントずれます。解いた人が少ない回ほど、当てになりません。${dan}「同じ順位の点」は、その年の本試験で同じ順位になる点です。`;
-  else if (zen) $("histNote").textContent = `段階は、大学入試センターが全国の受験者を9つに分けたもので、9がいちばん上（上位 約4%）です。判定は、段階から決めています。A＝8・9、B＝6・7、C＝5、D＝3・4、E＝1・2です。全国の受験者の中での位置なので、志望校の合格判定とは別の物です。${zen.s ? "この年は1点ごとの表がないので、公表された9段階の区切りをつないだ形です。上位の割合は、2ポイントほどずれることがあります。出典：大学入試センター「段階表示換算表」。" : "出典：大学入試センター「科目別成績分布」。"}「同じ順位の点」は、その年の本試験で同じ順位になる点です。`;
+  const dan = "段階は、全国の受験者を9つに分けたもので、9がいちばん上（上位 約4%）です。";
+  if (zen && zen.pred) $("histNote").textContent = `予想の分布です。平均点の予想がずれると、上位%も数ポイントずれます。この回を解いたのは${cell.n}人です。予想の平均点が、実際の平均点の±${5 * cell.max / 100}点に入る見込みは、約${Math.round(ataru(cell.n))}%です。50人いれば約90%で、人数が少ないほど当てになりません。${dan}「同じ順位の点」は、その年の本試験で同じ順位になる点です。`;
+  else if (zen) $("histNote").textContent = `段階は、大学入試センターが全国の受験者を9つに分けたもので、9がいちばん上（上位 約4%）です。${zen.s ? "この年は1点ごとの表がないので、公表された9段階の区切りをつないだ形です。上位の割合は、2ポイントほどずれることがあります。出典：大学入試センター「段階表示換算表」。" : "出典：大学入試センター「科目別成績分布」。"}「同じ順位の点」は、その年の本試験で同じ順位になる点です。`;
   else {
   $("histNote").textContent = mine === null
     ? "棒を押すと人数が出ます。" : "強い色の棒が、あなたの点数が入る区間です。";
@@ -502,6 +511,7 @@ function removeMineOf(m) {
   MINE = MINE.filter(r => !same(r));
   try {
     localStorage.setItem("hoshitobu-survey:mine", JSON.stringify((JSON.parse(localStorage.getItem("hoshitobu-survey:mine") || "[]")).filter(r => !same(r))));
+    localStorage.setItem("hoshitobu-link:mine", JSON.stringify((JSON.parse(localStorage.getItem("hoshitobu-link:mine") || "[]")).filter(r => !same(r))));
     localStorage.setItem("hoshitobu-survey:wdAt", String(Date.now()));   // このあとは集計サーバーから最新を読む
   } catch (e) { /* 控えが読めなくてもよい */ }
 }
@@ -623,16 +633,24 @@ function buyLink(b) {
   pr.textContent = "PR"; a.append(pr, "Amazon ↗");
   return a;
 }
+// 現役・浪人の見出し：config の順。config に無い名前が集計にあれば、後ろに足す
+function gradeLabels() {
+  const has = [...STATS.honban, ...STATS.practice].flatMap(r => (r.grades || []).map(g => g.grade));
+  const conf = ((CONFIG && CONFIG.grades) || []).map(g => g.label);
+  return has.length ? [...new Set([...conf, ...has])] : [];
+}
 function table(rows, firstCols, view, withYosou) {
-  const buy = view === "bands" ? new Map() : buyLinks(rows);
+  const split = view === "bands" || view === "grades";   // 学力帯・現役と浪人は、平均点を横にならべる表
+  const buy = split ? new Map() : buyLinks(rows);
   if ([...buy.values()].some(b => !b.page)) $("buyNote").hidden = false;
-  const yosou = view !== "bands" && (withYosou || rows.some(yosouOf));   // 科目のページでは、どの種類の表も同じ列にそろえる
+  const yosou = !split && (withYosou || rows.some(yosouOf));   // 科目のページでは、どの種類の表も同じ列にそろえる
   const wrap = document.createElement("div");
   wrap.className = "tablewrap";
   const t = document.createElement("table");
   const head = document.createElement("tr");
   firstCols.forEach(c => head.append(th(c.label)));
   if (view === "bands") STATS.bandLabels.forEach(b => head.append(th(b, "num")));
+  else if (view === "grades") gradeLabels().forEach(g => head.append(th(g, "num")));
   else head.append(th("人数", "num"), th("平均点", "num"), th("中央値", "num"), ...(yosou ? [th("本番換算", "num")] : []), ...(buy.size ? [th("")] : []));
   t.append(head);
   let shelf = new Set(rows.map(shelfOf)).size > 1 ? "" : shelfOf(rows[0]);   // 種類が1つだけの表は、見出しと同じ言葉になるので、区切りの行を入れない
@@ -652,6 +670,7 @@ function table(rows, firstCols, view, withYosou) {
       tr.append(e);
     });
     if (view === "bands") r.bands.forEach(b => tr.append(td(fmt(b.mean), "num")));
+    else if (view === "grades") gradeLabels().forEach(g => { const x = (r.grades || []).find(v => v.grade === g); tr.append(td(fmt(x ? x.mean : null), "num")); });
     else {
       tr.append(td(r.n, "num"), td(fmt(r.mean), "num"), td(fmt(r.median), "num"));
       if (yosou) tr.append(yosouTd(r));
@@ -909,13 +928,13 @@ function goukeiCard() {
 }
 function renderList() {
   const view = $("view").value;
-  $("yosouNote").hidden = view === "bands" || !window.HONBAN_YOSOU;
+  $("yosouNote").hidden = view !== "main" || !window.HONBAN_YOSOU;
   if (window.HONBAN_YOSOU) $("yosouDate").textContent = HONBAN_YOSOU.date;
   const honban = STATS.honban;
   $("honban").innerHTML = "";
   const toc = [["detailCard", "分布と順位", null]];
   if (honban.length) {
-    const c = card("2027 本番の自己採点", view === "bands" ? "学力帯は、同じ回答者コードで送られた予想問題集の記録から集計しています" : "",
+    const c = card("2027 本番の自己採点", view === "bands" ? "学力帯は、同じ回答者コードで送られた予想問題集の記録から集計しています" : view === "grades" ? "現役・浪人別の平均点" : "",
       table(honban, [{label: "科目", get: r => `${r.subject}（${r.max}点）`}], view));
     c.id = "honban-card"; $("honban").append(c); toc.push(["honban-card", "本番の自己採点", honban.length]);
   }
@@ -927,7 +946,8 @@ function renderList() {
     // 満点の違う年度が混ざるときは行ごとに満点を出す
     const common = new Set(rows.map(r => r.max)).size === 1 ? rows[0].max : null, adj = adjTextsOf(rows.map(r => [r.book, r.subject]));
     const s = rows[0].subject;
-    return card(title(common), (view === "bands" ? "学力帯別の平均点" : "") + (adj.length ? (view === "bands" ? "。" : "") + adj.join("") : ""),
+    const kind = view === "bands" ? "学力帯別の平均点" : view === "grades" ? "現役・浪人別の平均点" : "";
+    return card(title(common), kind + (adj.length ? (kind ? "。" : "") + adj.join("") : ""),
       table(rows, [
         {label: "問題集", get: r => r.book + (dispSub(r.subject, r.book) !== label && dispSub(r.subject, r.book) !== s ? `（${dispSub(r.subject, r.book)}）` : "") + (common ? "" : `（${r.max}点満点）`)},
         {label: "回", get: r => r.round === null ? "" : `第${r.round}回`},
@@ -1078,6 +1098,7 @@ async function initPage() {
     $("detailCell").value = first.key;
     renderDetail();
   }
+  if (gradeLabels().length) $("view").add(new Option("現役・浪人別の平均点", "grades"));   // この科目に現役・浪人の集計があるときだけ
   $("view").addEventListener("change", renderList);
   renderList();
   $("skel").remove();
