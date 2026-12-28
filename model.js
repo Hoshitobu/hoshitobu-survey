@@ -1,4 +1,4 @@
-/* model.html の、動かせる図。描く部品と100回分の結果は keisan.js（window.KZ）。計算の正本は 予想平均点/v2/yosou_v2.py */
+/* results.html の計算方法の、動かせる図。描く部品と100回分の結果は keisan.js（window.KZ）。計算の正本は 予想平均点/v2/yosou_v2.py */
 (function () {
   "use strict";
   var K = window.KZ, LOO = K.LOO, zu = K.zu, E = K.E, H = K.H, r1 = K.r1, $ = function (i) { return document.getElementById(i); };

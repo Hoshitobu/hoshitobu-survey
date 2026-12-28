@@ -26,7 +26,7 @@
 .md-back { margin: 24px 0 0; font-size: 16px; }
 .md-hero { padding: 40px 0 24px; }
 .md-hero .md-kick { margin: 0 0 8px; color: var(--accent); font-size: 15px; font-weight: 700; letter-spacing: .28em; }
-.md-hero h1 { margin: 0; font-size: clamp(22px, 4.4vw, 44px); font-weight: 700; line-height: 1.35; } .md-hero h1 span { display: inline-block; }
+.md-hero h2 { margin: 0; font-size: clamp(22px, 4.4vw, 44px); font-weight: 700; line-height: 1.35; } .md-hero h2 span { display: inline-block; }
 .md-hero .md-sub { margin: 12px 0 0; color: var(--sub); font-size: 17px; line-height: 1.7; text-wrap: balance; }
 .md-num { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 12px 48px; margin: 32px 0 28px; } .md-num div { min-width: 0; }
 .md-num dt { color: var(--sub); font-size: 14px; } .md-num dd { margin: 0; font-size: 34px; font-weight: 300; line-height: 1.3; } .md-num dd b { color: var(--accent); font-weight: 700; } .md-num small { margin-left: 3px; font-size: 15px; font-weight: 400; }
@@ -74,3 +74,7 @@
 .md .sk-eq math, .md math[display="block"] { font-size: 20px; } .md .sk-eq { gap: 16px; margin: 18px 0 26px; } .md .sk-eq math { padding: 8px 0; }
 #shiki p, #shiki li { line-height: 2.1; } #shiki p math, #shiki li math { margin-block: -.4em; } .sk-in { white-space: nowrap; }
 @media (max-width: 760px) { .md .sk-eq math, .md math[display="block"] { font-size: 16.5px; } .md .sk-eq { grid-template-columns: minmax(0, 1fr); gap: 0; } .sk-no { justify-self: end; font-size: 14px; } }
+
+.md-hero { border-top: 1px solid var(--line-strong); margin-top: 32px; scroll-margin-top: calc(var(--hdr-h, 0px) + 8px); }
+.md-furoku > summary { cursor: pointer; padding: 12px 0; color: var(--accent); font-size: 17px; }
+.md .md-furoku > p, .md .md-furoku > ul, .md .md-furoku > ol { max-width: 44em; margin: 0 0 14px; line-height: 1.9; } .md .md-furoku > h3 { margin: 38px 0 10px; font-size: 18px; font-weight: 700; line-height: 1.6; }

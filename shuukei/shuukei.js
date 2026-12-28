@@ -1082,7 +1082,7 @@ async function initTop() {
     catch (e) { $("mineCard").hidden = false; $("mineMsg").textContent = "記録の順位を読み込めませんでした。時間をおいて再読み込みしてください。"; }
   }
   const h = decodeURIComponent(location.hash.slice(1));
-  if (h === "keisan") settle(() => $("keisan").scrollIntoView({behavior: "instant", block: "start"}));
+  if (h && document.querySelector(".md") && $(h) && $(h).closest(".md")) settle(() => $(h).scrollIntoView({behavior: "instant", block: "start"}));   // 計算方法の中の見出し。上の表が読みこまれてから動く
   else if (h === "s-合計" || /^k-/.test(h)) settle(() => goTo(h));
   else if (h === "mine" && !$("mineCard").hidden) $("mineCard").scrollIntoView();
 }

@@ -19,8 +19,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css?v=20261222b">
-<link rel="stylesheet" href="keisan.css?v=20261228a">
-<link rel="stylesheet" href="shuukei/shuukei.css?v=20261229e">
+<link rel="stylesheet" href="keisan.css?v=20261229g">
+<link rel="stylesheet" href="shuukei/shuukei.css?v=20261229f">
 <meta property="og:image" content="https://hoshitobu.github.io/hoshitobu-survey/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -98,28 +98,154 @@
 <p class="note" id="buyNote" hidden>「PR」のついたリンクは、Amazonの商品ページに移る紹介リンクです。Amazonのアソシエイトとして、星飛ぶは適格販売により収入を得ています。</p>
 <div id="practice"></div>
 
-<div class="card keisan" id="keisan">
-  <h2 tabindex="-1">計算方法について</h2>
-  <div class="k-head">
-    <p class="k-dai"><span>「星飛ぶの勉強部屋」における</span><span>本番換算平均点の算出手法</span></p>
-    <p class="k-subt">ー本試験を1回ずつ隠して当てる試験で、外れを平均2.6点に抑えた計算についてー</p>
-  </div>
-  <p>予想問題集は、全国の受験生が本番の日に受けた試験ではありません。「本番で出たら平均は何点か」は、どこにも公表されていません。そこで、このサイトに送られた点数から、次の順に計算しています。</p>
-  <ol>
-    <li><b>力と難しさを分ける</b>：同じ人がほかの回で取った点と比べて、問題が難しいのか、解いた人が強いのかを分ける。</li>
-    <li><b>ずれの元を直す</b>：早い時期に解いた点や、解いた人の少ない回を直す。</li>
-    <li><b>全国の平均点に直す</b>：回の難しさから、全国の受験生が受けたときの平均点を出す。</li>
-  </ol>
-  <p>当たるかどうかは、本試験の平均点を1回ずつ隠して確かめました（100回、100点満点で）。</p>
-  <ul>
-    <li>送られた点数の平均を、そのまま答える：平均<b>15.8点</b>外れる。</li>
-    <li>その科目の、ほかの年の平均点を答える：平均<b>5.5点</b>外れる。</li>
-    <li>この計算：平均<b>2.6点</b>外れる。</li>
-  </ul>
-  <figure><div class="kz kz-2" id="kz4"></div><figcaption>図1　本試験100回分。ななめの線に近いほど、公表された平均点に近い</figcaption></figure>
-  <p>確かめたのは、本試験だけです。パック・予想問題集・模試は、解く時期も解く人も本試験とちがい、答えになる平均点も公表されていません。2.6点が、そのまま当てはまるとは限りません。</p>
-  <p><a class="title-act" href="model.html">動かせる図で、くわしく見る →</a></p>
+<div class="md">
+<div class="md-hero" id="keisan">
+  <p class="md-kick">計算方法</p>
+  <h2 tabindex="-1"><span>「星飛ぶの勉強部屋」における</span><span>本番換算平均点の算出手法</span></h2>
+  <p class="md-sub">ー本試験を1回ずつ隠して当てる試験で、外れを平均2.6点に抑えた計算についてー</p>
+  <dl class="md-num"><div><dt>送ってくれた人</dt><dd>1,276<small>人</small></dd></div><div><dt>使った点数</dt><dd>13,138<small>件</small></dd></div><div><dt>確かめた回</dt><dd>100<small>回</small></dd></div><div><dt>外れの平均</dt><dd><b>2.6</b><small>点</small></dd></div></dl>
+  <figure><div class="md-seg" role="group" aria-label="計算の前とあと"><button type="button" data-h="0" aria-pressed="true">計算する前</button><button type="button" data-h="1" aria-pressed="false">計算したあと</button></div><p class="k-ttl" id="mdHeroT" aria-live="polite"></p><div class="kz md-wide" id="mzHero"></div>
+  <figcaption>図1　本試験100回分。横は公表された全国平均、縦は計算する前とあとの平均点。ななめの線に乗れば、ぴったり当たり</figcaption></figure>
+</div>
 
+<section class="card" id="souron">
+  <h2>計算方法の総論</h2>
+  <p>同じ「平均70点」でも、中身は2通りあります。やさしい問題を、ふつうの人が解いた70点。難しい問題を、力のある人が解いた70点。平均点だけを見ても、どちらなのかは分かりません。</p>
+  <p class="md-q">この予想問題集がもし本番で出ていたら、全国の平均は何点だったのか？</p>
+  <p>予想問題集に、その答えはどこにも公表されていません。そこで、問いを3つに分けて解きます。</p>
+  <ul>
+    <li><b>難しいのは問題か、強いのは人か</b>：同じ人がほかの回で取った点と比べて、2つを分ける。</li>
+    <li><b>条件の違う点を、どう並べるか</b>：早い時期の点や、解いた人の少ない回を直す。</li>
+    <li><b>全国の受験生なら、何点になるか</b>：分かった難しさを、全国の平均点に直す。</li>
+  </ul>
+  <p>最後に、答えを知っている本試験でためして、当たるかどうかを確かめます。</p>
+  <figure><div class="md-flow">
+    <a href="#m1"><i>01</i><svg viewBox="0 0 120 56" aria-hidden="true"><path class="k-ln" d="M22 10L98 18M22 22L98 30"/><path class="k-key k-dash" d="M22 40L98 48"/><circle class="k-pt" cx="22" cy="10" r="3.5"/><circle class="k-pt" cx="98" cy="18" r="3.5"/><circle class="k-pt" cx="22" cy="22" r="3.5"/><circle class="k-pt" cx="98" cy="30" r="3.5"/><circle class="k-kpt" cx="22" cy="40" r="4"/><circle class="k-kpt k-open" cx="98" cy="48" r="4"/></svg><b>力と難しさを分ける</b><small>送られた点数 → 人の力・回の難しさ</small></a>
+    <a href="#m2"><i>02</i><svg viewBox="0 0 120 56" aria-hidden="true"><path class="k-ax" d="M14 48H106"/><path class="k-key" d="M14 44C50 42 80 34 106 10"/><circle class="k-kpt" cx="82" cy="31" r="4"/><path class="k-ln" d="M82 31V48" stroke-dasharray="3 3"/></svg><b>ずれの元を直す</b><small>時期・人数・見たことのある問題</small></a>
+    <a href="#m3"><i>03</i><svg viewBox="0 0 120 56" aria-hidden="true"><path class="k-ax" d="M14 48H106"/><path class="k-cv" d="M14 47C38 46 42 10 60 10S82 46 106 47"/><path class="k-key" d="M60 10V48"/></svg><b>全国の平均点に直す</b><small>回の難しさ → 本番換算の平均点</small></a>
+    <a href="#m4"><i>04</i><svg viewBox="0 0 120 56" aria-hidden="true"><rect class="k-ln" fill="none" x="22" y="10" width="26" height="36" rx="3"/><rect class="k-key" x="72" y="10" width="26" height="36" rx="3"/><path class="k-ln" d="M52 28H67M62 23L67 28L62 33"/><text x="35" y="33" text-anchor="middle" class="k-b">？</text><path class="k-key" d="M79 29L84 34L92 22"/></svg><b>隠して当てる</b><small>公表された平均点と答え合わせ</small></a>
+  </div><figcaption>図2　計算の全体。番号の順に、前の答えを次が受け取る</figcaption></figure>
+</section>
+
+<section class="card md-part" id="m1">
+  <h2><span class="md-no">01</span> 力と難しさを分ける</h2>
+  <p class="md-toi">難しいのは問題か、強いのは人か。</p>
+
+  <p>手がかりは、同じ人がほかの回で取った点数です。本試験には、公表された全国平均があります。何回解いても全国平均より16点くらい高い人なら、予想問題集でも16点くらい高いはずです。そう考えれば、予想問題集の全国平均が逆算できます。</p>
+  <div class="md-play">
+    <p class="md-h">動かしてみる：全国平均を当てる</p>
+    <p>3人が、本試験（全国平均60点）と予想問題集を解きました。予想問題集の全国平均を動かして、3人の外れの合計がいちばん小さくなる所を探してください。</p>
+    <label class="md-sl"><span>予想問題集の全国平均</span><input type="range" id="p1" min="40" max="70" step="1" value="66"><output id="p1o"></output></label>
+    <div class="kz" id="mz1"></div><p class="md-out" id="p1t" aria-live="polite"></p>
+    <p class="md-chu">数字は説明のために作った物です。</p>
+  </div>
+  <p>実際の計算でしていることも、これと同じです。ただし、人は1,276人、回は約900回あります。全員の力と、全部の回の難しさを、同時に動かして、いちばん合う所を探します。</p>
+  <h3>点数は、そのまま足し引きしない</h3>
+  <p>上の図では、点数をそのまま足し引きしました。本当は、同じだけ難しくなっても、下がる点は人によって違います。90点の人は、50点の人ほど下がりません。そこで、S字の曲線を使います。</p>
+  <div class="md-play">
+    <p class="md-h">動かしてみる：問題を難しくする</p>
+    <label class="md-sl"><span>難しさ</span><input type="range" id="p2" min="-15" max="15" step="1" value="5"><output id="p2o"></output></label>
+    <div class="kz" id="mz2"></div><p class="md-out" id="p2t" aria-live="polite"></p>
+  </div>
+  <div class="md-box"><p class="md-h">仮定</p><ul>
+    <li>1つの科目の中では、人の力を1つの数で表せる。</li>
+    <li>S字に通す前の目盛りでは、回の難しさとして、どの人からも同じ数を引く。</li>
+    <li>本試験の難しさは、公表された平均点から分かる。</li>
+  </ul></div>
+  <p>力から難しさを引いて、S字の曲線に通す形です。テストの理論で使われる「ラッシュモデル」と同じ考え方です。</p>
+  <p class="md-next"><b>次へ渡す物</b>：人の力と、回の難しさ</p>
+</section>
+
+<section class="card md-part" id="m2">
+  <h2><span class="md-no">02</span> ずれの元を直す</h2>
+  <p class="md-toi">条件の違う点を、どう並べるか。</p>
+
+  <p>送られた点数は、同じ条件で取った点ではありません。5月の模試もあれば、直前期の過去問もあります。100人が解いた回もあれば、2人だけの回もあります。</p>
+  <h3>解いた時期</h3>
+  <p>早い時期の点は、力が伸びる前なので低めに出ます。その分を足してから比べます。解いた日は、本人が入れた日付を使います。無いときは、模試なら実施日、ほかは送られた日から推定します。</p>
+  <div class="md-play">
+    <p class="md-h">動かしてみる：何日前に解いたか</p>
+    <label class="md-sl"><span>基準の日の</span><input type="range" id="p3" min="0" max="200" step="1" value="60"><output id="p3o"></output></label>
+    <div class="kz" id="mz3"></div><p class="md-out" id="p3t" aria-live="polite"></p>
+    <p class="md-chu">得点率が7割くらいのとき。基準の日は、送られた本試験を解いた日の平均です。</p>
+  </div>
+  <h3>解いた人の少なさ</h3>
+  <p>1人しか解いていない回の点は、その人の調子で大きく動きます。そこで、人数の少ない回は、同じ問題集のほかの回や、ふつうの本試験の難しさへ寄せます。</p>
+  <figure><div class="kz" id="mz4"></div><figcaption>図3　回の難しさが、何で決まったか（公表された平均点の無い781回）。解いた人が増えるほど、送られた点数で決まる。1人だけの回は表に出さず、2〜4人の回は「参考」として薄い色で出している</figcaption></figure>
+  <h3>そのほか</h3>
+  <ul>
+    <li><b>2021〜2023年の過去問</b>：前に見たことのある人がいて、高めに出る。2点引く。</li>
+    <li><b>大きく外れた点</b>：効き目を弱める。</li>
+    <li><b>同じ人が同じ回を何度か送ったとき</b>：最初の点だけを使う。</li>
+    <li><b>得点調整のあった本試験</b>（2021年の物理・化学・現代社会・政治経済、2023年の化学・生物）：公表の平均点が調整後の点なので、難しさの基準に使わない。04の試験にも入れない。</li>
+  </ul>
+  <p class="md-next"><b>次へ渡す物</b>：条件をそろえた、回の難しさ</p>
+</section>
+
+<section class="card md-part" id="m3">
+  <h2><span class="md-no">03</span> 全国の平均点に直す</h2>
+  <p class="md-toi">全国の受験生なら、何点になるか。</p>
+
+  <p>回の難しさが分かっても、まだ平均点ではありません。全国の受験生が受けたことにして、平均を出します。</p>
+  <p>全国の受験生の力は、真ん中が多く、両はしが少ない山の形（正規分布）とみなします。山の全員を01のS字の曲線に通すと、得点の分布が出ます。その平均が「本番換算」の平均点です。</p>
+  <div class="md-play">
+    <p class="md-h">動かしてみる：全国の受験生に解いてもらう</p>
+    <label class="md-sl"><span>回の難しさ</span><input type="range" id="p4" min="-200" max="200" step="1" value="14"><output id="p4o"></output></label>
+    <div class="kz" id="mz5"></div><p class="md-out" id="p4t" aria-live="polite"></p>
+    <p class="md-chu">数学IAの場合。棒は、この計算で出した分布です。公表された分布ではありません。</p>
+  </div>
+  <p>山の広がりは、公表された標準偏差に合うように、科目ごとに決めています。広いのは物理や英語リーディング、いちばん狭いのは地理です。</p>
+  <div class="md-box"><p class="md-h">本当の分布とくらべる：物理</p>
+    <div class="bz"><figure><figcaption>2024年（平均62.97点）</figcaption><svg viewBox="0 0 340 210" role="img" aria-label="2024年の物理の得点の分布。8割以上は27.9%"><line class="bz-g" x1="38" x2="332" y1="176.0" y2="176.0"/><text class="bz-t" x="32" y="180.0" text-anchor="end">0%</text><line class="bz-g" x1="38" x2="332" y1="102.4" y2="102.4"/><text class="bz-t" x="32" y="106.4" text-anchor="end">10%</text><line class="bz-g" x1="38" x2="332" y1="28.7" y2="28.7"/><text class="bz-t" x="32" y="32.7" text-anchor="end">20%</text><rect class="bz-b" x="39.0" y="171.9" width="27.4" height="4.1"/><rect class="bz-b" x="68.4" y="152.0" width="27.4" height="24.0"/><rect class="bz-b" x="97.8" y="129.3" width="27.4" height="46.7"/><rect class="bz-b" x="127.2" y="114.7" width="27.4" height="61.3"/><rect class="bz-b" x="156.6" y="102.7" width="27.4" height="73.3"/><rect class="bz-b" x="186.0" y="84.8" width="27.4" height="91.2"/><rect class="bz-b" x="215.4" y="67.1" width="27.4" height="108.9"/><rect class="bz-b" x="244.8" y="54.6" width="27.4" height="121.4"/><rect class="bz-b" x="274.2" y="60.2" width="27.4" height="115.8"/><rect class="bz-b" x="303.6" y="86.4" width="27.4" height="89.6"/><polyline class="bz-m" points="52.7,172.2 82.1,155.1 111.5,135.6 140.9,117.1 170.3,99.0 199.7,81.2 229.1,63.7 258.5,49.0 287.9,46.8 317.3,103.9"/><text class="bz-t" x="38.0" y="196" text-anchor="middle">0</text><text class="bz-t" x="96.8" y="196" text-anchor="middle">20</text><text class="bz-t" x="155.6" y="196" text-anchor="middle">40</text><text class="bz-t" x="214.4" y="196" text-anchor="middle">60</text><text class="bz-t" x="273.2" y="196" text-anchor="middle">80</text><text class="bz-t" x="340" y="196" text-anchor="end">100点</text></svg></figure><figure><figcaption>2026年（平均45.55点）</figcaption><svg viewBox="0 0 340 210" role="img" aria-label="2026年の物理の得点の分布。8割以上は5.4%"><line class="bz-g" x1="38" x2="332" y1="176.0" y2="176.0"/><text class="bz-t" x="32" y="180.0" text-anchor="end">0%</text><line class="bz-g" x1="38" x2="332" y1="102.4" y2="102.4"/><text class="bz-t" x="32" y="106.4" text-anchor="end">10%</text><line class="bz-g" x1="38" x2="332" y1="28.7" y2="28.7"/><text class="bz-t" x="32" y="32.7" text-anchor="end">20%</text><rect class="bz-b" x="39.0" y="163.3" width="27.4" height="12.7"/><rect class="bz-b" x="68.4" y="110.5" width="27.4" height="65.5"/><rect class="bz-b" x="97.8" y="65.3" width="27.4" height="110.7"/><rect class="bz-b" x="127.2" y="61.1" width="27.4" height="114.9"/><rect class="bz-b" x="156.6" y="57.6" width="27.4" height="118.4"/><rect class="bz-b" x="186.0" y="57.4" width="27.4" height="118.6"/><rect class="bz-b" x="215.4" y="79.7" width="27.4" height="96.3"/><rect class="bz-b" x="244.8" y="116.8" width="27.4" height="59.2"/><rect class="bz-b" x="274.2" y="146.1" width="27.4" height="29.9"/><rect class="bz-b" x="303.6" y="165.8" width="27.4" height="10.2"/><polyline class="bz-m" points="52.7,148.3 82.1,94.9 111.5,74.6 140.9,69.6 170.3,71.8 199.7,78.6 229.1,89.4 258.5,105.3 287.9,128.9 317.3,162.1"/><text class="bz-t" x="38.0" y="196" text-anchor="middle">0</text><text class="bz-t" x="96.8" y="196" text-anchor="middle">20</text><text class="bz-t" x="155.6" y="196" text-anchor="middle">40</text><text class="bz-t" x="214.4" y="196" text-anchor="middle">60</text><text class="bz-t" x="273.2" y="196" text-anchor="middle">80</text><text class="bz-t" x="340" y="196" text-anchor="end">100点</text></svg></figure></div>
+    <p class="md-chu"><span class="bz-k1"></span>公表された分布　<span class="bz-k2"></span>この計算で出した分布</p>
+    <p>難しい回では、山が低い点へ寄り、高い点の人が一気に減ります。物理で80点以上の人は、2024年が27.9%、2026年が5.4%でした。</p>
+    <p>この計算でも、S字の曲線を通すので、山の寄り方はだいたい表せます。ただし、90点以上の人は、実際より少なく出やすくなります。2026年の英語リーディングでは、実際が15.8%、計算が9.2%でした。</p>
+    <p>公表された分布の形を入れた計算も試しました。本試験を隠して当てると、外れの平均の差は0.01点だけでした。平均点の予想ではほとんど変わらないので、平均点の計算は正規分布のままです。順位を出すときは、公表された分布の形を入れた、別の計算を使います。</p></div>
+  <p class="md-next"><b>次へ渡す物</b>：本番換算の平均点</p>
+</section>
+
+<section class="card md-part" id="m4">
+  <h2><span class="md-no">04</span> 隠して当てる</h2>
+  <p class="md-toi">その答えは、信じてよいのか。</p>
+
+  <p>予想問題集には、答え合わせに使える平均点がありません。そこで、答えの分かっている本試験を使います。</p>
+  <ol>
+    <li>本試験の平均点を、1つだけ隠す。</li>
+    <li>その回に送られた点数と、ほかの回のデータから、隠した平均点を予想する。</li>
+    <li>公表された平均点と比べて、何点外れたかを数える。</li>
+  </ol>
+  <p>これを、5人以上が解いた100回で、1回ずつくり返しました（2026年12月28日）。「外れの平均」は、高い方に外れても低い方に外れても、外れた点の大きさだけを平均した数です。どの科目も、100点満点に直しています。</p>
+  <figure><label class="md-sel"><span>科目</span><select id="p5"></select></label><p class="k-ttl" id="p5t" aria-live="polite"></p><div class="kz" id="mz6"></div><div class="tablewrap" id="p5tbl"></div><figcaption>図4　予想と、公表された全国平均。科目を選ぶと、その科目の回だけが光る</figcaption></figure>
+  <div class="tablewrap"><table class="k-tbl"><tr><th>当て方</th><th class="num">外れの平均</th></tr><tr><td>送られた点数の平均を、そのまま使う</td><td class="num">15.8点</td></tr><tr><td>その科目の、ほかの年の平均点を使う</td><td class="num">5.5点</td></tr><tr><td><b>この計算</b></td><td class="num"><b>2.6点</b></td></tr></table></div>
+  <p>解いた人が30人以上の回は2.1点、10〜29人の回は3.4点、5〜9人の回は4.3点でした。人数の多い回ほど、外れは小さくなりました。</p>
+  <div class="tablewrap"><table class="k-tbl"><tr><th>解いた人数</th><th class="num">外れが5点以内だった割合</th></tr><tr><td>5〜9人（10回）</td><td class="num">60%</td></tr><tr><td>10〜19人（20回）</td><td class="num">75%</td></tr><tr><td>20〜59人（23回）</td><td class="num">91%</td></tr><tr><td>60人以上（47回）</td><td class="num">89%</td></tr></table></div>
+  <p>この結果をなめらかな曲線に直して、それぞれの回に「±5点に入る見込み」を出しています。5人で64%、10人で75%、20人で84%、50人で90%です。人数の少ない回ほど、当てになりません。</p>
+  <h3>「±」は、どのくらい信じてよいか</h3>
+  <p>表の「±」は、この試験で3回に2回が入る幅に決めました。</p>
+  <figure><div class="kz md-waf" id="mz7"></div><figcaption>図5　100回の結果を、1ますずつ並べた図</figcaption></figure>
+  <h3>平均点が当たっても、順位が当たるとは限らない</h3>
+  <p>01〜03の計算で合わせているのは、平均点だけです。上位の人を多く見積もっても、別の所で少なく見積もれば、平均点は合ってしまいます。</p>
+  <p>そこで、順位も別に確かめました。1点ごとの分布が公表されている2023〜2026年の本試験66回で、平均点と分布を隠して、「全国で上位何％か」を予想しました。</p>
+  <div class="tablewrap"><table class="k-tbl"><tr><th>実際の順位</th><th class="num">外れの平均</th></tr><tr><td>上位5%まで</td><td class="num">1.4ポイント</td></tr><tr><td>上位5〜10%</td><td class="num">2.7ポイント</td></tr><tr><td>上位10〜30%</td><td class="num">4.4ポイント</td></tr><tr><td>上位30〜70%</td><td class="num">5.2ポイント</td></tr><tr><td>上位70%より下</td><td class="num">3.1ポイント</td></tr></table></div>
+  <p>上位の外れは、数字だけ見ると小さく見えます。しかし、上位5%の人にとって、2ポイントの外れは大きなずれです。</p>
+  <ul>
+    <li><b>正規分布のままの計算</b>：上位10%までの人を、66回のうち46回で、実際より上の順位に出していた。</li>
+    <li><b>いま順位に使っている計算</b>：実際の分布の形を入れた。上位10%までの人を上に出したのは36回、下に出したのは30回で、かたよりはほとんど無くなった。</li>
+    <li><b>残っているかたより</b>：上位30〜90%の人は、実際より平均2ポイントほど下の順位に出やすい。</li>
+    <li><b>下の端</b>：画面で上位90〜95%と出た人の外れは、平均2.7ポイントだった。上位95%より下では1.2ポイントで、上の端と同じくらい当たる。</li>
+  </ul>
+  <p>以前の画面の幅は、平均点の外れだけで決めていました。その幅に実際の順位が入ったのは、上位5%までと出した所で36%、上位5〜10%と出した所で44%だけでした。</p>
+  <p>今は、分布の形の外れも足して、どの順位でも3回に2回が入る幅にしています。上位10%までの所は、1つの数字で出さず、「上位 2〜8%」のように幅だけを出します。</p>
+  <h3>実験：部品を1つずつ外す</h3>
+  <p>どの部品が効いているのか。02の補正を1つずつ外して、同じ試験をやり直しました。</p>
+  <figure><div class="kz" id="mz8"></div><figcaption>図6　部品を外したときの、外れの平均（本試験100回）</figcaption></figure>
+  <p class="md-q">効いていたのは、同じ人の点どうしを比べることだった。</p>
+  <p>02の補正は、どれを外しても、全部外しても、2.6〜2.9点のままです。15.8点を2.6点まで縮めたのは、人の力と回の難しさを分け、全国の平均点に直す、01と03の骨組みでした。</p>
+  <p>それでも補正は残しています。この試験に使えるのは、5人以上が解いた本試験だけです。春や夏の模試や、2〜4人しか解いていない回は、この試験では確かめられません。補正は、そういう回のために入れています。</p>
+</section>
+
+<section class="card" id="goudan">
+  <h2>合計と5段階</h2>
   <h3>合計（1000点満点）</h3>
   <p>科目ごとの本番換算を足します。1科目でも予想の無い回は、合計を出しません。</p>
   <div class="k-rei" id="kzSum"></div>
@@ -131,11 +257,52 @@
   <p>追試験は、くらべる相手に入れていません。極端に難しい1回（2022年の追試験の数学IAなど）に、全体が引っぱられるためです。得点調整のあった本試験は、平均点に予想を使います。</p>
   <p class="k-eq">偏差値 ＝ 50 ＋ 10 ×（その回の平均点 − 本試験の平均）÷ 本試験の標準偏差</p>
   <p>本試験は1科目6回しかないので、標準偏差は、ほかの科目の本試験も合わせて見積もっています。</p>
-  <figure><div class="kz" id="kz5"></div><figcaption>図2　本試験の中での位置。<span id="kz5m"></span></figcaption></figure>
+  <figure><div class="kz" id="kz5"></div><figcaption>図7　本試験の中での位置。<span id="kz5m"></span></figcaption></figure>
   <p>情報Iは過去問が4回しか無いので、標準偏差は、ほかの科目の過去問も使って決めます。予想問題集ごとの平均は、解いた人数に関わらず、どの回も同じ重みで平均します。</p>
+</section>
 
-  <p>過去問には、時間を延ばして解いた人の点も混ざります。解いた日も推定です。ここにあるのは予想なので、本番の平均点がこのとおりになるとは限りません。</p>
-  <p><a href="#s-%E5%90%88%E8%A8%88" id="keisanBack">合計の表へ戻る ↑</a></p>
+<section class="card" id="genkai">
+  <h2>この計算の限界</h2>
+  <ul>
+    <li><b>予想問題集では、答え合わせができない</b>：2.6点は、本試験で確かめた数字。予想問題集では、もっと外れることもありうる。</li>
+    <li><b>同じ100回を見て、決めた数がある</b>：補正の大きさと±の幅は、この試験の結果も見て決めた。これから解かれる回では、外れがもう少し大きくなるかもしれない。</li>
+    <li><b>大きく外れた回もある</b>：2025年の物理基礎は、100点満点に直して12.4点外れた。物理基礎は、全部の回を合わせても送ってくれた人が30人で、6回の外れの平均も7.7点ある。</li>
+    <li><b>難しい回は高めに、やさしい回は低めに外れやすい</b>：隠して当てた100回のうち、平均50点未満の14回では平均3.0点高く、65点以上の15回では平均2.2点低く外れた（100点満点に直した点）。</li>
+    <li><b>順位の幅は、予想問題集では確かめられていない</b>：同じ人の点の並び方から、分布の形がずれた回を見つける計算も試した。本試験40回では、上位のずれと中くらいの結び付きがあった（相関係数の大きさは0.5）。予想問題集で調べられる人数がいた回は、まだ1回しか無い。</li>
+    <li><b>点数は、送った人の自己申告</b>：時間を延ばして解いた点も混ざる。解いた日も、日付が入っていない記録では推定である。</li>
+    <li><b>良い点の回だけを送る人がいる</b>：そういう点が多い回は、実際よりやさしい回に見えてしまう。</li>
+  </ul>
+  <p>点数を送ってくれる人が増えれば、特に人数の少ない科目で、外れが小さくなると期待できます。</p>
+  <p><a class="title-act" href="kakomon.html?view=quick">点数を入れる</a></p>
+</section>
+
+<section class="card" id="matome">
+  <h2>ハイライト</h2>
+  <ol class="md-hi">
+    <li><b>外れの平均は2.6点</b>：点数をそのまま使うと15.8点、ほかの年の平均点で当てると5.5点。本試験を100回隠して確かめた。</li>
+    <li><b>どの部品が効いたのかを確かめた</b>：縮めたのは、力と難しさを分ける計算。02の補正の効き目は、この試験では見えなかった。</li>
+    <li><b>受験生が送ってくれた点数で作った</b>：1,276人の13,138件の点数を、公表された平均点・標準偏差と組み合わせた。</li>
+  </ol>
+  <p><a href="#s-%E5%90%88%E8%A8%88" id="keisanBack">1000点満点の表へ戻る ↑</a></p>
+</section>
+
+<section class="card" id="shiki">
+  <h2>式とプログラム</h2>
+  <p>このページには、計算の考え方・外れの大きさ・限界を載せています。くわしい式と定数、解き方、答え合わせ用の見本データは、連絡をいただいた方にお渡しします。</p>
+  <p>学校の授業や研究などで使いたい方は、次のアドレスへ、使う目的を添えてメールをお送りください。</p>
+  <p data-mail="本番換算の計算式について"><noscript>h0shit0bu2（アットマーク）gmail.com</noscript></p>
+</section>
+
+<section class="card" id="sankou">
+  <h2>参考</h2>
+  <ul class="md-ref">
+    <li>大学入試センター『実施結果の概要』『科目別成績分布』（<a href="https://www.dnc.ac.jp/" target="_blank" rel="noopener">大学入試センター</a>）。平均点と標準偏差。</li>
+    <li>G. Rasch, <i>Probabilistic Models for Some Intelligence and Attainment Tests</i>, 1960. 人の力と問題の難しさを分ける考え方。</li>
+    <li>P. J. Huber, “Robust Estimation of a Location Parameter”, <i>The Annals of Mathematical Statistics</i> 35, 73–101, 1964. 大きく外れた点の扱い。<a href="https://doi.org/10.1214/aoms/1177703732" target="_blank" rel="noopener">doi</a></li>
+    <li>M. Stone, “Cross-Validatory Choice and Assessment of Statistical Predictions”, <i>Journal of the Royal Statistical Society: Series B</i> 36, 111–133, 1974. 隠して当てる試験。<a href="https://doi.org/10.1111/j.2517-6161.1974.tb00994.x" target="_blank" rel="noopener">doi</a></li>
+    <li>ページの組み立ては、合成生物学の大会 iGEM のModelページを参考にしました。</li>
+  </ul>
+</section>
 </div>
 
 <p class="foot">人数が<span class="minN">3</span>人未満の欄は「—」で表示しています。同じ人が同じ回を何度か送った場合は、最初の点数だけを集計しています。</p>
@@ -146,8 +313,12 @@
 <script src="kakomon/kakomon-adjust.js?v=20261123a"></script>
 <script src="honban-yosou.js?v=20261228a"></script>
 <script src="zenkoku.js?v=20261229a"></script>
+<script src="bunpu.js?v=20261229b"></script>
+<script src="zenkoku-ichi.js?v=20261229a"></script>
 <script src="books-data.js?v=7095476b"></script>
 <script src="keisan.js?v=20261228d"></script>
-<script src="shuukei/shuukei.js?v=20261229g"></script>
+<script src="model.js?v=20261229a"></script>
+<script src="mail.js?v=20261229a"></script>
+<script src="shuukei/shuukei.js?v=20261229k"></script>
 </body>
 </html>
