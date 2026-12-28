@@ -678,6 +678,11 @@ function buyLinks(rows) {
   });
   return out;
 }
+// 市販のパックは全科目の合計の表にも付ける（1冊に全科目が入っている）
+function buyPack(book) {
+  const bk = ((CONFIG && CONFIG.books) || []).find(x => x.name === book), packs = window.HOSHITOBU_PACKS || {};
+  return bk && new Date() < BUY_UNTIL && packs[{pzkai: "zkai", psundai: "sundai", pkawai: "kawai"}[bk.id]] || null;
+}
 function buyLink(b) {
   const a = document.createElement("a"), pr = document.createElement("small");
   a.className = "buy"; a.href = b.url; a.target = "_blank"; a.rel = "sponsored noopener noreferrer";
@@ -836,11 +841,13 @@ function goukeiCard() {
     body.innerHTML = "";
     if (!rows.length) { const p = document.createElement("p"); p.className = "note"; p.textContent = "この組み合わせで、全科目の予想がそろった回は、まだありません。"; body.append(p); return; }
     head.append(th("問題集"), th("回"), th("合計", "num"), ...["国語", "数学", "英語", "理科", "社会", "情報"].map(x => th(x, "num"))); t.append(head);
+    const pr = rows.some(r => buyPack(r.book)); if (pr) { head.append(th("")); $("buyNote").hidden = false; }
     let shelf = "";
     rows.forEach(r => {
       if (shelfOf(r) !== shelf) { shelf = shelfOf(r); const tr = document.createElement("tr"), c = td(shelf); tr.className = "shelf"; c.colSpan = head.children.length; tr.append(c); t.append(tr); }
       const tr = document.createElement("tr"), g = td((r.pm === null ? "" : "約") + Math.round(r.total), "num yosou goukei"), s = document.createElement("small"); s.textContent = r.pm === null ? "公表" : "±" + Math.round(r.pm); g.append(s);
       tr.append(td(r.book), td(r.round === null ? "" : `第${r.round}回`), g, ...r.parts.map(v => td(Math.round(v), "num"))); t.append(tr);
+      if (pr) { const c = document.createElement("td"), b = buyPack(r.book); c.className = "buycell"; if (b) c.append(buyLink(b)); tr.append(c); }
     });
     wrap.append(t); body.append(wrap);
   }
