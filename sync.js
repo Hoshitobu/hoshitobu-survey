@@ -12,7 +12,10 @@
   var EXACT = ["hoshitobu-books-pub", "sendScheduler"];
   var KEY = "hoshitobu-sync:key", STATUS = "hoshitobu-sync:status";
   // TICK ごとに「変わったか」を手元で見るだけ。送るのは、前に送ってから SYNC_GAP たったときと、ページを隠したとき（通信の量を減らす。2026-12-19）
-  var MAX_C = 900000, KEEPALIVE_MAX = 60000, TICK = 60000, SYNC_GAP = 600000;
+  var MAX_C = 900000, KEEPALIVE_MAX = 60000, TICK = 10000, SYNC_GAP = 600000;
+  // 点数の記録が変わったときは SYNC_GAP を待たずに送る。何も変えていない画面も PULL_GAP ごとに版の印だけを見る（2026-12-28 利用者「点数が反映されていない」）
+  var PULL_GAP = 120000, RETRY_GAP = 60000;
+  var isScore = function (k) { return k === "hoshitobu-survey:mine" || k === "hoshitobu-link:mine" || /^kakomon\..+\.history$/.test(k); };
   // 運ぶ鍵（hikitsugi.html の ours() と同じ。機種に固有のもの：動いている時計・引き継ぎの控え・このつながりの設定は運ばない）
   var ours = function (k) {
     return !!k && k !== "hoshitobu-hikitsugi:backup" && k !== "hoshitobu-study:run" && k.indexOf("hoshitobu-sync:") !== 0 &&
@@ -220,7 +223,7 @@
   function getStatus() { try { return JSON.parse(localStorage.getItem(STATUS) || "null"); } catch (e) { return null; } }
   function getKey() { try { return localStorage.getItem(KEY) || ""; } catch (e) { return ""; } }
 
-  var running = null, lastEtag = "", lastSyncAt = 0;
+  var running = null, lastEtag = "", lastSyncAt = 0, failedAt = 0;
   function syncOnce() {
     var key = getKey();
     if (!key) return Promise.resolve({skipped: true});
@@ -287,7 +290,7 @@
               return after.then(function () {
                 lastSyncAt = Date.now();
                 if (tooBig) setStatus(false, "記録が多すぎて送れません", "big"); else setStatus(true, "そろえました");
-                if (changed.length) { try { window.dispatchEvent(new CustomEvent("hoshitobu-sync", {detail: {changed: changed}})); } catch (e) {} }
+                if (changed.length) redraw(changed);
                 return {ok: !tooBig, changed: changed};
               });
             });
@@ -300,19 +303,42 @@
       return {ok: false, code: e && e.code};
     });
   }
+  // 取りこんだ記録を、開いている画面にも出す。同じタブの書きこみでは storage の合図が来ないので、ここで出す
+  function redraw(changed) {
+    try { window.dispatchEvent(new CustomEvent("hoshitobu-sync", {detail: {changed: changed}})); } catch (e) {}
+    try { window.dispatchEvent(new StorageEvent("storage", {key: null})); } catch (e) {}
+    try {
+      var el = document.activeElement;   // 点数を打っている途中は描き直さない
+      if (window.ScoreGrid && !(el && el.classList && el.classList.contains("sg-in") && !el.readOnly) && changed.some(isScore)) window.ScoreGrid.refresh();
+    } catch (e) {}
+  }
   function syncNow() {
     if (running) return running;
-    running = syncOnce().then(function (r) { running = null; return r; }, function () { running = null; return {ok: false}; });
+    running = syncOnce().then(function (r) { running = null; if (r && r.ok === false) failedAt = Date.now(); return r; }, function () { running = null; failedAt = Date.now(); return {ok: false}; });
     return running;
   }
 
   /* ---------- 前回から変わったか／ページを隠すとき ---------- */
   var cachedBase = null, cachedId = "";
-  function isDirty() {
-    var key = getKey(); if (!key) return Promise.resolve(false);
+  // 変わったもの：0＝なし、1＝ほかの記録、2＝点数の記録
+  function dirtyLevel() {
+    var key = getKey(); if (!key) return Promise.resolve(0);
     return ids(key).then(function (me) {
-      return baseGet(me.id).then(function (rec) { cachedId = me.id; cachedBase = rec && rec.d || null; return !cachedBase || !mapSame(collect(), cachedBase); });
-    }).catch(function () { return false; });
+      return baseGet(me.id).then(function (rec) {
+        cachedId = me.id; cachedBase = rec && rec.d || null;
+        var mine = collect();
+        if (!cachedBase) return 1;
+        if (mapSame(mine, cachedBase)) return 0;
+        return Object.keys(mine).concat(Object.keys(cachedBase)).some(function (k) { return isScore(k) && mine[k] !== cachedBase[k]; }) ? 2 : 1;
+      });
+    }).catch(function () { return 0; });
+  }
+  function tick() {
+    if (document.visibilityState !== "visible" || !getKey() || Date.now() - failedAt < RETRY_GAP) return;
+    dirtyLevel().then(function (d) {
+      var gap = Date.now() - lastSyncAt;
+      if (d === 2 || (d === 1 && gap >= SYNC_GAP) || (d === 0 && gap >= PULL_GAP)) syncNow();
+    });
   }
   function pushOnHide() {
     var key = getKey(); if (!key || running) return;
@@ -339,7 +365,10 @@
     if (started || !getKey()) return; started = true;
     var first = function () { syncNow(); };
     if (typeof requestIdleCallback === "function") requestIdleCallback(function () { setTimeout(first, 300); }, {timeout: 1500}); else setTimeout(first, 1500);
-    setInterval(function () { if (document.visibilityState === "visible" && getKey() && Date.now() - lastSyncAt >= SYNC_GAP) isDirty().then(function (d) { if (d) syncNow(); }); }, TICK);
+    setInterval(tick, TICK);
+    var back = function () { if (getKey() && Date.now() - lastSyncAt > 30000) syncNow(); };
+    window.addEventListener("pageshow", function (e) { if (e.persisted) back(); });   // 戻るで開いた画面（iPhone・iPad の Safari）
+    window.addEventListener("focus", back);
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "hidden") pushOnHide();
       else if (Date.now() - lastSyncAt > 30000) syncNow();

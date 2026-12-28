@@ -429,6 +429,12 @@
   document.getElementById("viewTabs").addEventListener("click", e => { const b = e.target.closest("[data-view]"); if (b) showView(b.dataset.view); });
   showView(new URLSearchParams(location.search).get("view") === "quick" ? "quick" : "solve");
   const want = new URLSearchParams(location.search).get("exam");
+  // ほかの機種の記録を取りこんだら、演習の記録を描き直す（sync.js の合図）。文字を打っている途中なら、打ち終わるまで待つ
+  const typing = () => { const el = document.activeElement; return !!el && (el.tagName === "TEXTAREA" || el.tagName === "SELECT" || (el.tagName === "INPUT" && !/^(button|checkbox|radio|range)$/.test(el.type))); };
+  let waiting = false;
+  const redraw = () => { if (typing()) { waiting = true; return; } waiting = false; if (window.KAKOMON) window.KAKOMON.reload(); };
+  window.addEventListener("hoshitobu-sync", e => { if (e.detail.changed.some(k => /^kakomon\..+\.history$/.test(k))) redraw(); });
+  document.addEventListener("focusout", () => { if (waiting) setTimeout(() => { if (waiting) redraw(); }, 300); });
   window.KAKOMON = window.Kakomon.mount(document.getElementById("kakomon"), {
     exams: window.KAKOMON_EXAMS, stages: window.KAKOMON_STAGES, host, initialExam: want || null,
   });
