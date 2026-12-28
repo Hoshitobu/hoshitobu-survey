@@ -70,7 +70,7 @@
       return;
     }
     var n = now(s), si = pick[s.name] == null ? stageOf(n.rate) : pick[s.name], S = ST[si], g = goal(s);
-    p(box, "nr-now", (n.pred ? "予想得点は" : "いちばん新しい記録は") + n.score + "点（" + Math.round(n.rate) + "%）です。" +
+    p(box, "nr-now", (n.pred ? "2026年の本試験なら、予想得点は" : "いちばん新しい記録は") + n.score + "点（" + Math.round(n.rate) + "%）です。" +
       (g ? g.name + "（" + g.point + "点）まで、あと" + g.rest + "点です。" : "9割より上は記録が少ないため、8割→9割の一覧を出しています。"));
     var seg = el("div", {"class": "sj-seg nr-seg", role: "group", "aria-label": "得点の段階"});
     ST.forEach(function (x, i) {

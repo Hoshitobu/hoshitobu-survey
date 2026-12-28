@@ -839,6 +839,22 @@
       }
       return null;
     }
+    // 2026・2025・2024年の本試験の平均点・標準偏差で、それぞれ点数に戻す（2026-12-29 持ち主「2026,2025,2024で全て並列で予測点数を出せるように」）。その年に無い科目（2024年の情報Ⅰ）は null
+    var PRED_YEARS = [2026, 2025, 2024];
+    function yearPreds(s, dev) {
+      var ns = window.NATIONAL_STATS || {}, vs = s.merged ? s.merged.filter(Boolean) : [s];
+      return PRED_YEARS.map(function (y) {
+        var b = ns[y + "本試"] || {}, v = vs.find(function (x) { return b[x.name] && typeof b[x.name].mean === "number" && b[x.name].sd > 0; });
+        return v ? Math.max(0, Math.min(s.max, Math.round(b[v.name].mean + b[v.name].sd * (dev - 50) / 10))) : null;
+      });
+    }
+    // 年ごとの合計：予想のある科目だけを足す。list は [{max, years}]
+    function yearTotals(list) {
+      return PRED_YEARS.map(function (y, i) {
+        var has = list.filter(function (x) { return x.years[i] !== null; });
+        return {year: y, n: has.length, sum: has.reduce(function (a, x) { return a + x.years[i]; }, 0), max: has.reduce(function (a, x) { return a + x.max; }, 0)};
+      });
+    }
     function predictFor(s, entries) {
       var ns = window.NATIONAL_STATS || {}, att = [], adjUsed = [];
       var variants = s.merged ? s.merged.filter(Boolean) : [s];  // 社会の列は、新旧どちらの科目で解いた記録も合わせる
@@ -858,7 +874,7 @@
       var dev = sum / w, ref = natRef(s.merged ? s.merged[0] : s);
       if (!ref) return null;
       var pred = Math.round(ref.mean + ref.sd * (dev - 50) / 10);
-      return {dev: dev, adj: adjUsed, n: att.length, ref: ref, score: Math.max(0, Math.min(s.max, pred))};
+      return {dev: dev, adj: adjUsed, n: att.length, ref: ref, years: yearPreds(s, dev), score: Math.max(0, Math.min(s.max, pred))};
     }
     // 次に解く1回：予想偏差値がいちばん低い科目（まだ解いていない科目があればそちら）の、未提出の本試験でいちばん新しい年
     function nextPick(subs, preds, mine) {
@@ -905,18 +921,21 @@
       var entries = readMine().filter(function (r) { return r && r.kind === "practice"; });
       var preds = subs.map(function (s) { return {s: s, p: predictFor(s, entries)}; });
       var any = preds.filter(function (x) { return x.p; });
-      var pl = h("ul", {class: "sg-pw-list sg-pw-pl"});
+      var pl = h("tbody"), yhead = h("tr", null, h("th", {scope: "col", text: "科目"}));
+      PRED_YEARS.forEach(function (y) { yhead.append(h("th", {scope: "col", text: y + "年なら"})); });
       preds.forEach(function (x) {
-        var detail = x.p ? "（偏差値 " + x.p.dev.toFixed(1) + "、" + x.p.n + "回分から" + (x.p.ref.key !== "2026本試" ? "、" + x.p.ref.year + "年基準" : "") + "）" : "";
-        pl.append(h("li", null, h("span", {class: "sg-pw-s", title: x.s.name, text: shortOf(x.s)}),
-          h("span", {class: "sg-pw-v" + (x.p ? "" : " is-none"), text: x.p ? "予想 " + x.p.score + "点" : "—"}),
-          h("span", {class: "sg-pw-d", text: detail})));
+        var tr = h("tr", null, h("th", {scope: "row", title: x.s.name}, shortOf(x.s), x.p ? h("small", {text: "偏差値 " + x.p.dev.toFixed(1) + "・" + x.p.n + "回分"}) : null));
+        PRED_YEARS.forEach(function (y, i) { var v = x.p ? x.p.years[i] : null; tr.append(h("td", {class: v === null ? "is-none" : null, text: v === null ? "—" : v + "点"})); });
+        pl.append(tr);
       });
-      var pred = h("div", {class: "sg-pw-pred"}, h("p", {class: "sg-pw-t2", text: "本番予想点数（目安）"}), pl);
+      var pred = h("div", {class: "sg-pw-pred"}, h("p", {class: "sg-pw-t2", text: "本番予想点数（目安）"}), h("table", {class: "sg-pw-3y"}, h("thead", null, yhead), pl));
       if (any.length) {
-        var tot = any.reduce(function (a, x) { return a + x.p.score; }, 0), mx = any.reduce(function (a, x) { return a + x.s.max; }, 0);
-        pred.append(h("p", {class: "sg-pw-sum", text: "合計 " + tot + "点 ／ " + mx + "点満点（" + any.length + "科目）"}),
-          h("p", {class: "sg-note", text: "過去問（本試験）の全国偏差値から、2026年の本試験と同じ平均点・散らばりだった場合の点数を出しています。"}));
+        var sumTr = h("tr", null, h("th", {scope: "row", text: "合計"}));
+        yearTotals(any.map(function (x) { return {max: x.s.max, years: x.p.years}; })).forEach(function (t) {
+          sumTr.append(h("td", null, t.n ? t.sum + "点" : "—", t.n ? h("small", {text: t.max + "点満点"}) : null));
+        });
+        pred.querySelector("table").append(h("tfoot", null, sumTr));
+        pred.append(h("p", {class: "sg-note", text: "過去問（本試験）の全国偏差値から、2026・2025・2024年の本試験と同じ平均点・散らばりだった場合の点数を出しています。合計は、予想が出ている" + any.length + "科目を足した点です。2024年には情報Ⅰがありません。"}));
         var predAdj = []; any.forEach(function (x) { x.p.adj.forEach(function (t) { addText(predAdj, t); }); });
         adjNoteEls(predAdj).forEach(function (el) { pred.append(el); });
         // 2026-12-19 本人の文（一字も変えない）。seiseki.html の予想得点の下と同じ

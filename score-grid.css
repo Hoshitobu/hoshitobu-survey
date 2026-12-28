@@ -245,3 +245,12 @@
 .sg .sg-sec-sum { margin: 10px 0 0; font-size: 16px; font-weight: 700; }
 .sg .sg-sec-sum.is-bad { color: var(--sg-warn); font-weight: 400; }
 @media (max-width: 760px) { .sg .sg-sec { bottom: 128px; } }   /* 画面の下のタブと「今日 ○分」の上に出す */
+/* 本番予想点数：2026・2025・2024年を並べる（2026-12-29） */
+.sg .sg-pw-3y { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.sg .sg-pw-3y th, .sg .sg-pw-3y td { padding: 5px 0 5px 8px; border: 0; border-bottom: 1px solid var(--sg-line); background: none; text-align: right; vertical-align: top; line-height: 1.5; }
+.sg .sg-pw-3y th:first-child { text-align: left; padding-left: 0; font-weight: 400; color: var(--sg-ink); }
+.sg .sg-pw-3y thead th { font-size: 13px; font-weight: 400; color: var(--sg-faint); white-space: nowrap; }
+.sg .sg-pw-3y td { font-size: 16px; font-weight: 700; color: var(--sg-ink); }
+.sg .sg-pw-3y td.is-none { font-weight: 400; color: var(--sg-faint); }
+.sg .sg-pw-3y small { display: block; font-size: 12px; font-weight: 400; color: var(--sg-faint); }
+.sg .sg-pw-3y tfoot th, .sg .sg-pw-3y tfoot td { border-top: 2px solid var(--sg-line); border-bottom: 0; font-weight: 700; }

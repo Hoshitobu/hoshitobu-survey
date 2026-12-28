@@ -149,21 +149,25 @@ const CUM = [4, 11, 23, 40, 60, 77, 89, 96];    // 9段階の区切り（下か�
 const danOf = (z, s) => z.pred ? 1 + CUM.filter(x => zenPct(z, 0, s - 1) >= x).length : zenDan(z, s);
 const zenDan = (z, s) => z.d.reduce((k, t, i) => t !== null && s >= t ? i + 2 : k, 1);
 const pctText = (v, est) => est ? (v < 1 ? "1%未満" : `約${Math.round(v)}%`) : v < .1 ? "0.1%未満" : v.toFixed(1) + "%";
-function zen26(cell, s) {   // 同じ順位になる、2026年本試験の点
-  const z = natOf(cell), y = cell.book === "2026本試" ? null : ((window.ZENKOKU || {})["2026本試"] || {})[ZEN26[cell.subject] || cell.subject]; if (!y || y.c.length !== cell.max + 1) return null;
+const ZENYEARS = [2026, 2025, 2024], ZENOLD = Object.fromEntries(Object.entries(ZEN26).map(([o, n]) => [n, o]));
+function zen26(cell, s, year = 2026) {   // 同じ順位になる、その年の本試験の点（2026・2025・2024年を並べて出す）。その年に無い科目は null
+  const Z = (window.ZENKOKU || {})[`${year}本試`] || {}, z = natOf(cell), y = cell.book === `${year}本試` ? null : Z[cell.subject] || Z[ZEN26[cell.subject]] || Z[ZENOLD[cell.subject]]; if (!y || y.c.length !== cell.max + 1) return null;
   const p = zenPct(z, 0, s - 1) + zenPct(z, s, s) / 2; let a = 0;
   for (let i = 0; i < y.c.length; i++) { const w = zenPct(y, i, i); if (a + w >= p) return i; a += w; } return y.c.length - 1;
 }
+// 判定 A〜E：センターの段階表示（1〜9）から決める。A＝8・9（上位 約11%）、B＝6・7（約40%まで）、C＝5（約60%まで）、D＝3・4（約89%まで）、E＝1・2。2026-12-29 持ち主「段階表示でABCDE。2026基準じゃなくて」
+function hanBox(x, range) { const e = document.createElement("span"), g = document.createElement("strong"); e.className = "han"; g.textContent = x; e.append("判定 ", g); if (range) e.append(`（${range}）`); return e; }
 function zenLine(cell, s, box) {   // 「上位◯%・段階◯」の1行を box に入れる
-  const z = natOf(cell), b = t => { const e = document.createElement("b"); e.textContent = t; return e; }, q = zen26(cell, s); box.textContent = "";
-  const tail = () => { if (q === null) return; const e = document.createElement("span"); e.textContent = `（2026年の本試験なら 約${q}点）`; box.append(e); };
-  if (!z.pred) { box.append("全国で上位 ", b(pctText(zenTop(z, s), z.s)), "・段階 ", b(String(zenDan(z, s))), ""); tail(); return; }
+  const z = natOf(cell), han = d => d >= 8 ? "A" : d >= 6 ? "B" : d === 5 ? "C" : d >= 3 ? "D" : "E", b = t => { const e = document.createElement("b"); e.textContent = t; return e; }, q = ZENYEARS.map(y => [y, zen26(cell, s, y)]).filter(x => x[1] !== null); box.textContent = "";
+  const tail = () => { if (!q.length) return; const e = document.createElement("span"); e.className = "zen-3y"; e.append("同じ順位の点："); q.forEach(([y, v]) => { const i = document.createElement("span"); i.append(`${y}年 `, b(`約${v}点`)); e.append(i, " "); }); box.append(e); };
+  if (!z.pred) { box.append(hanBox(han(zenDan(z, s))), "全国で上位 ", b(pctText(zenTop(z, s), z.s)), "・段階 ", b(String(zenDan(z, s))), ""); tail(); return; }
   const top = pctText(zenTop(z, s), true), r = v => v < 1 ? "1未満" : String(Math.round(v));
   const span = [zenTop(z.lo, s), zenTop(z.hi, s)].sort((a, c) => a - c).map(r);
   const dans = [z.lo, z, z.hi].map(x => danOf(x, s)), d0 = Math.min(...dans), d1 = Math.max(...dans);
   const w = document.createElement("span"); w.append("上位 ", b(top)); if (span[0] !== span[1]) w.append(`（${span[0]}〜${span[1]}%）`);
   const d = document.createElement("span"); d.append("・9段階の ", b(d0 === d1 ? String(d0) : `${d0}〜${d1}`));
-  box.append("予想では、全国の", w, d); tail();
+  const h0 = han(d0), h1 = han(d1);
+  box.append(hanBox(han(danOf(z, s)), h0 === h1 ? "" : `${h1}〜${h0}`), "予想では、全国の", w, d); tail();
 }
 function drawZenkoku(ctx, W, H, cell, mine, frame) {
   const z = natOf(cell), n = cell.max === 50 ? 10 : 20, w = cell.max / n, bins = [];
@@ -333,9 +337,9 @@ function renderDetail() {
     $("myRank").append(`あなた（${mine}点）: ${r.n}人中 `);
     const b = document.createElement("b"); b.textContent = `${r.rank}位`; $("myRank").append(b, `・上位${r.top}%`);
   }
-  const dan = "段階は、全国の受験者を9つに分けたもので、9がいちばん上（上位 約4%）です。";
-  if (zen && zen.pred) $("histNote").textContent = `予想の分布です。平均点の予想がずれると、上位%も数ポイントずれます。解いた人が少ない回ほど、当てになりません。${dan}「2026年の本試験なら」は、同じ順位になる点です。`;
-  else if (zen) $("histNote").textContent = `段階は、大学入試センターが全国の受験者を9つに分けたもので、9がいちばん上（上位 約4%）です。${zen.s ? "この年は1点ごとの表がないので、公表された9段階の区切りをつないだ形です。上位の割合は、2ポイントほどずれることがあります。出典：大学入試センター「段階表示換算表」。" : "出典：大学入試センター「科目別成績分布」。"}「2026年の本試験なら」は、同じ順位になる点です。`;
+  const dan = "段階は、全国の受験者を9つに分けたもので、9がいちばん上（上位 約4%）です。判定は、段階から決めています。A＝8・9、B＝6・7、C＝5、D＝3・4、E＝1・2です。全国の受験者の中での位置なので、志望校の合格判定とは別の物です。";
+  if (zen && zen.pred) $("histNote").textContent = `予想の分布です。平均点の予想がずれると、上位%も数ポイントずれます。解いた人が少ない回ほど、当てになりません。${dan}「同じ順位の点」は、その年の本試験で同じ順位になる点です。`;
+  else if (zen) $("histNote").textContent = `段階は、大学入試センターが全国の受験者を9つに分けたもので、9がいちばん上（上位 約4%）です。判定は、段階から決めています。A＝8・9、B＝6・7、C＝5、D＝3・4、E＝1・2です。全国の受験者の中での位置なので、志望校の合格判定とは別の物です。${zen.s ? "この年は1点ごとの表がないので、公表された9段階の区切りをつないだ形です。上位の割合は、2ポイントほどずれることがあります。出典：大学入試センター「段階表示換算表」。" : "出典：大学入試センター「科目別成績分布」。"}「同じ順位の点」は、その年の本試験で同じ順位になる点です。`;
   else {
   $("histNote").textContent = mine === null
     ? "棒を押すと人数が出ます。" : "強い色の棒が、あなたの点数が入る区間です。";

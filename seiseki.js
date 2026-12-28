@@ -63,6 +63,22 @@
     }
     return null;
   }
+  // 2026・2025・2024年の本試験の平均点・標準偏差で、それぞれ点数に戻す（2026-12-29 持ち主「2026,2025,2024で全て並列で予測点数を出せるように」）。その年に無い科目（2024年の情報Ⅰ）は null
+  var PRED_YEARS = [2026, 2025, 2024];
+  function yearPreds(s, dev) {
+    var ns = window.NATIONAL_STATS || {}, vs = s.merged ? s.merged.filter(Boolean) : [s];
+    return PRED_YEARS.map(function (y) {
+      var b = ns[y + "本試"] || {}, v = vs.find(function (x) { return b[x.name] && typeof b[x.name].mean === "number" && b[x.name].sd > 0; });
+      return v ? Math.max(0, Math.min(s.max, Math.round(b[v.name].mean + b[v.name].sd * (dev - 50) / 10))) : null;
+    });
+  }
+  // 年ごとの合計：予想のある科目だけを足す。list は [{max, years}]
+  function yearTotals(list) {
+    return PRED_YEARS.map(function (y, i) {
+      var has = list.filter(function (x) { return x.years[i] !== null; });
+      return {year: y, n: has.length, sum: has.reduce(function (a, x) { return a + x.years[i]; }, 0), max: has.reduce(function (a, x) { return a + x.max; }, 0)};
+    });
+  }
   function predictFor(s, entries) {
     var ns = window.NATIONAL_STATS || {}, att = [], adjUsed = [];
     var variants = s.merged ? s.merged.filter(Boolean) : [s];  // 社会の列は、新旧どちらの科目で解いた記録も合わせる
@@ -81,7 +97,7 @@
     var dev = sum / w, ref = natRef(s.merged ? s.merged[0] : s);
     if (!ref) return null;
     var pred = Math.round(ref.mean + ref.sd * (dev - 50) / 10);
-    return {dev: dev, adj: adjUsed, n: att.length, ref: ref, score: Math.max(0, Math.min(s.max, pred))};
+    return {dev: dev, adj: adjUsed, n: att.length, ref: ref, years: yearPreds(s, dev), score: Math.max(0, Math.min(s.max, pred))};
   }
   window.SEISEKI_PREDICT = predictFor;   // 確かめ用（score-grid.js と同じ値になるかを、同じ入力で比べる）
 
@@ -211,7 +227,8 @@
     k("最新の点数", last.score + "点", "満点 " + last.max + "点（" + Math.round(100 * last.score / last.max) + "%）");
     var ld = latestDev(s);
     k("全国偏差値", ld ? fmt1(ld.dev) : "—", ld ? (ld === last ? "" : ymd(ld.ts) + " の") + ld.label + (ld.adj ? "（目安）" : "") : "全国の値がある試験の記録なし");
-    k("予想得点", s.pred ? s.pred.score + "点" : "—", s.pred ? "満点 " + s.max + "点" : "まだ出せません");
+    var ys = s.pred ? s.pred.years.filter(function (v) { return v !== null; }) : [], lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys);
+    k("予想得点", ys.length ? (lo === hi ? lo : lo + "〜" + hi) + "点" : "—", ys.length ? "2026・2025・2024年の難しさで計算。満点 " + s.max + "点" : "まだ出せません");
     k("記録した回数", s.recs.length + "回", ymd(s.recs[0].ts) + " から");
     drawPred(s);
     if (window.NERAI_UI) window.NERAI_UI.draw(s);
@@ -226,10 +243,12 @@
       box.appendChild(el("p", {"class": "note", text: "予想得点は、全国の平均点がある過去問（本試験）の記録が1回以上あると出ます。予想問題集・模試・追試験の点数だけでは出せません。"}));
       return;
     }
-    box.appendChild(el("p", {"class": "sj-big"}, [el("b", {text: "予想 " + p.score + "点"}), el("span", {text: "（" + s.max + "点満点）"})]));
+    box.appendChild(el("dl", {"class": "sj-3y"}, PRED_YEARS.map(function (y, i) {
+      return el("div", null, [el("dt", {text: y + "年の本試験なら"}), el("dd", {text: p.years[i] === null ? "—" : p.years[i] + "点"}), p.years[i] === null ? el("small", {text: "この科目はありません"}) : null]);
+    })));
     var g = window.NERAI_UI && window.NERAI_UI.goal(s);
-    if (g) box.appendChild(el("p", {"class": "sj-goal"}, [g.name + "（" + g.point + "点）まで、あと" + g.rest + "点。", el("a", {href: "#nerai", text: "次に狙う設問を見る"})]));
-    box.appendChild(el("p", {"class": "sj-small", text: "直近" + p.n + "回から。" + p.ref.key + "の全国平均・標準偏差で換算。予想偏差値 " + fmt1(p.dev) + "。"}));
+    if (g) box.appendChild(el("p", {"class": "sj-goal"}, ["2026年の難しさでは、", g.name + "（" + g.point + "点）まで、あと" + g.rest + "点。", el("a", {href: "#nerai", text: "次に狙う設問を見る"})]));
+    box.appendChild(el("p", {"class": "sj-small", text: "直近" + p.n + "回から出した予想偏差値 " + fmt1(p.dev) + " を、それぞれの年の全国平均・標準偏差で点に直しました（" + s.max + "点満点）。点がちがうのは、年で難しさがちがうためです。"}));
     box.appendChild(el("p", {"class": "sj-owner", text: OWNER_TEXT}));
     p.adj.forEach(function (t) { box.appendChild(el("p", {"class": "sj-small", text: t})); });
   }
@@ -251,11 +270,16 @@
         el("th", {scope: "row"}, [b]),
         el("td", {text: last.score + "点"}),
         devCell(ld ? ld.dev : null, ld && ld.adj),
-        el("td", {text: s.pred ? s.pred.score + "点" : "—"}),
-        el("td", {text: s.recs.length + "回"})]);
+        el("td", {text: s.recs.length + "回"})].concat(PRED_YEARS.map(function (y, i) { var v = s.pred ? s.pred.years[i] : null; return el("td", {text: v === null ? "—" : v + "点"}); })));
       body.appendChild(tr);
       s.recs.forEach(function (r) { addText(adj, r.adj); });
     });
+    var foot = $("sjAllSum"), tots = yearTotals(state.subs.filter(function (s) { return s.pred; }).map(function (s) { return {max: s.max, years: s.pred.years}; }));
+    foot.textContent = "";
+    if (anyPred) foot.appendChild(el("tr", null, [el("th", {scope: "row", colspan: "4", text: "合計"})].concat(tots.map(function (t) {
+      return el("td", null, [el("b", {text: t.n ? t.sum + "点" : "—"}), t.n ? el("small", {text: t.max + "点満点・" + t.n + "科目"}) : null]);
+    }))));
+    $("sjAllSumNote").hidden = !anyPred;
     $("sjAllOwner").hidden = !anyPred; $("sjAllOwner").textContent = OWNER_TEXT;
     var an = $("sjAllAdj"); an.textContent = "";
     adj.forEach(function (t) { an.appendChild(el("p", {"class": "sj-small", text: t})); });
