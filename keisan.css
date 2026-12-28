@@ -68,3 +68,9 @@
 .sk-eq > div { min-width: 0; } #shiki p math, #shiki li math { line-height: 1; }
 #shiki h3 { margin-top: 36px; } #shiki .tablewrap { max-width: 760px; }
 @media (max-width: 760px) { .sk-eq math { font-size: 15px; } }
+/* 数式の書体：問題冊子の数式と同じ Century 系（TeX Gyre Schola） */
+@font-face { font-family: "Hoshitobu Math"; src: url("font/hoshitobu-math.woff") format("woff"); font-display: swap; }
+.md math { font-family: "Hoshitobu Math", "STIX Two Math", "Cambria Math", "Zen Kaku Gothic New", "Noto Sans JP", sans-serif; font-size: 1.06em; }
+.md .sk-eq math, .md math[display="block"] { font-size: 20px; } .md .sk-eq { gap: 16px; margin: 18px 0 26px; } .md .sk-eq math { padding: 8px 0; }
+#shiki p, #shiki li { line-height: 2.1; } #shiki p math, #shiki li math { margin-block: -.4em; } .sk-in { white-space: nowrap; }
+@media (max-width: 760px) { .md .sk-eq math, .md math[display="block"] { font-size: 16.5px; } .md .sk-eq { grid-template-columns: minmax(0, 1fr); gap: 0; } .sk-no { justify-self: end; font-size: 14px; } }
