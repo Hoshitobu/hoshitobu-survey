@@ -78,7 +78,7 @@ def page(p, src):
     title = f"{name}の点数分布と順位 — 共通テスト みんなの集計｜星飛ぶの勉強部屋"
     desc = f"共通テスト{name}の過去問・パック・予想問題集・模試の点数集計です。全国の分布（公表または予想）と、点数を入れたときの順位、回ごとの平均点を見られます。"
     url = f"{SITE}shuukei/{p['id']}.html"
-    scripts = up("\n".join(re.findall(r'<script src="(?!sitemap-nav|kyotsu/|keisan|shuukei/)[^"]*"></script>', src)))
+    scripts = up("\n".join(re.findall(r'<script src="(?!sitemap-nav|kyotsu/|keisan|model|shuukei/)[^"]*"></script>', src)))
     bunpu = '<script src="../bunpu.js?v=20261229b"></script>'
     scripts = scripts.replace("\n", "\n").replace('<script src="../books-data', bunpu + '\n<script src="../books-data')
     own = up("\n".join(re.findall(r'<script src="shuukei/[^"]*"></script>', src)))

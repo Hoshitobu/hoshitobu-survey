@@ -149,6 +149,18 @@ const CUM = [4, 11, 23, 40, 60, 77, 89, 96];    // 9段階の区切り（下か�
 const danOf = (z, s) => z.pred ? 1 + CUM.filter(x => zenPct(z, 0, s - 1) >= x).length : zenDan(z, s);
 const zenDan = (z, s) => z.d.reduce((k, t, i) => t !== null && s >= t ? i + 2 : k, 1);
 const pctText = (v, est) => est ? (v < 1 ? "1%未満" : `約${Math.round(v)}%`) : v < .1 ? "0.1%未満" : v.toFixed(1) + "%";
+// 予想の上位％の幅。平均点の±の分に、分布の形のずれの分を足す。画面の上位％で分けた帯ごとに、2023〜2026年の本試験66回で3回に2回が入る大きさ（2026-12-29、_横断/予想平均点/v3/haba_G.py）
+const HABA = [[0, 0], [3, 2], [7.5, 2.75], [20, 1.75], [50, 0], [85, 3], [100, 0]];
+function topSpan(z, s) {   // [下, 上]
+  const p = zenTop(z, s), i = Math.max(1, HABA.findIndex(h => p <= h[0])), [a, u] = HABA[i - 1], [b, v] = HABA[i];
+  const w = Math.hypot((zenTop(z.hi, s) - zenTop(z.lo, s)) / 2, u + (v - u) * (p - a) / (b - a)); return [Math.max(0, p - w), Math.min(100, p + w)];
+}
+// 上位10%までは、端の数字だけを見て決めないように、幅だけを出す
+function topText(z, s) {
+  if (!z.pred) return pctText(zenTop(z, s), z.s);
+  const p = zenTop(z, s), [a, b] = topSpan(z, s), r = v => v < 1 ? "1" : String(Math.round(v));
+  return p > 10 ? `約${Math.round(p)}%` : b < 1.5 ? "1%未満" : a < 1 ? `${r(b)}%以内` : `${r(a)}〜${r(b)}%`;
+}
 const ZENYEARS = [2026, 2025, 2024], ZENOLD = Object.fromEntries(Object.entries(ZEN26).map(([o, n]) => [n, o]));
 function zen26(cell, s, year = 2026) {   // 同じ順位になる、その年の本試験の点（2026・2025・2024年を並べて出す）。その年に無い科目は null
   const Z = (window.ZENKOKU || {})[`${year}本試`] || {}, z = natOf(cell), y = cell.book === `${year}本試` ? null : Z[cell.subject] || Z[ZEN26[cell.subject]] || Z[ZENOLD[cell.subject]]; if (!y || y.c.length !== cell.max + 1) return null;
@@ -171,10 +183,9 @@ function zenLine(cell, s, box) {   // 「上位◯%・段階◯」の1行を box
   const z = natOf(cell), nx = nextDan(cell, z, s), b = t => { const e = document.createElement("b"); e.textContent = t; return e; }, q = ZENYEARS.map(y => [y, zen26(cell, s, y)]).filter(x => x[1] !== null); box.textContent = "";
   const tail = () => { if (nx) { const e = document.createElement("span"); e.className = "zen-up"; e.append(z.pred ? "あと約" : "あと", b(`${nx.up}点`), `で、段階${nx.dan}`); box.append(e); } if (!q.length) return; const e = document.createElement("span"); e.className = "zen-3y"; e.append("同じ順位の点："); q.forEach(([y, v]) => { const i = document.createElement("span"); i.append(`${y}年 `, b(`約${v}点`)); e.append(i, " "); }); box.append(e); };
   if (!z.pred) { box.append("全国で上位 ", b(pctText(zenTop(z, s), z.s)), "・段階 ", b(String(zenDan(z, s))), ""); tail(); return; }
-  const top = pctText(zenTop(z, s), true), r = v => v < 1 ? "1未満" : String(Math.round(v));
-  const span = [zenTop(z.lo, s), zenTop(z.hi, s)].sort((a, c) => a - c).map(r);
-  const dans = [z.lo, z, z.hi].map(x => danOf(x, s)), d0 = Math.min(...dans), d1 = Math.max(...dans);
-  const w = document.createElement("span"); w.append("上位 ", b(top)); if (span[0] !== span[1]) w.append(`（${span[0]}〜${span[1]}%）`);
+  const span = topSpan(z, s), r = v => v < 1 ? "1未満" : String(Math.round(v)), dans = span.map(u => 1 + CUM.filter(x => 100 - u >= x).length);
+  const d0 = Math.min(...dans, danOf(z, s)), d1 = Math.max(...dans, danOf(z, s));
+  const w = document.createElement("span"); w.append("上位 ", b(topText(z, s))); if (zenTop(z, s) > 10 && r(span[0]) !== r(span[1])) w.append(`（${r(span[0])}〜${r(span[1])}%）`);
   const d = document.createElement("span"); d.append("・9段階の ", b(d0 === d1 ? String(d0) : `${d0}〜${d1}`));
   box.append("予想では、全国の", w, d); tail();
 }
@@ -332,7 +343,7 @@ function renderDetail() {
   const yo = kuraberu(cell), zen = ZENMODE ? nat : null;
   renderZen(cell);
   const over = [["8割以上", cell.max * .8], ["9割以上", cell.max * .9]];
-  (zen ? [...(zen.pred ? [["平均の予想", `${yo.text}点`], [`±${5 * cell.max / 100}点に入る見込み`, `約${Math.round(ataru(cell.n))}%`]] : [["受験者", `${zen.n.toLocaleString("ja-JP")}人`], ...(yo ? [["全国平均", zenMean(cell) || yo.text]] : [])]), ...over.map(([k, v]) => [k, pctText(zenTop(zen, Math.ceil(v)), zen.s)]), ...(zen.pred || zen.s ? [] : [["満点", pctText(zenTop(zen, cell.max))]])]
+  (zen ? [...(zen.pred ? [["平均の予想", `${yo.text}点`], [`±${5 * cell.max / 100}点に入る見込み`, `約${Math.round(ataru(cell.n))}%`]] : [["受験者", `${zen.n.toLocaleString("ja-JP")}人`], ...(yo ? [["全国平均", zenMean(cell) || yo.text]] : [])]), ...over.map(([k, v]) => [k, topText(zen, Math.ceil(v))]), ...(zen.pred || zen.s ? [] : [["満点", pctText(zenTop(zen, cell.max))]])]
    : [["人数", `${cell.n}人`], ["平均点", fmt(cell.mean)], ...(yo ? [[yo.name, yo.text]] : []), ["中央値", fmt(cell.median)],
    ["最高点", cell.ranking[0].score], ["満点", cell.max]]).forEach(([k, v]) => {
     const d = document.createElement("div"); d.textContent = k;
@@ -348,7 +359,7 @@ function renderDetail() {
   }
   toKyotsu(cell);
   const dan = "段階は、全国の受験者を9つに分けたもので、9がいちばん上（上位 約4%）です。";
-  if (zen && zen.pred) $("histNote").textContent = `予想の分布です。平均点の予想がずれると、上位%も数ポイントずれます。この回を解いたのは${cell.n}人です。予想の平均点が、実際の平均点の±${5 * cell.max / 100}点に入る見込みは、約${Math.round(ataru(cell.n))}%です。50人いれば約90%で、人数が少ないほど当てになりません。この割合は本試験で確かめたもので、パック・予想問題集・模試では、まだ確かめられていません。${dan}「同じ順位の点」は、その年の本試験で同じ順位になる点です。`;
+  if (zen && zen.pred) $("histNote").textContent = `予想の分布です。平均点の予想がずれると、上位%も数ポイントずれます。この回を解いたのは${cell.n}人です。予想の平均点が、実際の平均点の±${5 * cell.max / 100}点に入る見込みは、約${Math.round(ataru(cell.n))}%です。50人いれば約90%で、人数が少ないほど当てになりません。上位%の幅は、3回に2回が入る大きさです。どちらも本試験で確かめたもので、パック・予想問題集・模試では、まだ確かめられていません。${dan}「同じ順位の点」は、その年の本試験で同じ順位になる点です。`;
   else if (zen) $("histNote").textContent = `段階は、大学入試センターが全国の受験者を9つに分けたもので、9がいちばん上（上位 約4%）です。${zen.s ? "この年は1点ごとの表がないので、公表された9段階の区切りをつないだ形です。上位の割合は、2ポイントほどずれることがあります。出典：大学入試センター「段階表示換算表」。" : "出典：大学入試センター「科目別成績分布」。"}「同じ順位の点」は、その年の本試験で同じ順位になる点です。`;
   else {
   $("histNote").textContent = mine === null
