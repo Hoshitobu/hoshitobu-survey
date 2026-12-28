@@ -1,0 +1,18 @@
+/* 本番の点数を入れる。点数の高い低いで、色や形を変えない */
+.hb p { margin: 0; } .hb input { margin: 0; } .hb [hidden] { display: none !important; }
+.hb #hbIn h3 { margin: 26px 0 4px; font-size: 15px; } .hb #hbIn h3:first-child { margin-top: 0; }
+.hb-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 8px 0; border-bottom: 1px solid var(--line); min-height: 60px; }
+.hb-row .hb-n { margin: 0; font-size: 15px; color: var(--ink); } .hb-v { display: inline-flex; align-items: center; gap: 8px; } .hb-v input { width: 4.6em; text-align: right; } .hb-v small { width: 3em; white-space: nowrap; color: var(--faint); font-size: 13px; }
+.hb-in { font-size: 14px; color: var(--sub); } .hb .hb-mini { width: auto; margin: 0; padding: 6px 14px; font-size: 14px; min-height: 40px; }
+.hb-d, .hb-er { grid-column: 1 / -1; } .hb-d summary { cursor: pointer; font-size: 13px; color: var(--accent-ink); padding: 4px 0; } .hb-er { font-size: 13px; line-height: 1.7; color: #a3231b; }
+.hb-q { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 20px; margin: 8px 0; } .hb-qi { display: flex; align-items: center; gap: 6px; font-size: 14px; } .hb-qi input { width: 4em; text-align: right; } .hb-qi span:first-child { width: 3.4em; }
+.hb-r { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 0; font-size: 15px; line-height: 1.7; color: var(--ink); } .hb-r input { width: 20px; height: 20px; flex: none; margin-top: 3px; } .hb-r small { display: block; font-size: 13px; color: var(--sub); }
+.hb-go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 10px; } .hb-go button { width: auto; margin: 0; } .hb-msg { font-size: 14px; line-height: 1.7; margin-top: 10px !important; }
+.hb .hb-link { background: none; border: 0; box-shadow: none; padding: 8px 0; color: var(--accent-ink); font-size: 14px; text-decoration: underline; min-height: 40px; }
+.hb-c { padding: 20px 0; border-bottom: 1px solid var(--line); } .hb-c h3 { margin: 0; font-size: 16px; } .hb-c h3 span { font-weight: 400; } .hb-p { margin: 6px 0 4px !important; font-size: 15px; } .hb-p b { font-size: 20px; } .hb-s { font-size: 13px; line-height: 1.75; color: var(--sub); }
+.hb-g { display: block; width: 100%; max-width: 520px; height: auto; } .hb-g .b { fill: #9db4d3; } .hb-g .a { stroke: var(--faint); } .hb-g .t { font-size: 11px; fill: var(--sub); } .hb-g .me { stroke: var(--ink); stroke-width: 2; } .hb-g .m { font-size: 12px; font-weight: 700; fill: var(--ink); }
+.hb-ul { list-style: none; margin: 12px 0 0; padding: 0; } .hb-ul li { padding: 12px 0; border-top: 1px solid var(--line); line-height: 1.75; } .hb-ul a { font-weight: 700; } .hb-ul small { display: block; font-size: 13px; color: var(--sub); }
+.hb-d2 { margin-top: 14px; font-size: 14px; line-height: 1.8; } .hb-d2 summary { cursor: pointer; color: var(--accent-ink); }
+.hb .hb-anata { margin-top: 16px; font-size: 16px; font-weight: 700; }
+.ot-s { margin-top: 40px !important; font-size: 13px; }
+@media (prefers-color-scheme: dark) { .hb-er { color: #ffb4ab; } .hb-g .b { fill: #4c6488; } }

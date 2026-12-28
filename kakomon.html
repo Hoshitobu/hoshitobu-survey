@@ -137,7 +137,7 @@
   </div>
   <div class="kk-tabline"><div class="kk-viewtabs" role="tablist" id="viewTabs">
     <button type="button" role="tab" data-view="solve" aria-selected="true">時間を計って解く<small>（○×で採点）</small></button>
-    <button type="button" role="tab" data-view="quick" aria-selected="false">点数を入れる<small>（まとめて送る・センター試験・本番の自己採点）</small></button>
+    <button type="button" role="tab" data-view="quick" aria-selected="false">点数を入れる<small>（まとめて送る・センター試験）</small></button>
   </div></div>
   <!--kk-entry--><div class="steps kk-entry" id="kkEntry">
 <section class="card" id="pick"><h2>年度と科目を選ぶ</h2>
@@ -173,7 +173,7 @@
         <div class="qk-grid"><div data-score-grid></div></div>
     <div data-kaita></div>
     <div class="qk-more"><button type="button" class="link" id="detailToggle" aria-expanded="false" aria-controls="detailBox">大問ごと・所要時間も入れる</button>
-      <span class="qk-more-note">「その他」の問題集や、本番の自己採点（2027年1月18日から）もこちらです。</span></div>
+      <span class="qk-more-note">「その他」の問題集もこちらです。2027年の本番の点数は、<a href="honban.html">本番の点数を入れる</a>のページです。</span></div>
     <div id="detailBox" hidden>
 
 <div id="loadError" class="card warnbox" hidden></div>
@@ -195,7 +195,7 @@
     <div class="code" id="codeView">------</div>
     <button type="button" class="link" id="copyCode">コピー</button>
   </div>
-  <div class="warnbox" id="codeNew" hidden>はじめて発行したコードです。本番（2027年1月）の自己採点を今日の記録とつなげるのに使うので、控えておいてください。</div>
+  <div class="warnbox" id="codeNew" hidden>はじめて発行したコードです。本番（2027年1月）の点数を今日の記録とつなげるのに使うので、控えておいてください。</div>
   <div class="note">別の端末から送るときは、同じコードを入力してください。</div>
   <button type="button" class="link" id="toggleCodeInput" style="margin-top:8px">別のコードを入力する</button>
   <div id="codeInputWrap" hidden>
@@ -289,7 +289,7 @@
 <script src="kakomon/hoshitobu-link.js?v=20261229a"></script>
 <script src="kakomon/kakomon-adjust.js?v=20261123a"></script>
 <script src="score-grid.js?v=20261229b"></script>
-<script src="quick-entry.js?v=20261229a"></script>
+<script src="quick-entry.js?v=20261229b"></script>
 <script src="kaita.js?v=20261229a"></script>
 <script src="plan-store.js?v=20261228a"></script>
 <script src="social.js?v=20261202a"></script>

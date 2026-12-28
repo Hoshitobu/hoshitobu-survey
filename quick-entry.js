@@ -378,7 +378,7 @@ async function init() {
   setupGrade();
   $("passWrap").hidden = !CFG.passphraseRequired;
   $("passphrase").value = CFG.passphraseRequired ? (store.get("passphrase") || "") : "";
-  $("modeCard").hidden = !CFG.honbanEnabled;
+  $("modeCard").hidden = true;   // 本番の点数は honban.html で入れる（2026-12-29）
   document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
   $("copyCode").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText($("codeView").textContent); $("copyCode").textContent = "コピーしました"; }

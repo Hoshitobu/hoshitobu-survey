@@ -1037,7 +1037,7 @@ function loadPages(ids) {
     STATS.minN = x.minN; STATS.generatedAt = x.generatedAt;
     x.practice.forEach(c => { c.key = keyOf(c.subject, c.book, c.round); });
     x.honban.forEach(c => { c.book = ""; c.round = null; c.key = keyOf(c.subject, "", null); });
-    STATS.practice.push(...x.practice); STATS.honban.push(...x.honban);
+    STATS.practice.push(...x.practice);    /* 本番の点は、ここには出さない（人数だけを honban.html に出す。2026-12-29） */
     if (!STATS.bandLabels.length) STATS.bandLabels = ((x.practice[0] || x.honban[0] || {}).bands || []).map(b => b.band);
     CELLS.push(...[...x.honban, ...x.practice].filter(c => c.ranking || (PAGE && natOf(c))));
     new Set(x.practice.map(c => c.subject)).forEach(s => { ANCHORS[s] = anchorOf(s); });

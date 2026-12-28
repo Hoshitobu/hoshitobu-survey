@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#0a0b0f" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<title>自己採点 — 星飛ぶの勉強部屋</title>
-<meta name="description" content="共通テストのマークを入れると、その場で採点します。2027年の本番は、正解が公表されたらすぐに採点できます。2025・2026年の本試験で練習もできます。">
+<title>採点の練習（2025・2026年の本試験） — 星飛ぶの勉強部屋</title>
+<meta name="description" content="共通テストのマークを入れると、その場で採点します。2025・2026年の本試験で練習できます。">
 <link rel="canonical" href="https://hoshitobu.github.io/hoshitobu-survey/jikosaiten.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,27 +38,17 @@
 <main>
 
 <div class="page-title">
-  <h1>自己採点</h1>
-  <div class="note">問題冊子に書き写した答えを、マークシートと同じように入れると、その場で採点します。入れた答えは、この機種のブラウザにだけ保存します。正解が公表される前でも入れておけます。練習の年度は、印刷したマークシートに塗って、撮って読み取ることもできます。</div>
+  <h1>採点の練習</h1>
+  <div class="note">問題冊子に書き写した答えを、マークシートと同じように入れると、その場で採点します。2025・2026年の本試験で試せます。印刷したマークシートに塗って、撮って読み取ることもできます。入れた答えは、この機種のブラウザにだけ保存します。<br><a href="honban.html">2027年の本番の点数は、こちらで入れます →</a></div>
 </div>
 
 <section class="card" id="jsPickCard">
   <h2>科目を選ぶ</h2>
-  <div class="tabs" role="group" aria-label="本番か練習か">
-    <button type="button" data-tab="honban" aria-pressed="true">2027 本番</button>
-    <button type="button" data-tab="rehearsal" aria-pressed="false">練習（2025・2026 本試験）</button>
-  </div>
   <div id="jsPick"></div>
   <p class="note" id="jsPickNote"></p>
 </section>
 
 <div id="jsHost"></div>
-
-<section class="card" id="jsSetCard">
-  <h2>設定</h2>
-  <label class="js-opt"><input type="checkbox" id="jsHide" checked><span><b>1日目の夜は点数を見ない</b><br><span class="note" id="jsHideNote"></span></span></label>
-  <p class="note" style="margin-top:12px">予想平均点や合否の見込みは出しません。出願を考えるときは、高校や予備校の先生と、公表される平均点・各大学のボーダーを見て決めてください。</p>
-</section>
 
 <!-- ページの終わりの「次に」：1つだけ大きく、ほかは小さなリンク（2026-12-03 ナビの組み直し、本人「この形で入れる」）。採点したら「みんなの集計」 -->
 <section class="hs-next" id="jsNext" aria-label="次に"></section>
@@ -66,7 +56,7 @@
 </main>
 <script src="app-config.js?v=20261123a"></script>
 <script src="kakomon/hoshitobu-link.js?v=20261229a"></script>
-<script src="jikosaiten/jikosaiten-config.js?v=20261228a"></script>
+<script src="jikosaiten/jikosaiten-config.js?v=20261229a"></script>
 <script src="jikosaiten/jiko-core.js?v=20261229a"></script>
 <script>
 /* 共通テストの自己採点（本人の要望 2026-12-02「本番当日の自己採点」）。
@@ -87,7 +77,7 @@
   var HIDE_UNTIL = Date.parse(HON.hideUntil);
   var hideText = function () { var d = new Date(HIDE_UNTIL); return (d.getMonth() + 1) + "月" + d.getDate() + "日 " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
 
-  var tab = "honban", INDEX = null, CURID = null, CTRL = null;
+  var tab = "rehearsal", INDEX = null, CURID = null, CTRL = null;
   function examsOfTab() {
     if (tab === "honban") return HON.exams.map(function (e) { return {id: e.id, sid: e.sid, day: e.day}; });
     return (INDEX ? INDEX.exams : []).filter(function (x) { return CFG.rehearsalYears.indexOf(x.year) >= 0 && x.kind !== "追試験"; }).map(function (x) { return {id: x.id, sid: x.sid, year: x.year}; });
@@ -115,7 +105,7 @@
     if (b) openExam(b.dataset.id);
   });
   function openExam(id, noScroll) {
-    var isHon = HON.exams.some(function (e) { return e.id === id; });
+    var isHon = false;   // 2027 本番は採点しない（honban.html で合計点を入れる）
     var inIdx = INDEX && INDEX.exams.some(function (x) { return x.id === id; });
     if (!isHon && !inIdx) return;
     if (CTRL) CTRL.destroy();
@@ -126,23 +116,10 @@
     drawNext();
   }
 
-  // ------------------------------------------------ 設定
-  function drawHideNote() {
-    $("jsHideNote").textContent = "本番の点数を、2日目が終わる " + hideText() + " まで出さずに、入力と保存だけにします。1日目の点数に気持ちを引っぱられずに、2日目に向かうためです（練習の年度には使いません）。";
-  }
-  $("jsHide").checked = getS().hide !== false;
-  $("jsHide").addEventListener("change", function () {
-    setS("hide", this.checked); drawHideNote(); drawNext();
-    if (CTRL) CTRL.refresh();
-    toast(this.checked ? "2日目が終わるまで、本番の点数を出しません" : "本番の点数を、採点したらすぐ出します");
-  });
-  drawHideNote();
-
   // ------------------------------------------------ 次に（採点したら「みんなの集計」。本番の点数を出さない間は、集計をすすめない）
   var SCORED = false;
   function drawNext() {
-    var isHon = HON.exams.some(function (e) { return e.id === CURID; });
-    var wait = isHon && getS().hide !== false && Date.now() < HIDE_UNTIL;
+    var wait = false;
     var big = SCORED && !wait
       ? '<a class="hs-next-go" href="results.html">みんなの集計<small>同じ試験を解いた人の分布の中で、自分の位置を見る</small></a>'
       : '<a class="hs-next-go" href="yotei.html">今日やること<small>' + (wait ? "みんなの集計は、" + esc(hideText()) + " から見られます" : "過去問・解き直し・早押し") + "</small></a>";
@@ -156,6 +133,7 @@
   fetch("jikosaiten/answers/index.json", {cache: "no-cache"}).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (idx) {
     INDEX = idx || {exams: []};
     var want = new URLSearchParams(location.search).get("id");
+    if (want && HON.exams.some(function (e) { return e.id === want; })) { location.replace("honban.html"); return; }
     var last = null; try { last = localStorage.getItem("hoshitobu-jikosaiten:last"); } catch (e) {}
     drawPick();
     if (want) openExam(want);

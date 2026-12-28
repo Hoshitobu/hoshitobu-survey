@@ -103,7 +103,7 @@ def split():
         mine = set(p["subs"] + p["old"])
         d = {"ok": True, "generatedAt": stats.get("generatedAt"), "minN": stats.get("minN"),
              "practice": [r for r in stats["practice"] if r["subject"] in mine],
-             "honban": [r for r in stats["honban"] if r["subject"] in mine]}
+             "honban": []}   # 本番は人数だけ。stats.json から honban.html が読む（2026-12-29）
         wrote += save(OUT / f"{p['id']}.json", d)
         digest.update(json.dumps([d["minN"], d["practice"], d["honban"]], ensure_ascii=False, sort_keys=True).encode())
         kinds = {}
