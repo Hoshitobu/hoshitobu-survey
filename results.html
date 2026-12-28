@@ -52,6 +52,11 @@
   <div class="note" id="summary">読み込み中…</div>
 </div>
 
+<nav class="jump" id="jump" aria-label="科目の表へ" hidden>
+  <p class="jump-h">科目の表へ</p>
+  <dl id="jumpList"></dl>
+</nav>
+
 <div class="card" id="mineCard" hidden>
   <h2>あなたの記録</h2>
   <div class="note">この端末から送った点数です。まちがえて送ったときは、「取り消す」で取り消せます。</div>
@@ -95,6 +100,7 @@
 </div>
 
 <div class="hs-skel" id="skel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<p class="note" id="buyNote" hidden>「PR」のついたリンクは、Amazonの商品ページに移る紹介リンクです。Amazonのアソシエイトとして、星飛ぶは適格販売により収入を得ています。</p>
 <div id="honban"></div>
 <div id="practice"></div>
 
@@ -104,6 +110,18 @@
 <style>
   .page-title { display: grid; grid-template-columns: var(--label) minmax(0, 1fr); column-gap: var(--gap); align-items: baseline; padding: 56px 0 32px; }
   .page-title h1 { font-weight: 700; font-size: 22px; line-height: 1.5; margin: 0; }
+  /* 科目の表へ飛ぶリンク */
+  .jump { display: grid; grid-template-columns: var(--label) minmax(0, 1fr); column-gap: var(--gap); padding: 28px 0 32px; border-top: 1px solid var(--line); }
+  .jump[hidden] { display: none; }
+  .jump-h { margin: 0; font-weight: 700; font-size: 16px; line-height: 2; color: var(--ink); }
+  .jump dl { margin: 0; display: grid; grid-template-columns: 3.5em minmax(0, 1fr); gap: 4px 12px; }
+  .jump dt { color: var(--faint); font-size: 14px; line-height: 2.3; }
+  .jump dd { margin: 0; display: flex; flex-wrap: wrap; gap: 0 20px; }
+  .jump a { font-size: 16px; line-height: 2; white-space: nowrap; }
+  #practice .card h2:focus { outline: 0; }
+  #practice .card { scroll-margin-top: calc(var(--hdr-h, 0px) + 8px); }
+  .buy { display: block; margin-top: 2px; font-weight: 400; font-size: 14px; white-space: nowrap; }
+  .buy small { margin-right: 6px; padding: 0 4px; border: 1px solid var(--line-strong); border-radius: 3px; color: var(--sub); font-size: 11px; }
   .foot { margin: 0; padding: 32px 0 0 calc(var(--label) + var(--gap)); border-top: 1px solid var(--line); color: var(--faint); font-size: 14px; }
   /* 分布の数字：仕様表の1行 */
   .stat-row { display: flex; gap: 0; flex-wrap: wrap; margin-top: 24px; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line); padding: 16px 0; }
@@ -139,7 +157,7 @@
   .report .body { padding: 0 0 12px; }
   .report .kpis { border-top: 1px solid var(--line-strong); }
   .report .kpi { display: grid; grid-template-columns: 180px minmax(0, 1fr); column-gap: 24px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--line); }
-  .report .kpi .k { grid-column: 1; grid-row: 1 / span 2; font-size: 16px; font-weight: 700; color: var(--ink); }
+  .report .kpi .k { grid-column: 1; grid-row: 1 / span 2; font-size: 16px; font-weight: 700; color: var(--ink); word-break: keep-all; }
   .report .kpi .v { grid-column: 2; grid-row: 1; font-weight: 300; font-size: 30px; font-variant-numeric: tabular-nums; line-height: 1.2; letter-spacing: -.01em; }
   /* 見出しの行：スクロールしても、上のヘッダーのすぐ下に残す */
   #honban th, #practice th { position: sticky; top: var(--hdr-h, 0px); z-index: 2; background: linear-gradient(var(--line-strong), var(--line-strong)) 0 100% / 100% 1px no-repeat var(--bg); padding-top: 10px; border-bottom: 0; }
@@ -158,6 +176,9 @@
     #practice td, #practice th { padding-left: 5px; padding-right: 5px; font-size: 14px; }
     #practice td:first-child, #practice th:first-child { padding-left: 0; }
     #practice td:first-child { white-space: normal; min-width: 6.5em; line-height: 1.45; }
+    #practice .buy { font-size: 13px; }
+    #practice .buy .w { display: none; }
+    #practice .buy small { margin-right: 4px; padding: 0 3px; }
     #practice td.yosou small { display: block; margin: 0; min-width: 0; text-align: right; }
   }
   .report .kpi .v small { font-size: 16px; font-weight: 400; color: var(--faint); }
@@ -172,6 +193,9 @@
   td button.link { font-size: 14px; font-weight: 400; }
   @media (max-width: 760px) {
     .page-title { grid-template-columns: minmax(0, 1fr); padding: 40px 0 24px; row-gap: 4px; }
+    .jump { grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
+    .jump a { line-height: 44px; }
+    .jump dt { line-height: 44px; }
     .foot { padding-left: 0; }
     .report .kpi { grid-template-columns: 112px minmax(0, 1fr); column-gap: 16px; }
     .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 12px; }
@@ -182,6 +206,7 @@
 <script src="national-stats.js?v=20261123a"></script>
 <script src="kakomon/kakomon-adjust.js?v=20261123a"></script>
 <script src="honban-yosou.js?v=20261224a"></script>
+<script src="books-data.js?v=7095476b"></script>
 <script>
 let STATS = null, CELLS = [], MINE = [], showAll = false;
 const $ = id => document.getElementById(id);
@@ -638,7 +663,29 @@ function yosouTd(r) {
   if (y) { const s = document.createElement("small"); s.textContent = y.length > 1 ? `±${y[1]}` : "公表"; el.append(s); }
   return el;
 }
+// 購入リンク（Amazon の紹介リンク）。予想問題集は、その科目の表で最初に出る回（ふつうは第1回）にだけ、パックは市販の物にだけ付ける。本番の2日め（1/17）からは出さない（books.js と同じ）
+const BUY_UNTIL = new Date("2027-01-17T00:00:00+09:00");
+function buyLinks(rows) {
+  const out = new Map(), used = new Set(), sb = ((CONFIG && CONFIG.subjects) || []).find(x => rows[0] && x.name === rows[0].subject);
+  if (!sb || new Date() >= BUY_UNTIL) return out;
+  const books = (window.HOSHITOBU_BOOKS || {})[sb.id] || {}, packs = window.HOSHITOBU_PACKS || {};
+  rows.forEach(r => {
+    const bk = CONFIG.books.find(x => x.name === r.book), id = bk && bk.id;
+    const b = !id ? null : {pzkai: packs.zkai, psundai: packs.sundai, pkawai: packs.kawai}[id] || (["sundai", "kawai", "zkai"].includes(id) ? books[id] : null);
+    if (b && !used.has(id)) { used.add(id); out.set(r, b); }
+  });
+  return out;
+}
+function buyLink(b) {
+  const a = document.createElement("a"), pr = document.createElement("small");
+  a.className = "buy"; a.href = b.url; a.target = "_blank"; a.rel = "sponsored noopener noreferrer";
+  a.setAttribute("aria-label", `PR ${b.title}をAmazonで見る（別の窓で開きます）`);
+  pr.textContent = "PR"; const wide = document.createElement("span"); wide.className = "w"; wide.textContent = "で見る"; a.append(pr, "Amazon", wide, " ↗");
+  return a;
+}
 function table(rows, firstCols, view) {
+  const buy = buyLinks(rows);
+  if (buy.size) $("buyNote").hidden = false;
   const yosou = view !== "bands" && rows.some(yosouOf);
   const wrap = document.createElement("div");
   wrap.className = "tablewrap";
@@ -656,6 +703,7 @@ function table(rows, firstCols, view) {
     }
     const tr = document.createElement("tr");
     firstCols.forEach(c => tr.append(td(c.get(r))));
+    if (buy.has(r)) tr.firstChild.append(buyLink(buy.get(r)));
     if (view === "bands") r.bands.forEach(b => tr.append(td(fmt(b.mean), "num")));
     else {
       tr.append(td(r.n, "num"), td(fmt(r.mean), "num"), td(fmt(r.median), "num"));
@@ -730,6 +778,33 @@ const SOC_ORDER = ["地理総合・地理探究", "地理B", "地理A",
                    "公共・政治経済", "政治・経済", "倫理、政治・経済", "現代社会"].map(normSub);
 function grouped(name, el) { el.dataset.tocGroup = name; return el; }
 
+// 上の「科目の表へ」。教科ごとに1行。絞り込んでいるときは、絞り込みを外してから飛ぶ
+function renderJump(names) {
+  const by = new Map();
+  ["数学", "英語", "国語", "理科", "情報", "社会"].forEach(k => by.set(k, []));
+  names.forEach(n => by.get(kyoka(n).name).push(n));
+  $("jumpList").innerHTML = "";
+  by.forEach((ns, k) => {
+    if (!ns.length) return;
+    const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k;
+    ns.forEach(n => {
+      const a = document.createElement("a"); a.href = "#s-" + encodeURIComponent(n); a.textContent = n === "数学IIBC" ? "数学IIBC・IIB" : n;
+      a.addEventListener("click", ev => {
+        ev.preventDefault();
+        if ($("subjectFilter").value) { $("subjectFilter").value = ""; renderList(); }
+        history.replaceState(null, "", a.href); goSubject(n);
+      });
+      dd.append(a);
+    });
+    $("jumpList").append(dt, dd);
+  });
+  $("jump").hidden = false;
+}
+function goSubject(n) {
+  const el = document.getElementById("s-" + n); if (!el) return;
+  el.scrollIntoView({behavior: "instant", block: "start"});
+  const h = el.querySelector("h2"); h.tabIndex = -1; h.focus({preventScroll: true});
+}
 function renderList() {
   const filter = $("subjectFilter").value;
   const view = $("view").value;
@@ -766,12 +841,15 @@ function renderList() {
     // センター英語（筆記200・リスニング50）のように満点の違う年度が混ざるときは行ごとに満点を出す
     const maxes = new Set(rows.map(r => r.max));
     const common = maxes.size === 1 ? rows[0].max : null;
-    $("practice").append(grouped(kyoka(s).name, card((s === "数学IIBC" && rows.some(r => dispSub(r.subject, r.book) !== s) ? "数学IIBC・IIB" : s) + (common ? `（${common}点満点）` : ""),(view === "bands" ? "学力帯別の平均点" : "") + (adjTextsOf(rows.map(r => [r.book, r.subject])).length ? (view === "bands" ? "。" : "") + adjTextsOf(rows.map(r => [r.book, r.subject])).join("") : ""),
+    const box = grouped(kyoka(s).name, card((s === "数学IIBC" && rows.some(r => dispSub(r.subject, r.book) !== s) ? "数学IIBC・IIB" : s) + (common ? `（${common}点満点）` : ""),(view === "bands" ? "学力帯別の平均点" : "") + (adjTextsOf(rows.map(r => [r.book, r.subject])).length ? (view === "bands" ? "。" : "") + adjTextsOf(rows.map(r => [r.book, r.subject])).join("") : ""),
       table(rows, [
         {label: "問題集", get: r => r.book + (dispSub(r.subject, r.book) !== s && dispSub(r.subject, r.book) !== r.subject ? `（${dispSub(r.subject, r.book)}）` : "") + (common ? "" : `（${r.max}点満点）`)},
         {label: "回", get: r => r.round === null ? "" : `第${r.round}回`},
-      ], view))));
+      ], view)));
+    box.id = "s-" + s; box.dataset.name = s;
+    $("practice").append(box);
   }
+  if (!filter) renderJump(groups.map(g => g[0]));
   if (!honban.length && !subjects.length) {
     const p = document.createElement("div");
     p.className = "note";
@@ -844,6 +922,10 @@ async function init() {
     $("detailSubject").value = first.subject;
     fillCellSelect(first.subject, first.key);
     renderDetail();
+  }
+  if (/^#s-/.test(location.hash)) {   // 表や字の読みこみで位置が動くので、少し待ってからもう一度合わせる（自分で動かしはじめたら、合わせない）
+    let moved = false; ["wheel", "touchstart", "keydown", "pointerdown"].forEach(t => addEventListener(t, () => { moved = true; }, {once: true, passive: true}));
+    [60, 500, 1200].forEach(ms => setTimeout(() => { if (!moved) goSubject(decodeURIComponent(location.hash.slice(3))); }, ms));
   }
   if (location.hash === "#mine" && !$("mineCard").hidden) $("mineCard").scrollIntoView();
   $("skel").remove();   // 集計を読んで表を描き終えるまでのあいだだけ、表の骨組み（スケルトン）を出しておく
