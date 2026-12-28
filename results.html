@@ -923,6 +923,9 @@ async function init() {
     if (c && c.ok) CONFIG = c;
     if (CONFIG && CONFIG.books) CONFIG.books.forEach(function (b) { if (b.id === "plearnsc" || b.id === "psundaiv") { b.group = "予想問題集"; b.roundsBy = b.roundsBy || {}; } });   // 直前演習とパックVは、何回分も解く本なので「予想問題集」の棚（roundsBy があると、回の数を roundCount で決める）
   } catch (e) { /* なくても表示できる */ }
+  // 予想平均点：3時間ごとに書き出している honban-yosou.json。読めなければ、前に置いた honban-yosou.js の数のまま
+  const yj = await fetch("honban-yosou.json", {cache: "no-cache"}).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (yj && yj.cells) window.HONBAN_YOSOU = yj;
   try { MINE = JSON.parse(localStorage.getItem("hoshitobu-survey:mine") || "[]"); } catch (e) { MINE = []; }
   STATS.practice.forEach(c => { c.key = keyOf(c.subject, c.book, c.round); });
   STATS.honban.forEach(c => { c.book = ""; c.round = null; c.key = keyOf(c.subject, "", null); });
