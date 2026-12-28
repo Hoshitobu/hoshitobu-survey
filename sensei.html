@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css?v=20261222b">
-<link rel="stylesheet" href="sensei.css?v=20261228a">
+<link rel="stylesheet" href="sensei.css?v=20261229a">
 <meta property="og:image" content="https://hoshitobu.github.io/hoshitobu-survey/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -48,6 +48,7 @@
 <div class="sn-top">
   <h1><span>学校の先生方、</span><span>予備校の先生方へ</span></h1>
   <p>授業や面談で使えるものを、このページにまとめています。すべて無料で、登録はいりません。</p>
+  <p class="sn-tell"><a href="#renraku">授業で使ったら、教えてください →</a></p>
 </div>
 
 <section class="card" id="class">
@@ -84,12 +85,32 @@
 </section>
 
 <section class="card" id="renraku">
-  <h2>ご意見・ご相談</h2>
-  <p>授業で使って困ったこと、足りない機能、解説の誤りを、<a href="index.html#hmContact">連絡の欄</a>から送れます。お名前やメールアドレスは聞かないので、こちらからは返信できません。返事が必要なときは、X の <a href="https://x.com/h0shitobu" target="_blank" rel="noopener">@h0shitobu</a> へご連絡ください。</p>
+  <h2><span>授業で使ったら、</span><span>教えてください</span></h2>
+  <p>使う前の連絡はいりません。授業や面談で使ったあとに、ひとこと教えていただけるとうれしいです。</p>
+  <ul class="sn-dot">
+    <li><b>書いてほしいこと</b>：使った科目と使い方、足りなかった機能、解説の誤り。</li>
+    <li><b>機能の追加</b>：授業で必要な機能や、先生がお使いの仕組みを、このサイトに組み込めるかもしれません。</li>
+    <li><b>学校・塾の名前</b>：ご希望があれば、使っている学校・塾として、このサイトに名前を載せます。学校や塾の了承をいただくまでは、載せません。</li>
+  </ul>
+  <p>下の欄から送れます。生徒さんの名前や点数は、書かないでください。</p>
+  <div class="sn-rp" id="snRp" data-report data-report-sid="site" data-report-where="先生方へのページ" data-report-done="ありがとうございます。読んで、サイトづくりに生かします。"></div>
+  <p>返信が必要なご相談や、名前の掲載のご希望は、X の <a href="https://x.com/h0shitobu" target="_blank" rel="noopener">@h0shitobu</a> へご連絡ください。</p>
+</section>
+<section class="card" id="kifu">
+  <h2><span>活動に共感して</span><span>くださった方へ</span></h2>
+  <p>このサイトの教材と機能は、すべて無料です。もし星飛ぶの活動に共感していただけたら、コーヒーを1杯おごるくらいの気持ちで、寄付していただけるとうれしいです。いただいた寄付の使い道は、次の2つです。</p>
+  <ul class="sn-dot">
+    <li><b>冊子とサイトの制作</b>：次の冊子や機能を、より早く届けられます。</li>
+    <li><b>研究</b>：作成者は、学生が合成生物学の研究を持ち寄る大会「iGEM」の出場チームに所属しています。参加登録費や実験に使う薬品などに回します。</li>
+  </ul>
+  <p>寄付をするかどうかで、使えるものは変わりません。</p>
+  <p class="sn-go"><a href="https://ofuse.me/hoshitobu" target="_blank" rel="noopener">OFUSEで応援する ↗</a></p>
 </section>
 </main>
 <script src="national-stats.js?v=20261123a"></script>
 <script src="honban-yosou.js?v=20261228a"></script>
 <script src="sensei.js?v=20261228a"></script>
+<script src="app-config.js?v=20261123a"></script>
+<script src="report.js?v=20261229a"></script>
 </body>
 </html>

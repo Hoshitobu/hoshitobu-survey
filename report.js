@@ -103,6 +103,7 @@
     }
     text.addEventListener("input", recount);
     recount();
+    where.value = box.getAttribute("data-report-where") || "";
     form.addEventListener("submit", function (ev) {
       ev.preventDefault();
       var w = where.value.trim(), t = text.value.trim();
@@ -120,7 +121,7 @@
       fetch(api, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body)})
         .then(function (r) { return r.json(); })
         .then(function (res) {
-          if (res && res.ok) { say(DONE, "ok"); where.value = ""; text.value = ""; recount(); }
+          if (res && res.ok) { say(box.getAttribute("data-report-done") || DONE, "ok"); where.value = box.getAttribute("data-report-where") || ""; text.value = ""; recount(); }
           else say((res && res.error) || "送れませんでした。時間をおいてもう一度送ってください", "ng");
         })
         .catch(function () { say("送れませんでした。時間をおいてもう一度送ってください", "ng"); })
