@@ -58,3 +58,8 @@
 .k-his { fill: var(--sub); fill-opacity: .45; }
 .md-out span { display: inline-block; margin-right: 1.4em; white-space: nowrap; }
 .md .kz + .tablewrap:empty { display: none; }
+/* 本当の分布とくらべる図（model.html の 03） */
+.bz { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; } .bz figure { margin: 0; } .bz figcaption { font-size: 15px; font-weight: 700; } .bz svg { display: block; width: 100%; height: auto; }
+.bz-g { stroke: var(--line); } .bz-t { fill: var(--sub); font-size: 12px; } .bz-b { fill: var(--accent); opacity: .55; } .bz-m { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 5 4; }
+.bz-k1, .bz-k2 { display: inline-block; vertical-align: middle; margin-right: 6px; } .bz-k1 { width: 14px; height: 12px; background: var(--accent); opacity: .55; } .bz-k2 { width: 22px; border-top: 2px dashed var(--ink); }
+@media (max-width: 640px) { .bz { grid-template-columns: minmax(0, 1fr); } }
