@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css?v=20261222b">
 <link rel="stylesheet" href="keisan.css?v=20261228a">
-<link rel="stylesheet" href="shuukei/shuukei.css?v=20261229c">
+<link rel="stylesheet" href="shuukei/shuukei.css?v=20261229d">
 <meta property="og:image" content="https://hoshitobu.github.io/hoshitobu-survey/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -110,8 +110,14 @@
     <li><b>ずれの元を直す</b>：早い時期に解いた点や、解いた人の少ない回を直す。</li>
     <li><b>全国の平均点に直す</b>：回の難しさから、全国の受験生が受けたときの平均点を出す。</li>
   </ol>
-  <p>当たるかどうかは、本試験の平均点を1回ずつ隠して確かめました。送られた点数の平均をそのまま使うと、平均15.8点外れます（100点満点で）。この計算では2.6点です。</p>
+  <p>当たるかどうかは、本試験の平均点を1回ずつ隠して確かめました（100回、100点満点で）。</p>
+  <ul>
+    <li>送られた点数の平均を、そのまま答える：平均<b>15.8点</b>外れる。</li>
+    <li>その科目の、ほかの年の平均点を答える：平均<b>5.5点</b>外れる。</li>
+    <li>この計算：平均<b>2.6点</b>外れる。</li>
+  </ul>
   <figure><div class="kz kz-2" id="kz4"></div><figcaption>図1　本試験100回分。ななめの線に近いほど、公表された平均点に近い</figcaption></figure>
+  <p>確かめたのは、本試験だけです。パック・予想問題集・模試は、解く時期も解く人も本試験とちがい、答えになる平均点も公表されていません。2.6点が、そのまま当てはまるとは限りません。</p>
   <p><a class="title-act" href="model.html">動かせる図で、くわしく見る →</a></p>
 
   <h3>合計（1000点満点）</h3>
@@ -119,8 +125,10 @@
   <div class="k-rei" id="kzSum"></div>
   <p>同じ年の科目は、そろって高め、またはそろって低めに外れることがあります。19点は、その分を足した物です。2021〜2024年には情報Iが無いので、2025・2026年の平均を入れ、「※」を付けました。小数のある数字は、公表された平均点です。</p>
 
-  <h3>偏差値と色</h3>
-  <p>ここでの偏差値は、受験生の偏差値ではなく、回の偏差値です。2021〜2026年の本試験6回の中で、平均点がどのくらい高いかを表します。追試験は、くらべる相手に入れていません。極端に難しい1回（2022年の追試験の数学IAなど）に、全体が引っぱられるためです。高いほど、点が出やすい回です。50くらいが緑で、低いほど黄、赤、高いほど紫になります。得点調整のあった本試験は、平均点に予想を使います。</p>
+  <h3>「低い」から「高い」までの5段階</h3>
+  <p>2021〜2026年の本試験6回の中で、その回の平均点がどのくらい高いかを、5つに分けて表します。もとにするのは、回の偏差値です（受験生の偏差値ではありません）。35未満が「低い」、45未満が「低め」、55未満が「並」、65未満が「高め」、65以上が「高い」です。</p>
+  <p>細かい数字を出さないのは、予想の±の幅が大きいためです。合計では、±の幅が2つ以上の段階にまたがることが多いので、「並〜高い」のように幅で出します。</p>
+  <p>追試験は、くらべる相手に入れていません。極端に難しい1回（2022年の追試験の数学IAなど）に、全体が引っぱられるためです。得点調整のあった本試験は、平均点に予想を使います。</p>
   <p class="k-eq">偏差値 ＝ 50 ＋ 10 ×（その回の平均点 − 本試験の平均）÷ 本試験の標準偏差</p>
   <p>本試験は1科目6回しかないので、標準偏差は、ほかの科目の本試験も合わせて見積もっています。</p>
   <figure><div class="kz" id="kz5"></div><figcaption>図2　本試験の中での位置。<span id="kz5m"></span></figcaption></figure>
@@ -140,6 +148,6 @@
 <script src="zenkoku.js?v=20261229a"></script>
 <script src="books-data.js?v=7095476b"></script>
 <script src="keisan.js?v=20261228d"></script>
-<script src="shuukei/shuukei.js?v=20261229e"></script>
+<script src="shuukei/shuukei.js?v=20261229f"></script>
 </body>
 </html>

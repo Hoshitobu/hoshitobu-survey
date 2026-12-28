@@ -3,8 +3,8 @@
   .page-title h1 { font-weight: 700; font-size: 22px; line-height: 1.5; margin: 0; }
   /* 全科目の合計：科目ごとに1列、マスの色は偏差値 */
   /* 偏差値50の緑がふつう。下がると40で黄、30以下で赤。上がると70以上で青（5ずつ9段。2026-12-28 本人）。長く見ても疲れにくいよう、鮮やかさは落とす */
-  :root { --g0: #efa094; --g1: #f6c599; --g2: #fbe99c; --g3: #e0e9b5; --g4: #c3e8cc; --g5: #c6dbd5; --g6: #c8cede; --g7: #cbc0e8; --g8: #ceb3f1; --mark: #3c414b; }
-  @media (prefers-color-scheme: dark) { :root { --g0: #7e2c29; --g1: #774624; --g2: #6d5c1c; --g3: #49552d; --g4: #1d4c36; --g5: #2e484d; --g6: #404464; --g7: #51407b; --g8: #623c92; --mark: #dde0e7; } }
+  :root { --g0: #efa094; --g1: #f6c599; --g2: #fbe99c; --g3: #e0e9b5; --g4: #c3e8cc; --g5: #c6dbd5; --g6: #dccdf4; --g7: #cbc0e8; --g8: #c39cec; --mark: #3c414b; }
+  @media (prefers-color-scheme: dark) { :root { --g0: #7e2c29; --g1: #774624; --g2: #6d5c1c; --g3: #49552d; --g4: #1d4c36; --g5: #2e484d; --g6: #4a3d6e; --g7: #51407b; --g8: #6f3fa6; --mark: #dde0e7; } }
   .goukei-sel { max-width: 480px; margin: 8px 0; }
   .goukei-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 12px 0 8px; font-size: 13px; color: var(--sub); }
   .goukei-legend .bar { display: inline-flex; border-radius: 6px; overflow: hidden; color: var(--ink); }

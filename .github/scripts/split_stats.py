@@ -54,12 +54,40 @@ def save(path, data):   # generatedAt を除いて同じなら書きかえない
     return True
 
 
+MIN_N = 3   # これより少ない人数の平均・順位は、公開するデータに入れない。2人だと、平均×2から自分の点を引けば相手の点がわかる（2026-12-29）
+
+
+def kakusu(s):
+    """集計サーバーの設定が古くても、サイトに置く前に、少ない人数の欄を空にする"""
+    if not s or (s.get("minN") or 0) >= MIN_N:
+        return s
+
+    def naka(x):
+        if isinstance(x, list):
+            return [naka(y) for y in x]
+        if isinstance(x, dict):
+            if isinstance(x.get("n"), int) and x["n"] < MIN_N:
+                return {k: (v if k in ("band", "q", "grade") else None) for k, v in x.items()}
+            return {k: naka(v) for k, v in x.items()}
+        return x
+    for k in ("practice", "honban"):
+        for r in s.get(k) or []:
+            few = r.get("n") is None or r["n"] < MIN_N
+            for c in list(r):
+                if few and c in ("n", "mean", "median", "ranking", "items", "sections", "bandSections", "grades"):
+                    r[c] = None
+                elif isinstance(r[c], list) and c != "ranking":
+                    r[c] = naka(r[c])
+    s["minN"] = MIN_N
+    return s
+
+
 def missing():
     return any(not (OUT / f"{n}.json").exists() for n in ["index"] + [p["id"] for p in PAGES])
 
 
 def split():
-    stats = load(ROOT / "stats.json")
+    stats = kakusu(load(ROOT / "stats.json"))
     if not stats or not stats.get("ok"):
         print("stats.json が読めないので、分けない")
         return

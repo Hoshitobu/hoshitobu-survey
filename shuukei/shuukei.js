@@ -348,7 +348,7 @@ function renderDetail() {
   }
   toKyotsu(cell);
   const dan = "段階は、全国の受験者を9つに分けたもので、9がいちばん上（上位 約4%）です。";
-  if (zen && zen.pred) $("histNote").textContent = `予想の分布です。平均点の予想がずれると、上位%も数ポイントずれます。この回を解いたのは${cell.n}人です。予想の平均点が、実際の平均点の±${5 * cell.max / 100}点に入る見込みは、約${Math.round(ataru(cell.n))}%です。50人いれば約90%で、人数が少ないほど当てになりません。${dan}「同じ順位の点」は、その年の本試験で同じ順位になる点です。`;
+  if (zen && zen.pred) $("histNote").textContent = `予想の分布です。平均点の予想がずれると、上位%も数ポイントずれます。この回を解いたのは${cell.n}人です。予想の平均点が、実際の平均点の±${5 * cell.max / 100}点に入る見込みは、約${Math.round(ataru(cell.n))}%です。50人いれば約90%で、人数が少ないほど当てになりません。この割合は本試験で確かめたもので、パック・予想問題集・模試では、まだ確かめられていません。${dan}「同じ順位の点」は、その年の本試験で同じ順位になる点です。`;
   else if (zen) $("histNote").textContent = `段階は、大学入試センターが全国の受験者を9つに分けたもので、9がいちばん上（上位 約4%）です。${zen.s ? "この年は1点ごとの表がないので、公表された9段階の区切りをつないだ形です。上位の割合は、2ポイントほどずれることがあります。出典：大学入試センター「段階表示換算表」。" : "出典：大学入試センター「科目別成績分布」。"}「同じ順位の点」は、その年の本試験で同じ順位になる点です。`;
   else {
   $("histNote").textContent = mine === null
@@ -787,6 +787,9 @@ function monosashi(subs, rows) {
   const K = kijun(), f = (m, sd) => sd > 0 ? x => 50 + 10 * (x - m) / sd : null, t = rows.filter(r => KAKO.test(r.book)).map(r => r.total);
   return {each: subs.map(s => K[s] ? f(K[s].m, K[s].sd) : null), total: t.length >= 5 ? f(heikin(t), Math.sqrt(bunsan(t))) : null};
 }
+// 回の平均点の高さは5段階で出す（2026-12-29 持ち主「偏差値は5段階にするか」）。境は偏差値の 35・45・55・65
+const GODAN = ["低い", "低め", "並", "高め", "高い"], godan = p => p < 35 ? 0 : p < 45 ? 1 : p < 55 ? 2 : p < 65 ? 3 : 4;
+const godanText = (h, v, pm) => { const a = godan(h(v - (pm || 0))), b = godan(h(v + (pm || 0))); return a === b ? GODAN[a] : `${GODAN[a]}〜${GODAN[b]}`; };
 const SHUPPAN = ["駿台 実戦問題集（青本）", "河合 共通テスト総合問題集（黒本）", "Z会 実戦模試（緑本）", "代ゼミ 実戦問題集（白本）"];
 // 予想問題集ごとの平均：解いた人数に関わらず、どの回も同じ重みで平均する
 function shuppanRows(subs) {
@@ -855,7 +858,7 @@ function goukeiCard() {
     h.textContent = `${dispSub(cell.subject, cell.book)}｜${cellBase(cell)}`;
     const sentLine = c => { p1.textContent = ""; p1.append(`送った ${c.n}人の平均 `); const b1 = document.createElement("b"); b1.textContent = `${fmt(c.mean)}点`; p1.append(b1, `・中央値 ${fmt(c.median)}点`); };
     if (cell.ranking) sentLine(cell);
-    p2.append(info.kouhyou ? "全国の平均 " : "本番換算 "); const b2 = document.createElement("b"); b2.textContent = (info.kouhyou ? "" : "約") + info.text + "点"; p2.append(b2, info.h === null ? "" : `・偏差値 ${info.h}`);
+    p2.append(info.kouhyou ? "全国の平均 " : "本番換算 "); const b2 = document.createElement("b"); b2.textContent = (info.kouhyou ? "" : "約") + info.text + "点"; p2.append(b2, info.h === null ? "" : `・本試験6回の中では「${info.h}」`);
     l.append(h, p1, p2);
     const mine = myFirstScore(cell), rk = mine === null ? null : myRank(cell, mine);
     if (rk) { const p3 = document.createElement("p"), b3 = document.createElement("b"); b3.textContent = `${rk.rank}位`; p3.append(`あなた（${mine}点）${rk.n}人中 `, b3, `・上位${rk.top}%`); l.append(p3); }
@@ -885,10 +888,10 @@ function goukeiCard() {
     scrollBy({top: now - Math.max(y, low), behavior: "instant"});
   }
   // マス1つ。分布のある回（key）はボタンにする
-  const mass = (text, v, h, cls, key, name, kouhyou) => {
-    const p = h ? Math.round(h(v)) : null, ht = p === null ? null : p < 20 ? "20未満" : p > 80 ? "80超" : String(p), c = td("", cls || ""), cell = key && pageOfSub(key.split("|")[0]), t = document.createElement(cell ? "button" : "div");
-    t.className = "tile"; if (p !== null) c.classList.add("g" + Math.max(0, Math.min(8, Math.round((h(v) - 30) / 5)))); t.textContent = text; if (h) t.append(small(ht));
-    if (cell) { t.type = "button"; t.setAttribute("aria-pressed", "false"); t.title = "この回の分布を見る"; t.setAttribute("aria-label", `${name} ${text}点${ht ? "、偏差値" + ht : ""}。分布を見る`); t.addEventListener("click", () => openDist(t, key, {text, h: ht, kouhyou})); }
+  const mass = (text, v, h, cls, key, name, kouhyou, pm) => {
+    const p = h ? h(v) : null, ht = p === null ? null : godanText(h, v, pm), c = td("", cls || ""), cell = key && pageOfSub(key.split("|")[0]), t = document.createElement(cell ? "button" : "div");
+    t.className = "tile"; if (p !== null) c.classList.add("g" + godan(p) * 2); t.textContent = text; if (h) t.append(small(ht));
+    if (cell) { t.type = "button"; t.setAttribute("aria-pressed", "false"); t.title = "この回の分布を見る"; t.setAttribute("aria-label", `${name} ${text}点${ht ? "、平均点は" + ht : ""}。分布を見る`); t.addEventListener("click", () => openDist(t, key, {text, h: ht, kouhyou})); }
     c.append(t); c.tile = t; return c;
   };
   function draw() {
@@ -897,8 +900,8 @@ function goukeiCard() {
     closeDist(false); body.innerHTML = "";
     if (!rows.length) { const p = document.createElement("p"); p.className = "note"; p.textContent = "この組み合わせで、全科目の予想がそろった回は、まだありません。"; body.append(p); return; }
     const {each: H, total: HT} = monosashi(subs, rows);
-    const lg = document.createElement("p"); lg.className = "goukei-legend"; lg.append("マスの下の数字は、2021〜2026年の本試験の中での偏差値。高いほど、平均点が高い回です。科目のマスを押すと、その回の点数分布が出ます。色：");
-    const bar = document.createElement("span"); bar.className = "bar"; ["30以下", "35", "40", "45", "50", "55", "60", "65", "70以上"].forEach((x, i) => { const e = document.createElement("span"); e.className = "g" + i; e.textContent = x; bar.append(e); }); lg.append(bar);
+    const lg = document.createElement("p"); lg.className = "goukei-legend"; lg.append("マスの下の字は、2021〜2026年の本試験6回とくらべた、平均点の高さです。「±」は、3回に2回ほど入る幅です。科目のマスを押すと、その回の点数分布が出ます。色：");
+    const bar = document.createElement("span"); bar.className = "bar"; GODAN.forEach((x, i) => { const e = document.createElement("span"); e.className = "g" + i * 2; e.textContent = x; bar.append(e); }); lg.append(bar);
     head.append(th("問題集"), th("合計"), ...subs.map(x => th(GNAME[x] || x))); t.append(head);
     const pr = new Date() < BUY_UNTIL; if (pr) head.append(th("", "buyhead")); if (rows.some(r => buyPack(r.book))) $("buyNote").hidden = false;
     const kugiri = x => { const tr = document.createElement("tr"), c = document.createElement("td"), n = document.createElement("span"); n.textContent = x; c.append(n); tr.className = "shelf"; c.colSpan = head.children.length; tr.append(c); t.append(tr); };
@@ -914,7 +917,7 @@ function goukeiCard() {
     };
     rows.forEach(r => {
       if (shelfOf(r) !== shelf) { shelf = shelfOf(r); if (!done && shelf !== "パック" && !/^過去問/.test(shelf)) matome(); kugiri(shelf + (/^過去問/.test(shelf) ? "" : "（本番換算の平均点）")); }
-      const tr = document.createElement("tr"), g = mass((r.pm === null ? "" : "約") + Math.round(r.total), r.total, HT, "goukei"); g.tile.append(small(r.pm === null ? "公表" : "±" + Math.round(r.pm)));
+      const tr = document.createElement("tr"), g = mass((r.pm === null ? "" : "約") + Math.round(r.total), r.total, HT, "goukei", null, "", false, r.pm); g.tile.append(small(r.pm === null ? "公表" : "±" + Math.round(r.pm)));
       const nm = td(r.book); if (r.round !== null) { const n = document.createElement("span"); n.style.whiteSpace = "nowrap"; n.textContent = `第${r.round}回`; nm.append(" ", n); }
       tr.append(nm, g);
       r.v.forEach((v, i) => {
@@ -927,7 +930,7 @@ function goukeiCard() {
     });
     if (!done) matome();
     wrap.append(t); body.append(lg, dist, wrap);
-    const q = document.createElement("p"); q.className = "note"; q.style.marginTop = "16px"; q.textContent = "偏差値は、2021〜2026年の本試験の平均点を、科目ごとにくらべたものです。追試験・パック・予想問題集・模試は、その中に置いたときの偏差値です。50なら、6年分の本試験の平均と同じくらいの点が出る回です。本試験は6回（情報Iは2回）しかないので、散らばりは、ほかの科目の本試験も合わせて見積もっています。「予想問題集ごとの平均」は、解いた人数に関わらず、どの回も同じ重みで平均しています。マスの「○回」は、予想の出ている回の数です。"; body.append(q);
+    const q = document.createElement("p"); q.className = "note"; q.style.marginTop = "16px"; q.textContent = "「低い・低め・並・高め・高い」は、2021〜2026年の本試験の平均点の中で、その回がどのあたりかを、科目ごとに5つに分けたものです。並なら、6年分の本試験の平均と同じくらいの点が出る回です。本試験は6回（情報Iは2回）しかないので、散らばりは、ほかの科目の本試験も合わせて見積もっています。合計は±の幅が広いので、「並〜高い」のように幅で出します。「予想問題集ごとの平均」は、解いた人数に関わらず、どの回も同じ重みで平均しています。マスの「○回」は、予想の出ている回の数です。"; body.append(q);
     if (rows.some(r => r.old)) { const p = document.createElement("p"); p.className = "note"; p.style.marginTop = "16px"; p.textContent = "※ 2021〜2024年の共通テストには情報がありません。2025年と2026年の平均を入れています（本試験には本試験、追試験には追試験の平均）。社会は、小さく科目名を出した旧課程の科目です。得点調整のあった科目（2021年の物理・化学、2023年の化学・生物など）は、調整する前の点の予想です。"; body.append(p); }
   }
   pick(); draw(); box.append(seg, sels, body);
@@ -1006,7 +1009,8 @@ function isStale() {
   const sentAt = (() => { try { return Math.max(0, ...["hoshitobu-survey:mine", "hoshitobu-link:mine"].flatMap(k => JSON.parse(localStorage.getItem(k) || "[]")).map(m => Date.parse(m && m.at) || 0).concat(Number(localStorage.getItem("hoshitobu-survey:wdAt")) || 0)); } catch (e) { return 0; } })();
   return !INDEX || (sentAt > Date.parse(INDEX.generatedAt) && Date.now() - sentAt < 30 * 60 * 1000);
 }
-const fullStats = () => FULL || (FULL = window.surveyApi.get("stats").then(d => { if (!d.ok) throw new Error(d.error); return d; }));
+// 2人の欄は、平均×2から自分の点を引けば相手の点がわかるので、集計サーバーから直接読んだときも出さない
+const fullStats = () => FULL || (FULL = window.surveyApi.get("stats").then(d => { if (!d.ok) throw new Error(d.error); if (d.minN < 3) { d.minN = 3; [...d.practice, ...d.honban].forEach(c => { if (c.n !== null && c.n < 3) c.n = c.mean = c.median = c.ranking = c.sections = c.items = c.bandSections = null; }); } return d; }));
 async function pageData(id) {
   const page = PAGES.find(p => p.id === id), mine = r => page.subs.includes(r.subject) || page.old.includes(r.subject);
   const pick = d => ({d, practice: d.practice.filter(mine), honban: d.honban.filter(mine), generatedAt: d.generatedAt, minN: d.minN});

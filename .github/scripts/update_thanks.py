@@ -40,7 +40,9 @@ else:
 
 # 集計そのもの（stats.json）：集計ページ・点数のマス目・演習アプリが、集計サーバーより先にこれを読む。
 # 中身が変わったときだけ書きかえる（generatedAt だけの違いは見ない）
+import split_stats   # noqa: E402
 spath = ROOT / "stats.json"
+s = split_stats.kakusu(s)
 changed = False
 try:
     sold = json.loads(spath.read_text(encoding="utf-8")) if spath.exists() else None
