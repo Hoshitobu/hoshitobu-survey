@@ -91,7 +91,7 @@
     if (rel === "shindan.html") return ["record", "shindan"];
     if (rel === "bunseki.html") return ["record", "bunseki"];
     if (rel === "seiseki.html") return ["record", "seiseki"];
-    if (rel === "results.html") return ["record", "results"];
+    if (rel === "results.html" || rel === "model.html") return ["record", "results"];
     if (/^kyotsu\//.test(rel)) return ["record", "kyotsu"];
     if (rel === "videos.html") return ["videos", null];
     if (rel === "tokoton.html") return ["videos", "tokoton"];

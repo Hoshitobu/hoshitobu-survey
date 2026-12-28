@@ -99,4 +99,5 @@
   function all() { [zu1, zu2, zu3, zu4, goukei, zu5].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error(e); } }); var b = document.getElementById("kz1"); w0 = b ? b.clientWidth : 0; }
   addEventListener("resize", function () { var b = document.getElementById("kz1"); if (w0 && b && b.clientWidth !== w0) all(); });
   window.drawKeisan = all;
+  window.KZ = {LOO: LOO, E: E, H: H, zu: zu, r1: r1};
 })();

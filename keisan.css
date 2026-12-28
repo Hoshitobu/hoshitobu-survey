@@ -1,0 +1,60 @@
+/* 計算方法の図（みんなの集計の下と、model.html で共通） */
+.title-act { display: inline-block; margin-top: 12px; padding: 9px 18px; border-radius: 8px; background: var(--accent-fill); color: var(--on-accent); font-size: 16px; font-weight: 700; line-height: 1.5; text-decoration: none; }
+.title-act:hover { background: var(--accent-fill-hover); color: var(--on-accent); }
+/* 計算方法について */
+.keisan { scroll-margin-top: calc(var(--hdr-h, 0px) + 8px); }
+.keisan h2:focus { outline: 0; }
+.keisan > p, .keisan > ul, .keisan details p, .keisan details ul { max-width: 44em; margin: 0 0 14px; line-height: 1.9; }
+.keisan ul { padding-left: 1.3em; } .keisan li { margin: 4px 0; }
+.keisan .k-head { margin: 0 0 20px; }
+.keisan .k-dai span { display: inline-block; }
+.keisan .k-dai { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.6; text-wrap: balance; }
+.keisan .k-subt { margin: 4px 0 0; color: var(--sub); line-height: 1.7; text-wrap: balance; }
+.keisan > h3 { margin: 36px 0 10px; font-size: 17px; font-weight: 700; line-height: 1.6; }
+.keisan figure { margin: 8px 0 22px; min-width: 0; } .keisan figcaption { margin-top: 6px; color: var(--sub); font-size: 14px; line-height: 1.7; }
+.keisan .kz { max-width: 640px; } .keisan .kz-2 { max-width: 860px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 28px; }
+.keisan svg { display: block; max-width: 100%; overflow: visible; } .keisan svg text { fill: var(--ink); font-size: 13px; font-variant-numeric: tabular-nums; } .keisan svg .k-s { fill: var(--sub); font-size: 12px; } .keisan svg .k-b { font-weight: 700; }
+.k-ax { stroke: var(--line-strong); } .k-gr { stroke: var(--line); } .k-dg { stroke: var(--sub); stroke-dasharray: 4 4; } .k-ln { stroke: var(--sub); stroke-width: 1.5; } .k-cv { fill: none; stroke: var(--ink); stroke-width: 2; } .k-key { fill: none; stroke: var(--accent); stroke-width: 2.5; } .k-dash { stroke-dasharray: 7 5; }
+.k-pt { fill: var(--sub); } .k-kpt { fill: var(--accent); } .k-raw { fill: var(--sub); } .k-dot { fill-opacity: .65; } .k-open { fill: var(--bg); stroke: var(--accent); stroke-width: 2.5; }
+.keisan .k-ttl { margin: 0 0 8px; font-size: 15px; line-height: 1.6; }
+.keisan .k-tbl { width: auto; margin: 0 0 18px; } .keisan .k-tbl td, .keisan .k-tbl th { padding: 8px 20px 8px 0; font-weight: 400; white-space: normal; } .keisan .k-tbl .num { padding-right: 0; white-space: nowrap; }
+.keisan .k-rei { margin: 0 0 16px; } .keisan .k-sum { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 8px; margin: 0 0 8px; } .keisan .k-sum span { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.4; } .keisan .k-sum small { color: var(--sub); font-size: 13px; } .keisan .k-sum b { font-size: 18px; font-weight: 500; } .keisan .k-sum .k-ans b { font-weight: 700; } .keisan .k-sum i { font-style: normal; color: var(--sub); line-height: 1.7; }
+.keisan .k-eq { padding: 12px 0; font-weight: 700; }
+.keisan details { margin: 12px 0 20px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); } .keisan summary { cursor: pointer; font-weight: 700; line-height: 2; } .keisan details[open] summary { margin-bottom: 10px; } .keisan math { margin: 6px 0 18px; font-size: 18px; overflow-x: auto; overflow-y: hidden; }
+@media (max-width: 760px) { .keisan .kz-2 { grid-template-columns: minmax(0, 1fr); } .keisan math { font-size: 15px; } }
+/* model.html */
+.md-back { margin: 24px 0 0; font-size: 16px; }
+.md-hero { padding: 40px 0 24px; }
+.md-hero .md-kick { margin: 0 0 8px; color: var(--accent); font-size: 15px; font-weight: 700; letter-spacing: .28em; }
+.md-hero h1 { margin: 0; font-size: clamp(22px, 4.4vw, 44px); font-weight: 700; line-height: 1.35; } .md-hero h1 span { display: inline-block; }
+.md-hero .md-sub { margin: 12px 0 0; color: var(--sub); font-size: 17px; line-height: 1.7; text-wrap: balance; }
+.md-num { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 12px 48px; margin: 32px 0 28px; } .md-num div { min-width: 0; }
+.md-num dt { color: var(--sub); font-size: 14px; } .md-num dd { margin: 0; font-size: 34px; font-weight: 300; line-height: 1.3; } .md-num dd b { color: var(--accent); font-weight: 700; } .md-num small { margin-left: 3px; font-size: 15px; font-weight: 400; }
+.md figure { margin: 12px 0 26px; min-width: 0; } .md figcaption { margin-top: 8px; color: var(--sub); font-size: 14px; line-height: 1.7; }
+.md .kz { max-width: 640px; } .md .kz.md-wide { max-width: 720px; }
+.md svg { display: block; max-width: 100%; overflow: visible; } .md svg text { fill: var(--ink); font-size: 13px; font-variant-numeric: tabular-nums; } .md svg .k-s { fill: var(--sub); font-size: 12px; } .md svg .k-b { font-weight: 700; } .md .hd svg { display: inline; }
+.md .k-ttl { margin: 10px 0 8px; font-size: 16px; line-height: 1.6; } .md .k-ttl b { color: var(--accent); font-size: 20px; }
+.md .k-tbl { width: auto; margin: 0 0 18px; } .md .k-tbl td, .md .k-tbl th { padding: 8px 20px 8px 0; font-weight: 400; white-space: normal; } .md .k-tbl .num { padding-right: 0; white-space: nowrap; text-align: right; } .md .md-val td:nth-child(2) { white-space: nowrap; } .md #p5tbl .num { padding-left: 16px; }
+.md .card > p, .md .card > ul, .md .card > ol, .md-box > p, .md-box > ul { max-width: 44em; margin: 0 0 14px; line-height: 1.9; } .md ul, .md ol { padding-left: 1.4em; } .md li { margin: 5px 0; line-height: 1.85; }
+.md .card > h3 { margin: 38px 0 10px; font-size: 18px; font-weight: 700; line-height: 1.6; }
+.md .card { scroll-margin-top: calc(var(--hdr-h, 0px) + 8px); }
+.md-part > h2 { font-size: 20px; line-height: 1.5; } .md-no { display: block; margin-bottom: 4px; color: var(--accent); font-size: 46px; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
+.md .card > .md-toi { margin: 0 0 18px; font-size: 22px; font-weight: 700; line-height: 1.6; }
+.md .card > .md-q { margin: 22px 0; padding: 4px 0 4px 18px; border-left: 3px solid var(--accent); font-size: 19px; font-weight: 700; line-height: 1.7; }
+.md-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 30px; max-width: 900px; }
+.md-flow a { position: relative; display: block; padding: 14px 0; color: var(--ink); text-decoration: none; border-top: 2px solid var(--line-strong); } .md-flow a:hover { border-top-color: var(--accent); } .md-flow a + a::before { content: "→"; position: absolute; top: 58px; left: -24px; color: var(--sub); }
+.md-flow i { color: var(--accent); font-style: normal; font-weight: 700; } .md-flow svg { width: 100%; max-width: 140px; margin: 6px 0 8px; } .md-flow b, .md-flow small { display: block; line-height: 1.5; } .md-flow small { margin-top: 3px; color: var(--sub); font-size: 13px; }
+.md-play { max-width: 680px; margin: 18px 0 26px; padding: 18px 20px 14px; border: 1px solid var(--line-strong); border-radius: 10px; } .md-play p { margin: 0 0 10px; line-height: 1.8; } .md-h { font-weight: 700; } .md-play .md-h { font-size: 17px; }
+.md-sl { display: grid; grid-template-columns: auto minmax(0, 1fr) 5.6em; align-items: center; gap: 14px; margin: 6px 0 12px; font-size: 15px; } .md-sl input { width: 100%; height: 32px; margin: 0; accent-color: var(--accent); } .md-sl output { font-size: 18px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.md-play .md-out { min-height: 3.6em; margin: 10px 0 4px; font-size: 16px; } .md-out b { font-size: 19px; } .md-play .md-chu { margin: 0; color: var(--sub); font-size: 13px; }
+.md-box { margin: 18px 0; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); } .md-box > p:last-child, .md-box > ul:last-child { margin-bottom: 0; } .md-box > .md-h { margin-bottom: 6px; } .md-box summary { cursor: pointer; font-weight: 700; line-height: 2; } .md math { margin: 8px 0 16px; font-size: 19px; overflow-x: auto; overflow-y: hidden; }
+.md .card > .md-next { margin-top: 24px; }
+.md-seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; } .md-seg button { min-height: 42px; padding: 0 20px; border: 0; background: none; color: var(--sub); font: inherit; font-size: 16px; cursor: pointer; } .md-seg button + button { border-left: 1px solid var(--line-strong); } .md-seg button[aria-pressed="true"] { background: var(--accent-fill); color: var(--on-accent); font-weight: 700; }
+.md-sel { display: flex; align-items: center; gap: 12px; } .md-sel select { width: auto; min-width: 11em; }
+.k-dim { fill: var(--sub); fill-opacity: .22; } .k-bar { fill: var(--accent); } .k-bar2 { fill: var(--bar-track); } .k-w0 { fill: var(--accent); } .k-w1 { fill: var(--accent); fill-opacity: .38; } .k-w2 { fill: none; stroke: var(--sub); stroke-width: 1.5; }
+.md-ref li { overflow-wrap: anywhere; font-size: 15px; }
+@media (max-width: 760px) { .md-num { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; } .md-flow { grid-template-columns: minmax(0, 1fr); } .md-flow a { display: grid; grid-template-columns: 2.2em 92px minmax(0, 1fr); column-gap: 12px; align-items: center; } .md-flow a i { grid-row: 1 / span 2; } .md-flow a svg { grid-row: 1 / span 2; grid-column: 2; } .md-flow a b, .md-flow a small { grid-column: 3; } .md-flow a b { align-self: end; } .md-flow a small { align-self: start; } .md-flow a + a::before { content: none; } .md-play { padding: 14px 14px 12px; } .md-sl { grid-template-columns: minmax(0, 1fr) auto; } .md-sl input { grid-column: 1 / -1; grid-row: 2; } .md math { font-size: 15px; } .md-part > h2 { display: flex; align-items: baseline; gap: 12px; } }
+.md svg .k-on { fill: var(--on-accent); }
+.k-his { fill: var(--sub); fill-opacity: .45; }
+.md-out span { display: inline-block; margin-right: 1.4em; white-space: nowrap; }
+.md .kz + .tablewrap:empty { display: none; }
