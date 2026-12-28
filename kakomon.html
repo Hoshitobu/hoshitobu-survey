@@ -28,6 +28,8 @@
   .kk-news-body { color: var(--ink); }
   .kk-news small { color: var(--faint); font-size: 14px; margin-left: 12px; }
   .kk-title { padding: 56px 0 32px; }
+  .kk-title .kk-toall { grid-column: 2; margin-top: 8px; font-size: 16px; }
+  @media (max-width: 760px) { .kk-title .kk-toall { grid-column: 1; } }
   .kk-title h1 { font-weight: 700; font-size: 22px; line-height: 1.5; margin: 0; }
   .kk-title p { margin: 0; color: var(--sub); font-size: 18px; max-width: 40em; }
   /* 2つの使い方：時間を計って解く／点数だけ入れる（右の列にそろえた下線のタブ） */
@@ -119,6 +121,7 @@
   <div class="kk-title kk-row">
     <h1 id="kkHead">過去問演習</h1>
     <p id="kkLead">時間を計って解き、自己採点すると、偏差値・順位と、どこで落としたかが出ます。過去問は全国（2021年以降の本試験）と、予想問題集はこのサイトの利用者と比べます。</p>
+    <p class="kk-toall" id="kkToAll" hidden><a href="results.html">みんなの集計を見る →</a></p>
   </div>
   <div class="kk-news kk-row" role="note"><span class="kk-news-label">お知らせ</span>
     <span class="kk-news-body">解説動画：数学IA（2022〜2026）、数学IIB・IIBC（2021〜2026）、化学・物理・生物（2024〜2026）。年ごとの通しで、大問ごとのチャプターつきです。<small><a href="videos.html">一覧を見る</a></small></span>
@@ -414,6 +417,7 @@
     document.getElementById("kakomon").hidden = quick;
     document.getElementById("quickPanel").hidden = !quick;
     document.body.classList.toggle("is-quick", quick);
+    document.getElementById("kkToAll").hidden = !quick;
     // 「点数を入れる」から来たときは、題と説明も点数を入れる言い方にする（マス目が上のほうに出る）
     document.getElementById("kkHead").textContent = quick ? "点数を入れる" : "過去問演習";
     document.getElementById("kkLead").textContent = quick
