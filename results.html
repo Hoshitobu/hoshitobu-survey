@@ -96,7 +96,7 @@
       </select>
     </div>
   </div>
-  <p class="note" id="yosouNote">「本番なら」は、全国の受験生が本番で受けたときの平均点です。本試は公表の全国平均、ほかは、解いた人がほかの回で取った点数と、解いた時期から出した予想です（<span id="yosouDate"></span>時点）。±は、3回に2回ほどがその幅に入る目安で、解いた人が少ない回ほど広くなります。</p>
+  <p class="note" id="yosouNote">「本番換算」は、全国の受験生が本番で受けたときの平均点です。予想問題集・パック・模試も、本番に換算した点で、模試の実際の平均点ではありません。「平均点」と「中央値」は、このサイトに点数を送った人の値です。本番換算の点は、本試は公表の全国平均、ほかは、解いた人がほかの回で取った点数と、解いた時期から出した予想です（<span id="yosouDate"></span>時点）。±は、3回に2回ほどがその幅に入る目安で、解いた人が少ない回ほど広くなります。</p>
 </div>
 
 <div class="hs-skel" id="skel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -215,7 +215,7 @@
   #practice .card h2 { word-break: keep-all; overflow-wrap: anywhere; }
   #practice tr.shelf td { padding-top: 28px; padding-bottom: 8px; color: var(--faint); font-weight: 400; font-size: 14px; }
   td.yosou small { display: inline-block; min-width: 2.4em; margin-left: 5px; text-align: left; font-size: 12px; color: var(--sub); }
-  @media (max-width: 640px) {   /* スマホ：問題集の名前を折り返し、「本番なら」まで画面に入れる */
+  @media (max-width: 640px) {   /* スマホ：問題集の名前を折り返し、「本番換算」まで画面に入れる */
     #practice td, #practice th { padding-left: 5px; padding-right: 5px; font-size: 14px; }
     #practice td:first-child, #practice th:first-child { padding-left: 0; }
     #practice td:first-child { white-space: normal; min-width: 6.5em; line-height: 1.45; }
@@ -696,7 +696,7 @@ function renderMine() {
 }
 
 // ---- 科目別の一覧 ----
-// 「本番なら」：全国の受験生が受けたときの平均点。本試は公表の全国平均、ほかは予想（honban-yosou.js）
+// 「本番換算」：全国の受験生が受けたときの平均点。本試は公表の全国平均、ほかは予想（honban-yosou.js）
 const yosouOf = r => (window.HONBAN_YOSOU && HONBAN_YOSOU.cells[r.key]) || null;
 function yosouTd(r) {
   const y = yosouOf(r), el = td(y ? (y.length > 1 ? `約${y[0]}` : fmt(y[0])) : null, "num yosou");
@@ -740,7 +740,7 @@ function table(rows, firstCols, view) {
   const head = document.createElement("tr");
   firstCols.forEach(c => head.append(th(c.label)));
   if (view === "bands") STATS.bandLabels.forEach(b => head.append(th(b, "num")));
-  else head.append(th("人数", "num"), th("平均点", "num"), th("中央値", "num"), ...(yosou ? [th("本番なら", "num")] : []), th(""), ...(buy.size ? [th("")] : []));
+  else head.append(th("人数", "num"), th("平均点", "num"), th("中央値", "num"), ...(yosou ? [th("本番換算", "num")] : []), th(""), ...(buy.size ? [th("")] : []));
   t.append(head);
   let shelf = "";
   for (const r of rows) {
@@ -856,7 +856,7 @@ function goSubject(n) {
   el.scrollIntoView({behavior: "instant", block: "start"});
   const h = el.querySelector("h2"); h.tabIndex = -1; h.focus({preventScroll: true});
 }
-// 全科目の合計（1000点満点）：科目ごとの「本番なら」を足す。国語200・数学200・英語200・理科2科目200・社会100・情報100。1科目でも足りない回は出さない
+// 全科目の合計（1000点満点）：科目ごとの「本番換算」を足す。国語200・数学200・英語200・理科2科目200・社会100・情報100。1科目でも足りない回は出さない
 // ± は、科目ごとの ± に、全科目がそろって外れる分（19点）を合わせた目安（_横断/予想平均点/v2/zu_v2.py と同じ）
 const GOUKEI = {course: "ri", ri: {rika: "物理,化学", shakai: "地理総合・地理探究"}, bun: {rika: "化学基礎,生物基礎", shakai: "歴史総合・日本史探究,歴史総合・世界史探究"}};
 const pairs = (list, ng) => list.flatMap((a, i) => list.slice(i + 1).filter(b => !(ng && ng(a, b))).map(b => [a + "," + b, [a, b].map(x => /基礎$/.test(x) ? x : GNAME[x] || x).join("・")]));
@@ -936,7 +936,7 @@ function goukeiCard() {
     let shelf = "", done = false;
     const matome = () => {
       done = true; const l = shuppanRows(subs); if (!l.length) return;
-      kugiri("予想問題集ごとの平均");
+      kugiri("予想問題集ごとの平均（本番換算）");
       l.forEach(r => {
         const tr = document.createElement("tr"); tr.append(td(r.book), r.total === null ? td("—", "goukei") : mass("約" + Math.round(r.total), r.total, HT, "goukei"));
         r.v.forEach((x, i) => { if (!x) { tr.append(td("—")); return; } const c = mass(x.m.toFixed(1), x.m, H[i]); c.append(small(x.n + "回")); tr.append(c); });
@@ -944,7 +944,7 @@ function goukeiCard() {
       });
     };
     rows.forEach(r => {
-      if (shelfOf(r) !== shelf) { shelf = shelfOf(r); if (!done && shelf !== "パック" && !/^過去問/.test(shelf)) matome(); kugiri(shelf); }
+      if (shelfOf(r) !== shelf) { shelf = shelfOf(r); if (!done && shelf !== "パック" && !/^過去問/.test(shelf)) matome(); kugiri(shelf + (/^過去問/.test(shelf) ? "" : "（本番換算の平均点）")); }
       const tr = document.createElement("tr"), g = mass((r.pm === null ? "" : "約") + Math.round(r.total), r.total, HT, "goukei"); g.append(small(r.pm === null ? "公表" : "±" + Math.round(r.pm)));
       const nm = td(r.book); if (r.round !== null) { const n = document.createElement("span"); n.style.whiteSpace = "nowrap"; n.textContent = `第${r.round}回`; nm.append(" ", n); }
       tr.append(nm, g);
@@ -962,7 +962,7 @@ function goukeiCard() {
     if (rows.some(r => r.old)) { const p = document.createElement("p"); p.className = "note"; p.style.marginTop = "16px"; p.textContent = "※ 2021〜2024年の共通テストには情報がありません。2025年と2026年の平均を入れています（本試験には本試験、追試験には追試験の平均）。社会は、小さく科目名を出した旧課程の科目です。得点調整のあった科目（2021年の物理・化学、2023年の化学・生物など）は、調整する前の点の予想です。"; body.append(p); }
   }
   pick(); draw(); box.append(seg, sels, body);
-  const c = grouped("合計", card("全科目の合計（1000点満点）", "全国の受験生が本番で受けたときの、合計点の予想です。科目ごとの「本番なら」を足しています。過去問のマスのうち、小数のある数字は公表された平均点です。1科目でも予想の無い回は出していません。", box));
+  const c = grouped("合計", card("全科目の合計（1000点満点）", "全国の受験生が本番で受けたときの、合計点の予想です。科目ごとの「本番換算」を足しています。予想問題集・パック・模試の点も、すべて本番に換算した平均点です。模試の実際の平均点や、このサイトに点数を送った人の平均点ではありません。過去問のマスのうち、小数のある数字は公表された平均点です。1科目でも予想の無い回は出していません。", box));
   c.id = "s-合計"; return c;
 }
 function renderList() {
