@@ -22,6 +22,9 @@ body.home { --hpad: max(16px, calc((100% - var(--page)) / 2)); --minh: 620px; --
 .home .btn:hover { background: rgba(255,255,255,.14); color: #fff; }
 .home .btn-primary { background: #5a62e8; border-color: #5a62e8; }
 .home .btn-primary:hover { background: #6c74f0; }
+.home .hero-sensei { margin: 12px 0 0; font-size: 15px; line-height: 1.7; }
+.home .hero-sensei a { color: #fff; text-decoration: underline; text-decoration-color: rgba(255,255,255,.5); text-underline-offset: 4px; }
+.home .hero-sensei a:hover { text-decoration-color: #fff; }
 .home .hero, .home .desk { font-size: 16px; line-height: 1.75; }   /* kyotsu.css は body を 18px にしているので、見本（16px）にそろえる */
 /* 句の切れ目（.c）でだけ折る。添え書きは1文ずつ行を分ける。机の左の文は、そのまま自然に折り返す（見本どおり） */
 .home .hero-cap .ln { display: block; }
@@ -29,11 +32,11 @@ body.home { --hpad: max(16px, calc((100% - var(--page)) / 2)); --minh: 620px; --
 
 /* 広い画面：見出しのかたまり（小見出し・見出し・ボタン）は、ヘッダーの下から 150px に置く。
    背の低い画面でだけ詰める：ボタンの下の端が、絵の y=440（山並みの線の少し上）より下へ行かないところまで。
-   --ty＝絵の y=440 の画面上の高さ（背景の cover・縦 30% と同じ式）。206px＝かたまりの高さ */
+   --ty＝絵の y=440 の画面上の高さ（背景の cover・縦 30% と同じ式）。244px＝かたまりの高さ（先生方への1行を含む） */
 @media (min-width: 761px) {
   body.home { --hb: max(var(--vh), var(--minh)); --ih: max(50vw, var(--hb)); --oy: calc((var(--hb) - var(--ih)) * .3);
               --ty: calc(var(--oy) + var(--ih) * .4583); }
-  .home .hero-top { padding-top: clamp(16px, calc(var(--ty) - var(--hdr) - 206px), 150px); }
+  .home .hero-top { padding-top: clamp(16px, calc(var(--ty) - var(--hdr) - 244px), 150px); }
 }
 
 /* ---------- 手前の湖面の文：説明文の1つ目（.hero-lead）と、絵の添え書き（.hero-cap）。広い画面では絵と一緒に固定 ---------- */
