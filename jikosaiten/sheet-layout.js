@@ -29,7 +29,9 @@
   var WHITE_Y = 197.7;
   var VERSION = 1;
   var SIDS = ["math1a", "math2bc", "kokugo", "eng_r", "eng_l", "phys", "chem", "bio", "earth", "phys_basic", "chem_basic",
-              "bio_basic", "earth_basic", "info1", "geo", "jhist", "whist", "ethics", "polieco"];
+              "bio_basic", "earth_basic", "info1", "geo", "jhist", "whist", "ethics", "polieco",
+              // 2021〜2024 の旧課程の地歴公民（印の番号は並び順なので、ここより前は動かさず、末尾に足す）
+              "chiri_a", "chiri_b", "nihonshi_a", "nihonshi_b", "sekaishi_a", "sekaishi_b", "gensha", "rinri", "seikei", "rinsei"];
   var KANA30 = "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホ".split("");
   // インクの色（見本の画像の画素から取った）。line＝線と見出し、soft＝丸の中の文字・矢印、strong＝題・大きな面の番号
   var INKS = {
@@ -227,6 +229,7 @@
   // ------------------------------------------------ 科目ごとの用紙
   var SCI = {phys: 1, chem: 1, bio: 1, earth: 1}, BASIC = {phys_basic: 1, chem_basic: 1, bio_basic: 1, earth_basic: 1};
   var SOC = {geo: 1, jhist: 1, whist: 1, ethics: 1, polieco: 1};
+  var SOC_OLD = {chiri_a: 1, chiri_b: 1, nihonshi_a: 1, nihonshi_b: 1, sekaishi_a: 1, sekaishi_b: 1, gensha: 1, rinri: 1, seikei: 1, rinsei: 1};
   var NOTE_FIX = ["訂正は，消しゴムできれいに消し，消しくずを残してはいけません。", "所定欄以外にはマークしたり，記入したりしてはいけません。", "汚したり，折りまげたりしてはいけません。"];
   function range(a, b) { var o = []; for (var i = a; i <= b; i++) o.push(i); return o; }
   function ext(a, b) { var o = {}, k; for (k in a) o[k] = a[k]; for (k in b) o[k] = b[k]; return o; }
@@ -244,13 +247,14 @@
       var info = sid === "info1", m2 = sid === "math2bc";
       var o = {lw: 5.2, pitch: info ? 4.65 : 4.8, rh: 5.05, B: B, choices: (info ? "0123456789abcdef" : "-0123456789").split("")};
       var name = info ? "情報" : m2 ? "数学②" : "数学①";
-      var faces = m2 ? [[1, 2, 3], [4, 5, 6, 7]] : [[1, 2], [3, 4]];
+      var old = !info && J.year <= 2024;   // 旧課程の数学①②は大問5つ
+      var faces = old ? [[1, 2], [3, 4, 5]] : m2 ? [[1, 2, 3], [4, 5, 6, 7]] : [[1, 2], [3, 4]];
       var qs = J.qs.map(function (x) { return x.q; });
       var pw = o.lw + o.pitch * o.choices.length + 1.2;
       faces.forEach(function (qq, fi) {
         if (!qq.some(function (q) { return qs.indexOf(q) >= 0; })) return;
         var t = page("brown", fi + 1, fi === 0), P = t.P;
-        var sel = m2 ? ["選択問題は，選択した問題番号の解答欄に解答しなさい。"] : [];
+        var sel = m2 || old ? ["選択問題は，選択した問題番号の解答欄に解答しなさい。"] : [];
         var notes = fi === 0 ? ["問題番号 " + faces[1].join("・") + " の解答欄は，この用紙の第2面にあります。"].concat(sel, NOTE_FIX) : sel.concat(NOTE_FIX);
         titleBlock(P, name + "解答用紙・第" + (fi + 1) + "面", 282, 11.5, notes, fi === 0 ? 189 : 20, 15.5, "end");
         var xs;
@@ -299,6 +303,8 @@
         ["1　『物理基礎／化学基礎／生物基礎／地学基礎』を解答する場合は，第1面にある第1解答科目欄と，", "　　第2面にある2つの出題範囲欄の両方にマークしなさい。", "2　左右の解答欄で同一の出題範囲を解答してはいけません。", "3　" + NOTE_FIX[0]].forEach(function (s, i) {
           P2.text(14, 22.6 + i * 3.3, s, {size: 2.3});
         });
+        // 旧課程（2021〜2024）の理科基礎は解答番号が 1 から。新課程は 101 から
+        var from = J.keys.some(function (k) { return +k.k >= 101; }) ? 101 : 1;
         P2.text(20, 40.6, "下の解答欄は，両方とも『物理基礎／化学基礎／生物基礎／地学基礎』の解答欄です。", {size: 2.8, fill: "#222", bold: true});
         [{x: 21.3, n: "④"}, {x: 155.3, n: "⑤"}].forEach(function (pn, i) {
           P2.rect(pn.x, 43.6, 128, 159.4, {sw: 0.3});
@@ -306,23 +312,28 @@
           P2.arrowDown(pn.x + 25, 54.6, 7);
           subjectBox(P2, pn.x + 6.4, 63.4, 37, 46, "出題範囲欄", ["物理基礎", "化学基礎", "生物基礎", "地学基礎"]);
           P2.check(pn.x + 36.4, 111.4, "出題範囲チェック欄");
-          numColumn(P2, pn.x + 51.3, 65.8, ext(oS, {nums: range(101, 125)}), i === 0 ? t2.pg.rows : [], i === 0 ? keyset : {}, i + 1);
+          numColumn(P2, pn.x + 51.3, 65.8, ext(oS, {nums: range(from, from + 24)}), i === 0 ? t2.pg.rows : [], i === 0 ? keyset : {}, i + 1);
         });
       }
-    } else if (SOC[sid]) {
+    } else if (SOC[sid] || SOC_OLD[sid]) {
+      var oldSoc = !!SOC_OLD[sid];
       var oG = {lw: 8.2, pitch: 4.55, rh: 9.95, B: B, choices: "123456789".split("")};
       var t3 = page("green", 1, true), P3 = t3.P;
       titleBlock(P3, "地理歴史，公民（第１解答科目）解答用紙・第１面", 248, 13.2, ["２科目を受験する場合に選択できない組合せは，問題冊子の表紙に記載しています。"].concat(NOTE_FIX), 140, 20, "end");
       bigFace(P3, "1");
       P3.callout("③", 68.5, 12.6, 57, 14.2, ["・1科目だけマークしなさい。", "・第1解答科目欄が無マーク又は複数", "　マークの場合は，0点となることがあります。"]);
       P3.arrowDown(97, 28, 7.4);
-      subjectBox(P3, 68.6, 36.8, 58.3, 82.6, "第 1 解 答 科 目 欄", ["地理総合／歴史総合／公共", "地理総合，地理探究", "歴史総合，日本史探究", "歴史総合，世界史探究", "公　共，倫　理", "公　共，政治・経済"]);
+      subjectBox(P3, 68.6, 36.8, 58.3, 82.6, "第 1 解 答 科 目 欄", oldSoc
+        ? ["世界史Ａ", "世界史Ｂ", "日本史Ａ", "日本史Ｂ", "地理Ａ", "地理Ｂ", "現代社会", "倫　理", "政治・経済", "倫理，政治・経済"]
+        : ["地理総合／歴史総合／公共", "地理総合，地理探究", "歴史総合，日本史探究", "歴史総合，世界史探究", "公　共，倫　理", "公　共，政治・経済"]);
       P3.check(117.6, 121.4, "解答科目チェック欄");
+      if (!oldSoc) {   // 第2面への案内は新課程だけ
       P3.arrowRight(127, 52, 37);
       P3.rect(165.4, 46.6, 119.5, 10.6, {rx: 1.6, sw: 0.3});
       P3.text(167, 50.6, "・『地理総合／歴史総合／公共』の解答欄は，この用紙の第2面にあります。", {size: 2.3, fill: "#333"});
       P3.text(167, 54.6, "・左にある第1解答科目欄にマークしてから，第2面に移りなさい。", {size: 2.3, fill: "#333"});
       P3.path("M127 64H131.5V112", {stroke: INKS.green.soft, sw: 2.2}); P3.arrowRight(129.4, 88, 6.4);
+      }
       [136.4, 185.4, 234.4].forEach(function (x, i) { numColumn(P3, x, 64.6, ext(oG, {nums: range(1 + i * 13, 13 + i * 13)}), t3.pg.rows, keyset, i + 1); });
     } else if (sid === "kokugo") {
       var oK = {lw: 7.6, pitch: 4.35, rh: 9.9, B: B, choices: "123456789".split("")};

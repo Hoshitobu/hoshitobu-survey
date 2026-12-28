@@ -27,10 +27,26 @@
 a.ms-btn { display: inline-flex; align-items: center; border: 1px solid var(--line-strong); border-radius: var(--radius);
            color: var(--ink); font-size: 16px; font-weight: 700; text-decoration: none; }
 a.ms-btn:hover { border-color: var(--ink); }
-.ms-pick label { display: block; font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+.ms-bulk { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.ms-bulk label, .ms-copies label { display: block; font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+.ms-bulk .ms-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.ms-bulk select { flex: 1 1 140px; min-width: 0; width: auto; margin: 0; min-height: 44px; }
+.ms-bulk button, .ms-clear { width: auto; margin: 0; min-height: 44px; padding: 0 14px; }
+.ms-years { margin-top: 16px; border-top: 1px solid var(--line); }
+.ms-years details { border-bottom: 1px solid var(--line); }
+.ms-years summary { cursor: pointer; font-size: 16px; font-weight: 700; padding: 11px 0; }
+.ms-years summary small { font-weight: 400; color: var(--sub); font-size: 14px; margin-left: 8px; }
+.ms-years h3 { font-size: 15px; margin: 6px 0 2px; }
+.ms-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 12px; margin-bottom: 10px; }
+.ms-list label { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; margin: 0; cursor: pointer; }
+.ms-list input { width: 18px; height: 18px; flex: none; margin: 0; }
+.ms-copies { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; margin-top: 16px; }
+.ms-copies input { width: 6em; margin: 0; min-height: 44px; }
+.ms-count { font-size: 18px; font-weight: 700; margin: 0; line-height: 44px; }
 .ms-sheets { display: grid; gap: 24px; margin: 8px 0 0; }
 .ms-page { background: #fff; border: 1px solid var(--line-strong); max-width: 1040px; width: 100%; margin: 0 auto; line-height: 0; }
 .ms-page svg { display: block; width: 100%; height: auto; }
+.ms-dup { display: none; }   /* 2部目からは画面に出さず、印刷にだけ出す */
 .ms-cap { font-size: 14px; color: var(--sub); text-align: center; margin: 6px 0 0; line-height: 1.5; }
 .ms-credit { font-size: 14px; color: var(--sub); margin: 12px 0 0; line-height: 1.7; }
 @page { size: A4 landscape; margin: 0; }
@@ -39,7 +55,7 @@ a.ms-btn:hover { border-color: var(--ink); }
   html, body { background: #fff !important; margin: 0; padding: 0; }
   main { max-width: none; margin: 0; padding: 0 !important; }
   .ms-sheets { display: block; margin: 0; }
-  .ms-page { width: 297mm; height: 210mm; max-width: none; margin: 0; border: 0; overflow: hidden;
+  .ms-page { display: block; width: 297mm; height: 210mm; max-width: none; margin: 0; border: 0; overflow: hidden;
              break-after: page; page-break-after: always; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .ms-page:last-of-type { break-after: auto; page-break-after: auto; }
   .ms-page svg { width: 297mm; height: 210mm; }
@@ -70,10 +86,20 @@ a.ms-btn:hover { border-color: var(--ink); }
 </div>
 
 <section class="card">
-  <h2>科目を選ぶ</h2>
-  <div class="ms-pick">
-    <label for="msExam">年度と科目</label>
-    <select id="msExam"><option value="">読みこんでいます…</option></select>
+  <h2>印刷する回を選ぶ</h2>
+  <div class="ms-bulk">
+    <div><label for="msYear">年度でまとめて</label><div class="ms-row">
+      <select id="msYear"></select><select id="msKind" aria-label="本試験か追試験か"><option>本試験</option><option>追試験</option></select>
+      <button type="button" class="secondary" id="msAddYear" disabled>この年度の全科目</button></div></div>
+    <div><label for="msSubject">科目でまとめて</label><div class="ms-row">
+      <select id="msSubject"></select>
+      <button type="button" class="secondary" id="msAddSubject" disabled>この科目の全年度</button></div></div>
+  </div>
+  <div class="ms-years" id="msList"><p class="note">読みこんでいます…</p></div>
+  <div class="ms-copies">
+    <div><label for="msCopies">同じ用紙の部数</label><input type="number" id="msCopies" min="1" max="20" value="1" inputmode="numeric"></div>
+    <p class="ms-count" id="msCount" aria-live="polite">0回・0枚</p>
+    <button type="button" class="secondary ms-clear" id="msClear">選択を全部外す</button>
   </div>
   <p class="note" style="margin-top:12px">2027年の本番は、マークシートが回収されます。本番の自己採点は、問題冊子に書き写した答えを、自己採点のページで画面から入れてください。</p>
 </section>
@@ -82,6 +108,7 @@ a.ms-btn:hover { border-color: var(--ink); }
   <h2>印刷と読み取り</h2>
   <ol class="ms-steps">
     <li>A4・横で印刷します。倍率は「実際のサイズ（100%）」、余白は「なし」か「最小」にしてください。四隅の小さな黒い四角が切れなければ、少し縮んでも読み取れます。カラーで印刷すると本番と同じ色になります（白黒でも読み取れます）。</li>
+    <li>何枚もあるときは、片面で印刷すると撮りやすくなります。</li>
     <li>HB か B の鉛筆で、丸の中を濃く塗ります。消すときは、消しゴムできれいに消してください。</li>
     <li>机の上に平らに置き、四隅の小さな黒い四角が4つとも写るように、真上から撮ります。横向きのまま撮っても、縦にして撮ってもかまいません。影がかからない明るい所が向いています。</li>
     <li>自己採点のページで「塗った用紙を撮って読み取る」を押し、その写真を選びます。色が付いた所だけ、見直してください。</li>
@@ -97,8 +124,8 @@ a.ms-btn:hover { border-color: var(--ink); }
 <div class="ms-sheets" id="msSheets"></div>
 
 </main>
-<script src="jikosaiten/jikosaiten-config.js?v=20261202a"></script>
-<script src="jikosaiten/sheet-layout.js?v=20261202b"></script>
+<script src="jikosaiten/jikosaiten-config.js?v=20261228a"></script>
+<script src="jikosaiten/sheet-layout.js?v=20261228a"></script>
 <script>
 /* 印刷用マークシート（本人の言葉 2026-12-02「マークシートは、紙に書き込むのも、画面に入力するのも、両方ともできるようにしておいた方がいい」
  *   「本番そっくりのものにしてください」）。
@@ -106,7 +133,7 @@ a.ms-btn:hover { border-color: var(--ink); }
  *   クレジットは印刷される用紙には入れず、画面の説明（.ms-credit）とコメントにだけ書く（本人 2026-12-02「解答用紙そのものには書かずに、ウェブサイトに書こうね」）。
  * - 用紙の位置はすべて jikosaiten/sheet-layout.js の表（HSSheet.build）から描く。読み取り（omr.js）も同じ表を使う。
  * - 開き方：marksheet.html?exam=<試験id>（id は jikosaiten/answers/index.json の id）
- * - 本番（2027）はマークシートが回収されるので、練習の年度だけを出す。
+ * - 本番（2027）はマークシートが回収されるので出さない。2021〜2026 の本試験・追試験を、まとめて選んで印刷できる。
  */
 (function () {
   "use strict";
@@ -131,44 +158,106 @@ a.ms-btn:hover { border-color: var(--ink); }
       '<rect width="297" height="210" fill="#fff"/>' + lay.pages[p].draw.map(prim).join("") + "</svg>";
   }
 
-  var INDEX = null, J = null;
-  function drawPick(cur) {
-    var xs = (INDEX ? INDEX.exams : []).filter(function (x) { return CFG.rehearsalYears.indexOf(x.year) >= 0; });
-    $("msExam").innerHTML = '<option value="">選んでください</option>' + CFG.rehearsalYears.map(function (y) {
-      return '<optgroup label="' + y + ' 本試験">' + xs.filter(function (x) { return x.year === y; }).map(function (x) {
-        return '<option value="' + esc(x.id) + '"' + (x.id === cur ? " selected" : "") + ">" + esc(CFG.names[x.sid] || x.title) + "</option>";
-      }).join("") + "</optgroup>";
+  var LIST = [], CACHE = {}, SEL = {}, TURN = 0, BAD = [];
+  var MAX_PAGES = 300;   // 一度に作る枚数の上限（多すぎるとスマホが固まる）
+  function short(x) { return x.title.replace(/^\d+ [本追]試験　/, ""); }
+  function years() { return LIST.map(function (x) { return x.year; }).filter(function (y, i, a) { return a.indexOf(y) === i; }).sort().reverse(); }
+  function picked() { return LIST.filter(function (x) { return SEL[x.id]; }); }
+  function copies() { return Math.min(20, Math.max(1, Math.floor(+$("msCopies").value) || 1)); }
+  function drawList() {
+    $("msList").innerHTML = years().map(function (y) {
+      return '<details data-y="' + y + '"><summary>' + y + '年度<small data-n="' + y + '"></small></summary>' + ["本試験", "追試験"].map(function (k) {
+        var xs = LIST.filter(function (x) { return x.year === y && x.kind === k; });
+        return xs.length ? "<h3>" + k + '</h3><div class="ms-list">' + xs.map(function (x) {
+          return '<label><input type="checkbox" value="' + esc(x.id) + '"' + (SEL[x.id] ? " checked" : "") + "><span>" + esc(short(x)) + "</span></label>";
+        }).join("") + "</div>" : "";
+      }).join("") + "</details>";
     }).join("");
+    $("msYear").innerHTML = years().map(function (y) { return '<option value="' + y + '">' + y + "年度</option>"; }).join("");
+    $("msSubject").innerHTML = Object.keys(CFG.names).filter(function (s) { return LIST.some(function (x) { return x.sid === s; }); })
+      .map(function (s) { return '<option value="' + esc(s) + '">' + esc(CFG.names[s]) + "</option>"; }).join("");
+    $("msAddYear").disabled = $("msAddSubject").disabled = !LIST.length;
+    var first = picked()[0];
+    if (first) { $("msList").querySelector('details[data-y="' + first.year + '"]').open = true; $("msYear").value = first.year; $("msKind").value = first.kind; $("msSubject").value = first.sid; }
   }
-  function open(id) {
-    $("msSheets").innerHTML = ""; $("msPrint").disabled = true; J = null;
-    $("msJiko").href = "jikosaiten.html" + (id ? "?id=" + encodeURIComponent(id) : "");
-    if (!id) { $("msStatus").textContent = "上で年度と科目を選ぶと、用紙が出ます。"; return; }
+  // 1回ぶんの用紙。解答番号や記号がそろわない回は作らない
+  function load(id) {
+    if (CACHE[id]) return Promise.resolve(CACHE[id]);
+    return fetch("jikosaiten/answers/" + encodeURIComponent(id) + ".json").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j) return null;
+      var lay = S.build(j), have = {};
+      lay.pages.forEach(function (p) { p.rows.forEach(function (r) { if (r.key) have[r.key] = r.bubbles.map(function (b) { return b.v; }); }); });
+      var ok = j.units.every(function (u) { return u.keys.every(function (k, i) { return have[k] && have[k].indexOf(u.ans[i]) >= 0; }); });
+      if (!ok) { BAD.push(j.title); return null; }
+      return (CACHE[id] = {J: j, svgs: lay.pages.map(function (_, p) { return pageSvg(j, lay, p); })});
+    }).catch(function () { return null; });
+  }
+  function render() {
+    var turn = ++TURN, xs = picked(), n = copies(), ids = xs.map(function (x) { return x.id; });
+    $("msPrint").disabled = true; BAD = [];
+    history.replaceState(null, "", ids.length ? "?exam=" + ids.map(encodeURIComponent).join(",") : location.pathname);
+    $("msJiko").href = "jikosaiten.html" + (ids.length ? "?id=" + encodeURIComponent(ids[0]) : "");
+    years().forEach(function (y) {
+      var c = xs.filter(function (x) { return x.year === y; }).length;
+      $("msList").querySelector('[data-n="' + y + '"]').textContent = c ? c + "回を選択中" : "";
+    });
+    if (!ids.length) { $("msSheets").innerHTML = ""; $("msCount").textContent = "0回・0枚"; $("msStatus").textContent = "上で回を選ぶと、用紙が出ます。"; document.title = "印刷用マークシート — 星飛ぶの勉強部屋"; return; }
+    $("msCount").textContent = ids.length + "回・…枚";
     $("msStatus").textContent = "用紙を作っています…";
-    fetch("jikosaiten/answers/" + encodeURIComponent(id) + ".json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (j) {
-      if (!j) { $("msStatus").textContent = "この科目の用紙を作れませんでした。電波の良いところで開き直してください。"; return; }
-      J = j;
-      var lay = S.build(J);
-      $("msSheets").innerHTML = lay.pages.map(function (_, p) {
-        return '<div class="ms-page">' + pageSvg(J, lay, p) + "</div>" + '<p class="ms-cap">' + esc(J.title) + "　第" + (p + 1) + "面（" + (p + 1) + " / " + lay.pages.length + " 枚）</p>";
-      }).join("");
-      $("msPrint").disabled = false;
-      $("msStatus").textContent = J.title + "：解答番号 " + J.keys.length + " 個・用紙 " + lay.pages.length + " 枚" + (lay.pages.length > 1 ? "（読み取るときは、1枚ずつ撮ってください）" : "") + "。";
-      document.title = J.title + " マークシート — 星飛ぶの勉強部屋";
+    Promise.all(ids.map(load)).then(function (got) {
+      if (turn !== TURN) return;   // あとから選び直したら、古い方は捨てる
+      var ok = got.filter(Boolean), sheets = ok.reduce(function (a, g) { return a + g.svgs.length; }, 0), total = sheets * n;
+      $("msCount").textContent = ok.length + "回・" + total + "枚";
+      if (total > MAX_PAGES) { $("msSheets").innerHTML = ""; $("msStatus").textContent = "一度に印刷できるのは " + MAX_PAGES + " 枚までです。回か部数を減らしてください。"; return; }
+      var html = "";
+      for (var c = 0; c < n; c++) ok.forEach(function (g) {
+        g.svgs.forEach(function (svg, p) {
+          html += '<div class="ms-page' + (c ? " ms-dup" : "") + '">' + svg + "</div>" +
+            (c ? "" : '<p class="ms-cap">' + esc(g.J.title) + "　第" + (p + 1) + "面（" + (p + 1) + " / " + g.svgs.length + " 枚）" + (n > 1 ? "× " + n + "部" : "") + "</p>");
+        });
+      });
+      $("msSheets").innerHTML = html;
+      $("msPrint").disabled = !ok.length;
+      var msg = "";
+      if (ok.length === 1) msg = ok[0].J.title + "：解答番号 " + ok[0].J.keys.length + " 個・用紙 " + sheets + " 枚" + (sheets > 1 ? "（読み取るときは、1枚ずつ撮ってください）" : "") + "。";
+      else if (ok.length) msg = ok.length + "回ぶん・用紙 " + total + " 枚を続けて印刷します。読み取るときは、1枚ずつ撮ってください。";
+      if (ok.length < ids.length) msg += " " + (ids.length - ok.length) + "回ぶんは用紙を作れませんでした。" + (BAD.length ? "" : "電波の良いところで開き直してください。");
+      $("msStatus").textContent = msg;
+      document.title = (ok.length === 1 ? ok[0].J.title + " " : "") + "マークシート — 星飛ぶの勉強部屋";
     });
   }
-  $("msExam").addEventListener("change", function () {
-    var id = this.value;
-    history.replaceState(null, "", id ? "?exam=" + encodeURIComponent(id) : location.pathname);
-    open(id);
+  function add(match) {
+    LIST.filter(match).forEach(function (x) {
+      SEL[x.id] = true;
+      $("msList").querySelector('input[value="' + x.id + '"]').checked = true;
+    });
+    render();
+  }
+  $("msList").addEventListener("change", function (e) { SEL[e.target.value] = e.target.checked; render(); });
+  $("msAddYear").addEventListener("click", function () {
+    var y = +$("msYear").value, k = $("msKind").value;
+    add(function (x) { return x.year === y && x.kind === k; });
   });
+  $("msAddSubject").addEventListener("click", function () {
+    var s = $("msSubject").value;
+    add(function (x) { return x.sid === s; });   // 本試験と追試験の両方
+  });
+  $("msClear").addEventListener("click", function () {
+    SEL = {};
+    [].forEach.call($("msList").querySelectorAll("input"), function (i) { i.checked = false; });
+    render();
+  });
+  $("msCopies").addEventListener("change", function () { this.value = copies(); render(); });
   $("msPrint").addEventListener("click", function () { window.print(); });
 
-  var want = new URLSearchParams(location.search).get("exam") || "";
+  var want = (new URLSearchParams(location.search).get("exam") || "").split(",").filter(Boolean);
   fetch("jikosaiten/answers/index.json", {cache: "no-cache"}).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (idx) {
-    INDEX = idx || {exams: []};
-    drawPick(want);
-    open(want);
+    LIST = (idx ? idx.exams : []).filter(function (x) { return x.year >= 2021 && x.year < CFG.honban.year && CFG.marksheetSkip.indexOf(x.id) < 0; });
+    if (!LIST.length) { $("msList").innerHTML = '<p class="note">回の一覧を読みこめませんでした。電波の良いところで開き直してください。</p>'; return; }
+    LIST.forEach(function (x) { if (want.indexOf(x.id) >= 0) SEL[x.id] = true; });
+    drawList();
+    render();
+    if (want.length && !picked().length) $("msStatus").textContent = "この回の用紙は、まだ作れません。上の一覧から選んでください。";
   });
   // 読み取りの試し（omr.js の確かめ）にも使えるよう、用紙の SVG を返す関数を出しておく
   window.HSMarksheet = {svg: function (J2, p) { return pageSvg(J2, S.build(J2), p || 0); }};

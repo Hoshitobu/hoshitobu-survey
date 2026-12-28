@@ -9,6 +9,7 @@
  *
  * 属性: data-books=問題集の id（カンマ区切り。行になる。予想問題集は第1回〜の行に展開）/ data-subjects=科目の id（列）/ data-avg="1"|"0"（平均の表示の初期値）
  * JS: ScoreGrid.mount(el, {books, subjects, avg}) / ScoreGrid.refresh()（この端末の「送った記録」を読み直して描き直す）
+ * 大問ごと（2026-12-28 利用者の要望）：マスを押すと下に「大問ごとに入れる」が出る。大問の合計がマスに入り、送る行に sections が付く（quick-entry.js と同じ形）。
  * kakomon.html に依存しない。「はじめに」へのリンクは、このスクリプト自身の場所から見た kakomon.html?view=quick。
  */
 (function () {
@@ -221,7 +222,7 @@
     cells.forEach(function (c) { keys[mineKey(c.subject.name, c.book.name, c.round)] = true; });
     mine = mine.filter(function (r) { return !(r && r.kind === "practice" && keys[mineKey(r.subject, r.book, r.round)]); });  // 上書きは1件にまとめる
     cells.forEach(function (c) {
-      mine.push({kind: "practice", subject: c.subject.name, book: c.book.name, round: c.round === null ? null : c.round, score: c.score, at: at, sections: null, code: code || undefined});
+      mine.push({kind: "practice", subject: c.subject.name, book: c.book.name, round: c.round === null ? null : c.round, score: c.score, at: at, sections: c.sections || null, code: code || undefined});
     });
     sset("mine", JSON.stringify(mine.slice(-300)));
   }
@@ -349,7 +350,7 @@
     var embedded = !!(fixedBooks || fixedSubjects);
     var avgDefault = opts.avg !== undefined ? !!opts.avg : ds.avg !== undefined ? ds.avg === "1" : embedded;
     var openedAt = performance.now();
-    var S = {cfg: null, tables: [], table: null, preset: "sci", slots: {}, custom: [], drafts: {}, noAuto: {}, avgOn: avgDefault, stats: null, busy: false, tint: true};
+    var S = {cfg: null, tables: [], table: null, preset: "sci", slots: {}, custom: [], drafts: {}, secs: {}, secKey: null, secOpen: false, noAuto: {}, avgOn: avgDefault, stats: null, busy: false, tint: true};
     var ui = {};
 
     el.classList.add("sg");
@@ -521,9 +522,12 @@
 
       if (!embedded) { ui.power = h("section", {class: "sg-power", "aria-label": "いまの実力"}); el.append(ui.power); }
       el.append(nickBox());
+      el.append(h("p", {class: "sg-note", text: "大問ごとの点数も入れられます。まだ送っていないマスを押すと、下に「大問ごとに入れる」が出ます（出ない試験もあります）。"}));
       el.append(h("p", {class: "sg-note", text: "まちがえて送った点数は、マスを押すと取り消せます。"}));
       ui.scroll = h("div", {class: "sg-scroll", tabindex: "-1"});
       el.append(ui.scroll);
+      ui.sec = h("div", {class: "sg-sec", hidden: true});
+      el.append(ui.sec);
       undoStyle();
       ui.undoText = h("p", {class: "sg-undo-t", role: "status", "aria-live": "polite"});
       ui.undoGo = h("button", {type: "button", class: "sg-undo-go", on: {click: doUndo}}, "取り消す");
@@ -671,7 +675,9 @@
             input.addEventListener("input", function () {
               S.drafts[k] = input.value.trim(); mark(input); updateCount();
               if (input._autoTag) input._autoTag.hidden = true;   // 書きかえたら、ふつうの下書き
+              if (S.secKey === k) secSum();
             });
+            input.addEventListener("focus", function () { offerSec(this); });
             if (sent !== undefined) {   // 送ったマスを押す（または Tab で入る）と、取り消しの欄を出す。Enter・Delete で取り消しのボタンへ
               input.addEventListener("focus", function () { showUndo(input); });
               input.addEventListener("click", function () { showUndo(input); });
@@ -718,6 +724,96 @@
       }
       ui.scroll.scrollLeft = left; ui.scroll.scrollTop = top;
       fillAvg(); updateCount();
+      if (S.secKey) {   // 表を切りかえて、そのマスが無くなった・送ったあとは、大問の欄をしまう
+        var si = inputOf(S.secKey);
+        if (!si || si.readOnly) closeSec();
+      }
+    }
+
+    // ---- 大問ごとの点数。配点の決まりは quick-entry.js の sectionTpl と同じ
+    function inputOf(key) { return ui.scroll.querySelector('input[data-k="' + key.replace(/"/g, '\\"') + '"]'); }
+    function sectionTpl(s, book) {
+      if (!S.cfg.sections) return null;
+      if (book.sections) return book.sections[s.id] || null;
+      if ((S.cfg.sectionGroups || []).indexOf(book.group) < 0) return null;
+      return S.cfg.sections[s.id] || null;
+    }
+    function secList(key) {   // 点を入れた大問だけ。値は文字のまま
+      var v = S.secs[key] || {};
+      return Object.keys(v).filter(function (q) { return v[q].score !== ""; }).map(function (q) { return {q: Number(q), score: v[q].score, max: v[q].max}; });
+    }
+    function closeSec() { S.secKey = null; S.secOpen = false; ui.sec.hidden = true; ui.sec.textContent = ""; }
+    function offerSec(input) {
+      var c = input._cell;
+      if (c.sent !== undefined || !sectionTpl(c.subject, c.row.book)) { closeSec(); return; }
+      if (S.secKey === c.key) return;
+      S.secKey = c.key; S.secOpen = false;
+      if (S.secs[c.key]) openSec(false); else barSec(c);
+    }
+    function secName(c) { return c.row.label + " " + c.subject.name; }
+    function barSec(c) {
+      ui.sec.textContent = ""; ui.sec.hidden = false; ui.sec.classList.remove("is-open");
+      ui.sec.append(h("span", {class: "sg-sec-name", text: secName(c)}),
+        h("button", {type: "button", class: "sg-sec-go", on: {click: function () { openSec(true); }}}, "大問ごとに入れる"));
+    }
+    function openSec(move) {
+      var input = S.secKey && inputOf(S.secKey);
+      if (!input) return;
+      var c = input._cell, tpl = sectionTpl(c.subject, c.row.book), max = maxOf(c.subject, c.row.book);
+      var vals = S.secs[c.key] || {}, ask = tpl.some(function (x) { return x === null; });
+      S.secOpen = true;
+      ui.sec.textContent = ""; ui.sec.hidden = false; ui.sec.classList.add("is-open");
+      var grid = h("div", {class: "sg-sec-grid"});
+      tpl.forEach(function (mx, i) {
+        var q = i + 1, v = vals[q] || {score: "", max: mx === null ? "" : String(mx)};
+        var sc = h("input", {type: "number", min: 0, step: 1, inputmode: "numeric", "data-q": q, "aria-label": "第" + q + "問の点数"});
+        var sm = h("input", {type: "number", min: 1, step: 1, inputmode: "numeric", placeholder: "配点", "aria-label": "第" + q + "問の配点"});
+        sc.value = v.score; sm.value = v.max;
+        var on = function () {
+          var k = c.key;
+          if (!S.secs[k]) S.secs[k] = {};
+          S.secs[k][q] = {score: sc.value.trim(), max: sm.value.trim()};
+          secFill(k);
+        };
+        sc.addEventListener("input", on); sm.addEventListener("input", on);
+        grid.append(h("div", {class: "sg-sec-cell"}, h("b", {text: "第" + q + "問"}), h("div", {class: "sg-sec-pair"}, sc, h("span", {text: "/"}), sm)));
+      });
+      var note = ask ? "配点は年度や問題集で変わるので、書いてある配点も入れてください。"
+        : "配点が違うときは直してください。" + (tpl.reduce(function (a, x) { return a + x; }, 0) > max ? "選ばなかった大問は空欄のままにしてください。" : "");
+      ui.secSum = h("p", {class: "sg-sec-sum", "aria-live": "polite"});
+      ui.sec.append(h("div", {class: "sg-sec-head"}, h("strong", {text: secName(c) + "　大問ごと"}),
+          h("button", {type: "button", class: "sg-link", on: {click: function () { S.secOpen = false; barSec(c); }}}, "閉じる")),
+        h("p", {class: "sg-note", text: note}), grid, ui.secSum,
+        h("p", {class: "sg-note", text: "合計はマスに入ります。送るときは「入れたマスをまとめて送る」を押してください。"}));
+      secSum();
+      if (move) { ui.sec.scrollIntoView({block: "nearest", behavior: "smooth"}); var f = grid.querySelector("input"); if (f) f.focus({preventScroll: true}); }
+    }
+    // 大問の合計を、マスに入れる
+    function secFill(key) {
+      var input = inputOf(key); if (!input) return;
+      var list = secList(key);
+      var v = list.length ? String(list.reduce(function (a, x) { return a + (+x.score || 0); }, 0)) : "";
+      input.value = v; S.drafts[key] = v;
+      if (input._autoTag) input._autoTag.hidden = true;
+      mark(input); updateCount(); secSum();
+    }
+    function secSum() {
+      if (!S.secOpen || !S.secKey) return;
+      var input = inputOf(S.secKey); if (!input) return;
+      var list = secList(S.secKey), bad = secProblem(list, input.value.trim());
+      var sum = list.reduce(function (a, x) { return a + (+x.score || 0); }, 0);
+      ui.secSum.textContent = !list.length ? "" : bad || "合計 " + sum + "点";
+      if (list.length && !bad && sum > maxOf(input._cell.subject, input._cell.row.book)) { bad = "合計が満点を超えています"; ui.secSum.textContent = bad; }
+      ui.secSum.classList.toggle("is-bad", !!(list.length && bad));
+    }
+    function secProblem(list, score) {
+      if (!list.length) return "";
+      var noMax = list.find(function (x) { return x.max === ""; });
+      if (noMax) return "第" + noMax.q + "問の配点を入れてください";
+      var bad = list.find(function (x) { return !/^\d+$/.test(x.score) || !/^\d+$/.test(x.max) || +x.max < 1 || +x.score > +x.max; });
+      if (bad) return "第" + bad.q + "問の点数は0〜配点の整数で入れてください";
+      var sum = list.reduce(function (a, x) { return a + +x.score; }, 0);
+      return sum === Number(score) ? "" : "大問の合計（" + sum + "点）と、マスの点数（" + score + "点）が合いません";
     }
     // ---- いまの実力（全体のマス目だけ）：進み具合の円グラフと、本番予想点数
     function donut(done, total) {
@@ -908,9 +1004,12 @@
       inputs.forEach(function (i) {
         var c = i._cell, v = i.value.trim(), max = maxOf(c.subject, c.row.book);
         if (!/^\d+$/.test(v) || +v > max) { i.classList.add("is-bad"); if (!bad) bad = {i: i, max: max, c: c}; return; }
-        cells.push({subject: c.subject, book: c.row.book, round: c.row.round, score: Number(v), label: c.row.label, key: c.key});
+        var list = sectionTpl(c.subject, c.row.book) ? secList(c.key) : [], why = secProblem(list, v);
+        if (why) { if (!bad) bad = {i: i, why: why, c: c}; return; }
+        cells.push({subject: c.subject, book: c.row.book, round: c.row.round, score: Number(v), label: c.row.label, key: c.key,
+          sections: list.length ? list.map(function (x) { return {q: x.q, score: Number(x.score), max: Number(x.max)}; }) : null});
       });
-      if (bad) return void problem(bad.c.row.label + "の" + bad.c.subject.name + "：点数は0〜" + bad.max + "の整数で入れてください", bad.i);
+      if (bad) return void problem(bad.c.row.label + "の" + bad.c.subject.name + "：" + (bad.why || "点数は0〜" + bad.max + "の整数で入れてください"), bad.i);
       var cfg = S.cfg;
       if (!ui.consent.checked) { ui.prof.open = true; return void problem("送るには、匿名で集計して動画で使うことへの同意が必要です。「送る人の情報」にチェックを入れてください", ui.consent); }
       if (!ui.band.value) { ui.prof.open = true; return void problem("学力帯（直近の模試の偏差値）を選んでください", ui.band); }
@@ -935,6 +1034,7 @@
             var body = Object.assign({}, base, {fillMs: Math.round(performance.now() - openedAt), rows: chunk.map(function (c) {
               var r = {subject: c.subject.id, book: c.book.id, score: c.score};
               if (c.book.rounds !== "none" && c.round) r.round = c.round;
+              if (c.sections) r.sections = c.sections;
               return r;
             })});
             res = await apiPost(body);
@@ -952,7 +1052,7 @@
             break;
           }
           saveMine(chunk, ui.code);
-          chunk.forEach(function (c) { delete S.drafts[c.key]; });
+          chunk.forEach(function (c) { delete S.drafts[c.key]; delete S.secs[c.key]; });
           sentAll = sentAll.concat(chunk);
           renderGrid();
           if (ci < chunks.length - 1) await countdown(COOLDOWN, function (n) { return "あと" + n + "秒で続きを送ります（" + (ci + 2) + "/" + chunks.length + "）"; });

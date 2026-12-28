@@ -64,9 +64,9 @@
     });
     return SCRIPTS[path];
   }
-  function ready() { return window.JIKOSAITEN ? Promise.resolve() : loadScript("jikosaiten/jikosaiten-config.js?v=20261202a"); }
+  function ready() { return window.JIKOSAITEN ? Promise.resolve() : loadScript("jikosaiten/jikosaiten-config.js?v=20261228a"); }
   function loadOmr() {
-    return (window.HSSheet ? Promise.resolve() : loadScript("jikosaiten/sheet-layout.js?v=20261202b"))
+    return (window.HSSheet ? Promise.resolve() : loadScript("jikosaiten/sheet-layout.js?v=20261228a"))
       .then(function () { return window.HSOmr ? null : loadScript("omr.js?v=20261202b"); });
   }
   var answersPath = function (id) { return "jikosaiten/answers/" + encodeURIComponent(id) + ".json"; };

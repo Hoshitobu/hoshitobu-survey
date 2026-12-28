@@ -41,12 +41,17 @@ window.JIKOSAITEN = {
   },
   // 練習（リハーサル）に出す年度。answers/index.json にある試験のうち、この年度のもの
   rehearsalYears: [2026, 2025],
+  // マークシートの印刷に出さない回（用紙の数学の欄は − と 0〜9 だけで、a・b・c をマークする問題があるため）
+  marksheetSkip: ["2022-tsuishi-math2bc", "2023-IIB", "2024-tsuishi-math2bc"],
   // 科目の画面の名前（点数集計の科目id → 名前）
   names: {
     math1a: "数学Ⅰ・数学Ａ", math2bc: "数学Ⅱ・数学Ｂ・数学Ｃ", kokugo: "国語", eng_r: "英語（リーディング）", eng_l: "英語（リスニング）",
     phys: "物理", chem: "化学", bio: "生物", earth: "地学", phys_basic: "物理基礎", chem_basic: "化学基礎",
     bio_basic: "生物基礎", earth_basic: "地学基礎", info1: "情報Ⅰ", geo: "地理総合・地理探究",
     jhist: "歴史総合・日本史探究", whist: "歴史総合・世界史探究", ethics: "公共・倫理", polieco: "公共・政治経済",
+    // 2021〜2024 の旧課程
+    chiri_a: "地理A", chiri_b: "地理B", nihonshi_a: "日本史A", nihonshi_b: "日本史B", sekaishi_a: "世界史A", sekaishi_b: "世界史B",
+    gensha: "現代社会", rinri: "倫理", seikei: "政治・経済", rinsei: "倫理，政治・経済",
   },
   // 点数集計の科目の名前（集計の欄を探すのに使う。kakomon-data.js の survey.subject と同じ）
   surveyNames: {
@@ -54,5 +59,7 @@ window.JIKOSAITEN = {
     bio: "生物", earth: "地学", phys_basic: "物理基礎", chem_basic: "化学基礎", bio_basic: "生物基礎", earth_basic: "地学基礎",
     info1: "情報I", geo: "地理総合・地理探究", jhist: "歴史総合・日本史探究", whist: "歴史総合・世界史探究",
     ethics: "公共・倫理", polieco: "公共・政治経済",
+    chiri_a: "地理A", chiri_b: "地理B", nihonshi_a: "日本史A", nihonshi_b: "日本史B", sekaishi_a: "世界史A", sekaishi_b: "世界史B",
+    gensha: "現代社会", rinri: "倫理", seikei: "政治・経済", rinsei: "倫理，政治・経済",
   },
 };
