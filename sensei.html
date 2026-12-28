@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css?v=20261222b">
-<link rel="stylesheet" href="sensei.css?v=20261229a">
+<link rel="stylesheet" href="sensei.css?v=20261229b">
 <meta property="og:image" content="https://hoshitobu.github.io/hoshitobu-survey/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -84,6 +84,33 @@
   </ul>
 </section>
 
+<section class="card" id="mae">
+  <h2>学校や塾で使う前に</h2>
+  <ul class="sn-dot">
+    <li><b>費用と登録</b>：すべて無料です。申し込みも、生徒さんの登録もいりません。サイトに広告は置いていません。ただし、YouTube の動画には広告が入り、予想問題集の紹介には、商品ページへの紹介リンクがあります。</li>
+    <li><b>使える端末</b>：スマホ、タブレット、パソコンのブラウザで開けます。</li>
+    <li><b>生徒さんの記録</b>：点数、メモ、手書きのノートは、使った端末のブラウザに残ります。名前、学校名、メールアドレスは聞きません。</li>
+    <li><b>サイトに届く情報</b>：同意して「送る」を選んだ点数だけが、匿名で集計に入ります。ニックネームは、希望した人の分だけ、ランキングに載ります。ページが開かれた回数も、だれかは分からない形で数えています。</li>
+    <li><b>共用の端末</b>：前の人の記録が、次の人にも見えます。シークレットウィンドウで開くと、閉じたときに記録が消えます。</li>
+    <li><b>AI に質問</b>：使えるのは、18歳以上の人と、保護者の了解をもらった人です。質問と写真は、答えを作るために、AI の会社（Anthropic）へ送られます。</li>
+  </ul>
+  <h3>学校のネットワークで開けないとき</h3>
+  <p>端末を管理している方に、使う機能のドメインの許可をご相談ください。いちばん上の1つだけでも、冊子を読み、2021〜2023年の過去問を解いて採点できます。国語の問題のPDFは、このサイトに置いていません。</p>
+  <div class="sn-dom"><table>
+    <thead><tr><th scope="col">使う機能</th><th scope="col">許可するドメイン</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">サイト本体、解説の冊子、採点と記録、2021〜2023年の問題（必須）</th><td><code>hoshitobu.github.io</code></td></tr>
+      <tr><th scope="row">2024年からの問題（大学入試センターのPDF）</th><td><code>www.dnc.ac.jp</code></td></tr>
+      <tr><th scope="row">解説のページの数式</th><td><code>cdn.jsdelivr.net</code></td></tr>
+      <tr><th scope="row">解説の動画（YouTube）</th><td><code>www.youtube.com</code><code>www.youtube-nocookie.com</code><code>i.ytimg.com</code><code>*.googlevideo.com</code></td></tr>
+      <tr><th scope="row">点数を集計へ送る、サイトへの連絡</th><td><code>script.google.com</code><code>script.googleusercontent.com</code></td></tr>
+      <tr><th scope="row">早押しの対戦、2台の端末をつなぐ機能</th><td><code>www.gstatic.com</code><code>identitytoolkit.googleapis.com</code><code>securetoken.googleapis.com</code><code>*.asia-southeast1.firebasedatabase.app</code></td></tr>
+      <tr><th scope="row">AI に質問</th><td><code>hoshitobu-question.hoshitobu.workers.dev</code></td></tr>
+    </tbody>
+  </table></div>
+  <div class="sn-btns"><button type="button" class="secondary" id="snDom">ドメインの一覧をコピー</button></div>
+</section>
+
 <section class="card" id="renraku">
   <h2><span>授業で使ったら、</span><span>教えてください</span></h2>
   <p>使う前の連絡はいりません。授業や面談で使ったあとに、ひとこと教えていただけるとうれしいです。</p>
@@ -109,7 +136,7 @@
 </main>
 <script src="national-stats.js?v=20261123a"></script>
 <script src="honban-yosou.js?v=20261228a"></script>
-<script src="sensei.js?v=20261228a"></script>
+<script src="sensei.js?v=20261229a"></script>
 <script src="app-config.js?v=20261123a"></script>
 <script src="report.js?v=20261229a"></script>
 </body>

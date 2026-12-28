@@ -98,6 +98,10 @@
     if (!last) return; var b = this, t = last.map(function (r) { return r.join("\t"); }).join("\n");
     navigator.clipboard.writeText(t).then(function () { b.textContent = "コピーしました"; }, function () { b.textContent = "コピーできませんでした"; });
   });
+  $("snDom").addEventListener("click", function () {   // 許可するドメインを、使う機能の名前つきで写す
+    var b = this, t = Array.prototype.map.call(document.querySelectorAll(".sn-dom tbody tr"), function (r) { return r.cells[0].textContent + "\n" + Array.prototype.map.call(r.querySelectorAll("code"), function (c) { return c.textContent; }).join("\n"); }).join("\n\n");
+    navigator.clipboard.writeText(t).then(function () { b.textContent = "コピーしました"; }, function () { b.textContent = "コピーできませんでした"; });
+  });
   function hajime() { KA.textContent = ""; fillKa(); fillKai(); }
   hajime();
   // 新しい予想があれば入れかえる（入力を始める前だけ）

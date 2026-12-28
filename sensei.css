@@ -27,4 +27,7 @@
 .ft .ft-ofuse { display: none; } /* 寄付のお願いは、このページでは #kifu の1か所だけ */
 .sn .card > .sn-dot { padding-left: 1.3em; } .sn-dot li { margin: 6px 0; line-height: 1.85; }
 .sn-rp { max-width: 640px; margin: 0 0 18px; } .sn-rp h2, .sn-rp .rp-words, .sn-rp .rp-target { display: none; } .sn-rp input, .sn-rp textarea { width: 100%; box-sizing: border-box; }
+.sn #mae h3 { margin: 26px 0 8px; font-size: 17px; }
+.sn-dom { max-width: 44em; } .sn-dom tr:last-child th { border-bottom: 0; } .sn-dom table { width: 100%; margin: 0; } .sn-dom th, .sn-dom td { padding: 10px 14px 10px 0; vertical-align: top; text-align: left; font-size: 15px; line-height: 1.7; } .sn-dom tbody th { width: 46%; color: var(--ink); font-weight: 400; white-space: normal; } .sn-dom code { display: block; font-size: 14px; overflow-wrap: anywhere; user-select: all; }
 @media (max-width: 760px) { .sn-top { padding: 24px 0 8px; } .sn-top p { text-wrap: wrap; } .sn-two { grid-template-columns: minmax(0, 1fr); } .sn-num { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; } .sn-tbl th, .sn-tbl td { padding-left: 4px; padding-right: 4px; } .sn .sn-btns button { padding: 0 14px; font-size: 15px; } .sn .sn-btns button.primary { min-width: 6.5em; } }
+@media (max-width: 760px) { .sn-dom table { white-space: normal; } .sn-dom thead { display: none; } .sn-dom tr, .sn-dom tbody th, .sn-dom td { display: block; width: auto; } .sn-dom tbody th { padding: 12px 0 2px; border-bottom: 0; } .sn-dom td { padding: 0 0 12px; } }
