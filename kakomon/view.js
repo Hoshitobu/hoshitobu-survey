@@ -2,9 +2,12 @@
  * - 時計・音声・記録は kakomon-core.js のものをそのまま使う（B = つなぎ役）。ここは、並べて見せるだけ
  * - 2021〜2023年の問題は、このサイトの PDF を pdf.js で描く。2024年からは、センターの PDF を枠の中に出す（写しは置かない）。
  *   枠に出せない端末（スマホ・タブレット）と、枠に出したくない人は、保存した PDF を入れる（この端末の中だけ。narabete.html と同じ箱）
+ * - 「開始」までは、問題を表紙で隠す（2026-12-28 本人）。パソコンの2024年からは、センターが公開している本物の表紙
+ * - 大問ごとのタイマー：上の段に、いまの大問の残り。札に、使った時間と目安
  * - 解答欄は jikosaiten/jiko-core.js の部品。採点したら、点と ○× を元の画面の自己採点へ渡す
  */
 import PAGES from "./view-data.js?v=20261228a";
+import coverUrl from "./cover-data.js?v=20261228c";
 const at = p => new URL(p, import.meta.url).href;
 const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k !== null && k !== "")); return e; };
 const btn = (text, onclick, cls, label) => { const b = h("button", {type: "button", textContent: text, onclick, className: cls || ""}); if (label) { b.setAttribute("aria-label", label); b.title = label; } return b; };
@@ -107,6 +110,10 @@ export function openView(B) {
   const E = B.exam(), id = E.id, [pages, right, starts] = PAGES[id], P = B.pdf, self = P.host === "self", LIS = E.sid === "eng_l";
   const root = h("div", {className: "kkv"}); root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", E.title + " を解く");
   const back = document.activeElement;
+  // ---- 大問ごとのタイマー（リスニングは音声の順に進むので出さない）
+  const lapN = h("span", {className: "kkv-lapn"}), lapT = h("b", {className: "kkv-lapt"}), lapG = h("small", {}), lapI = h("i", {});
+  const lap = h("button", {type: "button", className: "kkv-lap", title: "目安の時間を変える", onclick: () => root.append(goals())}, lapN, lapT, lapG, h("span", {className: "kkv-lapbar"}, lapI)); lap.hidden = LIS;
+  const said = new Set();
   // ---- 上の段
   const clock = h("b", {className: "kkv-clock"}), left = h("small", {}), run = btn("", () => { B.toggle(); tick(); }, "kkv-run");
   const auSt = h("span", {className: "kkv-aust"}), auB = btn("", () => { B.auButton(); tick(); }, "kkv-b"), auOn = h("input", {type: "checkbox", onchange: () => { B.setAudio(auOn.checked); tick(); }});
@@ -114,9 +121,11 @@ export function openView(B) {
   const au = h("div", {className: "kkv-au"}, h("label", {}, auOn, "音声"), auMv, auB, auSt); au.hidden = !B.hasAudio();
   const tabs = {mark: btn("解答欄", () => tab("mark")), memo: btn("メモ", () => tab("memo")), note: btn("ノート", () => note())};
   const top = h("header", {className: "kkv-top"}, btn("← 閉じる", () => history.back(), "kkv-b kkv-close"), h("span", {className: "kkv-t", textContent: E.title.replace(/　/g, " ")}),
-    h("div", {className: "kkv-time"}, clock, left, run), au, h("div", {className: "kkv-tabs"}, tabs.mark, tabs.memo, tabs.note));
+    h("div", {className: "kkv-time"}, clock, left, run), lap, au, h("div", {className: "kkv-tabs"}, tabs.mark, tabs.memo, tabs.note));
   // ---- 大問の札と、問題の道具
-  const chips = h("div", {className: "kkv-chips"}, ...E.qs.map((q, i) => { const b = btn("第" + q[0] + "問", () => goQ(i)); b.dataset.q = q[0]; b.title = q[1] || ""; return b; }));
+  const chips = h("div", {className: "kkv-chips"}, ...E.qs.map((q, i) => { const b = btn("第" + q[0] + "問", () => goQ(i)); b.dataset.q = q[0]; if (!LIS) b.append(h("small", {})); return b; }));
+  const rev = btn("見直し", () => { B.goKey("rev"); tick(); }, "kkv-rev"); rev.append(h("small", {})); if (!LIS) chips.append(rev);
+  const gset = btn("目安を変える", () => root.append(goals()), "kkv-gset"); if (!LIS) chips.append(gset);
   const tw = btn("見開き", () => { pane.setTwo(!pane.two); tools(); }, "kkv-b", "冊子と同じ2ページの見開きで見る"), sh = btn("ずらす", () => pane.setShift(), "kkv-b", "見開きの組み方を1ページずらす");
   const zo = [btn("−", () => pane.setZoom(pane.zoom / 1.2), "kkv-b", "問題を小さく"), btn("＋", () => pane.setZoom(pane.zoom * 1.2), "kkv-b", "問題を大きく")];
   const inp = h("input", {type: "file", accept: "application/pdf,.pdf", hidden: true, onchange: () => { const f = inp.files[0]; inp.value = ""; if (f) pick(f); }});
@@ -125,10 +134,10 @@ export function openView(B) {
   const bar = h("nav", {className: "kkv-qs"}, chips, h("div", {className: "kkv-tools"}, ...zo, tw, sh, put, out, win, inp)); bar.setAttribute("aria-label", "大問");
   const hint = h("p", {className: "kkv-hint"}); hint.setAttribute("role", "status");
   // ---- 中身
-  const pp = h("section", {className: "kkv-p"}), pn = h("section", {className: "kkv-n"}), pa = h("section", {className: "kkv-a"});
-  pp.setAttribute("aria-label", "問題"); pn.setAttribute("aria-label", "手書きのノート"); pa.setAttribute("aria-label", "解答欄とメモ");
+  const pp = h("div", {className: "kkv-pb"}), cov = h("div", {className: "kkv-cover"}), pw = h("section", {className: "kkv-p"}, pp, cov), pn = h("section", {className: "kkv-n"}), pa = h("section", {className: "kkv-a"});
+  pw.setAttribute("aria-label", "問題"); pn.setAttribute("aria-label", "手書きのノート"); pa.setAttribute("aria-label", "解答欄とメモ");
   const mk = h("div", {className: "kkv-mark"}), mm = h("div", {className: "kkv-memo"}); pa.append(mk, mm);
-  const g1 = h("div", {className: "kkv-g1"}), g2 = h("div", {className: "kkv-g2"}), rr = h("div", {className: "kkv-r"}, pn, g2, pa), main = h("div", {className: "kkv-main"}, pp, g1, rr);
+  const g1 = h("div", {className: "kkv-g1"}), g2 = h("div", {className: "kkv-g2"}), rr = h("div", {className: "kkv-r"}, pn, g2, pa), main = h("div", {className: "kkv-main"}, pw, g1, rr);
   [g1, g2].forEach((g, i) => { g.tabIndex = 0; g.setAttribute("role", "separator"); g.setAttribute("aria-label", i ? "ノートと解答欄の境目" : "問題と解答欄の境目"); });
   root.append(top, bar, hint, main);
 
@@ -138,7 +147,7 @@ export function openView(B) {
   function goQ(i) {
     qi = i; const n = E.qs[i][0], pg = starts[i] || 1;
     if (pane) pane.go(pg); else if (frame) frame(pg);
-    if (!LIS && B.running()) { const r = B.goQ(n); if (r === "no") toast(`第${n}問は、選んでいない大問です。解答欄の上で選べます。`, true); }
+    if (!LIS && !st.scored) { const r = B.goQ(n); if (r === "no") toast(`第${n}問は、選んでいない大問です。解答欄の上で選べます。`, true); }
     const row = mk.querySelector(`.js-q[data-q="${n}"]`); if (row && !st.scored) pa.scrollTop += row.getBoundingClientRect().top - pa.getBoundingClientRect().top - 8;
     tick();
   }
@@ -160,7 +169,34 @@ export function openView(B) {
           h("li", {}, "この画面に戻って、保存したPDFを選びます。", h("br"), btn("保存したPDFを入れる", () => inp.click(), "kkv-b kkv-main1"))),
         h("p", {className: "kkv-s", textContent: "入れたPDFは、この端末の中だけで使います。どこにも送りません。次に開いたときは、自動で出ます。"}))));
     }
-    tools(); const pg = starts[qi] || 1; if (pane) pane.go(qi ? pg : 1); else if (frame) frame(qi ? pg : 1);
+    cover(); tools(); const pg = starts[qi] || 1; if (pane) pane.go(qi ? pg : 1); else if (frame) frame(qi ? pg : 1);
+  }
+  // ---- 表紙：「開始」まで、問題を隠す
+  let covT = 0;
+  const covered = () => { const S = B.state(); return !S.started && !S.savedAt && !st.scored && !st.peek && !!(pane || frame); };
+  function cover() {
+    const on = covered(); if (on === (cov.dataset.on === "1")) return;
+    cov.dataset.on = on ? "1" : ""; clearTimeout(covT); cov.classList.remove("is-open"); pp.inert = on;
+    if (!on) { if (!cov.firstChild) return; cov.classList.add("is-open"); covT = setTimeout(() => cov.replaceChildren(), 700); return; }
+    const url = frame ? coverUrl(id) : "", t = E.title.split(/　/), go = btn("開始", () => { B.toggle(); tick(); }, "kkv-run");
+    const paper = url ? h("iframe", {title: "問題冊子の表紙（大学入試センターのPDF）", src: url + "#toolbar=0&navpanes=0&view=Fit"}) : h("div", {className: "kkv-paper"},
+      h("p", {className: "kkv-seal", textContent: "「開始」を押すまで，この問題の中は見えません。"}),
+      h("div", {className: "kkv-ttl"}, h("small", {textContent: t[0] || ""}), h("h2", {textContent: t.slice(1).join(" ") || E.title}), h("span", {}, h("i", {textContent: `${E.full}点`}), h("i", {textContent: `${E.minutes}分`}))),
+      h("h3", {textContent: "注意事項"}),
+      h("ol", {}, h("li", {textContent: LIS ? "「開始」を押すと，表紙がめくれて，時計と音声が一緒に始まります。" : "「開始」を押すと，表紙がめくれて，時計が動きます。"}),
+        LIS ? "" : h("li", {textContent: "大問を移るときは，上の「第2問」などを押します。大問ごとの時間も計れます。"}),
+        E.optional.length ? h("li", {textContent: `第${E.optional.join("・")}問は，いずれか${E.pick}問を選びます。解答欄の上で選べます。`}) : "",
+        h("li", {textContent: "解き終えたら，解答欄の「採点する」を押します。点と，大問ごとの結果が出ます。"}),
+        h("li", {textContent: "途中で閉じても，時計と入れた答えは残ります。"})));
+    cov.replaceChildren(paper, h("div", {className: "kkv-covbar"}, go, h("span", {className: "kkv-covs"}, LIS ? "時計と音声が一緒に始まります" : "表紙がめくれて、時計が動きます"), btn("時計なしで問題を見る", () => { st.peek = true; cover(); tick(); }, "kkv-peek")));
+  }
+  // ---- 目安を変える
+  function goals() {
+    const g = h("div", {className: "kkv-guide"}), list = h("div", {className: "kkv-goals"}), note = h("p", {className: "kkv-gn"}); note.setAttribute("role", "status");
+    const draw = () => { note.textContent = B.goalNote(); list.replaceChildren(...B.laps().filter(x => x.goal).map(x => { const i = h("input", {type: "number", min: 1, max: E.minutes, value: x.goal, inputMode: "numeric", onchange: () => { B.setGoal(x.k, i.value); draw(); tick(); }}); return h("label", {}, h("span", {textContent: x.label}), i, "分", h("small", {textContent: x.ms ? `使った時間 ${B.fmt(x.ms)}` : ""})); })); };
+    const from = (t, w) => btn(t, () => { B.goalFrom(w); draw(); tick(); }, "kkv-b"); draw();
+    g.append(h("div", {}, h("h2", {textContent: "大問ごとの目安"}), h("p", {textContent: "目安を過ぎると、タイマーの色が変わります。"}), list, h("div", {className: "kkv-acts"}, from("配点から作る", "haiten"), from("前回の自分", "last"), from("この目安を保存", "save")), note, btn("閉じる", () => g.remove(), "kkv-b kkv-main1")));
+    g.addEventListener("click", e => { if (e.target === g) g.remove(); }); return g;
   }
   async function pick(file) {
     const data = await file.arrayBuffer(); let n = 0;
@@ -194,7 +230,7 @@ export function openView(B) {
       onScore: info => { const left2 = B.take(info); st.scored = true; done.hidden = false; pa.scrollTop = 0; total(info.total, info.full, left2); },
       onReset: () => { st.scored = false; done.hidden = true; }});
   }
-  function again() { if (!B.state().savedAt && !confirm("いまの回は、まだ記録していません。記録せずに、新しい回を始めますか？")) return; B.newRound(); st.scored = false; marks(); goQ(0); if (pane) pane.go(1); tick(); }
+  function again() { st.peek = false; if (!B.state().savedAt && !confirm("いまの回は、まだ記録していません。記録せずに、新しい回を始めますか？")) return; B.newRound(); st.scored = false; marks(); goQ(0); if (pane) pane.go(1); tick(); }
   // ---- 右側：解答欄・メモ・ノート
   function tab(t) { st.tab = st.tab === t ? "" : t; if (st.tab) ls.set("tab", st.tab); lay(); }
   function note() {
@@ -227,9 +263,19 @@ export function openView(B) {
   // ---- 時計の表示
   function tick() {
     const T = B.time(), S = B.state(); clock.textContent = T.clock; left.textContent = T.left; run.textContent = T.label; root.classList.toggle("is-run", T.running); root.classList.toggle("is-over", T.over);
-    const cur = !LIS && S.cur ? B.curQs() : [E.qs[qi][0]]; [...chips.children].forEach(b => { b.setAttribute("aria-current", String(cur.includes(+b.dataset.q))); b.classList.toggle("is-off", E.optional.includes(+b.dataset.q) && !S.sel.includes(+b.dataset.q)); });
+    cover();
+    if (!LIS) {
+      const L = B.laps(), c = L.find(x => x.on) || L[0], over = c.goal && c.ms > c.goal * 60000, d = Math.abs(c.goal * 60000 - c.ms);
+      lapN.replaceChildren(c.label, ...(c.goal ? [h("i", {textContent: over ? " 目安より" : " 残り"})] : [])); lapT.textContent = c.goal ? (over ? "＋" : "") + B.fmt(d) : B.fmt(c.ms); lapG.textContent = c.goal ? `目安 ${c.goal}分` : "";
+      lapI.style.width = c.goal ? Math.min(100, c.ms / c.goal / 600) + "%" : "0"; lap.classList.toggle("is-over", !!over);
+      [...chips.children].forEach(b => { const n = +b.dataset.q, x = b === rev ? L[L.length - 1] : L.find(y => y.qs.includes(n)), s = b.querySelector("small"); if (!s) return; const f = x && (b === rev || x.qs[0] === n);
+        s.textContent = !f ? " " : x.goal ? (x.ms >= 1000 ? `${B.fmt(x.ms)} / ${x.goal}分` : `${x.goal}分`) : B.fmt(x.ms); b.classList.toggle("is-over", !!(f && x.goal && x.ms > x.goal * 60000)); });
+      rev.hidden = !S.started; rev.setAttribute("aria-current", String(S.cur === "rev"));
+      if (over && !said.has(c.k)) { said.add(c.k); if (T.running && c.ms - c.goal * 60000 < 3000) toast(`${c.label}の目安 ${c.goal}分になりました`); } else if (!over) said.delete(c.k);
+    }
+    const cur = !LIS && S.cur ? B.curQs() : [E.qs[qi][0]]; [...chips.children].filter(b => b.dataset.q).forEach(b => { b.setAttribute("aria-current", String(cur.includes(+b.dataset.q))); b.classList.toggle("is-off", E.optional.includes(+b.dataset.q) && !S.sel.includes(+b.dataset.q)); });
     if (!au.hidden) { const a = B.audio(); auOn.checked = a.on; auSt.classList.toggle("is-pos", !(a.err || a.held)); auSt.textContent = a.err || a.held ? a.text : a.on && S.started ? a.pos : ""; auMv.hidden = !a.move; auB.hidden = !a.button; auB.textContent = a.button; }
-    const t = S.savedAt && !st.scored && !T.running ? "この回は記録ずみです。もう一度解くときは、「新しい回で解き直す」を押してください。" : S.started ? "" : LIS && B.audio().on ? "「開始」を押すと、時計と音声が一緒に始まります。" : "「開始」で時計が動きます。" + (LIS ? "" : "大問を移るときは、上の「第2問」などを押すと、大問ごとの時間も計れます。");
+    const t = S.savedAt && !st.scored && !T.running ? "この回は記録ずみです。もう一度解くときは、「新しい回で解き直す」を押してください。" : S.started || covered() ? "" : LIS && B.audio().on ? "「開始」を押すと、時計と音声が一緒に始まります。" : "「開始」で時計が動きます。" + (LIS ? "" : "大問を移るときは、上の「第2問」などを押すと、大問ごとの時間も計れます。");
     if (hint.dataset.t !== t) { hint.dataset.t = t; hint.replaceChildren(t, S.savedAt && t ? btn("新しい回で解き直す", again, "kkv-b") : ""); hint.hidden = !t; }
     if (T.running && !wl && navigator.wakeLock && document.visibilityState === "visible") { wl = "wait"; navigator.wakeLock.request("screen").then(w => { wl = w; w.addEventListener("release", () => { wl = null; }); if (!V) w.release(); }, () => { wl = "no"; }); }
     else if (!T.running && wl && wl.release) wl.release();

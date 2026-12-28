@@ -23,7 +23,7 @@
  */
 (function () {
   "use strict";
-  const VIEWV = "20261228b";   // 解く画面の部品（view.js・view.css・jiko-core.js）の版
+  const VIEWV = "20261228c";   // 解く画面の部品（view.js・view.css・jiko-core.js）の版
   const SELF_SRC = (document.currentScript && document.currentScript.src) || "";   // 正解表 JSON の場所を、このファイルの場所から決める
   // 落とした理由の選択肢：科目ごとに変える（前は数学向けの4つだけだった）。自分で書いた理由は、科目のまとまりごとにこの端末に残す
   const WHY_SETS = {
@@ -913,11 +913,13 @@
       const label = S.since ? "一時停止" : (S.started ? "再開" : "開始");
       q("#kk-start").textContent = label;
       q("#kk-dockbtn").textContent = label;
-      const now = S.cur ? (S.since ? `<span class="kk-live"></span>いま <b>${labelOf(S.cur)}</b>` : `一時停止中（${labelOf(S.cur)}）`)
-        : `「開始」で${labelOf(timeKeys()[0])}から計ります。${S.groups ? "組" : "大問"}を移るときは、その行を押してください。`;
+      // いまの大問の残り（目安まで）。上の時計のすぐ下と、狭い画面の下の帯に出す（2026-12-28 本人「大問ごとのタイマーも」）
+      const cg = S.cur && S.cur !== "rev" ? goalOfKey(S.cur) * 60000 : 0, cs = cg ? spent(S.cur) : 0, cl = cg ? (cs > cg ? ` 目安 +${fmt(cs - cg)}` : ` 残り ${fmt(cg - cs)}`) : "";
+      const now = S.started && S.cur ? (S.since ? `<span class="kk-live"></span>いま <b>${labelOf(S.cur)}</b>${cl}` : `一時停止中（${labelOf(S.cur)}${cl}）`)
+        : `「開始」で${labelOf(S.cur || timeKeys()[0])}から計ります。${S.groups ? "組" : "大問"}を移るときは、その行を押してください。`;
       q("#kk-now").innerHTML = now;
       q("#kk-dockclock").textContent = fmt(total);
-      q("#kk-docknow").innerHTML = S.cur ? (S.since ? `いま ${labelOf(S.cur)}` : `一時停止中`) : `${E.minutes}分${AU && auOn() ? "・音声が流れます" : ""}`;
+      q("#kk-docknow").innerHTML = S.started && S.cur ? (S.since ? `いま ${labelOf(S.cur)}${cl}` : `一時停止中`) : `${E.minutes}分${AU && auOn() ? "・音声が流れます" : ""}`;
       q("#kk-dock").classList.toggle("is-over", over);
       // 解いている最中は、周りの説明を控えめにする（kakomon.css の .is-running）
       root.classList.toggle("is-running", !!S.since);
@@ -2355,9 +2357,13 @@
         goQ(n) {   // 計っている途中で大問を移る
           if (!chosen().includes(n)) return "no";
           const g = S.groups && S.groups.find(x => x.includes(n)), k = g ? gKey(g) : n;
-          if (String(S.cur) !== String(k)) switchTo(k);
-          return "ok";
+          B.goKey(k); return "ok";
         },
+        // 大問ごとのタイマー。止まっているときは、次に動かす大問だけを決める
+        goKey(k) { if (String(S.cur) === String(k)) return; if (S.since) switchTo(k); else { S.cur = k; save(); drawTimer(); } },
+        fmt, laps: () => [...timeKeys(), "rev"].map(k => ({k, label: labelOf(k), ms: spent(k), goal: k === "rev" ? 0 : goalOfKey(k), on: S.cur === k, qs: k === "rev" ? [] : /^g/.test(String(k)) ? gQs(k) : [k]})),
+        setGoal(k, v) { const i = q(`#kk-qlist [data-goal="${k}"]`); if (i) { i.value = v; i.dispatchEvent(new Event("change", {bubbles: true})); } },
+        goalFrom: w => q(w === "save" ? "#kk-goalsave" : `[data-goalfrom="${w}"]`).click(), goalNote: () => q("#kk-goalnote").textContent.trim(),
         setSel(n) { const c = q(`#kk-choices [data-sel="${n}"]`); if (c) c.click(); },
         newRound, hasAudio: () => !!AU,
         audio: () => { const A = AU; return A ? {on: auOn(), err: !!A.err, held: !!(A.held && S.since), text: q("#kk-au-st").textContent, pos: "音声 " + fmt(A.pos * 1000), move: auOn() && S.started && !A.err && !A.held, button: q("#kk-au-btn").hidden ? "" : q("#kk-au-btn").textContent} : {}; },

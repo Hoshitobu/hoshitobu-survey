@@ -40,6 +40,35 @@ html.kkv-open, html.kkv-open body { overflow: hidden; }
 .kkv-hint { margin: 0; padding: 6px 12px; background: var(--accent-soft, #eef0fd); font-size: 14px; }
 .kkv-hint .kkv-b { margin-left: 10px; }
 
+/* 大問ごとのタイマー */
+.kkv .kkv-lap { position: relative; display: flex; align-items: baseline; gap: 8px; min-height: 38px; padding: 3px 14px 8px; border: 0; border-left: 1px solid var(--line-strong, #cfd3da); border-radius: 0; background: none; color: var(--ink, #15171c); font-size: 15px; font-weight: 700; white-space: nowrap; }
+.kkv-lapn i { font-style: normal; } .kkv-lapt { font-size: 24px; line-height: 1; } .kkv-lap small { font-size: 13px; font-weight: 400; color: var(--sub, #555a65); }
+.kkv-lapbar { position: absolute; left: 14px; right: 14px; bottom: 1px; height: 3px; border-radius: 2px; background: var(--line-strong, #cfd3da); overflow: hidden; } .kkv-lapbar i { display: block; height: 100%; width: 0; background: var(--accent-fill, #2f3fd0); }
+.kkv .kkv-lap.is-over .kkv-lapt, .kkv .kkv-lap.is-over .kkv-lapn { color: var(--warn, #b4405a); } .kkv-lap.is-over .kkv-lapbar i { background: var(--warn, #b4405a); }
+.kkv .kkv-chips button { line-height: 1.25; } .kkv-chips small { display: block; font-size: 12px; font-weight: 400; color: var(--sub, #555a65); min-height: 1.25em; } .kkv .kkv-chips button.is-over small { color: var(--warn, #b4405a); font-weight: 700; }
+.kkv .kkv-chips .kkv-gset { color: var(--accent, #2f3fd0); font-size: 13px; }
+.kkv-goals { display: grid; gap: 8px; margin: 0 0 14px; } .kkv-goals label { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; } .kkv-goals span { min-width: 4.5em; } .kkv-goals input { width: 5em; margin: 0; padding: 7px 8px; font-size: 16px; text-align: right; } .kkv-goals small { font-weight: 400; color: var(--sub, #555a65); }
+.kkv-gn { font-size: 13px; color: var(--sub, #555a65); } .kkv-goals + .kkv-acts { margin-bottom: 10px; }
+
+/* 表紙：「開始」まで問題を隠す */
+.kkv-cover { position: absolute; inset: 0; z-index: 3; display: none; flex-direction: column; background: var(--bar-track, #eceef2); transform-origin: 0 50%; }
+.kkv-cover[data-on="1"], .kkv-cover.is-open:not(:empty) { display: flex; }
+.kkv-cover.is-open { animation: kkv-mekuru .65s ease-in both; pointer-events: none; } .kkv-p { perspective: 2200px; overflow: hidden; }
+@keyframes kkv-mekuru { to { transform: rotateY(-100deg); } }
+@media (prefers-reduced-motion: reduce) { .kkv-cover.is-open { animation: none; display: none !important; } }
+.kkv .kkv-cover iframe { position: static; flex: 1 1 0; min-height: 0; }
+.kkv-paper { flex: 1 1 0; min-height: 0; overflow: auto; width: 100%; max-width: 640px; margin: 0 auto; padding: 34px clamp(18px, 7%, 52px); background: #fff; color: #1b1a19; font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", serif; line-height: 1.85; }
+.kkv-seal { width: fit-content; margin: 0 auto 30px; padding: 3px 12px; border: 1px solid #1b1a19; font: 700 14px/1.6 var(--sans, "Noto Sans JP", sans-serif); }
+.kkv-ttl { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 18px; margin-bottom: 30px; } .kkv-ttl small { flex: 1 0 100%; text-align: center; font-size: 15px; } .kkv-ttl h2 { margin: 0; font-size: clamp(26px, 5vw, 38px); font-weight: 700; letter-spacing: .12em; line-height: 1.4; color: inherit; font-family: inherit; border: 0; padding: 0; }
+.kkv-ttl span { display: grid; padding: 0 10px; border: solid #1b1a19; border-width: 0 1px; border-radius: 12px; font-size: 14px; line-height: 1.5; text-align: right; } .kkv-ttl i { font-style: normal; }
+.kkv-paper h3 { margin: 0 0 8px; text-align: center; font-size: 16px; letter-spacing: .5em; color: inherit; font-family: inherit; } .kkv-paper ol { margin: 0; padding-left: 1.6em; } .kkv-paper li { margin-bottom: 8px; }
+.kkv-covbar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 16px; background: var(--surface-2, #f6f7f9); border-top: 1px solid var(--line-strong, #cfd3da); font-size: 14px; }
+.kkv .kkv-covbar .kkv-run { min-width: 132px; min-height: 48px; font-size: 18px; } .kkv .kkv-peek { margin-left: auto; padding: 8px 4px; border: 0; background: none; color: var(--accent, #2f3fd0); font-size: 14px; font-weight: 400; text-decoration: underline; }
+
+@media (min-width: 561px) and (max-width: 1000px) { .kkv-top { gap: 6px 8px; } .kkv .kkv-tabs button { padding: 4px 9px; } }
+@media (max-width: 1000px) { .kkv .kkv-lap { gap: 6px; padding-left: 10px; padding-right: 4px; } .kkv-lap small, .kkv-lapn i { display: none; } .kkv-lapt { font-size: 20px; } .kkv-lapbar { left: 10px; right: 4px; } }
+@media (max-width: 560px) { .kkv .kkv-lap { border-left: 0; padding-left: 2px; } .kkv-lapbar { left: 2px; } .kkv-lapn i { display: inline; } .kkv-seal { font-size: 12px; padding: 3px 8px; margin-bottom: 18px; white-space: nowrap; } .kkv-paper { padding: 20px 18px; } .kkv-ttl { margin-bottom: 18px; } .kkv-covs { display: none; } .kkv-covbar { padding: 8px 12px; } .kkv .kkv-covbar .kkv-run { min-height: 44px; } }
+
 /* 並べ方：左に問題、右に（ノート／解答欄） */
 .kkv-main { --p: 68%; --n: 66%; flex: 1 1 0; min-height: 0; display: flex; }
 .kkv-main[data-note="1"] { --p: 50%; }
@@ -61,6 +90,7 @@ html.kkv-open, html.kkv-open body { overflow: hidden; }
 .kkv-scroll.is-two { display: grid; grid-template-columns: max-content max-content; justify-content: safe center; align-content: start; }
 .kkv-scroll.is-two .kkv-page { margin: 0 0 6px; }
 .kkv-page canvas { display: block; width: 100%; height: 100%; }
+.kkv-pb { flex: 1 1 0; min-height: 0; min-width: 0; position: relative; display: flex; flex-direction: column; }
 .kkv-p iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .kkv-msg { margin: 0; padding: 24px 18px; }
 .kkv-put { max-width: 34em; margin: 0 auto; background: var(--bg, #fff); min-height: 100%; }
