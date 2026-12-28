@@ -7,7 +7,8 @@
 .ruidai sup { top: -.5em; }
 .ruidai .f { white-space: nowrap; }
 .ruidai .f-w { white-space: normal; }
-.ruidai math { font-size: 1.08em; font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", "Noto Sans Math", "Noto Serif", serif; }
+@font-face{font-family:"Hoshitobu Math";src:url("../font/hoshitobu-math.woff") format("woff");font-display:swap}
+.ruidai math { font-size: 1.02em; font-family: "Hoshitobu Math", "STIX Two Math", "Cambria Math", "Latin Modern Math", "Noto Sans Math", "Noto Serif", serif; }
 .ruidai i { font-style: italic; }
 
 /* ---------- 式の帯 ---------- */

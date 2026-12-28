@@ -7,7 +7,7 @@
 // 本人「一度開いたことが無ければ、結構きついのでは」→ 主なページと部品は自動で、残りは app.html でまとめて取りこめるようにした。
 // ?v= の版がちがっても、つながらないときは ? より前が同じ写しを出す（部品の版が上がっても、前の写しで動く）。
 // 運ぶのはこのサイト（/hoshitobu-survey/）の中だけ。集計サーバー・YouTube・フォントなど外のものには触らない。
-var CORE = "hoshitobu-core-v13", RUN = "hoshitobu-run", PACK = "hoshitobu-pack";
+var CORE = "hoshitobu-core-v14", RUN = "hoshitobu-run", PACK = "hoshitobu-pack";
 var MAX = 400;   // 開いたページの写しの上限
 var SHELL = [
   "./", "index.html", "kakomon.html", "oto.html", "app.html", "hikitsugi.html", "kiroku.html", "shindan.html", "yotei.html", "plan-store.js", "yotei-week.js", "jikosaiten.html", "jikosaiten/jiko-core.js", "jikosaiten/jikosaiten-config.js", "jikosaiten/sheet-layout.js", "omr.js", "marksheet.html", "kaijo.html", "kaijo-data.js", "social.js", "study-timer.js", "results.html", "books.html", "videos.html",
@@ -15,7 +15,7 @@ var SHELL = [
   "manifest.webmanifest", "img/app/icon-192.png", "config.json",
   "app-config.js", "books-data.js", "books.js", "firebase-config.js", "home.css", "hub.css", "national-stats.js", "pick-data.js", "pick.js",
   "quick-entry.js", "score-grid.css", "score-grid.js", "site-nav.js", "sitemap-nav.js", "style.css",
-  "hayaoshi/data/keiryo.js", "hayaoshi/data/muki.js", "hayaoshi/data/zukei.js", "hayaoshi/engine.css", "hayaoshi/engine.js",
+  "hayaoshi/data/keiryo.js", "hayaoshi/data/muki.js", "hayaoshi/data/zukei.js", "hayaoshi/engine.css", "font/hoshitobu-math.woff", "hayaoshi/engine.js",
   "kakomon/hoshitobu-link.js", "kakomon/kakomon-adjust.js", "kakomon/kakomon-core.js", "kakomon/view.js", "kakomon/view-data.js", "kakomon/cover-data.js", "kakomon/part-data.js", "kakomon/kaisetsu-data.js", "kakomon/note.css", "note.html", "kakomon/view.css", "kakomon/note.js", "kakomon/kakomon-data.js", "kakomon/kakomon-pdf.js",
   "kakomon/kakomon-series.js", "kakomon/kakomon.css", "kyotsu/kyotsu.css", "kyotsu/toc.js", "muki/muki.css", "ruidai/ruidai.css", "ruidai/ruidai.js", "yuki/yuki.css"
 ];
