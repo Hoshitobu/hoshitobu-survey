@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0b0f" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<title>ノート — 星飛ぶの勉強部屋</title>
+<meta name="description" content="過去問を解いた点、手書きのノート、メモを、過去問ごとにまとめて見られます。手書きはこの端末の中だけに残り、PDFで保存できます。">
+<link rel="canonical" href="https://hoshitobu.github.io/hoshitobu-survey/note.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css?v=20261222b">
+<link rel="stylesheet" href="kakomon/note.css?v=20261228d">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="sitemap-nav.js?v=20261228d" defer></script>
+<style>
+.nt-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 20px 0 8px; }
+.nt-tools label { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--sub); }
+.nt-tools select { width: auto; max-width: 14em; margin: 0; }
+.nt button.nt-b, .nt a.nt-b { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: auto; min-height: 40px; margin: 0; padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: 6px; background: transparent; color: var(--ink); font: inherit; font-size: 14px; line-height: 1.4; text-decoration: none; cursor: pointer; }
+.nt button.nt-main, .nt a.nt-main { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
+.nt-g { border-top: 1px solid var(--line); padding: 22px 0; }
+.nt-g h2 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.nt-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.nt-notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 12px; margin: 14px 0 0; padding: 0; list-style: none; }
+.nt-note { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-content: start; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.nt-thumb { display: block; width: 96px; aspect-ratio: 1000 / 1320; height: auto; padding: 0; margin: 0; border: 1px solid var(--line-strong); background: #fff; cursor: pointer; }
+.nt-thumb canvas { display: block; width: 100%; height: 100%; }
+.nt-meta { margin: 0; font-size: 14px; line-height: 1.7; color: var(--sub); }
+.nt-meta b { display: block; color: var(--ink); font-size: 15px; }
+.nt-ten { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.nt-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.nt-h3 { margin: 16px 0 4px; font-size: 14px; color: var(--sub); }
+.nt-recs { margin: 0; padding: 0; list-style: none; font-size: 15px; font-variant-numeric: tabular-nums; }
+.nt-recs li { display: flex; flex-wrap: wrap; gap: 2px 16px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.nt-recs li span:first-child { min-width: 7em; color: var(--sub); }
+.nt-memo { margin: 4px 0 0; padding: 8px 12px; border-left: 3px solid var(--line-strong); background: var(--tint); font-size: 14px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+.nt details summary { cursor: pointer; font-size: 14px; color: var(--sub); padding: 6px 0; }
+.nt-empty { border-top: 1px solid var(--line); padding: 24px 0; }
+.nt [hidden] { display: none !important; }
+.nt-ed { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; background: var(--surface-2); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.nt-ed-top { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.nt-ed-top button { width: auto; min-height: 38px; margin: 0; padding: 4px 12px; flex: none; border: 1px solid var(--line-strong); border-radius: 6px; background: transparent; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.nt-ed-top b { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.nt-ed-top input { min-width: 0; flex: 1; width: auto; margin: 0; }
+.nt-ed-body { flex: 1; min-height: 0; display: flex; flex-direction: column; width: 100%; max-width: 900px; margin: 0 auto; }
+html.nt-open, html.nt-open body { overflow: hidden; }
+</style>
+</head>
+<body>
+<header class="hd hd-a">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.1 7.4 7.4 2.1-7.4 2.1L12 21.5l-2.1-7.4L2.5 12l7.4-2.1z" fill="currentColor"/></svg>
+    <div><a class="sitename" href="index.html">星飛ぶの勉強部屋</a></div>
+  </div>
+  <nav class="hd-nav" aria-label="サイトのメニュー" data-nav="20261228a">
+    <div class="hd-item has-kids"><a href="yotei.html"><span class="nl">今日の予定</span><span class="ns" aria-hidden="true" style="display:none">予定</span></a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-today_p" aria-label="「今日の予定」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-today_p"><a href="yotei.html">今日やること<small>過去問・解き直し・早押し</small></a><a href="yotei.html#ytSetupCard">予定を組む<small>何を・いつを自分で決める</small></a><a href="kaijo.html">みんなで解こう<small>週末に、同じ時刻でいっしょに解く</small></a><a href="jikosaiten.html">本番の自己採点<small>1月16日・17日</small></a></div></div>
+    <div class="hd-item has-kids"><a href="kakomon.html">解く</a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-solve" aria-label="「解く」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-solve"><a href="kakomon.html">過去問演習<small>時間を計って、1年分を解く</small></a><a href="mondai.html">問題 PDF の一覧<small>2021〜2026・全科目の問題冊子</small></a><a href="kaisetsu.html">解説 PDF・動画<small>解いたあとに。まちがえた1問から引ける</small></a><a href="ruidai/index.html">類題演習<small>テーマごとに、同じ型の問題を解く</small></a><a href="marksheet.html">マークシートを印刷<small>A4 で印刷して、紙で解く</small></a><a href="books.html">予想問題集<small>パックと科目別の本の選び方</small></a></div></div>
+    <div class="hd-item has-kids"><a href="bunseki.html" aria-current="true">記録</a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-record" aria-label="「記録」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-record"><a href="bunseki.html">分析<small>全体・科目・小問の順に、点数を見渡す</small></a><a href="kakomon.html?view=quick">点数を入れる<small>解いた点を入れる。偏差値と順位が出る</small></a><a href="note.html">ノート<small>手書きのノート、点、メモをまとめて見る</small></a><a href="seiseki.html">成績の推移・予想得点<small>点数と偏差値の流れ、本番の予想点</small></a><a href="kiroku.html">勉強時間<small>日ごと・参考書ごとに見る</small></a><a href="shindan.html">つまずき診断<small>全国と比べて、落としやすい分野を出す</small></a><a href="kyotsu/index.html">平均点・正答率<small>2021〜2026・年度×科目</small></a><a href="results.html">みんなの集計<small>送られた点数の分布とランキング</small></a></div></div>
+    <div class="hd-item has-kids"><a href="seiri/index.html">知識</a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-seiri" aria-label="「知識」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-seiri"><a href="seiri/index.html#today">今日の10分<small>まちがえた問い・早押し・類題</small></a><a href="seiri/index.html#muki">無機化学<small>化学｜早押し・類題演習・流れをつかむ・辞書</small></a><a href="seiri/index.html#zukei">図形の性質<small>数学ⅠA｜早押し・類題演習・流れをつかむ</small></a><a href="seiri/index.html#keiryo">図形と計量<small>数学ⅠA｜早押し・類題演習</small></a></div></div>
+    <div class="hd-item has-kids"><a href="kaisetsu.html">解説</a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-videos" aria-label="「解説」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-videos"><a href="kaisetsu.html">解説 PDF・動画<small>年度・科目ごと。まちがえた1問から引ける</small></a><a href="niji.html">二次試験の解説<small>旧帝大7校・前期の生物・化学と、東大数学</small></a><a href="videos.html">動画の一覧<small>全問解説・図形シリーズ・過去問の使い方</small></a></div></div>
+    <button type="button" class="hd-find" data-focus="1" aria-expanded="false" aria-controls="fd"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.8 12.8L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>検索・地図</span></button>
+  </nav>
+</header>
+<nav class="sub" aria-label="「記録」の中" data-nav="20261228a"><div class="sub-in"><a href="bunseki.html">分析</a><a href="kakomon.html?view=quick">点数を入れる</a><a href="note.html" aria-current="page">ノート</a><a href="seiseki.html">成績の推移・予想得点</a><a href="kiroku.html">勉強時間</a><a href="shindan.html">つまずき診断</a><a href="kyotsu/index.html">平均点・正答率</a><a href="results.html">みんなの集計</a></div></nav>
+<main class="nt">
+
+<div class="page-title">
+  <h1>ノート</h1>
+  <div class="note">解いた点、手書きのノート、メモを、過去問ごとにまとめて見られます。手書きはこの端末の中だけに残るので、端末を替えるときはPDFで保存してください。</div>
+</div>
+
+<div class="nt-tools">
+  <label>科目<select id="ntSubj"><option value="">すべて</option></select></label>
+  <button type="button" class="nt-b" id="ntNew">白いノートを作る</button>
+</div>
+<p class="note" id="ntMsg" role="status" hidden></p>
+
+<div class="nt-empty" id="ntEmpty" hidden>
+  <p class="note">過去問を解いて点を記録するか、解く画面の「ノート」に書くと、ここに貯まります。</p>
+  <p><a class="nt-b nt-main" href="kakomon.html">過去問を解く</a></p>
+</div>
+<div id="ntList"></div>
+<noscript><p class="note">このページを使うには、JavaScript を有効にしてください。</p></noscript>
+
+</main>
+<script src="kakomon/kakomon-data.js?v=20261228a"></script>
+<script type="module">
+import {mountNote, listNotes, deleteNote, savePDF, drawThumb} from "./kakomon/note.js?v=20261228d";
+const $ = s => document.querySelector(s);
+const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k !== null && k !== undefined && k !== false && k !== "")); return e; };
+const btn = (text, onclick, cls) => h("button", {type: "button", className: "nt-b " + (cls || ""), textContent: text, onclick});
+const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
+const time = v => { const t = typeof v === "number" ? v : Date.parse(v || ""); return isFinite(t) ? t : 0; };
+const day = v => { const t = time(v); if (!t) return ""; const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
+const num = v => typeof v === "number" && isFinite(v);
+
+/* 試験の題：過去問は kakomon-data.js、予想問題集は「問題集-科目-回」の id から組み立てる */
+function examOf(id) {
+  const e = (window.KAKOMON_EXAMS || []).find(x => x.id === id);
+  if (e) return {title: e.title.replace(/　/g, " "), subject: e.subject, full: e.full || 100};
+  const m = /^wb-([a-z]+)-([A-Za-z0-9_]+)-(\d+)$/.exec(id), W = window.KAKOMON_WB || {};
+  if (m) {
+    const own = read("kakomon.ownBooks", []), b = (W.books || []).find(x => x.id === m[1]) || (Array.isArray(own) ? own : []).find(x => x && x.id === m[1]);
+    const s = (W.subjects || []).find(x => (x.part || x.sid) === m[2]);
+    if (b && s) return {title: `${b.name} ${s.label}${b.one ? "" : ` 第${m[3]}回`}`, subject: s.subject, full: s.full};
+  }
+  return {title: id, subject: "その他", full: 100};
+}
+
+/* 端末の中のものを、過去問ごとにまとめる */
+function gather(notes) {
+  const G = new Map();
+  const group = (id, make) => { if (!G.has(id)) G.set(id, {id, notes: [], recs: [], memo: null, latest: 0, ...make()}); return G.get(id); };
+  const exam = id => group(id, () => examOf(id));
+  for (const {key, D} of notes) {
+    const free = key.startsWith("free:"), [base, stamp] = key.split("@");
+    const g = free ? group(key, () => ({free: true, title: (D.info && D.info.title) || "白いノート", subject: "自由なノート", full: 0})) : exam(base);
+    const t = D.at || Number(stamp) || time(D.info && D.info.at) || (free ? Number(key.slice(5)) : 0);
+    g.notes.push({key, D, t, stamp: Number(stamp) || 0}); g.latest = Math.max(g.latest, t);
+  }
+  const keys = [];
+  try { for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i)); } catch (e) {}
+  for (const k of keys) {
+    const m = /^kakomon\.(.+)\.(history|memo)$/.exec(k || ""); if (!m) continue;
+    const v = read(k, null);
+    if (m[2] === "history") {
+      const list = (Array.isArray(v) ? v : []).filter(r => r && r.at); if (!list.length) continue;
+      const g = exam(m[1]); g.recs = list.sort((a, b) => time(b.at) - time(a.at));
+      g.latest = Math.max(g.latest, ...list.map(r => time(r.edited || r.at)));
+    } else if (v && (v.all || Object.keys(v.q || {}).length)) {
+      const g = exam(m[1]); g.memo = v; g.latest = Math.max(g.latest, time(v.at));
+    }
+  }
+  return [...G.values()].sort((a, b) => b.latest - a.latest);
+}
+
+/* ノートの点：ノートに書いてあればそれ、なければ、その回のあいだの記録 */
+function scoreOf(g, n) {
+  const i = n.D.info || {};
+  if (num(i.score)) return `${i.score} / ${num(i.full) ? i.full : g.full}点`;
+  const older = g.notes.filter(x => x.stamp && x !== n && (!n.stamp || x.stamp < n.stamp)).reduce((a, x) => Math.max(a, x.stamp), 0);
+  const r = g.recs.find(x => x.at === i.at) || g.recs.find(x => time(x.at) > older && (!n.stamp || time(x.at) <= n.stamp));
+  return r && num(r.total) ? `${r.total} / ${g.full}点` : "";
+}
+
+const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); drawThumb(e.target.firstChild, e.target.note, 96).catch(() => {}); }), {rootMargin: "300px"});
+const say = t => { const m = $("#ntMsg"); m.textContent = t; m.hidden = !t; };
+
+function noteCard(g, n) {
+  const label = g.free ? "自由なノート" : n.stamp ? "前の回のノート" : "いまのノート", score = scoreOf(g, n);
+  const thumb = h("button", {type: "button", className: "nt-thumb", onclick: () => edit(g, n.key)}, h("canvas", {width: 1, height: 1}));
+  thumb.setAttribute("aria-label", `${g.title}のノートを開く`); thumb.note = n.D; io.observe(thumb);
+  const pdf = btn("PDFで保存", async () => {
+    pdf.disabled = true; say("PDFを作っています");
+    try { say(await savePDF(n.key, g.title, document.body)); } catch (e) { console.warn(e); say("PDFを作れませんでした。もう一度試してください。"); }
+    pdf.disabled = false;
+  });
+  const del = btn("消す", () => {
+    if (!confirm(`「${g.title}」の${label}を消します。書いた線と取りこんだ紙は、元に戻せません。よろしいですか？`)) return;
+    deleteNote(n.key).then(render, () => say("消せませんでした。"));
+  });
+  return h("li", {className: "nt-note"}, thumb,
+    h("p", {className: "nt-meta"}, h("b", {textContent: label}), day(n.t) && h("span", {textContent: `書いた日 ${day(n.t)}`}), h("br"), `${n.D.pages.length}枚`, score && h("br"), score && h("span", {className: "nt-ten", textContent: score})),
+    h("div", {className: "nt-acts"}, btn("開く", () => edit(g, n.key), "nt-main"),
+      !g.free && h("a", {className: "nt-b", href: `kakomon.html?exam=${encodeURIComponent(g.id)}&open=1`, textContent: "この過去問を解く画面で開く"}), pdf, del));
+}
+
+function card(g) {
+  const sec = h("section", {className: "nt-g"}, h("div", {className: "nt-head"}, h("h2", {textContent: g.title}),
+    !g.free && !g.notes.length && h("a", {className: "nt-b", href: `kakomon.html?exam=${encodeURIComponent(g.id)}&open=1`, textContent: "この過去問を解く画面で開く"})));
+  if (g.notes.length) sec.append(h("ul", {className: "nt-notes"}, ...g.notes.sort((a, b) => b.t - a.t).map(n => noteCard(g, n))));
+  if (g.recs.length) {
+    const row = r => h("li", {}, h("span", {textContent: day(r.at)}), h("span", {className: "nt-ten", textContent: num(r.total) ? `${r.total} / ${g.full}点` : "点なし"}), r.complete === false && h("span", {textContent: "途中"}));
+    sec.append(h("h3", {className: "nt-h3", textContent: "解いた記録"}), h("ul", {className: "nt-recs"}, ...g.recs.slice(0, 3).map(row)));
+    if (g.recs.length > 3) sec.append(h("details", {}, h("summary", {textContent: `前の記録（${g.recs.length - 3}回）`}), h("ul", {className: "nt-recs"}, ...g.recs.slice(3).map(row))));
+  }
+  if (g.memo) {
+    const q = g.memo.q && typeof g.memo.q === "object" ? g.memo.q : {};
+    const text = [g.memo.all || "", ...Object.keys(q).sort((a, b) => a - b).map(k => `第${k}問：${q[k]}`)].filter(x => String(x).trim()).join("\n");
+    if (text) sec.append(h("h3", {className: "nt-h3", textContent: "メモ" + (day(g.memo.at) ? `（${day(g.memo.at)}）` : "")}), h("p", {className: "nt-memo", textContent: text}));
+  }
+  return sec;
+}
+
+let all = [], seq = 0;
+function show() {
+  const subj = $("#ntSubj").value;
+  io.disconnect();
+  $("#ntList").replaceChildren(...all.filter(g => !subj || g.subject === subj).map(card));
+}
+async function render() {
+  const my = ++seq; let notes = [], bad = false;
+  try { notes = await listNotes(); } catch (e) { bad = true; }
+  if (my !== seq) return;
+  all = gather(notes);
+  const sel = $("#ntSubj"), was = sel.value, subs = [...new Set(all.map(g => g.subject))].sort((a, b) => a.localeCompare(b, "ja"));
+  sel.replaceChildren(h("option", {value: "", textContent: "すべて"}), ...subs.map(s => h("option", {value: s, textContent: s})));
+  sel.value = subs.includes(was) ? was : "";
+  say(bad ? "この端末の手書きのノートを読みこめませんでした。" : "");
+  $("#ntEmpty").hidden = all.length > 0;
+  show();
+}
+
+/* 同じページの中で開く */
+let ed = null;
+function edit(g, key, fresh) {
+  if (ed) return;
+  const free = key.startsWith("free:"), back = btn("← 一覧に戻る", () => history.back());
+  const name = free ? h("input", {type: "text", value: g.title, maxLength: 60, onchange: () => { g.title = name.value.trim() || "白いノート"; name.value = g.title; ed.note.setInfo({title: g.title}); }}) : h("b", {textContent: g.title});
+  if (free) name.setAttribute("aria-label", "ノートの題");
+  const body = h("div", {className: "kkn"}), root = h("div", {className: "nt-ed"}, h("div", {className: "nt-ed-top"}, back, name), h("div", {className: "nt-ed-body"}, body));
+  root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", g.title + " のノート");
+  document.body.append(root); document.documentElement.classList.add("nt-open");
+  const others = [...document.body.children].filter(x => x !== root && !x.inert && !/^(SCRIPT|STYLE|LINK)$/.test(x.tagName) && !/toast|kkn-offer/i.test(x.className + x.id));
+  others.forEach(x => { x.inert = true; });
+  ed = {root, others, note: mountNote(body, key, free ? {} : {title: g.title})};
+  if (fresh) ed.note.setInfo({title: g.title, free: true});
+  history.pushState({nt: 1}, ""); back.focus({preventScroll: true});
+}
+window.addEventListener("popstate", async () => {
+  if (!ed) return;
+  const {root, others, note} = ed; ed = null;
+  if (document.activeElement) document.activeElement.blur();     // 題の書きかえを確定する
+  const done = note.destroy(); root.remove(); others.forEach(x => { x.inert = false; }); document.documentElement.classList.remove("nt-open");
+  await done; render();
+});
+$("#ntNew").addEventListener("click", () => edit({title: "白いノート", free: true}, "free:" + Date.now(), true));
+$("#ntSubj").addEventListener("change", show);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !ed) render(); });
+window.addEventListener("pageshow", e => { if (e.persisted && !ed) render(); });
+render();
+</script>
+<script src="study-timer.js?v=20261201a" defer></script>
+</body>
+</html>

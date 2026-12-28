@@ -23,7 +23,7 @@
  */
 (function () {
   "use strict";
-  const VIEWV = "20261228c";   // 解く画面の部品（view.js・view.css・jiko-core.js）の版
+  const VIEWV = "20261228e";   // 解く画面の部品（view.js・view.css・jiko-core.js）の版
   const SELF_SRC = (document.currentScript && document.currentScript.src) || "";   // 正解表 JSON の場所を、このファイルの場所から決める
   // 落とした理由の選択肢：科目ごとに変える（前は数学向けの4つだけだった）。自分で書いた理由は、科目のまとまりごとにこの端末に残す
   const WHY_SETS = {
@@ -163,7 +163,7 @@
       <p class="kk-faint kk-ownnote" id="kk-ownnote" hidden>自分で足した問題集です。記録はこの端末だけに残ります。<button type="button" class="kk-linkbtn" id="kk-owndel">この問題集を一覧から外す</button></p>
     </div>
     <div class="kk-hero-actions">
-      <button type="button" class="kk-btn kk-btn-primary" id="kk-view" hidden>問題を画面に出して解く</button>
+      <button type="button" class="kk-btn kk-btn-primary" id="kk-view" hidden>新しい画面で解く</button>
       <a class="kk-btn kk-btn-secondary" id="kk-pdf-q" href="#" target="_blank" rel="noopener" hidden>問題（PDF）</a>
       <a class="kk-btn kk-btn-secondary" id="kk-pdf-a" href="#" target="_blank" rel="noopener" hidden>正解（PDF）</a>
       <a class="kk-btn kk-btn-secondary" id="kk-pdf-au" href="#" hidden>音声（Internet Archive）</a>
@@ -197,6 +197,11 @@
     <section class="kk-card">
       <div class="kk-eyebrow"><span class="kk-step" data-n="ox"></span><h3>自己採点</h3><span class="kk-aside" id="kk-oxcount"></span></div>
       <div class="kk-openbar" id="kk-openbar" hidden></div>
+      <div class="kk-newview" id="kk-newview" hidden>
+        <p><b>ここは旧ページです</b>問題を見ながら解いて、採点と復習までできる、新しい画面があります。</p>
+        <button type="button" class="kk-btn kk-btn-primary" id="kk-view3">新しい画面で解く →</button>
+        <p class="kk-faint">紙で解いた回の自己採点・成績表・これまでの記録は、このページで今までどおり使えます。</p>
+      </div>
       <p class="kk-muted" id="kk-oxnote"></p>
       <details class="kk-ai" id="kk-ai">
         <summary>マークシートの写真から入れる（手持ちのAIを使う）</summary>
@@ -400,7 +405,7 @@
     const fresh = () => {
       const sel = E.optional.slice(0, E.pick), ks = [...E.required, ...sel.slice().sort((a, b) => a - b)];
       return {sel, marks: {}, why: {}, luck: {}, pick: {}, memo: {}, part: {}, auto: {}, wbScore: {}, wbMax: {}, acc: {}, cur: null, since: null, started: false, savedAt: null,
-              groups: fitGroups(readJSON(GROUPS_KEY(), null), ks), gGoals: {},
+              groups: fitGroups(readJSON(GROUPS_KEY(), null), ks), gGoals: {}, pgoals: readJSON(E.id + ".mygoals.p", {}) || {}, sacc: {}, sec: null, fuku: null,
               goals: Object.assign(Object.fromEntries(E.qs.map(x => [x[0], defaultGoal(x[0])])), (savedGoals() || {}).goals || {})};
     };
     const save = () => store.set(E.id + ".session", JSON.stringify(S));
@@ -729,7 +734,20 @@
     // ------------------------------------------------ 時間
     const spent = k => (S.acc[k] || 0) + (S.cur === k && S.since ? Date.now() - S.since : 0);
     const totalMs = () => Object.values(S.acc).reduce((a, v) => a + v, 0) + (S.cur && S.since ? Date.now() - S.since : 0);
-    function commit() { if (S.cur && S.since) { S.acc[S.cur] = (S.acc[S.cur] || 0) + Date.now() - S.since; S.since = Date.now(); } }
+    // 〔1〕〔2〕や A・B で分かれている大問は、分けた時間も持つ（S.sacc["1-0"]。大問の時間 S.acc[1] はそのまま合計。表 PARTS は解く画面が渡す。2026-12-28）
+    let PARTS = {};
+    const partsOf = k => !S.groups && PARTS[k] || null;
+    function secNow() { const p = S.cur && partsOf(S.cur); if (!p) return null; if (!S.sec || S.sec.split("-")[0] !== String(S.cur)) S.sec = S.cur + "-0"; return S.sec; }
+    const secSpent = s => ((S.sacc || {})[s] || 0) + (S.since && secNow() === s ? Date.now() - S.since : 0);
+    function commit() { if (S.cur && S.since) { const d = Date.now() - S.since, s = secNow(); S.acc[S.cur] = (S.acc[S.cur] || 0) + d; if (s) { S.sacc = S.sacc || {}; S.sacc[s] = (S.sacc[s] || 0) + d; } S.since = Date.now(); } }
+    // 分けた大問の目安：自分で入れていなければ、大問の目安を配点で分ける（足すと大問の目安になる）
+    function partGoals(k) {
+      const p = partsOf(k)[1], own = (S.pgoals || {})[k]; if (own && own.length === p.length && own.reduce((a, v) => a + v, 0) === S.goals[k]) return own;
+      const t = p.reduce((a, x) => a + x[3], 0) || 1, g = S.goals[k] || 0, r = p.map(x => Math.max(1, Math.floor(g * x[3] / t)));
+      for (let i = 0, n = g - r.reduce((a, v) => a + v, 0); i < n; i++) { let b = 0; p.forEach((x, j) => { if (g * x[3] / t - r[j] > g * p[b][3] / t - r[b]) b = j; }); r[b]++; }
+      return r;
+    }
+    const partName = (k, i) => partsOf(k)[0] === "n" ? `〔${i + 1}〕` : " " + "ABCDE"[i];
     function switchTo(k) { commit(); S.cur = k; S.since = Date.now(); S.started = true; save(); drawTimer(); }
     // 時間を計る単位：大問ごと、または大問をまとめた組（S.groups があるとき）
     const timeKeys = () => S.groups ? S.groups.map(gKey) : chosen();
@@ -824,7 +842,7 @@
       clearTimeout(A.tm); A.err = true; A.starting = false; A.test = false; A.mine = true; A.el.pause();
       if (S.since && auOn()) {
         commit(); S.since = null;
-        if (totalMs() < 30000) { S.acc = {}; S.cur = null; S.started = false; }   // 始まらなかったときは、時計を 0 に戻す
+        if (totalMs() < 30000) { S.acc = {}; S.sacc = {}; S.sec = null; S.cur = null; S.started = false; }   // 始まらなかったときは、時計を 0 に戻す
         save();
       }
       drawTimer();
@@ -933,7 +951,7 @@
         list.dataset.keys = sig;
         list.innerHTML = keys.map(k => `<div class="kk-qrow" role="button" tabindex="0" data-k="${k}">
             <span class="kk-qname">${labelOf(k)}${k === "rev" ? "" : `<span class="kk-faint" style="font-weight:400"> ${maxOfKey(k) || "?"}点</span>`}</span>
-            <span class="kk-qtime" data-t></span>
+            <span class="kk-qtime" data-t></span><span class="kk-faint kk-qparts" data-parts hidden></span>
             ${k === "rev" ? "" : `<span class="kk-goal">目安 <input type="number" min="1" max="${E.minutes}" data-goal="${k}" aria-label="${labelOf(k)}の目安（分）"> 分</span><span class="kk-qleft" data-left></span><span class="kk-qbar"><i></i></span>`}
           </div>`).join("");
       }
@@ -941,6 +959,7 @@
         const k = kOf(row.dataset.k);
         const t = spent(k);
         row.querySelector("[data-t]").textContent = fmt(t);
+        const pt = row.querySelector("[data-parts]"), pp = partsOf(k); pt.hidden = !(pp && t); if (pp && t) pt.textContent = pp[1].map((x, i) => partName(k, i).trim() + " " + fmt(secSpent(k + "-" + i))).join("　");
         row.classList.toggle("is-on", S.cur === k && !!S.since);
         if (k !== "rev") {
           const gm = goalOfKey(k);
@@ -1068,8 +1087,8 @@
     });
     // 新しい回を始める：時間と ○× を消す。目安・選んだ大問・組のまとめ方は引き継ぐ
     function newRound() {
-      const goals = S.goals, sel = S.sel, groups = S.groups, gGoals = S.gGoals;
-      S = fresh(); S.goals = goals; S.sel = sel; S.groups = groups; S.gGoals = gGoals;
+      const goals = S.goals, sel = S.sel, groups = S.groups, gGoals = S.gGoals, pgoals = S.pgoals;
+      S = fresh(); S.goals = goals; S.sel = sel; S.groups = groups; S.gGoals = gGoals; S.pgoals = pgoals;
       q("#kk-flash").hidden = true;
       save(); drawAll();
     }
@@ -2333,7 +2352,7 @@
     let VIEW = null, VIEWMOD = null;
     function viewButtons() {
       const on = !!VPDF && "inert" in HTMLElement.prototype;
-      q("#kk-view").hidden = !on; q("#kk-view2").hidden = !on;
+      q("#kk-view").hidden = !on; q("#kk-view2").hidden = !on; q("#kk-newview").hidden = !on;
     }
     const viewSrc = f => new URL(f, SELF_SRC || location.href).href;
     async function viewOpen() {
@@ -2361,11 +2380,28 @@
         },
         // 大問ごとのタイマー。止まっているときは、次に動かす大問だけを決める
         goKey(k) { if (String(S.cur) === String(k)) return; if (S.since) switchTo(k); else { S.cur = k; save(); drawTimer(); } },
-        fmt, laps: () => [...timeKeys(), "rev"].map(k => ({k, label: labelOf(k), ms: spent(k), goal: k === "rev" ? 0 : goalOfKey(k), on: S.cur === k, qs: k === "rev" ? [] : /^g/.test(String(k)) ? gQs(k) : [k]})),
-        setGoal(k, v) { const i = q(`#kk-qlist [data-goal="${k}"]`); if (i) { i.value = v; i.dispatchEvent(new Event("change", {bubbles: true})); } },
-        goalFrom: w => q(w === "save" ? "#kk-goalsave" : `[data-goalfrom="${w}"]`).click(), goalNote: () => q("#kk-goalnote").textContent.trim(),
+        parts: t => { PARTS = t || {}; }, partName,
+        goPart(n, i) { const s = n + "-" + i; if (S.groups || String(S.cur) !== String(n) || secNow() === s) return; commit(); S.sec = s; save(); drawTimer(); },
+        fmt, laps: () => [...timeKeys(), "rev"].flatMap(k => partsOf(k) ? partGoals(k).map((g, i) => ({k: k + "-" + i, label: labelOf(k) + partName(k, i), ms: secSpent(k + "-" + i), goal: g, on: S.cur === k && secNow() === k + "-" + i, qs: [k], part: i})) : ({k, label: labelOf(k), ms: spent(k), goal: k === "rev" ? 0 : goalOfKey(k), on: S.cur === k, qs: k === "rev" ? [] : /^g/.test(String(k)) ? gQs(k) : [k]})),
+        setGoal(k, v) {
+          const m = /^(\d+)-(\d+)$/.exec(k); if (m) { const g = partGoals(+m[1]).slice(); g[+m[2]] = Math.max(1, Math.min(E.minutes, Math.round(+v) || 1)); k = m[1]; v = g.reduce((a, x) => a + x, 0); S.pgoals = Object.assign({}, S.pgoals, {[k]: g}); }
+          const i = q(`#kk-qlist [data-goal="${k}"]`); if (i) { i.value = v; i.dispatchEvent(new Event("change", {bubbles: true})); } },
+        goalFrom: w => { if (w === "save") store.set(E.id + ".mygoals.p", JSON.stringify(S.pgoals || {})); else S.pgoals = {}; q(w === "save" ? "#kk-goalsave" : `[data-goalfrom="${w}"]`).click(); }, goalNote: () => q("#kk-goalnote").textContent.trim(),
         setSel(n) { const c = q(`#kk-choices [data-sel="${n}"]`); if (c) c.click(); },
         newRound, hasAudio: () => !!AU,
+        // 単位ごとの正答率：全国（センター公表）が無い回は、このサイトの「みんな」の数字
+        rates: us => { const m = unitItems(us); return us.map((u, k) => u.rate != null ? {v: u.rate, src: "全国"} : !SEC && m[k] && m[k].length === 1 ? rateOf(m[k][0]) : null); },
+        // 復習の時計（解いた時間とは分けて、その回の中に持つ）
+        fuku: () => { const f = S.fuku || {ms: 0, since: null}; return {ms: f.ms + (f.since ? Date.now() - f.since : 0), on: !!f.since}; },
+        fukuGo(on) { const f = S.fuku = S.fuku || {ms: 0, since: null}; if (!!f.since === on) return; if (on) f.since = Date.now(); else { f.ms += Date.now() - f.since; f.since = null; } save(); },
+        // 解く画面から記録する。集計へ送るのは、前に送る設定（学力帯・同意）をすませた人が、欄にチェックを入れたときだけ
+        sendable: () => { const c = q("#kk-tosurvey"), b = q("#kk-band"), k = q("#kk-consent"); return c && b && b.value && k && k.checked ? {on: c.checked} : null; },
+        async record(send) {
+          const c = q("#kk-tosurvey"), t = q("#kk-tosched"), was = [c && c.checked, t && t.checked], b = q("#kk-save"); if (c) c.checked = !!send; if (t) t.checked = false;
+          b.click(); while (b.disabled) await new Promise(r => setTimeout(r, 100));
+          const c2 = q("#kk-tosurvey"), t2 = q("#kk-tosched"); if (c2) c2.checked = was[0]; if (t2) t2.checked = was[1];
+          const f = q("#kk-flash"); return {ok: !!S.savedAt && !f.classList.contains("is-warn"), text: f.firstChild ? f.firstChild.textContent : ""};
+        },
         audio: () => { const A = AU; return A ? {on: auOn(), err: !!A.err, held: !!(A.held && S.since), text: q("#kk-au-st").textContent, pos: "音声 " + fmt(A.pos * 1000), move: auOn() && S.started && !A.err && !A.held, button: q("#kk-au-btn").hidden ? "" : q("#kk-au-btn").textContent} : {}; },
         auMove: d => { if (AU) auMove(AU.pos + d); }, auButton: () => q("#kk-au-btn").click(),
         setAudio: on => { const c = q("#kk-au-on"); if (c.checked !== on) c.click(); },
@@ -2411,7 +2447,7 @@
       save(); drawAll();
       return miss;
     }
-    ["#kk-view", "#kk-view2"].forEach(s => q(s).addEventListener("click", viewOpen));
+    ["#kk-view", "#kk-view2", "#kk-view3"].forEach(s => q(s).addEventListener("click", viewOpen));
     // 開いた直後（まだ最初の試験を読み込んでいないとき）に呼ばれても、描き直しは読み込みのあとにまかせる
     return {reload: () => Promise.resolve(host.loadHistory()).then(h => { H = normAll(h); if (E) drawAll(); }), current: () => E && E.id, refreshWB};
   }

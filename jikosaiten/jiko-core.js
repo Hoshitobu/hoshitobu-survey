@@ -507,6 +507,7 @@
           '<div data-r="sendBox"></div><div data-r="cmpBox" class="js-cmp"></div>';
         out.innerHTML = h;
         if (wantSend) { $("send").addEventListener("click", sendFlow); $("cmp").addEventListener("click", compare); }
+        if (opts.onResult) try { opts.onResult({id: CUR.id, total: R.total, full: J.full, per: R.per, res: R.res, chosen: R.chosen, keys: J.keys.map(function (k) { return k.k; }), disp: disp, past: past}); } catch (e) {}
         if (!quiet) {
           toast(J.title + "：" + R.total + "点");
           if (!opts.box) $("res").scrollIntoView({behavior: "smooth", block: "start"});

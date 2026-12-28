@@ -583,3 +583,6 @@
 /* 部分点を手で入れる欄 */
 .kk .kk-partin { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 15px; }
 .kk .kk-partin input { width: 4.5em; height: 36px; padding: 4px 8px; font-size: 16px; text-align: right; border: 1px solid var(--kk-line-strong); border-radius: 4px; background: var(--kk-field); color: var(--kk-ink); }
+/* 旧ページの知らせと、新しい画面への入口 */
+.kk .kk-newview { margin: 12px 0 18px; padding: 16px; border: 2px solid var(--kk-fill); border-radius: 6px; } .kk .kk-newview p { margin: 0 0 12px; } .kk .kk-newview p b { display: block; font-size: 18px; } .kk .kk-newview .kk-btn { width: 100%; justify-content: center; padding: 14px; font-size: 18px; } .kk .kk-newview .kk-faint { margin: 10px 0 0; }
+.kk .kk-qparts { grid-column: 1 / -1; font-size: 13px; }
