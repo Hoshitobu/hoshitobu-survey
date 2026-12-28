@@ -44,6 +44,10 @@
   function examName(E) { return E.year + " " + (E.kind || ""); }
   function reasons(w) { return Array.isArray(w) ? w.filter(Boolean) : (w ? [w] : []); }
 
+  // 重なる機能は、本家へ飛ばす（2026-12-29 持ち主「ちゃんとリンクを貼ってそっちに飛ぶだけにする」）。予想得点＝成績の推移、分野・落とした設問・理由＝つまずき診断。科目を ?s= で持っていく
+  function goS(page, s, hash) { return page + ".html?s=" + encodeURIComponent(s.name) + (hash || ""); }
+  function predText(s) { var v = s.pred ? s.pred.years.filter(function (x) { return x !== null; }) : []; if (!v.length) return "—"; var a = Math.min.apply(null, v), b = Math.max.apply(null, v); return a === b ? a + "点" : a + "〜" + b + "点"; }
+
   // ---- 1 全体 -----------------------------------------------------------------------------
   function natDiff(s) {   // 全国の平均点がある、いちばん新しい記録の「点数 − 平均点」
     for (var i = s.recs.length - 1; i >= 0; i--) {
@@ -54,28 +58,27 @@
   }
   function drawAll() {
     var body = $("bsAllRows"); body.textContent = "";
-    var adj = [], anyPred = false, sum = 0, sumMax = 0, nPred = 0;
+    var adj = [], anyPred = false, nPred = 0;
     state.subs.forEach(function (s) {
       var last = s.recs[s.recs.length - 1], best = s.recs.reduce(function (a, r) { return r.score > a.score ? r : a; }, s.recs[0]);
       var ld = L.latestDev(s), nd = natDiff(s);
       var b = el("button", {type: "button", "class": "bs-pick", text: s.label});
       b.addEventListener("click", function () { state.cur = s.name; $("bsSel").value = s.name; drawSubject(); $("bsSubj").scrollIntoView({block: "start", behavior: "smooth"}); });
-      if (s.pred) { anyPred = true; sum += s.pred.score; sumMax += s.max; nPred++; }
+      if (s.pred) { anyPred = true; nPred++; }
       body.appendChild(el("tr", null, [
         el("td", null, [b]),
         el("td", {text: last.score + "点"}),
         el("td", {text: best.score + "点"}),
         el("td", {text: ld ? L.fmt1(ld.dev) + (ld.adj ? "（目安）" : "") : "—"}),
         nd ? el("td", {"class": clsOf(nd.diff), text: signed(nd.diff, 1) + "点", title: nd.rec.label}) : el("td", {text: "—"}),
-        el("td", {text: s.pred ? s.pred.score + "点" : "—"}),
+        s.pred ? el("td", null, [el("a", {href: goS("seiseki", s, "#yosou"), text: predText(s).replace("点", "")})]) : el("td", {text: "—"}),
         el("td", {text: s.recs.length + "回"})]));
       s.recs.forEach(function (r) { L.addText(adj, r.adj); });
     });
     var foot = $("bsAllSum"); foot.hidden = nPred < 2;
-    if (nPred >= 2) foot.textContent = "予想の合計：" + sum + "点（" + nPred + "科目）";
+    if (nPred >= 2) { foot.textContent = ""; foot.appendChild(el("a", {href: "seiseki.html#zenkamoku", text: "予想の合計点を、2026・2025・2024年で見る"})); }
     $("bsOwner").hidden = !anyPred; $("bsOwner").textContent = L.OWNER_TEXT;
     var an = $("bsAllAdj"); an.textContent = "";
-    if (nPred >= 2) an.appendChild(el("p", {"class": "bs-small", text: "予想の合計は、予想が出ている " + nPred + " 科目の足し算です（その科目の満点は合わせて " + sumMax + " 点）。受けていない科目は入っていません。"}));
     adj.forEach(function (t) { an.appendChild(el("p", {"class": "bs-small", text: t})); });
   }
 
@@ -151,7 +154,8 @@
     function k(t, v, sub) { kpi.appendChild(el("div", null, [el("dt", {text: t}), el("dd", {text: v}), sub ? el("small", {text: sub}) : null])); }
     k("最新の点数", last.score + "点", "満点 " + last.max + "点（" + Math.round(100 * last.score / last.max) + "%）");
     k("最高の点数", best.score + "点", best.label);
-    k("予想得点", s.pred ? s.pred.score + "点" : "—", s.pred ? "満点 " + s.max + "点" : "まだ出せません");
+    k("予想得点", predText(s), s.pred ? "2026・2025・2024年の難しさで計算" : "まだ出せません");
+    $("bsToSj").href = goS("seiseki", s);
     // 年度・回ごとの点（新しい順）
     var ul = $("bsTrend"); ul.textContent = "";
     s.recs.slice().reverse().forEach(function (r) {
@@ -226,41 +230,18 @@
         if (m && String(m).trim()) memos.push({E: E, it: it, mark: marks[i], memo: String(m), rs: rs});
       });
     });
-    // 単元
-    var fb = $("bsField"); fb.textContent = "";
-    var fl = Object.keys(fields).map(function (k) { var f = fields[k]; f.gap = (f.nat - f.got) / f.max * 100; f.you = 100 * f.got / f.max; f.natR = 100 * f.nat / f.max; return f; })
-      .sort(function (a, b) { return b.gap - a.gap; });
-    if (!fl.length) fb.appendChild(el("p", {"class": "note", text: "まだ出せません。2023年以降の本試験で、大問ごとに○×を付けた記録が要ります。"}));
-    else {
-      var ul = el("ul", {"class": "bs-rows"});
-      fl.forEach(function (f) {
-        ul.appendChild(el("li", {"class": "bs-row"}, [
-          el("span", {"class": "bs-nm"}, [f.name, el("small", {"class": "bs-small", text: f.n + "回分", style: "display:block;margin:0"})]),
-          bar(f.you, f.natR),
-          el("span", {"class": "bs-val"}, [Math.round(f.you) + "%／全国 " + Math.round(f.natR) + "%",
-            el("small", {"class": "bs-small " + clsOf(-f.gap), text: "全国より " + Math.abs(f.gap).toFixed(0) + "ポイント" + (f.gap > 0.5 ? "低い" : f.gap < -0.5 ? "高い" : "（同じくらい）"), style: "display:block;margin:0"})])]));
-      });
-      fb.appendChild(ul);
-      fb.appendChild(el("p", {"class": "bs-leg", text: "全国との差が大きい順です。同じ単元を何年分か解くほど、確かな結果になります。"}));
+    // 単元・落とした設問・理由：数だけ出して、一覧はつまずき診断で見る
+    function jump(id, text, none, hash) {
+      var b = $(id); b.textContent = "";
+      if (none) { b.appendChild(el("p", {"class": "note", text: none})); return; }
+      b.appendChild(el("p", {"class": "note"}, [text + " ", el("a", {href: goS("shindan", s, hash), text: "つまずき診断で一覧を見る"})]));
     }
-    // 取れているのに落とした
-    var mb = $("bsMiss"); mb.textContent = "";
-    misses.sort(function (a, b) { return b.rate - a.rate; });
-    if (!misses.length) mb.appendChild(el("p", {"class": "note", text: "全国の正答率が70％以上で×だった設問は、ありません。"}));
-    else {
-      misses.slice(0, 15).forEach(function (m) { mb.appendChild(itemRow(m.E, m.it, "全国 " + Math.round(m.rate) + "％", m.rs.length ? "理由：" + m.rs.join("・") : "")); });
-      if (misses.length > 15) mb.appendChild(el("p", {"class": "note", text: "ほかに " + (misses.length - 15) + " 問あります。"}));
-      mb.appendChild(el("p", {"class": "bs-leg", text: "全国の正答率が70％以上なのに×だった設問です。ここがいちばん取り返しやすい所です。"}));
-    }
-    // 理由
-    var wb = $("bsWhy"); wb.textContent = "";
-    var wk = Object.keys(why).sort(function (a, b) { return why[b] - why[a]; });
-    if (!wk.length) wb.appendChild(el("p", {"class": "note", text: "まだありません。過去問演習で×を付けるとき、理由を選ぶと数えます。"}));
-    else {
-      var g = el("div", {"class": "bs-why"});
-      wk.forEach(function (k) { g.appendChild(el("span", {text: k})); g.appendChild(el("b", {text: why[k] + "問"})); });
-      wb.appendChild(g);
-    }
+    var fl = Object.keys(fields).map(function (k) { return fields[k]; }), low = fl.filter(function (f) { return f.nat - f.got > 0.5; }).length;
+    jump("bsField", low ? fl.length + "単元のうち " + low + "単元が、全国の平均より低い点です。" : "記録した " + fl.length + "単元は、どれも全国の平均と同じくらいか、それより上です。",
+      fl.length ? "" : "まだ出せません。2023年以降の本試験で、大問ごとに○×を付けた記録が要ります。", "#bunya");
+    jump("bsMiss", "全国の正答率が70％以上で×だった設問が、" + misses.length + "問あります。", misses.length ? "" : "全国の正答率が70％以上で×だった設問は、ありません。", "#toreta");
+    var nw = Object.keys(why).reduce(function (a, k) { return a + why[k]; }, 0);
+    jump("bsWhy", "理由を選んだ記録が、" + nw + "件あります。", nw ? "" : "まだありません。過去問演習で×を付けるとき、理由を選ぶと数えます。", "#riyuu");
     // まぐれ
     var lb = $("bsLuck"); lb.textContent = "";
     if (!lucks.length) lb.appendChild(el("p", {"class": "note", text: "まぐれの印を付けた設問は、ありません。"}));
@@ -309,6 +290,7 @@
     var has = state.subs.length > 0;
     $("bsEmpty").hidden = has; $("bsMain").hidden = !has;
     if (!has) return;
+    if (!state.cur) { var want = new URLSearchParams(location.search).get("s"); want = L.OLD2NEW[want] || want; if (state.subs.some(function (s) { return s.name === want; })) state.cur = want; }
     if (!state.cur || !state.subs.some(function (s) { return s.name === state.cur; }))
       state.cur = state.subs.slice().sort(function (a, b) { return b.recs.length - a.recs.length; })[0].name;
     var sel = $("bsSel"); sel.textContent = "";
@@ -322,5 +304,6 @@
     $("bsSel").addEventListener("change", function () { state.cur = this.value; drawSubject(); });
     window.addEventListener("storage", render);
     render();
+    if (/^#bs(Subj|Items)$/.test(location.hash) && state.subs.length) $(location.hash.slice(1)).scrollIntoView({behavior: "instant"});
   });
 })();

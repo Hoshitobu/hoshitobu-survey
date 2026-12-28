@@ -203,6 +203,7 @@
     var has = state.subs.length > 0;
     $("sjEmpty").hidden = has; $("sjMain").hidden = !has;
     if (!has) return;
+    if (!state.cur) { var want = new URLSearchParams(location.search).get("s"); want = OLD2NEW[want] || want; if (state.subs.some(function (s) { return s.name === want; })) state.cur = want; }   // ほかのページから、科目を持って飛んでくる
     if (!state.cur || !state.subs.some(function (s) { return s.name === state.cur; })) {
       var top = state.subs.slice().sort(function (a, b) { return b.recs.length - a.recs.length; })[0];
       state.cur = top.name;
@@ -230,6 +231,7 @@
     var ys = s.pred ? s.pred.years.filter(function (v) { return v !== null; }) : [], lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys);
     k("予想得点", ys.length ? (lo === hi ? lo : lo + "〜" + hi) + "点" : "—", ys.length ? "2026・2025・2024年の難しさで計算。満点 " + s.max + "点" : "まだ出せません");
     k("記録した回数", s.recs.length + "回", ymd(s.recs[0].ts) + " から");
+    $("sjToBs").href = "bunseki.html?s=" + encodeURIComponent(s.name) + "#bsSubj"; $("sjToBs").textContent = s.label + "の、大問ごとの得点率を見る";
     drawPred(s);
     if (window.NERAI_UI) window.NERAI_UI.draw(s);
     drawChart(s);
@@ -425,7 +427,7 @@
 
   // ---- つなぐ ---------------------------------------------------------------------------
   // 分析のページ（bunseki.js）が、同じ計算を呼ぶための出口
-  window.SEISEKI_LIB = {OWNER_TEXT: OWNER_TEXT, collect: collect, subjectsOf: subjectsOf, latestDev: latestDev, natOf: natOf, devOf: devOf,
+  window.SEISEKI_LIB = {PRED_YEARS: PRED_YEARS, OWNER_TEXT: OWNER_TEXT, collect: collect, subjectsOf: subjectsOf, latestDev: latestDev, natOf: natOf, devOf: devOf,
     OLD2NEW: OLD2NEW, fmt1: fmt1, ymd: ymd, dshort: dshort, addText: addText};
   document.addEventListener("DOMContentLoaded", function () {
     if (!$("sjSubject")) return;   // 分析のページなど、推移のページでない所では動かさない
@@ -441,6 +443,6 @@
     window.addEventListener("resize", function () { cancelAnimationFrame(rz); rz = requestAnimationFrame(function () { if (state.subs.length && cur()) drawChart(cur()); }); });
     window.addEventListener("storage", render);
     render();
-    if (location.hash === "#nerai" && state.subs.length) $("nerai").scrollIntoView();   // 欄は render のあとに出るので、ここで送る
+    if (/^#(nerai|yosou|zenkamoku|setsumei)$/.test(location.hash) && state.subs.length) $(location.hash.slice(1)).scrollIntoView({behavior: "instant"});   // 欄は render のあとに出るので、ここで送る
   });
 })();

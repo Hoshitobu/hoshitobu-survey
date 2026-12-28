@@ -346,6 +346,7 @@ function renderDetail() {
     $("myRank").append(`あなた（${mine}点）: ${r.n}人中 `);
     const b = document.createElement("b"); b.textContent = `${r.rank}位`; $("myRank").append(b, `・上位${r.top}%`);
   }
+  toKyotsu(cell);
   const dan = "段階は、全国の受験者を9つに分けたもので、9がいちばん上（上位 約4%）です。";
   if (zen && zen.pred) $("histNote").textContent = `予想の分布です。平均点の予想がずれると、上位%も数ポイントずれます。この回を解いたのは${cell.n}人です。予想の平均点が、実際の平均点の±${5 * cell.max / 100}点に入る見込みは、約${Math.round(ataru(cell.n))}%です。50人いれば約90%で、人数が少ないほど当てになりません。${dan}「同じ順位の点」は、その年の本試験で同じ順位になる点です。`;
   else if (zen) $("histNote").textContent = `段階は、大学入試センターが全国の受験者を9つに分けたもので、9がいちばん上（上位 約4%）です。${zen.s ? "この年は1点ごとの表がないので、公表された9段階の区切りをつないだ形です。上位の割合は、2ポイントほどずれることがあります。出典：大学入試センター「段階表示換算表」。" : "出典：大学入試センター「科目別成績分布」。"}「同じ順位の点」は、その年の本試験で同じ順位になる点です。`;
@@ -491,6 +492,14 @@ function reportHtml(m, cell) {
     html += `<div class="note">大問ごとの点数を送った人が${STATS.minN}人以上になると、比べられるようになります。</div>`;
   }
   return html;
+}
+
+// その回の、大問ごとの平均点と設問ごとの正答率は「平均点・正答率」のページにある（2021年からの過去問だけ）
+const OLDPAGE = {"地理B": "chiri_b", "地理A": "chiri_a", "日本史B": "nihonshi_b", "日本史A": "nihonshi_a", "世界史B": "sekaishi_b", "世界史A": "sekaishi_a", "現代社会": "gensha", "倫理": "rinri", "政治・経済": "seikei", "倫理，政治・経済": "rinsei"};
+function toKyotsu(cell) {
+  let p = $("toKyotsu"); if (!p) { p = document.createElement("p"); p.id = "toKyotsu"; p.className = "note"; $("histNote").after(p); }
+  const m = cell && /^(202[1-6])(本試|追試|第1日程|第2日程)$/.exec(cell.book), pg = m && (OLDPAGE[cell.subject] || (pageOfSub(cell.subject) || {}).id); p.textContent = ""; p.hidden = !pg; if (!pg) return;
+  const a = document.createElement("a"); a.href = `${ROOT}kyotsu/${m[1]}/${pg}.html#p-mean`; a.textContent = `${m[1]}年 ${dispSub(cell.subject, cell.book)}の、大問ごとの平均点と設問ごとの正答率を見る`; p.append(a);
 }
 
 // ---- あなたの記録 ----

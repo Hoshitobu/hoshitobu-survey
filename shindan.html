@@ -45,6 +45,7 @@
 .sd-tabs button { flex: 0 1 auto; border: 0; background: transparent; color: var(--sub); font: 700 15px var(--sans); padding: 12px 16px; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; }
 .sd-tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent-fill); }
 @media (max-width: 760px) { .sd-tabs button { flex: 1 1 0; padding: 12px 6px; font-size: 14px; } }
+.sd-miss small a { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -68,6 +69,7 @@
 <div class="page-title">
   <h1>つまずき診断</h1>
   <div class="note">あなたの点数を、全国の受験生やこのサイトで同じ問題を解いた人の平均と比べて、落としやすい所を出します。</div>
+  <p class="note" id="sdOnly" hidden></p>
   <p class="note" id="sdUsed" style="margin-top:10px"></p>
 </div>
 
@@ -94,12 +96,12 @@
     <ul class="sd-list" id="sdWeakList"></ul>
     <p class="note">全国の平均点との差を、大問の配点で点数に直した大きい順です。同じ分野を何年分か解くほど、確かな結果になります。</p>
   </div>
-  <div class="card" id="sdMiss" hidden>
+  <div class="card" id="sdMiss" hidden><span id="toreta"></span>
     <h2>みんなが取れているのに落とした問題</h2>
     <div id="sdMissList"></div>
     <p class="note">全国の正答率が 70％以上なのに × だった設問です。ここがいちばん取り返しやすい所です。</p>
   </div>
-  <div class="card" id="sdWhy" hidden>
+  <div class="card" id="sdWhy" hidden><span id="riyuu"></span>
     <h2>落とした理由</h2>
     <div class="sd-why" id="sdWhyList"></div>
     <p class="note">過去問演習で × を付けたときに選んだ理由を数えています。</p>
@@ -146,7 +148,12 @@
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); };
+  // ?s=科目 で来たら、その科目だけを出す（分析のページなどから飛んでくる。旧課程の社会は新しい名前の列に入れる）
+  var O2N = {"地理B": "地理総合・地理探究", "日本史B": "歴史総合・日本史探究", "世界史B": "歴史総合・世界史探究", "倫理": "公共・倫理", "政治・経済": "公共・政治経済"};
+  var gr = function (x) { return O2N[x] || x; }, ONLY = gr(new URLSearchParams(location.search).get("s") || "");
   var EX = window.KAKOMON_EXAMS || [];
+  if (ONLY && !EX.some(function (E) { return gr(E.subject) === ONLY; })) ONLY = "";
+  if (ONLY) { EX = EX.filter(function (E) { return gr(E.subject) === ONLY; }); $("sdOnly").textContent = ONLY + "だけを出しています。"; var al = document.createElement("a"); al.href = "shindan.html#bunya"; al.textContent = "全部の科目を見る"; $("sdOnly").append(al); $("sdOnly").hidden = false; }
   function hist(id) { try { var h = JSON.parse(localStorage.getItem("kakomon." + id + ".history") || "[]"); return Array.isArray(h) ? h : []; } catch (e) { return []; } }
   function latest(h) { return h.slice().sort(function (a, b) { return Date.parse(a.at || 0) - Date.parse(b.at || 0); }).pop(); }
   function fieldName(E, q) {
@@ -161,7 +168,7 @@
   function mineAll() {
     var out = [], seen = {};
     ["hoshitobu-survey:mine", "hoshitobu-link:mine"].forEach(function (k) {
-      try { (JSON.parse(localStorage.getItem(k) || "[]") || []).forEach(function (m) { var s = JSON.stringify([m.subject, m.book, m.round, m.score, m.at]); if (!seen[s]) { seen[s] = 1; out.push(m); } }); } catch (e) {}
+      try { (JSON.parse(localStorage.getItem(k) || "[]") || []).forEach(function (m) { var s = JSON.stringify([m.subject, m.book, m.round, m.score, m.at]); if (!seen[s] && (!ONLY || gr(m.subject) === ONLY)) { seen[s] = 1; out.push(m); } }); } catch (e) {}
     });
     return out;
   }
@@ -198,7 +205,7 @@
     Object.keys(r.marks || {}).forEach(function (i) {
       var it = E.items && E.items[+i]; if (!it) return;
       if (r.marks[i] === "x" && it[3] != null && it[3] >= 70) misses.push({E: E, it: it, i: +i, rate: it[3], why: r.why && r.why[i]});
-      if (r.marks[i] === "x" && r.why && r.why[i]) why[r.why[i]] = (why[r.why[i]] || 0) + 1;
+      if (r.marks[i] === "x" && r.why && r.why[i]) [].concat(r.why[i]).forEach(function (w) { if (w) why[w] = (why[w] || 0) + 1; });
       touched = true;
     });
     if (touched) { used++; cnt[r.src]++; }
@@ -264,7 +271,7 @@
     var f = which === "F";
     $("tabT").setAttribute("aria-selected", String(!f)); $("tabF").setAttribute("aria-selected", String(f));
     $("paneT").hidden = f; $("paneF").hidden = !f;
-    try { history.replaceState(null, "", f ? "#bunya" : location.pathname); } catch (e) {}
+    try { history.replaceState(null, "", location.pathname + location.search + (f ? "#bunya" : "")); } catch (e) {}
   }
   $("tabT").addEventListener("click", function () { tab("T"); });
   $("tabF").addEventListener("click", function () { tab("F"); });
@@ -273,7 +280,9 @@
     addSiteTotals(s);
     var any = drawTotals();
     if (any) writeUsed(totals.length); else $("sdEmptyT").hidden = false;
-    tab(location.hash === "#bunya" || (hasField && !any) ? "F" : "T");
+    var to = {"#toreta": "sdMiss", "#riyuu": "sdWhy"}[location.hash];
+    tab(location.hash === "#bunya" || to || (hasField && !any) ? "F" : "T");
+    if (to && !$(to).hidden) $(to).scrollIntoView({behavior: "instant"});
   });
   if (!list.length && !misses.length) { $("sdEmpty").hidden = false; return; }
 
@@ -298,20 +307,20 @@
       (f.latest && f.latest.video ? '<a href="' + esc(f.latest.video) + '">▶ ' + f.latest.year + " 第" + f.latest.q + "問の解説</a>" : "") +
       (f.latest ? '<a href="kakomon.html?exam=' + encodeURIComponent(f.latest.id) + '">' + f.latest.year + "年を解き直す</a>" : "") + "</div></li>";
   }
-  var weak = list.filter(function (f) { return f.gap > 0.5; }).sort(function (a, b) { return b.gap - a.gap; }).slice(0, 6);
-  var good = list.filter(function (f) { return f.gap < -0.5; }).sort(function (a, b) { return a.gap - b.gap; }).slice(0, 3);
+  var weak = list.filter(function (f) { return f.gap > 0.5; }).sort(function (a, b) { return b.gap - a.gap; }).slice(0, ONLY ? 99 : 6);
+  var good = list.filter(function (f) { return f.gap < -0.5; }).sort(function (a, b) { return a.gap - b.gap; }).slice(0, ONLY ? 99 : 3);
   if (weak.length) { $("sdWeakList").innerHTML = weak.map(item).join(""); $("sdWeak").hidden = false; }
   else if (list.length) { $("sdWeakList").innerHTML = '<li class="sd-item">記録した分野は、どれも全国の平均と同じか、それより取れています。</li>'; $("sdWeak").hidden = false; }
   if (good.length) { $("sdGoodList").innerHTML = good.map(item).join(""); $("sdGood").hidden = false; }
 
   if (misses.length) {
     misses.sort(function (a, b) { return b.rate - a.rate; });
-    $("sdMissList").innerHTML = misses.slice(0, 15).map(function (m) {
+    $("sdMissList").innerHTML = misses.slice(0, ONLY ? 99 : 15).map(function (m) {
       var E = m.E, v = E.videos && E.videos[m.it[0]];
       return '<div class="sd-miss"><span>' + esc(E.year + " " + subjLabel(E)) + "　第" + m.it[0] + "問 " + esc(m.it[1]) + "</span><em>全国 " + m.rate.toFixed(0) + "％</em>" +
-        "<small>" + esc(fieldName(E, m.it[0]) || "") + (m.why ? "　理由：" + esc(m.why) : "") + (v ? '　<a href="' + esc(v) + '">▶ 解説</a>' : "") + "</small>" +
+        "<small>" + esc(fieldName(E, m.it[0]) || "") + (m.why ? "　理由：" + esc([].concat(m.why).join("・")) : "") + (v ? '　<a href="' + esc(v) + '">▶ 解説</a>' : "") + '　<a href="kakomon.html?exam=' + encodeURIComponent(E.id) + '">解き直す</a></small>' +
         (window.HSPlan ? '<button type="button" class="secondary sd-plan" data-exam="' + esc(E.id) + '" data-q="' + m.it[0] + '" data-i="' + m.i + '">' + (planned(E.id, m.it[0], m.i) ? "予定に入っています" : "予定に入れる") + "</button>" : "") + "</div>";
-    }).join("") + (misses.length > 15 ? '<p class="note">ほかに ' + (misses.length - 15) + " 問あります。</p>" : "");
+    }).join("") + (misses.length > (ONLY ? 99 : 15) ? '<p class="note">ほかに ' + (misses.length - 15) + " 問あります。</p>" : "");
     $("sdMiss").hidden = false;
     sdPaint();
   }

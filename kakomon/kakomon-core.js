@@ -1920,6 +1920,7 @@
       q("#kk-missnote").textContent = SEC
         ? `このサイトの人の得点率より ${window.HoshitobuLink ? window.HoshitobuLink.GAP : 15}ポイント以上低い大問を、差の大きい順に出しています。`
         : `${natQ ? "全国" : "みんな"}の正答率が 70％以上なのに × だった所が、いちばん取り返しやすい所です。`;
+      if (!SEC && natQ) { const a = document.createElement("a"); a.href = "shindan.html?s=" + encodeURIComponent(E.subject) + "#toreta"; a.textContent = "ほかの年度の分もまとめて見る（つまずき診断）"; q("#kk-missnote").append(a); }
       if (SEC) {
         const rv = rp && rp.review ? rp.review : [];
         q("#kk-miss").innerHTML = rv.length ? rv.map(r =>

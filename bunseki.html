@@ -130,7 +130,7 @@ details.bs-ex summary { cursor: pointer; font-weight: 700; font-size: 15px; }
   <div>
     <div class="bs-wrap">
       <table class="bs-tbl">
-        <thead><tr><th>科目</th><th>最新</th><th>最高</th><th>全国偏差値</th><th>平均との差</th><th>予想得点</th><th>回数</th></tr></thead>
+        <thead><tr><th>科目</th><th>最新</th><th>最高</th><th>偏差値</th><th>平均との差</th><th>予想得点</th><th>回数</th></tr></thead>
         <tbody id="bsAllRows"></tbody>
               </table>
     </div>
@@ -166,7 +166,7 @@ details.bs-ex summary { cursor: pointer; font-weight: 700; font-size: 15px; }
     <p class="bs-leg">棒は得点率、黒い線は全国の平均点です。上が新しい記録です。</p>
     <h3 class="bs-sub">大問ごとの得点率</h3>
     <div id="bsQ"></div>
-    <p class="bs-links"><a href="seiseki.html">グラフで推移を見る</a></p>
+    <p class="bs-links"><a href="seiseki.html" id="bsToSj">グラフで推移を見る</a></p>
   </div>
 </div>
 
@@ -186,18 +186,14 @@ details.bs-ex summary { cursor: pointer; font-weight: 700; font-size: 15px; }
     <div id="bsPm" hidden></div>
     <h3 class="bs-sub" id="bsMemoH">理由のメモ</h3>
     <div id="bsMemo"></div>
-    <p class="bs-links"><a href="shindan.html">つまずき診断をくわしく</a><a href="kiroku.html">勉強時間</a></p>
+    <p class="bs-links"><a href="kiroku.html">勉強時間</a></p>
   </div>
 </div>
 
 <div class="card">
   <h2>偏差値と予想について</h2>
   <ul class="bs-list">
-    <li>偏差値は、全国の受験者の中での位置の目安です。</li>
-    <li>その試験の年の全国の平均点と標準偏差から、50＋10×（点数−平均点）÷標準偏差で出しています。</li>
-    <li>過去の年の受験者の値なので、本番の偏差値とは一致しません。</li>
-    <li>予想問題集・追試験など、全国の値がない試験は、点数と得点率だけを出します。</li>
-    <li>予想得点は、新しい5回までの偏差値を、新しい回ほど重くして平均し、最新の本試験の平均点・標準偏差で点数に戻した値です。</li>
+    <li>偏差値と予想得点の出し方は、<a href="seiseki.html#setsumei">成績の推移の「偏差値と予想について」</a>にあります。</li>
     <li>大問・設問の比較は、過去問演習で○×まで付けた記録だけを使います。全国の値は2023年以降の本試験にあります。</li>
     <li>計算はこの機種の中だけで行い、記録はどこにも送りません。</li>
     <li>出典：大学入試センター『科目別成績分布』『設問別得点率及び正答率』。</li>
@@ -215,8 +211,8 @@ details.bs-ex summary { cursor: pointer; font-weight: 700; font-size: 15px; }
 <script src="national-stats.js"></script>
 <script src="kakomon/kakomon-adjust.js?v=20261123a"></script>
 <script src="kakomon/kakomon-data.js"></script>
-<script src="seiseki.js?v=20261229a"></script>
-<script src="bunseki.js?v=20261228a"></script>
+<script src="seiseki.js?v=20261229b"></script>
+<script src="bunseki.js?v=20261229b"></script>
 <script src="study-timer.js?v=20261201a" defer></script>
 </body>
 </html>

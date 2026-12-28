@@ -960,7 +960,7 @@
       var pl = h("tbody"), yhead = h("tr", null, h("th", {scope: "col", text: "科目"}));
       PRED_YEARS.forEach(function (y) { yhead.append(h("th", {scope: "col", text: y + "年なら"})); });
       preds.forEach(function (x) {
-        var tr = h("tr", null, h("th", {scope: "row", title: x.s.name}, shortOf(x.s), x.p ? h("small", {text: "偏差値 " + x.p.dev.toFixed(1) + "・" + x.p.n + "回分"}) : null));
+        var tr = h("tr", null, h("th", {scope: "row", title: x.s.name}, x.p ? h("a", {href: near("seiseki.html") + "?s=" + encodeURIComponent(x.s.name) + "#yosou", text: shortOf(x.s)}) : shortOf(x.s), x.p ? h("small", {text: "偏差値 " + x.p.dev.toFixed(1) + "・" + x.p.n + "回分"}) : null));
         PRED_YEARS.forEach(function (y, i) { var v = x.p ? x.p.years[i] : null; tr.append(h("td", {class: v === null ? "is-none" : null, text: v === null ? "—" : v + "点"})); });
         pl.append(tr);
       });
