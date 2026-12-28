@@ -123,9 +123,9 @@
   .goukei-sel { max-width: 480px; margin-bottom: 8px; }
   #practice td.goukei { font-weight: 700; }
   #practice td.goukei small { font-weight: 400; }
-  .buy, #practice .buy { color: var(--faint); font-weight: 400; font-size: 12px; white-space: nowrap; text-decoration: none; }
-  .buy:hover, .buy:focus-visible { color: var(--sub); text-decoration: underline; }
-  .buy small { margin-right: 4px; font-size: 10px; }
+  .buy, #practice .buy { color: var(--ink); font-weight: 400; font-size: 12px; white-space: nowrap; text-decoration: none; }
+  .buy:hover, .buy:focus-visible { text-decoration: underline; }
+  .buy small { color: var(--sub); margin-right: 4px; font-size: 10px; }
   #practice td.buycell { width: 1%; padding-left: 16px; padding-right: 0; text-align: right; vertical-align: middle; }
   .foot { margin: 0; padding: 32px 0 0 calc(var(--label) + var(--gap)); border-top: 1px solid var(--line); color: var(--faint); font-size: 14px; }
   /* 分布の数字：仕様表の1行 */
@@ -818,14 +818,18 @@ function goSubject(n) {
 const GOUKEI = {rika: "物理,化学", shakai: "地理総合・地理探究"};
 const RIKA_OPT = [["物理,化学", "物理・化学"], ["化学,生物", "化学・生物"], ["物理,地学", "物理・地学"], ["生物,地学", "生物・地学"]];
 const SHAKAI_OPT = [["地理総合・地理探究", "地理"], ["歴史総合・日本史探究", "日本史"], ["歴史総合・世界史探究", "世界史"], ["公共・倫理", "公共・倫理"], ["公共・政治経済", "公共・政治経済"]];
+// 2021〜2024年は、社会は前の課程の科目（日本史B など）を使う。情報は無かったので、2025・2026年の平均を入れる（本試験は本試験どうし、追試験は追試験どうし。± は2つの年の差の半分）
+const SHAKAI_OLD = {"地理総合・地理探究": "地理B", "歴史総合・日本史探究": "日本史B", "歴史総合・世界史探究": "世界史B", "公共・倫理": "倫理", "公共・政治経済": "政治・経済"};
 function goukeiRows(rika, shakai) {
   const cells = (window.HONBAN_YOSOU || {}).cells || {}, by = new Map();
   Object.keys(cells).forEach(k => { const [s, b, r] = k.split("|"), id = b + "|" + r; if (!by.has(id)) by.set(id, {book: b, round: r === "" ? null : +r, c: {}}); by.get(id).c[s] = cells[k]; });
-  const G = [["国語", ["国語"]], ["数学", ["数学IA", "数学IIBC"]], ["英語", ["英語R", "英語L"]], ["理科", rika.split(",")], ["社会", [shakai]], ["情報", ["情報I"]]], out = [];
+  const jouhou = kind => { const v = [2025, 2026].map(y => cells[`情報I|${y}${kind}|`]); return v[0] && v[1] ? [(v[0][0] + v[1][0]) / 2, Math.abs(v[0][0] - v[1][0]) / 2] : null; }, out = [];
   by.forEach(x => {
-    if (!G.every(g => g[1].every(s => x.c[s])) || /^センター/.test(x.book)) return;
-    const pick = G.map(g => g[1].map(s => x.c[s])), all = pick.flat(), sum = l => l.reduce((a, v) => a + v[0], 0);
-    out.push({book: x.book, round: x.round, total: sum(all), pm: all.every(v => v.length === 1) ? null : Math.sqrt(all.reduce((a, v) => a + (v[1] || 0) ** 2, 0) + 361), parts: pick.map(sum)});
+    const old = /^202[1-4](本試|追試|第[12]日程)/.test(x.book), info = old ? jouhou(/追試|第2日程/.test(x.book) ? "追試" : "本試") : x.c["情報I"], sha = x.c[old ? SHAKAI_OLD[shakai] : shakai];
+    const pick = [["国語"], ["数学IA", "数学IIBC"], ["英語R", "英語L"], rika.split(",")].map(g => g.map(s => x.c[s])).concat([[sha], [info]]), all = pick.flat();
+    if (!all.every(Boolean) || /^センター/.test(x.book)) return;
+    const sum = l => l.reduce((a, v) => a + v[0], 0), known = all.every(v => v.length === 1);
+    out.push({book: x.book, round: x.round, old, total: sum(all), pm: known ? null : Math.sqrt(all.reduce((a, v) => a + (v[1] || 0) ** 2, 0) + (pick.slice(0, 5).flat().every(v => v.length === 1) ? 0 : 361)), parts: pick.map(sum)});
   });
   return out.sort(byCellOrder);
 }
@@ -846,10 +850,11 @@ function goukeiCard() {
     rows.forEach(r => {
       if (shelfOf(r) !== shelf) { shelf = shelfOf(r); const tr = document.createElement("tr"), c = td(shelf); tr.className = "shelf"; c.colSpan = head.children.length; tr.append(c); t.append(tr); }
       const tr = document.createElement("tr"), g = td((r.pm === null ? "" : "約") + Math.round(r.total), "num yosou goukei"), s = document.createElement("small"); s.textContent = r.pm === null ? "公表" : "±" + Math.round(r.pm); g.append(s);
-      tr.append(td(r.book), td(r.round === null ? "" : `第${r.round}回`), g, ...r.parts.map(v => td(Math.round(v), "num"))); t.append(tr);
+      tr.append(td(r.book), td(r.round === null ? "" : `第${r.round}回`), g, ...r.parts.map((v, i) => td((r.old && i === 5 ? "※" : "") + Math.round(v), "num"))); t.append(tr);
       if (pr) { const c = document.createElement("td"), b = buyPack(r.book); c.className = "buycell"; if (b) c.append(buyLink(b)); tr.append(c); }
     });
     wrap.append(t); body.append(wrap);
+    if (rows.some(r => r.old)) { const p = document.createElement("p"); p.className = "note"; p.style.marginTop = "16px"; p.textContent = `※ 2021〜2024年の共通テストには情報がありません。2025年と2026年の平均を入れています（本試験には本試験、追試験には追試験の平均）。社会は「${SHAKAI_OLD[GOUKEI.shakai]}」です。`; body.append(p); }
   }
   draw(); box.append(sels, body);
   const c = grouped("合計", card("全科目の合計（1000点満点）", "全国の受験生が本番で受けたときの、合計点の予想です。科目ごとの「本番なら」を足しています。1科目でも予想の無い回は出していません。", box));
