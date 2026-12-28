@@ -1,6 +1,6 @@
-/* 志望校の判定。色は「みんなの集計」と同じ組（紫＝上、緑＝まん中、黄・赤＝下） */
-.hn { --lA: #c39cec; --lB: #dccdf4; --lC: #c3e8cc; --lD: #fbe99c; --lE: #efa094; --lt: #15171c; }
-@media (prefers-color-scheme: dark) { .hn { --lA: #6f3fa6; --lB: #4a3d6e; --lC: #1d4c36; --lD: #6d5c1c; --lE: #7e2c29; --lt: #ffffff; } }
+/* 志望校の判定。色は、緑がいちばん安全。A 濃い緑 → B 薄い緑 → C 黄 → D 橙 → E 赤（2026-12-29 持ち主「判定は紫を使わない。緑をいちばん安全に」） */
+.hn { --lA: #247563; --lB: #a9dcb6; --lC: #fbe99c; --lD: #f6c08c; --lE: #ec9486; --lt: #15171c; }
+@media (prefers-color-scheme: dark) { .hn { --lA: #2f9a7c; --lB: #1d4c36; --lC: #6d5c1c; --lD: #80481c; --lE: #7e2c29; --lt: #ffffff; } }
 .hn select, .hn input { margin: 0; } .hn p { margin: 0; }
 .hn .l-A { background: var(--lA); } .hn .l-B { background: var(--lB); } .hn .l-C { background: var(--lC); } .hn .l-D { background: var(--lD); } .hn .l-E { background: var(--lE); } .hn .l-x { background: var(--tint); }
 .hn-sel { display: flex; flex-wrap: wrap; gap: 10px; } .hn-sel select { width: auto; max-width: 100%; flex: 1 1 11em; } .hn-sel button { width: auto; margin: 0; }
@@ -25,3 +25,5 @@
   .hn-ten { grid-template-columns: 1fr; } .hn-m { grid-template-columns: 68px minmax(0, 1fr); gap: 14px; } .hn-m > .hn-l { width: 68px; height: 68px; font-size: 42px; } .hn-sel select { flex-basis: 100%; }
   .hn-up thead { display: none; } .hn-up tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); } .hn-up th[scope="row"] { grid-column: 1 / -1; font-weight: 700; } .hn-up th, .hn-up td { border: 0; padding: 0; } .hn-up td::before { content: attr(data-l) "　"; font-size: 12px; color: var(--sub); }
 }
+.hn .l-A { color: #ffffff; }
+@media (prefers-color-scheme: dark) { .hn .l-A { color: #0a0b0f; } }
