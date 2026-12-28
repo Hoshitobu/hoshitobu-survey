@@ -41,6 +41,7 @@ else:
 # 集計そのもの（stats.json）：集計ページ・点数のマス目・演習アプリが、集計サーバーより先にこれを読む。
 # 中身が変わったときだけ書きかえる（generatedAt だけの違いは見ない）
 spath = ROOT / "stats.json"
+changed = False
 try:
     sold = json.loads(spath.read_text(encoding="utf-8")) if spath.exists() else None
 except ValueError:
@@ -51,6 +52,7 @@ if sold and strip(sold) == strip(s):
 else:
     spath.write_text(json.dumps(s, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print("集計を書きかえた：", s.get("generatedAt"), f"{spath.stat().st_size:,} バイト")
+    changed = True
 
 # 科目・問題集・学力帯の決まり（config.json）：ほとんど変わらないが、読むのに数秒かかるので同じように書き出す
 creq = urllib.request.Request(m.group(1) + ("&" if "?" in m.group(1) else "?") + "action=config", headers={"User-Agent": "hoshitobu-survey-thanks"})
@@ -69,3 +71,10 @@ if c and c.get("ok"):
         print("決まりを書きかえた")
     else:
         print("決まりは変わっていない")
+
+# 科目ごとのページ用に分ける（shuukei/data）。stats.json が変わったときと、分けたファイルが足りないとき
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import split_stats
+if changed or split_stats.missing():
+    split_stats.split()

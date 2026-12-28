@@ -91,7 +91,7 @@
     if (rel === "shindan.html") return ["record", "shindan"];
     if (rel === "bunseki.html") return ["record", "bunseki"];
     if (rel === "seiseki.html") return ["record", "seiseki"];
-    if (rel === "results.html" || rel === "model.html") return ["record", "results"];
+    if (rel === "results.html" || rel === "model.html" || /^shuukei\//.test(rel)) return ["record", "results"];
     if (/^kyotsu\//.test(rel)) return ["record", "kyotsu"];
     if (rel === "videos.html") return ["videos", null];
     if (rel === "tokoton.html") return ["videos", "tokoton"];
@@ -215,7 +215,7 @@
     if (/^seiri\//.test(u)) return "知識";
     if (/^kyotsu\//.test(u)) return "記録 › 平均点・正答率";
     if (/^kakomon/.test(u)) return "解く › 過去問演習";
-    if (/^results/.test(u)) return "記録 › みんなの集計";
+    if (/^(results|shuukei)/.test(u)) return "記録 › みんなの集計";
     if (/^books/.test(u)) return "解く › 予想問題集";
     if (/^videos/.test(u)) return "動画";
     if (/^koushin/.test(u)) return "更新情報";
