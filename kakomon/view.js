@@ -276,7 +276,7 @@ export function openView(B) {
         const right = (x.u.ok ? x.u.ok.map(c => c.map(D).join(" ")).join(" か ") : x.u.ans.map(D).join(" ")), b = btn(x.name, () => see(x.k), "kkv-missb");
         return h("tr", {onclick: e => { if (e.target !== b) see(x.k); }}, h("td", {}, b), h("td", {textContent: x.r.vals.map(D).join(" ")}), h("td", {className: "ans", textContent: right}), h("td", {textContent: `${x.r.got}/${x.u.pts}`}),
           ...(has ? [h("td", {className: "kkv-rate"}, x.rate == null ? "—" : h("span", {textContent: x.rate.toFixed(1) + "%"}), x.rate == null ? "" : h("i", {style: `width:${x.rate}%`}))] : []));
-      }))), h("p", {className: "kkv-s", textContent: has ? "正答率：" + (L.some(x => x.src === "みんな") ? "このサイトで解いた人" : "大学入試センター「設問別得点率及び正答率」") : "この試験は、設問ごとの正答率が公表されていません。"}));
+      }))), h("p", {className: "kkv-s", textContent: has ? "正答率：" + (L.some(x => x.src === "みんな") ? "このサイトで解いた人" : "大学入試センター「設問別得点率及び正答率」") : "この回の設問ごとの正答率は、このサイトにはありません。"}));
   }
   // ---- 解説：冊子を右の下に出す。採点するまでは出さない
   let KD = null, kaiP = null; const ks = h("div", {className: "kkv-ks"}), kb = h("div", {className: "kkv-pb"}); pk.append(ks, kb);
