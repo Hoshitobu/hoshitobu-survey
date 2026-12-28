@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0b0f" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<title>志望校の判定（国立大学） — 星飛ぶの勉強部屋</title>
+<meta name="description" content="過去問や予想問題集を1回分解いた点を入れると、国立大学の合格最低点とくらべて、A〜Eの判定が出ます。点も志望校も、端末の外へは送りません。">
+<link rel="canonical" href="https://hoshitobu.github.io/hoshitobu-survey/hantei.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css?v=20261222b">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="sitemap-nav.js?v=20261222b" defer></script>
+<link rel="stylesheet" href="hantei/hantei.css?v=20261229a">
+</head>
+<body>
+<header class="hd hd-a">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.1 7.4 7.4 2.1-7.4 2.1L12 21.5l-2.1-7.4L2.5 12l7.4-2.1z" fill="currentColor"/></svg>
+    <div><a class="sitename" href="index.html">星飛ぶの勉強部屋</a></div>
+  </div>
+  <nav class="hd-nav" aria-label="サイトのメニュー" data-nav="20261221c">
+    <div class="hd-item has-kids"><a href="yotei.html"><span class="nl">今日の予定</span><span class="ns" aria-hidden="true" style="display:none">予定</span></a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-today_p" aria-label="「今日の予定」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-today_p"><a href="yotei.html">今日やること<small>過去問・解き直し・早押し</small></a><a href="yotei.html#ytSetupCard">予定を組む<small>何を・いつを自分で決める</small></a><a href="kaijo.html">みんなで解こう<small>週末に、同じ時刻でいっしょに解く</small></a><a href="jikosaiten.html">本番の自己採点<small>1月16日・17日</small></a></div></div>
+    <div class="hd-item has-kids"><a href="kakomon.html">解く</a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-solve" aria-label="「解く」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-solve"><a href="kakomon.html">過去問演習<small>時間を計って、1年分を解く</small></a><a href="mondai.html">問題 PDF の一覧<small>2021〜2026・全科目の問題冊子</small></a><a href="kaisetsu.html">解説 PDF・動画<small>解いたあとに。まちがえた1問から引ける</small></a><a href="ruidai/index.html">類題演習<small>テーマごとに、同じ型の問題を解く</small></a><a href="marksheet.html">マークシートを印刷<small>A4 で印刷して、紙で解く</small></a><a href="books.html">予想問題集<small>パックと科目別の本の選び方</small></a></div></div>
+    <div class="hd-item has-kids"><a href="bunseki.html" aria-current="true">記録</a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-record" aria-label="「記録」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-record"><a href="bunseki.html">分析<small>全体・科目・小問の順に、点数を見渡す</small></a><a href="kakomon.html?view=quick">点数を入れる<small>解いた点を入れる。偏差値と順位が出る</small></a><a href="seiseki.html">成績の推移・予想得点<small>点数と偏差値の流れ、本番の予想点</small></a><a href="kiroku.html">勉強時間<small>日ごと・参考書ごとに見る</small></a><a href="shindan.html">つまずき診断<small>全国と比べて、落としやすい分野を出す</small></a><a href="kyotsu/index.html">平均点・正答率<small>2021〜2026・年度×科目</small></a><a href="results.html">みんなの集計<small>送られた点数の分布とランキング</small></a></div></div>
+    <div class="hd-item has-kids"><a href="seiri/index.html">知識</a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-seiri" aria-label="「知識」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-seiri"><a href="seiri/index.html#today">今日の10分<small>まちがえた問い・早押し・類題</small></a><a href="seiri/index.html#muki">無機化学<small>化学｜早押し・類題演習・流れをつかむ・辞書</small></a><a href="seiri/index.html#zukei">図形の性質<small>数学ⅠA｜早押し・類題演習・流れをつかむ</small></a><a href="seiri/index.html#keiryo">図形と計量<small>数学ⅠA｜早押し・類題演習</small></a></div></div>
+    <div class="hd-item has-kids"><a href="kaisetsu.html">解説</a><button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-videos" aria-label="「解説」の中を開く"><i class="cv" aria-hidden="true"></i></button><div class="hd-drop" id="hd-drop-videos"><a href="kaisetsu.html">解説 PDF・動画<small>年度・科目ごと。まちがえた1問から引ける</small></a><a href="niji.html">二次試験の解説<small>旧帝大7校・前期の生物・化学と、東大数学</small></a><a href="videos.html">動画の一覧<small>全問解説・図形シリーズ・過去問の使い方</small></a></div></div>
+    <button type="button" class="hd-find" data-focus="1" aria-expanded="false" aria-controls="fd"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.8 12.8L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>検索・地図</span></button>
+  </nav>
+</header>
+<nav class="sub" aria-label="「記録」の中" data-nav="20261221c"><div class="sub-in"><a href="bunseki.html">分析</a><a href="kakomon.html?view=quick">点数を入れる</a><a href="hantei.html" aria-current="page">志望校の判定</a><a href="seiseki.html">成績の推移・予想得点</a><a href="kiroku.html">勉強時間</a><a href="shindan.html">つまずき診断</a><a href="kyotsu/index.html">平均点・正答率</a><a href="results.html">みんなの集計</a></div></nav>
+<main class="hn">
+
+<div class="page-title">
+  <h1>志望校の判定</h1>
+  <div class="note">1回分の点を入れると、国立大学の合格最低点とくらべて、A〜Eの判定が出ます。点も志望校も、この端末の外へは送りません。</div>
+</div>
+
+<p class="note" id="hnWait">判定の数字を読みこんでいます。</p>
+<div id="hnBody" hidden>
+<div class="card" id="ten">
+  <h2>1. 今の点</h2>
+  <div>
+    <div class="hn-sel"><select id="hnRound" aria-label="どの回の点で判定するか"></select></div>
+    <div class="hn-ten" id="hnTen"></div>
+    <p class="hn-note" id="hnKari" hidden></p>
+    <p class="hn-note">記録した点が、そのまま入ります。ここで書きかえても、記録は変わりません。理科と地歴・公民を1科目だけ使う大学では、上に書いた科目を第1解答科目として計算します。</p>
+  </div>
+</div>
+
+<div class="card" id="shibou">
+  <h2>2. 志望校</h2>
+  <div>
+    <div class="hn-sel"><select id="hnU" aria-label="大学"></select><select id="hnG" aria-label="学部" disabled></select><select id="hnD" aria-label="学科・日程" disabled></select><button type="button" class="primary" id="hnAdd" disabled>足す</button></div>
+    <p class="hn-note">いま載っているのは、国立の<span id="hnDaiN"></span>校です。ほかの大学は、まだ載せていません。</p>
+  </div>
+</div>
+
+<div class="card" id="kekka">
+  <h2>3. 判定</h2>
+  <div>
+    <p class="hn-none" id="hnNone">志望校を足すと、ここに判定が出ます。</p>
+    <div id="hnCards" aria-live="polite"></div>
+    <p class="hn-note">Cは、最低点に届くかどうかの所です。前の年度の合格最低点とくらべた目安で、実際の合否では確かめていません。予備校の判定とも、決め方がちがいます。</p>
+  </div>
+</div>
+
+<div class="card" id="hnPathCard" hidden>
+  <h2>これまでの道</h2>
+  <div>
+    <p class="hn-t" id="hnPathName"></p>
+    <table class="hn-tbl"><thead><tr><th>解いた日</th><th>回</th><th>判定</th><th>線からの差</th></tr></thead><tbody id="hnPath"></tbody></table>
+    <p class="hn-note" id="hnPathNote"></p>
+  </div>
+</div>
+
+<div class="card" id="hnUpCard" hidden>
+  <h2>どこまで上げられるか</h2>
+  <div>
+    <div class="hn-sel"><select id="hnCur" aria-label="くらべる志望校"></select></div>
+    <table class="hn-tbl hn-up"><thead><tr><th>科目</th><th>今の点</th><th>段階</th><th>志望校の目安</th><th>1点の重み</th><th>上げる</th></tr></thead><tbody id="hnUp"></tbody></table>
+    <label class="hn-zen"><span>全部の科目を上げる</span><input type="range" id="hnZen" min="0" max="30" step="1" value="0"><output id="hnZenOut"></output></label>
+    <p class="hn-sum" id="hnSum" aria-live="polite"></p>
+    <p class="hn-note">1点の重みは、その科目を1点上げたときに、大学の合計が増える点です。段階は、全国の受験者を9つに分けたもので、9がいちばん上です。「近い所」は、合格最低点の人の共通テストの得点率が、その科目の点と近い大学です。1科目だけの目安で、合格の見込みではありません。</p>
+  </div>
+</div>
+
+<div class="card" id="hoka">
+  <h2>ほかの大学も見る</h2>
+  <div>
+    <div class="hn-sel"><input type="search" id="hnQ" placeholder="大学・学部・学科の名前" aria-label="大学・学部・学科の名前でしぼる" style="flex:2 1 14em"><select id="hnZ" aria-label="日程"><option value="前期">前期</option><option value="後期">後期</option><option value="">前期と後期</option></select><select id="hnL" aria-label="判定"><option value="">全部の判定</option><option value="C" selected>C だけ</option><option value="B">B だけ</option><option value="A">A だけ</option><option value="D">D だけ</option><option value="E">E だけ</option></select></div>
+    <p class="hn-note" id="hnListN" aria-live="polite"></p>
+    <ul class="hn-list" id="hnList"></ul>
+    <p style="margin-top:12px"><button type="button" class="link" id="hnMore" hidden>もっと見る</button></p>
+  </div>
+</div>
+
+<div class="card" id="shikata">
+  <h2>判定のしかた</h2>
+  <div>
+    <ul class="hn-ul">
+      <li><b>点は、そのまま使う</b>：入れた点を、大学の2027年度の配点に直して足すだけです。解いた時期や難しさによる補正はしません。</li>
+      <li><b>くらべる線</b>：「合格最低点ちょうどの人が、共通テストで取っていたと見込まれる点」をCの真ん中にします。本試験は同じ年度の最低点、追試験・予想問題集・パックは、いちばん新しい年度の最低点とくらべます。</li>
+      <li><b>共通テストの分の線</b>：合格者の平均点から、「平均点と最低点の差」のうち共通テストの分を引いて出します。</li>
+      <li><b>配点が変わる大学</b>：前の年度の線を、得点率のまま2027年度の満点に直します。</li>
+    </ul>
+    <table class="hn-tbl"><thead><tr><th>判定</th><th>Cの真ん中からの差（共通テストの得点率）</th></tr></thead><tbody>
+      <tr><td>A</td><td>＋7ポイント以上。線が大きく上がった年でも、多くの場合は線より上になる所</td></tr>
+      <tr><td>B</td><td>＋3〜＋7ポイント。合格者の平均点の人が、だいたい入る所</td></tr>
+      <tr><td>C</td><td>−3〜＋3ポイント。最低点に届くかどうかの所</td></tr>
+      <tr><td>D</td><td>−7〜−3ポイント。線より下。二次で、最低点の人より多く取る分がある</td></tr>
+      <tr><td>E</td><td>−7ポイント以下。線まで、まだ遠い。どの科目で何点足すかを見る</td></tr>
+    </tbody></table>
+    <p class="hn-note">得点率が70%と73%なら、差は3ポイントです。幅は、線の動きから決めました。共通テストの平均点も公表している537の募集単位では、2025年度から2026年度の線の動きが、真ん中で2.0ポイント、10件に8件は4.9ポイント以内でした（試験の難しさで全体が動いた分は引いています）。合格者の平均点の人は、599の募集単位のうち433でBに入ります。線が見積もりの所は、境を±4と±8ポイントに広げています。</p>
+  </div>
+</div>
+
+<div class="card" id="genkai">
+  <h2>当てにならない所</h2>
+  <ul class="hn-ul">
+    <li><b>合否では確かめていない</b>：この判定で合格した人の割合は、わかりません。</li>
+    <li><b>二次の出来は入っていない</b>：どの判定でも、二次の点で結果は変わります。二次の割合が大きい大学ほど、判定だけでは決まりません。</li>
+    <li><b>線が見積もりの大学がある</b>：共通テストだけの平均点を公表していない大学では、共通テストの線が、その満点の平均3.6%ほど外れます。二次の割合が大きい大学では、7%ほど外れることがあり、低めに出やすくなります。</li>
+    <li><b>最低点も見積もりの大学がある</b>：東北大学などは、合格者の平均点だけを公表しています。最低点の見積もりは、満点の平均1.7%ほど外れます。</li>
+    <li><b>科目の選び方</b>：地歴と公民の組み合わせの決まり、英語のほかの外国語、簿記などは、計算に入れていません。出願の前に、大学の要項で確かめてください。</li>
+  </ul>
+</div>
+
+<div class="card" id="shutten">
+  <h2>出典</h2>
+  <div><p class="hn-p">合格最低点・平均点・配点は、各大学が公表した資料の数字です。志望校ごとの資料名とページは、判定の「線の年度と注意」にあります。判定の線とA〜Eは、このサイトの計算で、大学が出したものではありません。</p>
+  <p class="hn-note">載っている大学：<span id="hnDai"></span></p>
+  <p class="hn-note">段階と全国の分布は、大学入試センター『科目別成績分布』『段階表示換算表』から作っています。</p></div>
+</div>
+</div>
+
+<section class="hs-next" aria-label="次に">
+  <h2>次に</h2>
+  <a class="hs-next-go" href="kakomon.html">過去問演習<small>1回分そろうと、判定が出ます</small></a>
+  <ul class="hs-next-more"><li><a href="kakomon.html?view=quick">点数を入れる</a></li><li><a href="seiseki.html">成績の推移・予想得点</a></li><li><a href="shindan.html">つまずき診断</a></li></ul>
+</section>
+
+</main>
+<script src="national-stats.js"></script>
+<script src="kakomon/kakomon-data.js"></script>
+<script src="honban-yosou.js?v=20261228a"></script>
+<script src="zenkoku.js?v=20261229a"></script>
+<script src="bunpu.js?v=20261229b"></script>
+<script src="hantei/core.js?v=20261229a"></script>
+<script src="hantei/hantei.js?v=20261229a"></script>
+<script src="study-timer.js?v=20261201a" defer></script>
+</body>
+</html>
