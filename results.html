@@ -128,16 +128,43 @@
   .goukei-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 12px 0 8px; font-size: 13px; color: var(--sub); }
   .goukei-legend .bar { display: inline-flex; border-radius: 6px; overflow: hidden; color: var(--ink); }
   .goukei-legend .bar span { min-width: 34px; padding: 3px 5px; text-align: center; white-space: nowrap; }
-  .goukei-legend .g0, #practice .mtx td.g0 { background: var(--g0); }
-  .goukei-legend .g1, #practice .mtx td.g1 { background: var(--g1); }
-  .goukei-legend .g2, #practice .mtx td.g2 { background: var(--g2); }
-  .goukei-legend .g3, #practice .mtx td.g3 { background: var(--g3); }
-  .goukei-legend .g4, #practice .mtx td.g4 { background: var(--g4); }
-  .goukei-legend .g5, #practice .mtx td.g5 { background: var(--g5); }
-  .goukei-legend .g6, #practice .mtx td.g6 { background: var(--g6); }
-  .goukei-legend .g7, #practice .mtx td.g7 { background: var(--g7); }
-  .goukei-legend .g8, #practice .mtx td.g8 { background: var(--g8); }
-  #practice .mtx td:is(.g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7, .g8) small { color: var(--mark); }
+  .goukei-legend .g0, .mtx .g0 { background: var(--g0); }
+  .goukei-legend .g1, .mtx .g1 { background: var(--g1); }
+  .goukei-legend .g2, .mtx .g2 { background: var(--g2); }
+  .goukei-legend .g3, .mtx .g3 { background: var(--g3); }
+  .goukei-legend .g4, .mtx .g4 { background: var(--g4); }
+  .goukei-legend .g5, .mtx .g5 { background: var(--g5); }
+  .goukei-legend .g6, .mtx .g6 { background: var(--g6); }
+  .goukei-legend .g7, .mtx .g7 { background: var(--g7); }
+  .goukei-legend .g8, .mtx .g8 { background: var(--g8); }
+  /* マス：分布のある回はボタン。押すと、表の上に分布が出る */
+  #practice .mtx tr:not(.shelf) td:has(> .tile) { padding: 2px; }
+  .mtx .tile { display: block; box-sizing: border-box; width: 100%; height: 100%; min-height: 72px; margin: 0; padding: 9px 4px 7px; border: 1px solid var(--tile-line); border-radius: 8px; color: var(--ink); font: inherit; line-height: inherit; text-align: center; font-variant-numeric: tabular-nums; }
+  .mtx button.tile { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .mtx button.tile:hover { filter: var(--tile-hover); border-color: var(--sub); }
+  .mtx button.tile:active { transform: translateY(1px); }
+  .mtx button.tile:focus-visible, .mtx button.tile[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 0; }
+  #practice .mtx .tile small { color: var(--mark); }
+  #practice .mtx td.goukei .tile { font-weight: 700; }
+  :root { --tile-line: rgba(0,0,0,.1); --tile-hover: brightness(.95); }
+  @media (prefers-color-scheme: dark) { :root { --tile-line: rgba(255,255,255,.1); --tile-hover: brightness(1.25); } }
+  .dist { position: sticky; top: var(--hdr-h, 0px); z-index: 4; display: grid; grid-template-columns: 260px minmax(0, 1fr); column-gap: 24px; align-items: center; margin: 12px 0 0; padding: 10px 0; background: var(--bg); border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
+  .dist[hidden] { display: none; }
+  .dist h3 { margin: 0 0 4px; font-size: 16px; line-height: 1.5; }
+  .dist p { margin: 0; font-size: 14px; line-height: 1.7; color: var(--sub); font-variant-numeric: tabular-nums; }
+  .dist p b { color: var(--ink); }
+  .dist .acts { display: flex; gap: 16px; margin-top: 6px; }
+  .dist .acts button { min-height: 32px; font-size: 14px; }
+  .dist canvas { display: block; width: 100%; height: 170px; }
+  #practice .goukei-wide th, .goukei-wide .headcopy { top: calc(var(--hdr-h, 0px) + var(--dist-h, 0px)); }
+  @media (max-width: 760px) {
+    .dist { grid-template-columns: minmax(0, 1fr); padding: 6px 0; }
+    .dist h3 { font-size: 15px; margin: 0; }
+    .dist p { font-size: 13px; line-height: 1.55; }
+    .dist .acts { margin-top: 0; }
+    .dist canvas { height: 128px; }
+    .mtx .tile { min-height: 66px; padding: 7px 2px 6px; }
+  }
   .goukei-wide { margin-left: calc(-1 * (var(--label) + var(--gap))); }
   #practice .mtx th, #practice .mtx td { padding: 10px 7px; text-align: center; vertical-align: top; white-space: nowrap; font-variant-numeric: tabular-nums; }
   #practice .mtx th { font-size: 13px; }
@@ -878,7 +905,8 @@ function goukeiRows(subs) {
     const v = subs.map(s => !old ? x.c[s] : s === "情報I" ? jouhou(/追試|第2日程/.test(x.book) ? "追試" : "本試") : x.c[SHAKAI_OLD[s] || s]);
     if (!v.every(Boolean)) return;
     const main = v.filter((y, i) => !(old && subs[i] === "情報I"));   // 全科目がそろって外れる分（19点）は、公表の平均だけの回には足さない
-    out.push({book: x.book, round: x.round, old, v, total: v.reduce((a, y) => a + y[0], 0),
+    const keys = subs.map(s => old && s === "情報I" ? null : keyOf(old && SHAKAI_OLD[s] || s, x.book, x.round));
+    out.push({book: x.book, round: x.round, old, v, keys, total: v.reduce((a, y) => a + y[0], 0),
       pm: v.every(y => y.length === 1) ? null : Math.sqrt(v.reduce((a, y) => a + (y[1] || 0) ** 2, 0) + (main.every(y => y.length === 1) ? 0 : 361))});
   });
   return out.sort(byCellOrder);
@@ -921,14 +949,58 @@ function goukeiCard() {
     });
   }
   const small = t => { const e = document.createElement("small"); e.textContent = t; return e; };
-  const mass = (text, v, h, cls) => { const p = h ? Math.round(h(v)) : null, c = td(text, `${cls || ""} ${p === null ? "" : "g" + Math.max(0, Math.min(8, Math.round((h(v) - 30) / 5)))}`.trim()); if (h) c.append(small(p < 20 ? "20未満" : p > 80 ? "80超" : String(p))); return c; };
+  const dist = document.createElement("div"); dist.className = "dist"; dist.hidden = true; dist.setAttribute("role", "region"); dist.setAttribute("aria-label", "選んだ回の点数分布");
+  let on = null;   // いま分布を出しているマス
+  const canvas = document.createElement("canvas"); canvas.setAttribute("role", "img");
+  function paint() {   // 上の「分布と順位」と同じ描き方
+    if (dist.hidden || !on) return;
+    const W = canvas.clientWidth, H = canvas.clientHeight, dpr = window.devicePixelRatio || 1, ctx = canvas.getContext("2d");
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    COLOR = pageColors();
+    const g = drawHistogram(ctx, W, H, on.cell, myFirstScore(on.cell), false);
+    canvas.setAttribute("aria-label", "点数分布。" + g.bins.map(b => `${b.from}〜${b.to}点 ${b.count}人`).join("、"));
+    body.style.setProperty("--dist-h", `${dist.offsetHeight}px`);
+  }
+  addEventListener("resize", () => { if (dist.isConnected) paint(); });
+  function closeDist(back) {
+    if (!on) return;
+    const t = on.tile, y = t.getBoundingClientRect().top; t.setAttribute("aria-pressed", "false"); on = null; dist.hidden = true; body.style.removeProperty("--dist-h");
+    if (back && t.isConnected) { scrollBy({top: t.getBoundingClientRect().top - y, behavior: "instant"}); t.focus({preventScroll: true}); }
+  }
+  dist.addEventListener("keydown", e => { if (e.key === "Escape") closeDist(true); });
+  body.addEventListener("keydown", e => { if (e.key === "Escape") closeDist(true); });
+  function openDist(tile, cell, info) {
+    if (on && on.tile === tile) { closeDist(true); return; }
+    const y = tile.getBoundingClientRect().top; if (on) on.tile.setAttribute("aria-pressed", "false");
+    on = {tile, cell}; tile.setAttribute("aria-pressed", "true"); dist.hidden = false; dist.innerHTML = "";
+    const l = document.createElement("div"), h = document.createElement("h3"), p1 = document.createElement("p"), p2 = document.createElement("p"), acts = document.createElement("div"), more = document.createElement("button"), x = document.createElement("button");
+    h.textContent = `${dispSub(cell.subject, cell.book)}｜${cellBase(cell)}`;
+    p1.append(`送った ${cell.n}人の平均 `); const b1 = document.createElement("b"); b1.textContent = `${fmt(cell.mean)}点`; p1.append(b1, `・中央値 ${fmt(cell.median)}点`);
+    p2.append(info.kouhyou ? "全国の平均 " : "本番換算 "); const b2 = document.createElement("b"); b2.textContent = (info.kouhyou ? "" : "約") + info.text + "点"; p2.append(b2, info.h === null ? "" : `・偏差値 ${info.h}`);
+    l.append(h, p1, p2);
+    const mine = myFirstScore(cell), rk = mine === null ? null : myRank(cell, mine);
+    if (rk) { const p3 = document.createElement("p"), b3 = document.createElement("b"); b3.textContent = `${rk.rank}位`; p3.append(`あなた（${mine}点）${rk.n}人中 `, b3, `・上位${rk.top}%`); l.append(p3); }
+    acts.className = "acts"; more.type = x.type = "button"; more.className = x.className = "link"; more.textContent = "ランキングを見る"; x.textContent = "閉じる";
+    more.addEventListener("click", () => openDetail(cell.key)); x.addEventListener("click", () => closeDist(true));
+    acts.append(more, x); l.append(acts); dist.append(l, canvas); paint();
+    // 押したマスを同じ場所に保つ。分布に隠れるときは、見える所まで下げる
+    const now = tile.getBoundingClientRect().top, low = (parseFloat(getComputedStyle(dist).top) || 0) + dist.offsetHeight + 48;
+    scrollBy({top: now - Math.max(y, low), behavior: "instant"});
+  }
+  // マス1つ。分布のある回（key）はボタンにする
+  const mass = (text, v, h, cls, key, name, kouhyou) => {
+    const p = h ? Math.round(h(v)) : null, ht = p === null ? null : p < 20 ? "20未満" : p > 80 ? "80超" : String(p), c = td("", cls || ""), cell = key && CELLS.find(x => x.key === key), t = document.createElement(cell ? "button" : "div");
+    t.className = "tile" + (p === null ? "" : " g" + Math.max(0, Math.min(8, Math.round((h(v) - 30) / 5)))); t.textContent = text; if (h) t.append(small(ht));
+    if (cell) { t.type = "button"; t.setAttribute("aria-pressed", "false"); t.title = "この回の分布を見る"; t.setAttribute("aria-label", `${name} ${text}点${ht ? "、偏差値" + ht : ""}。分布を見る`); t.addEventListener("click", () => openDist(t, cell, {text, h: ht, kouhyou})); }
+    c.append(t); c.tile = t; return c;
+  };
   function draw() {
     const now = GOUKEI[GOUKEI.course], sha = now.shakai.split(","), subs = ["英語R", "英語L", "数学IA", "数学IIBC", "国語", "情報I", ...now.rika.split(","), ...sha];
     const rows = goukeiRows(subs), wrap = document.createElement("div"), t = document.createElement("table"), head = document.createElement("tr"); wrap.className = "tablewrap mtx";
-    body.innerHTML = "";
+    closeDist(false); body.innerHTML = "";
     if (!rows.length) { const p = document.createElement("p"); p.className = "note"; p.textContent = "この組み合わせで、全科目の予想がそろった回は、まだありません。"; body.append(p); return; }
     const {each: H, total: HT} = monosashi(subs, rows);
-    const lg = document.createElement("p"); lg.className = "goukei-legend"; lg.append("マスの下の数字は、2021〜2026年の過去問の中での偏差値。高いほど、平均点が高い回です。色：");
+    const lg = document.createElement("p"); lg.className = "goukei-legend"; lg.append("マスの下の数字は、2021〜2026年の過去問の中での偏差値。高いほど、平均点が高い回です。科目のマスを押すと、その回の点数分布が出ます。色：");
     const bar = document.createElement("span"); bar.className = "bar"; ["30以下", "35", "40", "45", "50", "55", "60", "65", "70以上"].forEach((x, i) => { const e = document.createElement("span"); e.className = "g" + i; e.textContent = x; bar.append(e); }); lg.append(bar);
     head.append(th("問題集"), th("合計"), ...subs.map(x => th(GNAME[x] || x))); t.append(head);
     const pr = new Date() < BUY_UNTIL; if (pr) head.append(th("", "buyhead")); if (rows.some(r => buyPack(r.book))) $("buyNote").hidden = false;
@@ -939,25 +1011,25 @@ function goukeiCard() {
       kugiri("予想問題集ごとの平均（本番換算）");
       l.forEach(r => {
         const tr = document.createElement("tr"); tr.append(td(r.book), r.total === null ? td("—", "goukei") : mass("約" + Math.round(r.total), r.total, HT, "goukei"));
-        r.v.forEach((x, i) => { if (!x) { tr.append(td("—")); return; } const c = mass(x.m.toFixed(1), x.m, H[i]); c.append(small(x.n + "回")); tr.append(c); });
+        r.v.forEach((x, i) => { if (!x) { tr.append(td("—")); return; } const c = mass(x.m.toFixed(1), x.m, H[i]); c.tile.append(small(x.n + "回")); tr.append(c); });
         if (pr) { const c = document.createElement("td"), bk = CONFIG.books.find(x => x.name === r.book), b = bk && bookPage(bk.id); c.className = "buycell"; if (b) c.append(buyLink(b)); tr.append(c); } t.append(tr);
       });
     };
     rows.forEach(r => {
       if (shelfOf(r) !== shelf) { shelf = shelfOf(r); if (!done && shelf !== "パック" && !/^過去問/.test(shelf)) matome(); kugiri(shelf + (/^過去問/.test(shelf) ? "" : "（本番換算の平均点）")); }
-      const tr = document.createElement("tr"), g = mass((r.pm === null ? "" : "約") + Math.round(r.total), r.total, HT, "goukei"); g.append(small(r.pm === null ? "公表" : "±" + Math.round(r.pm)));
+      const tr = document.createElement("tr"), g = mass((r.pm === null ? "" : "約") + Math.round(r.total), r.total, HT, "goukei"); g.tile.append(small(r.pm === null ? "公表" : "±" + Math.round(r.pm)));
       const nm = td(r.book); if (r.round !== null) { const n = document.createElement("span"); n.style.whiteSpace = "nowrap"; n.textContent = `第${r.round}回`; nm.append(" ", n); }
       tr.append(nm, g);
       r.v.forEach((v, i) => {
-        const s = subs[i], c = mass(v.length === 1 ? v[0].toFixed(1) : String(Math.round(v[0])), v[0], H[i]);
-        if (r.old) { const o = s === "情報I" ? "※" : s === "数学IIBC" ? "IIB" : SHAKAI_OLD[s]; if (o) c.append(small(o === "政治・経済" ? "政経" : o)); }
+        const s = subs[i], c = mass(v.length === 1 ? v[0].toFixed(1) : String(Math.round(v[0])), v[0], H[i], "", r.keys[i], `${r.book}${r.round === null ? "" : ` 第${r.round}回`} ${GNAME[s] || s}`, v.length === 1);
+        if (r.old) { const o = s === "情報I" ? "※" : s === "数学IIBC" ? "IIB" : SHAKAI_OLD[s]; if (o) c.tile.append(small(o === "政治・経済" ? "政経" : o)); }
         tr.append(c);
       });
       if (pr) { const c = document.createElement("td"), b = buyPack(r.book); c.className = "buycell"; if (b) c.append(buyLink(b)); tr.append(c); }
       t.append(tr);
     });
     if (!done) matome();
-    wrap.append(t); body.append(lg, wrap);
+    wrap.append(t); body.append(lg, dist, wrap);
     const q = document.createElement("p"); q.className = "note"; q.style.marginTop = "16px"; q.textContent = "偏差値は、2021〜2026年の本試験・追試験の平均点を、科目ごとにくらべたものです。パック・予想問題集・模試は、その中に置いたときの偏差値です。50なら、6年分の過去問の平均と同じくらいの点が出る回です。情報Iは過去問が4回しかないので、散らばりは、ほかの科目の過去問も合わせて見積もっています。「予想問題集ごとの平均」は、解いた人数に関わらず、どの回も同じ重みで平均しています。マスの「○回」は、予想の出ている回の数です。"; body.append(q);
     if (rows.some(r => r.old)) { const p = document.createElement("p"); p.className = "note"; p.style.marginTop = "16px"; p.textContent = "※ 2021〜2024年の共通テストには情報がありません。2025年と2026年の平均を入れています（本試験には本試験、追試験には追試験の平均）。社会は、小さく科目名を出した旧課程の科目です。得点調整のあった科目（2021年の物理・化学、2023年の化学・生物など）は、調整する前の点の予想です。"; body.append(p); }
   }
