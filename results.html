@@ -127,9 +127,10 @@
   <p>同じ年の科目は、そろって高め、またはそろって低めに外れることがあります。19点は、その分を足した物です。2021〜2024年には情報Iが無いので、2025・2026年の平均を入れ、「※」を付けました。小数のある数字は、公表された平均点です。</p>
 
   <h3>偏差値と色</h3>
-  <p>ここでの偏差値は、受験生の偏差値ではなく、回の偏差値です。2021〜2026年の本試験と追試験の中で、平均点がどのくらい高いかを表します。高いほど、点が出やすい回です。50くらいが緑で、低いほど黄、赤、高いほど紫になります。追試験と、得点調整のあった本試験は、平均点に予想を使います。</p>
-  <p class="k-eq">偏差値 ＝ 50 ＋ 10 ×（その回の平均点 − 過去問の平均）÷ 過去問の標準偏差</p>
-  <figure><div class="kz" id="kz5"></div><figcaption>図2　過去問の中での位置。<span id="kz5m"></span></figcaption></figure>
+  <p>ここでの偏差値は、受験生の偏差値ではなく、回の偏差値です。2021〜2026年の本試験6回の中で、平均点がどのくらい高いかを表します。追試験は、くらべる相手に入れていません。極端に難しい1回（2022年の追試験の数学IAなど）に、全体が引っぱられるためです。高いほど、点が出やすい回です。50くらいが緑で、低いほど黄、赤、高いほど紫になります。得点調整のあった本試験は、平均点に予想を使います。</p>
+  <p class="k-eq">偏差値 ＝ 50 ＋ 10 ×（その回の平均点 − 本試験の平均）÷ 本試験の標準偏差</p>
+  <p>本試験は1科目6回しかないので、標準偏差は、ほかの科目の本試験も合わせて見積もっています。</p>
+  <figure><div class="kz" id="kz5"></div><figcaption>図2　本試験の中での位置。<span id="kz5m"></span></figcaption></figure>
   <p>情報Iは過去問が4回しか無いので、標準偏差は、ほかの科目の過去問も使って決めます。予想問題集ごとの平均は、解いた人数に関わらず、どの回も同じ重みで平均します。</p>
 
   <p>過去問には、時間を延ばして解いた人の点も混ざります。解いた日も推定です。ここにあるのは予想なので、本番の平均点がこのとおりになるとは限りません。</p>
@@ -305,7 +306,7 @@
 <script src="kakomon/kakomon-adjust.js?v=20261123a"></script>
 <script src="honban-yosou.js?v=20261228a"></script>
 <script src="books-data.js?v=7095476b"></script>
-<script src="keisan.js?v=20261228c"></script>
+<script src="keisan.js?v=20261228d"></script>
 <script>
 let STATS = null, CELLS = [], MINE = [], showAll = false;
 const $ = id => document.getElementById(id);
@@ -943,19 +944,23 @@ function goukeiRows(subs) {
   });
   return out.sort(byCellOrder);
 }
-// 偏差値：2021〜2026年の本試験・追試験（12回）の平均点の中で、その回がどのあたりか（科目ごと）。どの科目も、どの問題集も、同じ12回とくらべる（2026-12-28 本人）
-// 2024年までの社会は旧課程の科目でくらべる。5回に満たない科目（情報I は4回）は、散らばりだけ、ほかの科目の過去問の散らばり（4回分の重み）と合わせて見積もる
-const KAKO = /^202[1-6](本試|追試|第[12]日程)$/;
+// 偏差値：2021〜2026年の本試験（6回）の平均点の中で、その回がどのあたりか（科目ごと）。どの科目も、どの問題集も、同じ6回とくらべる
+// 追試験は入れない（2026-12-28 本人。2022追試の1回だけで、数学IAの散らばりが大きく広がるため）
+// 2024年までの社会は旧課程の科目でくらべる。6回（情報I は2回）では散らばりが決まりにくいので、どの科目も、全科目の本試験の散らばり（4回分の重み）と合わせて見積もる
+const KAKO = /^202[1-6](本試|第1日程)$/;
 const gMax = s => s === "国語" ? 200 : /基礎$/.test(s) ? 50 : 100;
 const heikin = l => l.reduce((a, x) => a + x, 0) / l.length, bunsan = l => { const m = heikin(l); return l.reduce((a, x) => a + (x - m) ** 2, 0) / l.length; };
+function kijun() {   // 科目ごとの、くらべる平均点 m と散らばり sd（どちらも点）
+  const by = {}, name = {}, out = {}; Object.entries(SHAKAI_OLD).forEach(([n, o]) => { name[o] = n; });
+  Object.entries((window.HONBAN_YOSOU || {}).cells || {}).forEach(([k, v]) => { const [s0, b] = k.split("|"); if (!KAKO.test(b)) return; const s = /^202[1-4]/.test(b) && name[s0] || s0; (by[s] = by[s] || []).push(v[0] / gMax(s)); });
+  const many = Object.values(by).filter(l => l.length >= 5), all = many.reduce((a, l) => a + l.length, 0); if (!all) return out;
+  const v0 = many.reduce((a, l) => a + bunsan(l) * l.length, 0) / all;
+  Object.entries(by).forEach(([s, l]) => { if (l.length >= 2) out[s] = {m: heikin(l) * gMax(s), sd: Math.sqrt((bunsan(l) * l.length + v0 * 4) / (l.length + 4)) * gMax(s), n: l.length}; });
+  return out;
+}
 function monosashi(subs, rows) {
-  const by = {}, name = {}; Object.entries(SHAKAI_OLD).forEach(([n, o]) => { name[o] = n; });
-  Object.entries(HONBAN_YOSOU.cells).forEach(([k, v]) => { const [s0, b] = k.split("|"); if (!KAKO.test(b)) return; const s = /^202[1-4]/.test(b) && name[s0] || s0; (by[s] = by[s] || []).push(v[0] / gMax(s)); });
-  const many = Object.values(by).filter(l => l.length >= 5), all = many.reduce((a, l) => a + l.length, 0), v0 = all ? many.reduce((a, l) => a + bunsan(l) * l.length, 0) / all : null;
-  const f = (m, v) => v > 0 ? x => 50 + 10 * (x - m) / Math.sqrt(v) : null;
-  const one = s => { const l = by[s]; return !l || l.length < 2 || v0 === null ? null : f(heikin(l) * gMax(s), (l.length >= 5 ? bunsan(l) : (bunsan(l) * l.length + v0 * 4) / (l.length + 4)) * gMax(s) ** 2); };
-  const t = rows.filter(r => KAKO.test(r.book)).map(r => r.total);
-  return {each: subs.map(one), total: t.length >= 5 ? f(heikin(t), bunsan(t)) : null};
+  const K = kijun(), f = (m, sd) => sd > 0 ? x => 50 + 10 * (x - m) / sd : null, t = rows.filter(r => KAKO.test(r.book)).map(r => r.total);
+  return {each: subs.map(s => K[s] ? f(K[s].m, K[s].sd) : null), total: t.length >= 5 ? f(heikin(t), Math.sqrt(bunsan(t))) : null};
 }
 const SHUPPAN = ["駿台 実戦問題集（青本）", "河合 共通テスト総合問題集（黒本）", "Z会 実戦模試（緑本）", "代ゼミ 実戦問題集（白本）"];
 // 予想問題集ごとの平均：解いた人数に関わらず、どの回も同じ重みで平均する
@@ -1032,7 +1037,7 @@ function goukeiCard() {
     closeDist(false); body.innerHTML = "";
     if (!rows.length) { const p = document.createElement("p"); p.className = "note"; p.textContent = "この組み合わせで、全科目の予想がそろった回は、まだありません。"; body.append(p); return; }
     const {each: H, total: HT} = monosashi(subs, rows);
-    const lg = document.createElement("p"); lg.className = "goukei-legend"; lg.append("マスの下の数字は、2021〜2026年の過去問の中での偏差値。高いほど、平均点が高い回です。科目のマスを押すと、その回の点数分布が出ます。色：");
+    const lg = document.createElement("p"); lg.className = "goukei-legend"; lg.append("マスの下の数字は、2021〜2026年の本試験の中での偏差値。高いほど、平均点が高い回です。科目のマスを押すと、その回の点数分布が出ます。色：");
     const bar = document.createElement("span"); bar.className = "bar"; ["30以下", "35", "40", "45", "50", "55", "60", "65", "70以上"].forEach((x, i) => { const e = document.createElement("span"); e.className = "g" + i; e.textContent = x; bar.append(e); }); lg.append(bar);
     head.append(th("問題集"), th("合計"), ...subs.map(x => th(GNAME[x] || x))); t.append(head);
     const pr = new Date() < BUY_UNTIL; if (pr) head.append(th("", "buyhead")); if (rows.some(r => buyPack(r.book))) $("buyNote").hidden = false;
@@ -1062,7 +1067,7 @@ function goukeiCard() {
     });
     if (!done) matome();
     wrap.append(t); body.append(lg, dist, wrap);
-    const q = document.createElement("p"); q.className = "note"; q.style.marginTop = "16px"; q.textContent = "偏差値は、2021〜2026年の本試験・追試験の平均点を、科目ごとにくらべたものです。パック・予想問題集・模試は、その中に置いたときの偏差値です。50なら、6年分の過去問の平均と同じくらいの点が出る回です。情報Iは過去問が4回しかないので、散らばりは、ほかの科目の過去問も合わせて見積もっています。「予想問題集ごとの平均」は、解いた人数に関わらず、どの回も同じ重みで平均しています。マスの「○回」は、予想の出ている回の数です。"; body.append(q);
+    const q = document.createElement("p"); q.className = "note"; q.style.marginTop = "16px"; q.textContent = "偏差値は、2021〜2026年の本試験の平均点を、科目ごとにくらべたものです。追試験・パック・予想問題集・模試は、その中に置いたときの偏差値です。50なら、6年分の本試験の平均と同じくらいの点が出る回です。本試験は6回（情報Iは2回）しかないので、散らばりは、ほかの科目の本試験も合わせて見積もっています。「予想問題集ごとの平均」は、解いた人数に関わらず、どの回も同じ重みで平均しています。マスの「○回」は、予想の出ている回の数です。"; body.append(q);
     if (rows.some(r => r.old)) { const p = document.createElement("p"); p.className = "note"; p.style.marginTop = "16px"; p.textContent = "※ 2021〜2024年の共通テストには情報がありません。2025年と2026年の平均を入れています（本試験には本試験、追試験には追試験の平均）。社会は、小さく科目名を出した旧課程の科目です。得点調整のあった科目（2021年の物理・化学、2023年の化学・生物など）は、調整する前の点の予想です。"; body.append(p); }
   }
   pick(); draw(); box.append(seg, sels, body);

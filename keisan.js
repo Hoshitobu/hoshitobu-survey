@@ -84,15 +84,15 @@
   function zu5() {
     var c = (window.HONBAN_YOSOU || {}).cells || {}, P = [], B = [["駿台 実戦問題集（青本）", "青本"], ["河合 共通テスト総合問題集（黒本）", "黒本"], ["Z会 実戦模試（緑本）", "緑本"], ["代ゼミ 実戦問題集（白本）", "白本"]];
     Object.keys(c).forEach(function (k) { var a = k.split("|"); if (a[0] === "数学IA" && KAKO.test(a[1])) P.push([c[k][0], a[1]]); });
-    if (P.length < 5) return; var v = P.map(function (x) { return x[0]; }), m = heikin(v), sd = Math.sqrt(bunsan(v));
+    if (P.length < 5) return; var v = P.map(function (x) { return x[0]; }), k0 = kijun()["数学IA"]; if (!k0) return; var m = k0.m, sd = k0.sd;
     B = B.map(function (b) { var l = Object.keys(c).filter(function (k) { return k.indexOf("数学IA|" + b[0] + "|") === 0; }).map(function (k) { return c[k][0]; }); return l.length ? [heikin(l), b[1]] : null; }).filter(Boolean).sort(function (a, b) { return a[0] - b[0]; });
-    var g = zu("kz5", 126 + B.length * 24, "数学IAの過去問" + P.length + "回の平均点と、予想問題集の平均点を、同じ目盛りに置いた図"); if (!g) return;
+    var g = zu("kz5", 126 + B.length * 24, "数学IAの本試験" + P.length + "回の平均点と、予想問題集の平均点を、同じ目盛りに置いた図"); if (!g) return;
     var L = 46, R = g.W - 14, lo = Math.min(m - 2.6 * sd, Math.min.apply(0, v) - 1), hi = Math.max(m + 2.3 * sd, Math.max.apply(0, v) + 1), X = function (x) { return L + (x - lo) / (hi - lo) * (R - L); }, H0 = 96 + B.length * 24;
     [30, 40, 50, 60, 70].forEach(function (h) { var x = m + (h - 50) / 10 * sd; if (x < lo || x > hi) return; g.add("line", {x1: X(x), x2: X(x), y1: 24, y2: H0, class: h === 50 ? "k-dg" : "k-gr"}); g.add("text", {x: X(x), y: 16, "text-anchor": "middle", class: h === 50 ? "k-b" : "k-s"}, h === 50 ? "偏差値50" : h); g.add("text", {x: X(x), y: H0 + 18, "text-anchor": "middle", class: "k-s"}, r1(x) + "点"); });
-    g.add("text", {x: 0, y: 56, class: "k-b"}, "過去問"); var used = [];
+    g.add("text", {x: 0, y: 56, class: "k-b"}, "本試験"); var used = [];
     P.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (p) { var n = used.filter(function (u) { return Math.abs(X(u) - X(p[0])) < 9; }).length % 3; used.push(p[0]); var o = g.add("circle", {cx: X(p[0]), cy: 52 + [0, -11, 11][n], r: 4.5, class: "k-pt"}); o.append(E("title", {}, p[1] + "　" + p[0] + "点")); });
     B.forEach(function (b, i) { var y = 92 + i * 24, x = Math.max(L, Math.min(R, X(b[0]))), left = x > R - 100; g.add("text", {x: 0, y: y + 4, class: "k-b"}, b[1]); g.add("circle", {cx: x, cy: y, r: 5.5, class: "k-kpt"}); g.add("text", {x: x + (left ? -11 : 11), y: y + 4, "text-anchor": left ? "end" : "start"}, r1(b[0]) + "点 → " + Math.round(50 + 10 * (b[0] - m) / sd)); });
-    var t = document.getElementById("kz5m"); if (t) t.textContent = "数学IAの過去問" + P.length + "回は、平均 " + r1(m) + "点、標準偏差 " + r1(sd) + "点です。";
+    var t = document.getElementById("kz5m"); if (t) t.textContent = "数学IAの本試験" + P.length + "回は、平均 " + r1(m) + "点です。標準偏差は " + r1(sd) + "点と見積もっています。";
   }
 
   var w0 = 0;
