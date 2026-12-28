@@ -163,7 +163,7 @@
       <p class="kk-faint kk-ownnote" id="kk-ownnote" hidden>自分で足した問題集です。記録はこの端末だけに残ります。<button type="button" class="kk-linkbtn" id="kk-owndel">この問題集を一覧から外す</button></p>
     </div>
     <div class="kk-hero-actions">
-      <button type="button" class="kk-btn kk-btn-primary" id="kk-view" hidden>新しい画面で解く</button>
+      <button type="button" class="kk-btn kk-btn-primary" id="kk-view" hidden>画面で解く</button>
       <a class="kk-btn kk-btn-secondary" id="kk-pdf-q" href="#" target="_blank" rel="noopener" hidden>問題（PDF）</a>
       <a class="kk-btn kk-btn-secondary" id="kk-pdf-a" href="#" target="_blank" rel="noopener" hidden>正解（PDF）</a>
       <a class="kk-btn kk-btn-secondary" id="kk-pdf-au" href="#" hidden>音声（Internet Archive）</a>
@@ -198,9 +198,9 @@
       <div class="kk-eyebrow"><span class="kk-step" data-n="ox"></span><h3>自己採点</h3><span class="kk-aside" id="kk-oxcount"></span></div>
       <div class="kk-openbar" id="kk-openbar" hidden></div>
       <div class="kk-newview" id="kk-newview" hidden>
-        <p><b>ここは旧ページです</b>問題を見ながら解いて、採点と復習までできる、新しい画面があります。</p>
-        <button type="button" class="kk-btn kk-btn-primary" id="kk-view3">新しい画面で解く →</button>
-        <p class="kk-faint">紙で解いた回の自己採点・成績表・これまでの記録は、このページで今までどおり使えます。</p>
+        <p><b>ここは、紙で解いた人のためのページです</b>問題を見ながら解いて、採点と復習までできる画面もあります。</p>
+        <button type="button" class="kk-btn kk-btn-primary" id="kk-view3">画面で解く →</button>
+        
       </div>
       <p class="kk-muted" id="kk-oxnote"></p>
       <details class="kk-ai" id="kk-ai">
@@ -463,7 +463,8 @@
       const PDF = WB ? null : (window.KAKOMON_PDF || {})[E.id] || null;
       const NOQ = !WB && window.KAKOMON_NO_MONDAI && window.KAKOMON_NO_MONDAI.ids.indexOf(E.id) >= 0 ? window.KAKOMON_NO_MONDAI.text : "";   // 自主的に置かない問題（2021〜2023 の国語）
       const pdfUrl = u => !u ? "" : /^https?:/.test(u) ? u : "kakomon/" + u;
-      [["#kk-pdf-q", PDF && PDF.mondai], ["#kk-pdf-a", PDF && PDF.seikai]].forEach(([sel, u]) => {
+      const MS = PDF && PDF.mself;   // 2024〜 のうち、第三者の出典が無い回は、問題だけこのサイトの中にも置いてある（2026-12-29）
+      [["#kk-pdf-q", MS || PDF && PDF.mondai], ["#kk-pdf-a", PDF && PDF.seikai]].forEach(([sel, u]) => {
         const a = q(sel); a.hidden = !u; if (u) a.href = pdfUrl(u);
       });
       const ARC = !!(PDF && PDF.host === "archive");   // センターのサイトから消えた国語・英語は、Internet Archive に残る当時のファイル
@@ -478,12 +479,12 @@
       if (PDF && PDF.audio) { const a = q("#kk-pdf-au"); if (AUX) { a.target = "_blank"; a.rel = "noopener"; } else { a.removeAttribute("target"); a.href = "oto.html?id=" + encodeURIComponent(E.id); } }
       q("#kk-pdf-au").textContent = DNC && AUX ? "音声（センター）↗" : DNC || SELF ? "音声だけを聞く" : "音声（Internet Archive）";
       q("#kk-pdf-sc").textContent = SELF ? "スクリプト（PDF）" : "スクリプト（Internet Archive）";
-      q("#kk-pdf-q").textContent = PDF && PDF.host === "dnc" ? "問題（PDF・センター）↗" : ARC ? "問題PDF（Internet Archive）" : "問題（PDF）";
+      q("#kk-pdf-q").textContent = PDF && PDF.host === "dnc" && !MS ? "問題（PDF・センター）↗" : ARC ? "問題PDF（Internet Archive）" : "問題（PDF）";
       q("#kk-pdf-a").textContent = PDF && PDF.host === "dnc" ? "正解（PDF・センター）↗" : ARC ? "正解PDF（Internet Archive）" : "正解（PDF）";
       q("#kk-dnc").hidden = WB || !!NOQ || !!(PDF && PDF.mondai);   // 予想問題集は手元の問題集で解く。PDF があればそちらを出す
       // 正解 PDF（自己採点の欄で見る用）。同じサイトの PDF とセンターの PDF は、frame に埋めこめることを確かめてある（X-Frame-Options・frame-ancestors なし）。Internet Archive などは、リンクだけ
       ANSPDF = PDF && PDF.seikai ? {url: pdfUrl(PDF.seikai), embed: PDF.host === "dnc" || PDF.host === "self"} : null;
-      VPDF = PDF && PDF.mondai && (PDF.host === "self" || PDF.host === "dnc") && E.sid !== "kokugo" && !/kokugo/.test(E.id) ? {url: pdfUrl(PDF.mondai), host: PDF.host} : null;
+      VPDF = PDF && PDF.mondai && (PDF.host === "self" || PDF.host === "dnc") && E.sid !== "kokugo" && !/kokugo/.test(E.id) ? MS ? {url: pdfUrl(MS), host: "self"} : {url: pdfUrl(PDF.mondai), host: PDF.host} : null;
       viewButtons();
       drawPaperMemo(q("#kk-memoall"));
       if (!WB) startAnswers(E.id);
@@ -503,6 +504,8 @@
         : NOQ ? NOQ
         : PDF && PDF.host === "self"
         ? `出典：大学入試センター「令和${E.year - 2018}年度 大学入学共通テスト ${E.year === 2021 ? (E.kind === "本試験" ? "本試験（第1日程）" : "追試験（第2日程）") : E.kind} ${E.label.replace(/（旧課程）$/, "")}」問題・正解。センターのサイトから消えた年度の問題を、センターの許諾を得て掲載しています。`
+        : MS
+        ? `出典：大学入試センター「令和${E.year - 2018}年度 大学入学共通テスト ${E.kind} ${E.label.replace(/（旧課程）$/, "")}」問題${PDF.audio ? "・音声問題" : ""}。正解のボタンは、大学入試センターのサイトの PDF を開きます。`
         : ARC
         ? "Internet Archive に保存された、大学入試センターの当時のファイルが開きます" + (PDF.audio || PDF.script ? "（問題・正解・リスニングの音声とスクリプト）。" : "（問題・正解）。")
         : PDF && PDF.mondai
@@ -554,7 +557,7 @@
                 : y >= 6 ? "今日はたくさん解いてもらっています！ありがとうございます！"
                 : y >= 1 ? "今日も解いてくれている人がいます。コツコツ、ありがとうございます！" : "";
             }
-            q("#kk-thanks").innerHTML = `このサイトで解いてくれた人は <b>${Number(n).toLocaleString("ja-JP")}人</b> になりました。ありがとうございます！！<br>` +
+            q("#kk-thanks").innerHTML = (n ? `このサイトで点数を送ってくれた人は、全部の科目を合わせて <b>${Number(n).toLocaleString("ja-JP")}人</b> になりました。ありがとうございます！！<br>` : "") +
               (line ? line + (tier ? tier : "") + "<br>" : "") + `解説動画も、順次投稿していきます。` +
               `<div class="kk-share"><span class="kk-faint">友達にも教えてあげてください：</span>` +
               `<a class="kk-btn kk-btn-secondary" href="https://line.me/R/share?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">LINEで送る</a>` +
@@ -563,9 +566,9 @@
             cp.onclick = () => (navigator.clipboard ? navigator.clipboard.writeText(msg) : Promise.reject()).then(
               () => { cp.textContent = "コピーしました"; }, () => { window.prompt("この文面をコピーしてください", msg); });
           };
-          draw(T.solved, null);
+          draw(null, null);   // 人数は集計を読めてから出す（前は、読みこむまで仮の30人を出していた）
           const L = window.HoshitobuLink;
-          if (L && L.stats) L.stats().then(st => draw(Number.isInteger(st.respondents) ? st.respondents : T.solved, st.activity)).catch(() => {});
+          if (L && L.stats) L.stats().then(st => draw(Number.isInteger(st.respondents) ? st.respondents : null, st.activity)).catch(() => {});
         }
       }
       {
@@ -1697,7 +1700,7 @@
       // scores（一人ずつの点数）か stats（人数・平均・標準偏差だけ）のどちらかで受け取る
       if (!PEERS.scores && !PEERS.stats) { sub.textContent = PEERS.empty || "この年度は対象外です"; return; }
       const xs = PEERS.scores || [];
-      const n = PEERS.stats ? PEERS.stats.n : xs.length, minN = PEERS.minN || 2;
+      const n = PEERS.stats ? PEERS.stats.n : xs.length, minN = Math.max(3, PEERS.minN || 3);
       if (n < minN) { sub.textContent = (PEERS.fewText ? PEERS.fewText(n) : `記録 ${n}人`) + `（${minN}人から）`; return; }
       const m = PEERS.stats ? PEERS.stats.mean : xs.reduce((a, x) => a + x, 0) / n;
       const sd = PEERS.stats ? PEERS.stats.sd : Math.sqrt(xs.reduce((a, x) => a + (x - m) ** 2, 0) / n);
@@ -2450,7 +2453,10 @@
     }
     ["#kk-view", "#kk-view2", "#kk-view3"].forEach(s => q(s).addEventListener("click", viewOpen));
     // 開いた直後（まだ最初の試験を読み込んでいないとき）に呼ばれても、描き直しは読み込みのあとにまかせる
-    return {reload: () => Promise.resolve(host.loadHistory()).then(h => { H = normAll(h); if (E) drawAll(); }), current: () => E && E.id, refreshWB};
+    return {reload: () => Promise.resolve(host.loadHistory()).then(h => { H = normAll(h); if (E) drawAll(); }), current: () => E && E.id, refreshWB,
+      // 「始める」から、その回の問題を見ながら解く画面を開く。開けない回は false（呼んだ側が、下の時計へ送る）
+      canView: id => { const p = (window.KAKOMON_PDF || {})[id]; return !!(p && (p.mself || p.mondai && (p.host === "self" || p.host === "dnc"))) && !/kokugo/.test(id) && "inert" in HTMLElement.prototype; },
+      start: async id => { if (!E || E.id !== id) loadExam(id); if (!VPDF) return false; await viewOpen(); return !!VIEW; }};
   }
 
   window.Kakomon = {mount, workbookExam};

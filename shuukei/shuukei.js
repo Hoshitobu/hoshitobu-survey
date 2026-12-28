@@ -612,7 +612,7 @@ function renderMine() {
 const yosouOf = r => (window.HONBAN_YOSOU && HONBAN_YOSOU.cells[r.key]) || null;
 function yosouTd(r) {
   const y = yosouOf(r), el = td(y ? (y.length > 1 ? `約${y[0]}` : fmt(y[0])) : null, "num yosou");
-  if (y) { const s = document.createElement("small"); s.textContent = y.length > 1 ? `±${y[1]}` : "公表"; el.append(s); }
+  if (y) { const s = document.createElement("small"); s.textContent = y.length > 1 ? `±${y[1]}` : "公表"; el.append(s); if (y.length > 1 && fewOf(r.key)) { el.classList.add("sanko"); el.append(sankoTag()); } }
   return el;
 }
 // 購入リンク。予想問題集は、その科目の表で最初に出る回（ふつうは第1回）にだけ、予想問題集のページ（books.html）へ送る（2026-12-28 本人）。パックは市販の物にだけ、Amazon の紹介リンクを付ける。本番の2日め（1/17）からは出さない（books.js と同じ）
@@ -681,7 +681,7 @@ function table(rows, firstCols, view, withYosou) {
     if (view === "bands") r.bands.forEach(b => tr.append(td(fmt(b.mean), "num")));
     else if (view === "grades") gradeLabels().forEach(g => { const x = (r.grades || []).find(v => v.grade === g); tr.append(td(fmt(x ? x.mean : null), "num")); });
     else {
-      tr.append(td(r.n, "num"), td(fmt(r.mean), "num"), td(fmt(r.median), "num"));
+      tr.append(td(r.n, "num"), td(fmt(r.mean), "num"), td(fmt(r.median), "num")); if (r.n !== null && r.n < 5) [...tr.children].slice(-2).forEach(c => c.classList.add("sanko"));
       if (yosou) tr.append(yosouTd(r));
       if (buy.size) { const c = document.createElement("td"); c.className = "buycell"; if (buy.has(r)) c.append(buyLink(buy.get(r))); tr.append(c); }
     }
@@ -788,6 +788,8 @@ function monosashi(subs, rows) {
   return {each: subs.map(s => K[s] ? f(K[s].m, K[s].sd) : null), total: t.length >= 5 ? f(heikin(t), Math.sqrt(bunsan(t))) : null};
 }
 // 回の平均点の高さは5段階で出す（2026-12-29 持ち主「偏差値は5段階にするか」）。境は偏差値の 35・45・55・65
+// 5人未満の回は「参考」。予想の当たり外れを確かめたのは、5人以上が解いた本試験だけ（計算方法のページ）
+const fewOf = k => !!(INDEX && INDEX.few && INDEX.few.includes(k)), sankoTag = () => { const s = document.createElement("small"); s.className = "sanko-t"; s.textContent = "参考"; return s; };
 const GODAN = ["低い", "低め", "並", "高め", "高い"], godan = p => p < 35 ? 0 : p < 45 ? 1 : p < 55 ? 2 : p < 65 ? 3 : 4;
 const godanText = (h, v, pm) => { const a = godan(h(v - (pm || 0))), b = godan(h(v + (pm || 0))); return a === b ? GODAN[a] : `${GODAN[a]}〜${GODAN[b]}`; };
 const SHUPPAN = ["駿台 実戦問題集（青本）", "河合 共通テスト総合問題集（黒本）", "Z会 実戦模試（緑本）", "代ゼミ 実戦問題集（白本）"];
@@ -890,7 +892,7 @@ function goukeiCard() {
   // マス1つ。分布のある回（key）はボタンにする
   const mass = (text, v, h, cls, key, name, kouhyou, pm) => {
     const p = h ? h(v) : null, ht = p === null ? null : godanText(h, v, pm), c = td("", cls || ""), cell = key && pageOfSub(key.split("|")[0]), t = document.createElement(cell ? "button" : "div");
-    t.className = "tile"; if (p !== null) c.classList.add("g" + godan(p) * 2); t.textContent = text; if (h) t.append(small(ht));
+    t.className = "tile"; if (p !== null) c.classList.add("g" + godan(p) * 2); t.textContent = text; if (h) t.append(small(ht)); if (key && !kouhyou && fewOf(key)) { c.classList.add("sanko"); t.append(sankoTag()); }
     if (cell) { t.type = "button"; t.setAttribute("aria-pressed", "false"); t.title = "この回の分布を見る"; t.setAttribute("aria-label", `${name} ${text}点${ht ? "、平均点は" + ht : ""}。分布を見る`); t.addEventListener("click", () => openDist(t, key, {text, h: ht, kouhyou})); }
     c.append(t); c.tile = t; return c;
   };
@@ -900,7 +902,7 @@ function goukeiCard() {
     closeDist(false); body.innerHTML = "";
     if (!rows.length) { const p = document.createElement("p"); p.className = "note"; p.textContent = "この組み合わせで、全科目の予想がそろった回は、まだありません。"; body.append(p); return; }
     const {each: H, total: HT} = monosashi(subs, rows);
-    const lg = document.createElement("p"); lg.className = "goukei-legend"; lg.append("マスの下の字は、2021〜2026年の本試験6回とくらべた、平均点の高さです。「±」は、3回に2回ほど入る幅です。科目のマスを押すと、その回の点数分布が出ます。色：");
+    const lg = document.createElement("p"); lg.className = "goukei-legend"; lg.append("マスの下の字は、2021〜2026年の本試験6回とくらべた、平均点の高さです。「±」は、3回に2回ほど入る幅です。薄い色の「参考」は、解いた人が5人未満の回です。科目のマスを押すと、その回の点数分布が出ます。色：");
     const bar = document.createElement("span"); bar.className = "bar"; GODAN.forEach((x, i) => { const e = document.createElement("span"); e.className = "g" + i * 2; e.textContent = x; bar.append(e); }); lg.append(bar);
     head.append(th("問題集"), th("合計"), ...subs.map(x => th(GNAME[x] || x))); t.append(head);
     const pr = new Date() < BUY_UNTIL; if (pr) head.append(th("", "buyhead")); if (rows.some(r => buyPack(r.book))) $("buyNote").hidden = false;

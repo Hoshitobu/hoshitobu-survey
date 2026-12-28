@@ -25,6 +25,14 @@
   .kk-row { display: grid; grid-template-columns: var(--label) minmax(0, 1fr); column-gap: var(--gap); align-items: baseline; }
   /* お知らせは題の下（1画面目は題と1文から）。上に細い線、下は「時間を計って解く／点数を入れる」との間をあける */
   .kk-news { padding: 12px 0; border-top: 1px solid var(--line); margin: 0 0 28px; font-size: 15px; }
+  .go-btns { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 0; }
+  .go-btns[hidden] { display: none; }
+  .go-kami { margin: 18px 0 0; font-size: 15px; }
+  .kk-kami { padding: 40px 0 8px; border-top: 1px solid var(--line-strong); margin-top: 24px; scroll-margin-top: calc(var(--hdr-h, 0px) + 8px); }
+  .kk-kami h2 { font-size: 20px; margin: 0 0 6px; }
+  .kk-kami .note { margin: 0; }
+  body.is-quick .kk-kami { display: none; }
+  html.kk-running body:not(.is-quick) .kk-kami { display: none; }
   .kk-news-label { font-size: 14px; color: var(--faint); }
   .kk-news-body { color: var(--ink); }
   .kk-news small { color: var(--faint); font-size: 14px; margin-left: 12px; }
@@ -125,7 +133,7 @@
     <p class="kk-toall" id="kkToAll" hidden><a href="results.html">みんなの集計を見る →</a></p>
   </div>
   <div class="kk-news kk-row" role="note"><span class="kk-news-label">お知らせ</span>
-    <span class="kk-news-body">解説動画：数学IA（2022〜2026）、数学IIB・IIBC（2021〜2026）、化学・物理・生物（2024〜2026）。年ごとの通しで、大問ごとのチャプターつきです。<small><a href="videos.html">一覧を見る</a></small></span>
+    <span class="kk-news-body"><span id="newsVideo">解説動画があります。</span>年ごとの通しで、大問ごとのチャプターつきです。<small><a href="videos.html">一覧を見る</a></small></span>
   </div>
   <div class="kk-tabline"><div class="kk-viewtabs" role="tablist" id="viewTabs">
     <button type="button" role="tab" data-view="solve" aria-selected="true">時間を計って解く<small>（○×で採点）</small></button>
@@ -153,8 +161,12 @@
   <a class="act" data-k="video"><span class="a-t">解説を見る</span><span class="a-d">&nbsp;</span></a>
 </div></div></section>
 <section class="card" id="go"><h2>始める</h2>
-<p class="note">1 で選んだ年度と科目が、下の「解く過去問・問題集」に入っています。確かめて「開始」を押すと、時間を計り始めます。</p></section>
+<p class="note" id="goWhat">上で、年度と科目を選んでください。</p>
+<p class="go-btns" id="goBtns" hidden></p>
+<p class="go-kami"><a href="#kami">紙で解いた回の採点・予想問題集・これまでの記録 ↓</a></p></section>
 </div><!--/kk-entry-->
+  <div class="kk-kami" id="kami"><h2>紙で解いた人・予想問題集</h2>
+  <p class="note">紙で解いた回の自己採点、予想問題集の時計、成績表、これまでの記録は、ここから下で使えます。</p></div>
   <div id="kakomon"></div>
   <section id="quickPanel" hidden>
         <div class="qk-grid"><div data-score-grid></div></div>
@@ -271,8 +283,8 @@
 <script src="app-config.js?v=20261123a"></script>
 <script src="national-stats.js?v=20261123a"></script>
 <script src="kakomon/kakomon-data.js?v=20261228a"></script>
-<script src="kakomon/kakomon-series.js?v=20261123a"></script>
-<script src="kakomon/kakomon-pdf.js?v=20261225a"></script>
+<script src="kakomon/kakomon-series.js?v=20261229a"></script>
+<script src="kakomon/kakomon-pdf.js?v=20261229a"></script>
 <script src="kakomon/hoshitobu-link.js?v=20261229a"></script>
 <script src="kakomon/kakomon-adjust.js?v=20261123a"></script>
 <script src="score-grid.js?v=20261229b"></script>
@@ -280,7 +292,7 @@
 <script src="kaita.js?v=20261229a"></script>
 <script src="plan-store.js?v=20261228a"></script>
 <script src="social.js?v=20261202a"></script>
-<script src="kakomon/kakomon-core.js?v=20261229b"></script>
+<script src="kakomon/kakomon-core.js?v=20261229d"></script>
 <script src="pick-data.js?v=20261222b"></script>
 <script src="pick.js?v=20261222b"></script>
 <script>
@@ -463,6 +475,19 @@
   var EX = window.KAKOMON_EXAMS || [];
   function cur() { var id = window.KAKOMON.current && window.KAKOMON.current(); return EX.filter(function (x) { return x.id === id; })[0] || null; }
   function set(sel, v) { var el = root.querySelector(sel); if (!el) return; el.value = String(v); el.dispatchEvent(new Event("change", {bubbles: true})); }
+  // 「始める」：問題を画面に出せる回は、新しい画面へ直接飛ばす。出せない回（国語など）は、下の時計へ
+  var goWhat = document.getElementById("goWhat"), goBtns = document.getElementById("goBtns");
+  document.addEventListener("pk:change", function (ev) {
+    var d = ev.detail, want = d && d.info && d.info.ex && EX.filter(function (x) { return x.id === d.info.ex; })[0];
+    goBtns.textContent = ""; goBtns.hidden = !want;
+    if (!want) { goWhat.textContent = d && d.info ? "この年度・科目は、時間を計って解く形では出していません。" : "上で、年度と科目を選んでください。"; return; }
+    var l = EX.filter(function (x) { return x.year === want.year && x.sid === want.sid && x.kind !== "workbook"; }), gamen = window.KAKOMON.canView && window.KAKOMON.canView(want.id);
+    goWhat.textContent = gamen ? "問題・時計・解答欄が、1つの画面に出ます。終わったら、その場で採点と復習ができます。" : "問題は、手元に用意してください。この下の時計で計ります。";
+    l.sort(function (a, b) { return (a.id !== want.id) - (b.id !== want.id); }).forEach(function (x, i) {
+      var b = document.createElement("button"); b.type = "button"; b.className = i ? "secondary" : "primary"; b.textContent = (x.kind || (i ? "追試験" : "本試験")) + "を始める";
+      b.addEventListener("click", function () { window.KAKOMON.start(x.id).then(function (ok) { if (!ok) document.getElementById("kami").scrollIntoView({block: "start"}); }); }); goBtns.append(b);
+    });
+  });
   document.addEventListener("pk:change", function (ev) {
     var d = ev.detail; if (!d || !d.info || !d.info.ex) return;
     var c = cur(), want = EX.filter(function (x) { return x.id === d.info.ex; })[0];
@@ -479,10 +504,15 @@
     if (a && a.getAttribute("aria-pressed") !== "true") a.click();
   }
   root.addEventListener("change", function () { setTimeout(fromCore, 50); });
+  // 解説動画のお知らせは、動画の一覧（pick-data.js）から作る。動画が増えても、書き直さなくてよい
+  var NM = {math1a: "数学IA", math2bc: "数学IIB・IIBC", phys: "物理", chem: "化学", bio: "生物", earth: "地学", phys_basic: "物理基礎", chem_basic: "化学基礎", bio_basic: "生物基礎", earth_basic: "地学基礎", geo: "地理", polieco: "政経", info1: "情報I"}, OYA = {chiri_b: "geo", seikei: "polieco"}, ys = {}, gr = {};
+  Object.keys(window.PICK ? window.PICK.info : {}).forEach(function (k) { var v = window.PICK.info[k].v, s = k.slice(5); s = OYA[s] || s; if (v && v[1] === "z" && NM[s]) (ys[s] = ys[s] || []).push(+k.slice(0, 4)); });
+  Object.keys(NM).forEach(function (s) { if (!ys[s]) return; var y = ys[s].sort(), n = y.length, t = n === 1 ? String(y[0]) : y[n - 1] - y[0] === n - 1 ? y[0] + "〜" + y[n - 1] : y.join("・"); (gr[t] = gr[t] || []).push(NM[s]); });
+  var nv = document.getElementById("newsVideo"), gk = Object.keys(gr); if (gk.length) nv.textContent = "解説動画：" + gk.map(function (t) { return gr[t].join("・") + "（" + t + "）"; }).join("、") + "。";
   var other = document.getElementById("kkOther");
-  if (other) other.addEventListener("click", function (ev) { var wb = root.querySelector('#kk-tabs [data-tab="wb"]'); if (wb) { ev.preventDefault(); wb.click(); root.scrollIntoView({block: "start"}); } });
+  if (other) other.addEventListener("click", function (ev) { var wb = root.querySelector('#kk-tabs [data-tab="wb"]'); if (wb) { ev.preventDefault(); wb.click(); document.getElementById("kami").scrollIntoView({block: "start"}); } });
   setTimeout(fromCore, 0);
-  // 下の帯（狭い画面）：「3 始める」か解く画面が見えている間だけ出す（見た目だけ。時間を計る動きには触れない）
+  // 下の帯（狭い画面）：紙で解く欄が見えている間だけ出す（「始める」のボタンと並ばないように）（見た目だけ。時間を計る動きには触れない）
   var go = document.getElementById("go");
   if ("IntersectionObserver" in window) {
     var seen = new Set();
@@ -490,7 +520,7 @@
       es.forEach(function (e) { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); });
       document.body.classList.toggle("kk-dock-on", seen.size > 0);
     });
-    [go, root].forEach(function (el) { if (el) io.observe(el); });
+    [root].forEach(function (el) { if (el) io.observe(el); });
   } else document.body.classList.add("kk-dock-on");
   // 年度×科目のページの「時間を計って解く」（?exam=…）から来たときは、1・2 を飛ばして「3 始める」から見せる
   if (go && new URLSearchParams(location.search).get("exam") && !location.hash) setTimeout(function () { go.scrollIntoView({block: "start", behavior: "instant"}); }, 120);

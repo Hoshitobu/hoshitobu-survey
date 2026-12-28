@@ -120,7 +120,9 @@ def split():
     # rev：どこかのページの中身が変われば index も書きかわり、generatedAt が新しくなる
     wrote += save(OUT / "index.json", {"ok": True, "generatedAt": stats.get("generatedAt"), "minN": stats.get("minN"),
                                        "respondents": stats.get("respondents"), "activity": stats.get("activity"),
-                                       "rev": digest.hexdigest()[:12], "pages": pages})
+                                       "rev": digest.hexdigest()[:12], "pages": pages,
+                                       # few：解いた人が5人未満の回。予想が当たるかを確かめたのは5人以上の回だけなので、合計の表では薄い色の「参考」にする（2026-12-29）
+                                       "few": sorted(f"{r['subject']}|{r['book']}|{'' if r['round'] is None else r['round']}" for r in stats["practice"] if (r.get("n") or 0) < 5)})
     print(f"科目ごとのファイル：{wrote}個を書きかえた")
 
 

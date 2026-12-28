@@ -237,7 +237,7 @@
   });
   var doneTotals = {}; totals.forEach(function (t) { doneTotals[t.subj + "|" + t.name] = 1; });
   function addSiteTotals(stats) {
-    var cells = (stats && stats.practice) || [], minN = (stats && stats.minN) || 2;
+    var cells = (stats && stats.practice) || [], minN = Math.max(3, (stats && stats.minN) || 3);
     mineAll().forEach(function (m) {
       if (typeof m.score !== "number") return;
       var E = EX.filter(function (e) { return e.survey && e.survey.subject === m.subject && e.survey.book === m.book && (e.survey.round || null) === (m.round == null ? null : m.round); })[0];

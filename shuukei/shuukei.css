@@ -19,6 +19,14 @@
   .goukei-legend .g6, .mtx .g6 { background: var(--g6); }
   .goukei-legend .g7, .mtx .g7 { background: var(--g7); }
   .goukei-legend .g8, .mtx .g8 { background: var(--g8); }
+  /* 参考：解いた人が5人未満の回。色を薄くする */
+  .mtx .g0.sanko { background: color-mix(in srgb, var(--g0) 38%, var(--bg)); }
+  .mtx .g2.sanko { background: color-mix(in srgb, var(--g2) 38%, var(--bg)); }
+  .mtx .g4.sanko { background: color-mix(in srgb, var(--g4) 38%, var(--bg)); }
+  .mtx .g6.sanko { background: color-mix(in srgb, var(--g6) 38%, var(--bg)); }
+  .mtx .g8.sanko { background: color-mix(in srgb, var(--g8) 38%, var(--bg)); }
+  td.sanko { color: var(--sub); }
+  .sanko-t { font-size: 11px; }
   /* マス：見た目は色を付けた表のまま。分布のある回は、押すと表の上に分布が出る（2026-12-28 本人：ボタンの形にはしない） */
   #practice .mtx tr:not(.shelf) td:has(> .tile) { padding: 0; height: 1px; }
   .mtx .tile { display: block; box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: 10px 7px; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; line-height: inherit; text-align: center; font-variant-numeric: tabular-nums; }
