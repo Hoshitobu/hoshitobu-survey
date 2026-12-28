@@ -572,3 +572,14 @@
 /* 成績表の下の「AI に質問」への入口 */
 .kk .kk-aibtn { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 12px; }
 .kk .kk-aibtn .kk-btn { text-decoration: none; }
+
+/* 過去問ごとのメモ（元の画面と、解く画面の両方で使う） */
+.kk-nm { display: block; margin: 0 0 12px; font-size: 14px; }
+.kk-nm b { display: block; font-size: 15px; margin-bottom: 4px; font-weight: 700; } .kk-nm b small { font-weight: 400; color: var(--sub, #555a65); }
+.kk-nm textarea { display: block; width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line-strong, #cfd3da); border-radius: 4px; background: var(--field, #fff); color: var(--ink, #15171c); font: 400 16px/1.6 inherit; font-family: inherit; resize: vertical; field-sizing: content; }
+.kk-nmst { font-size: 14px; color: var(--sub, #555a65); margin: 0 0 10px; }
+.kk .kk-memoall .kk-nm { max-width: 46em; }
+
+/* 部分点を手で入れる欄 */
+.kk .kk-partin { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 15px; }
+.kk .kk-partin input { width: 4.5em; height: 36px; padding: 4px 8px; font-size: 16px; text-align: right; border: 1px solid var(--kk-line-strong); border-radius: 4px; background: var(--kk-field); color: var(--kk-ink); }

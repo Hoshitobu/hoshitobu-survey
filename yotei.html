@@ -107,6 +107,16 @@ a.yt-go:hover { background: var(--accent-fill-hover); color: var(--on-accent); }
 .yt-move button { margin: 0; width: auto; min-height: 40px; padding: 0 14px; font-size: 15px; }
 .yt-more { margin: 10px 0 0; font-size: 15px; }
 .yt-sub2 { margin: 22px 0 8px; font-size: 16px; }
+/* まだの解き直し（2026-12-28） */
+.yt-redo { margin: 14px 0 0; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 8px; }
+.yt-redo p { margin: 0; font-size: 15px; line-height: 1.7; color: var(--ink); }
+.yt-redo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.yt-redo-row p { margin-right: 4px; font-weight: 700; }
+.yt-redo-row button { width: auto; margin: 0; min-height: 40px; padding: 0 14px; font-size: 15px; }
+.yt-redo-row button[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
+.yt-redo-ask { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.yt-redo-ask .yt-redo-row { margin-top: 8px; }
+.yt-redo-done + .yt-redo-row { margin-top: 10px; }
 /* 今週の日曜の1年分（済んだかどうかを大きく） */
 .yt-sunday { margin: 0 0 14px; }
 .yt-sunday p { margin: 0; font-size: 15px; color: var(--sub); }
@@ -340,6 +350,9 @@ label.wk-file input { font-size: 15px; padding: 6px; }
   <button type="button" data-view="day" aria-pressed="false">日</button><button type="button" data-view="week" aria-pressed="false">週</button><button type="button" data-view="month" aria-pressed="false">月</button>
 </div>
 
+<!-- まだの解き直し（2026-12-28）。どの表示でも上に出す。押したときだけ動かす -->
+<div class="yt-redo" id="ytRedo" hidden></div>
+
 <!-- 予定が空の人：手がかり4枚と「自分で決める」（2026-12-03 本人「一番、受験生が自分で考えて入れられる方法をね」） -->
 <div class="card" id="ytSetupCard" hidden>
   <h2>予定は、自分で決める。</h2>
@@ -461,9 +474,9 @@ label.wk-file input { font-size: 15px; padding: 6px; }
 </dialog>
 
 </main>
-<script src="kakomon/kakomon-data.js?v=20261227p"></script>
+<script src="kakomon/kakomon-data.js?v=20261228a"></script>
 <script src="kaijo-data.js?v=20261202a"></script>
-<script src="plan-store.js?v=20261221a"></script>
+<script src="plan-store.js?v=20261228a"></script>
 <script src="yotei-week.js?v=20261221a"></script>
 <script>
 // 予定のページ（2026-12-02、2026-12-03 組み直し）。
@@ -833,6 +846,11 @@ label.wk-file input { font-size: 15px; padding: 6px; }
           const patch = {type: first.type, date: d, start: first.start, end: first.end, why: first.why || undefined, kaijo: first.kaijo || undefined};
           if (old.type !== first.type || (old.exam || null) !== (first.exam || null)) Object.assign(patch, {exam: first.exam || null, title: first.title, q: null, items: null, qs: undefined});
           else if (!isStudy(c)) patch.title = first.title;
+          // 解き直し・復習の日を動かしたときは、同じ大問の先の回もついてくる（2026-12-28）
+          if (old.type === "review" && old.state === "todo" && first.type === "review" && (old.exam || null) === (first.exam || null) && d !== old.date) {
+            const ch = P.planReviews({mode: "one", id: old.id, date: d});
+            runReviews(ch, movedText(ch, d));
+          }
           P.update(old.id, patch);
         } else list.unshift(first);
       } else if (E) removeEdited();
@@ -938,13 +956,16 @@ label.wk-file input { font-size: 15px; padding: 6px; }
     const title = href && x.state === "todo" ? `<a class="yt-title" href="${esc(href)}">${esc(x.title)}</a>` : `<span class="yt-title">${esc(x.title)}</span>`;
     const sun = P.thisSunday();
     let acts;
+    // 解き直し・復習は「明日へ」も（今日とそれより前のもの。2026-12-28）
+    const tmr = x.type === "review" && x.state === "todo" && x.date <= P.today() && P.addDays(P.today(), 1) <= lastDay()
+      ? `<button type="button" class="secondary" data-act="tomorrow">明日へ</button>` : "";
     if (opt.late) {
-      // 遅れた予定は2つだけ（2026-12-03）
-      acts = `<button type="button" class="secondary" data-act="move">別の日へ</button>` +
+      // 遅れた予定は「別の日へ」「今週の日曜へ」（2026-12-03）
+      acts = tmr + `<button type="button" class="secondary" data-act="move">別の日へ</button>` +
         (sun <= lastDay() ? `<button type="button" class="secondary" data-act="sunday">今週の日曜へ（${esc(P.md(sun))}）</button>` : "");
     } else if (x.state === "todo") {
       acts = (href ? `<a class="yt-go" href="${esc(href)}">${x.type === "review" ? "解き直す" : "解く"}</a>` : "") +
-        `<button type="button" class="secondary" data-act="done">できた</button>` +
+        `<button type="button" class="secondary" data-act="done">できた</button>` + tmr +
         `<button type="button" class="secondary" data-act="edit" aria-haspopup="dialog">直す</button>` +
         (opt.del ? `<button type="button" class="secondary yt-del" data-act="del">消す</button>` : "");
     } else {
@@ -961,6 +982,79 @@ label.wk-file input { font-size: 15px; padding: 6px; }
       `<div class="yt-acts">${acts}</div>` + (!opt.late ? "" :
       `<div class="yt-move" hidden><input type="date" aria-label="移す日" value="${esc(P.addDays(base, 1) > lastDay() ? base : P.addDays(base, 1))}" min="${esc(P.today())}" max="${esc(lastDay())}"><button type="button" class="primary" data-act="moveok">この日に移す</button><button type="button" class="secondary" data-act="movecancel">やめる</button></div>`) +
       `</div>`;
+  }
+
+  // ================= まだの解き直し（2026-12-28 利用者の要望） =================
+  // 本人の決まり「予定は自分で組む」：ここのボタンを押したときだけ動かす。戻せるのは、このページを開いているあいだ
+  const RV = {ask: null, undo: null, msg: ""};
+  const dayName = d => d === P.today() ? "今日" : (s => (s.getMonth() + 1) + "/" + s.getDate())(P.parse(d));
+  // 何日に何件か（同じ件数が続く日は「〜」でまとめる）
+  function countText(changes) {
+    const n = {};
+    changes.forEach(c => { if (c.after) n[c.after.date] = (n[c.after.date] || 0) + 1; });
+    const runs = [];
+    Object.keys(n).sort().forEach(d => {
+      const r = runs[runs.length - 1];
+      if (r && r.n === n[d] && P.addDays(r.to, 1) === d) r.to = d; else runs.push({from: d, to: d, n: n[d]});
+    });
+    return runs.map(r => r.from === r.to ? `${dayName(r.from)}に${r.n}件` : `${dayName(r.from)}〜${dayName(r.to)}は1日${r.n}件`).join("、");
+  }
+  function askHtml(mode) {
+    const ch = P.planReviews({mode}), late = P.lateReviews();
+    let text, ok;
+    if (mode === "delete") { text = `まだの${late.length}件を消します。これから先の回は残ります。`; ok = `${late.length}件を消す`; }
+    else {
+      const ids = new Set(late.map(x => x.id));
+      const later = ch.filter(c => c.after && !ids.has(c.before.id)).length, cut = ch.filter(c => !c.after).length;
+      text = "こう入ります：" + esc(countText(ch)) + "。" +
+        (later ? `<br>同じ大問の先の回 ${later}件も、間をあけて後ろへずらします。` : "") +
+        (cut ? `<br>共通テストの前日までに入らない ${cut}件は外します。` : "");
+      ok = "この形で移す";
+    }
+    return `<div class="yt-redo-ask" id="ytRedoAsk"><p>${text}</p><div class="yt-redo-row"><button type="button" class="primary" data-rv="ok">${ok}</button><button type="button" class="secondary" data-rv="cancel">やめる</button></div></div>`;
+  }
+  function drawRedo() {
+    const box = $("ytRedo"), n = P.lateReviews().length;
+    if (!n) RV.ask = null;
+    box.hidden = !n && !RV.undo;
+    let h = RV.undo ? `<div class="yt-redo-row yt-redo-done" role="status"><p>${esc(RV.msg)}</p><button type="button" class="secondary" data-rv="undo">元にもどす</button></div>` : "";
+    if (n) {
+      const move = P.today() <= lastDay();
+      const btn = (m, label) => `<button type="button" class="secondary" data-rv="${m}" aria-expanded="${RV.ask === m}">${label}</button>`;
+      h += `<div class="yt-redo-row"><p>まだの解き直しが ${n} 件あります</p>` +
+        (move ? btn("today", "今日に移す") + btn("spread", "1日1〜2件ずつに分けて入れる") : "") + btn("delete", "消す") + `</div>` +
+        (RV.ask ? askHtml(RV.ask) : "");
+    }
+    box.innerHTML = h;
+  }
+  function runReviews(changes, msg) {
+    if (!changes.length) return;
+    P.applyReviews(changes);
+    RV.undo = changes; RV.msg = msg; RV.ask = null;
+  }
+  function movedText(changes, d) {
+    const cut = changes.filter(c => !c.after).length;
+    return `${P.md(d)}に移しました。` + (changes.length - cut > 1 ? `同じ大問の先の回もずらしました。` : "") + (cut ? `入りきらない${cut}件は外しました。` : "");
+  }
+  // 1件を別の日へ。解き直し・復習は、同じ大問の先の回もついてくる
+  function moveItem(id, d) {
+    const x = P.all().find(y => y.id === id);
+    if (!x) return;
+    if (x.type !== "review" || x.state !== "todo") { P.move(id, d); toast(`${P.md(d)}に移しました`); return; }
+    if (d > lastDay()) { toast("共通テストの前日までの日を選んでください", true); return; }
+    const ch = P.planReviews({mode: "one", id, date: d});
+    runReviews(ch, movedText(ch, d));
+    toast(`${P.md(d)}に移しました`);
+  }
+  function onRedo(a) {
+    if (a === "today" || a === "spread" || a === "delete") RV.ask = RV.ask === a ? null : a;
+    else if (a === "cancel") RV.ask = null;
+    else if (a === "undo") { P.undoReviews(RV.undo); RV.undo = null; toast("元にもどしました"); }
+    else if (a === "ok") {
+      const ch = P.planReviews({mode: RV.ask}), cut = ch.filter(c => !c.after).length;
+      runReviews(ch, RV.ask === "delete" ? `${ch.length}件を消しました。` : `${ch.length - cut}件の日を移しました。` + (cut ? `入りきらない${cut}件は外しました。` : ""));
+    }
+    drawAll();
   }
 
   // ================= 組んである人の段 =================
@@ -1072,6 +1166,7 @@ label.wk-file input { font-size: 15px; padding: 6px; }
     $("ytHintCard").hidden = !((day && built) || view === "week");
     $("ytMonthCard").hidden = view !== "month";
     $("wkCard").hidden = $("wkFixCard").hidden = view !== "week";
+    drawRedo();
     drawHints();
     const M = byDate();
     if (day && built) { drawToday(); drawSunday(); drawWeek(M); }
@@ -1185,6 +1280,8 @@ label.wk-file input { font-size: 15px; padding: 6px; }
     }
     const day = t.closest(".yt-day[data-d]");
     if (day) { selectDay(day.dataset.d, !!day.closest("#ytWeek")); return; }
+    const rv = t.closest("[data-rv]");
+    if (rv) { onRedo(rv.dataset.rv); return; }
     // 予定の1件
     const b = t.closest("[data-act]"); if (!b) return;
     const row = b.closest(".yt-item"), id = row && row.dataset.id; if (!id) return;
@@ -1195,11 +1292,12 @@ label.wk-file input { font-size: 15px; padding: 6px; }
     else if (act === "del") { const x = P.all().find(y => y.id === id); if (x && confirm(`「${x.title}」を予定から消しますか？`)) { P.remove(id); toast("消しました"); } else return; }
     else if (act === "move") { mv.hidden = !mv.hidden; if (!mv.hidden) mv.querySelector("input").focus(); return; }
     else if (act === "movecancel") { mv.hidden = true; return; }
-    else if (act === "sunday") { const s = P.thisSunday(); P.move(id, s); toast(`${P.md(s)}に移しました`); }
+    else if (act === "sunday") moveItem(id, P.thisSunday());
+    else if (act === "tomorrow") moveItem(id, P.addDays(P.today(), 1));
     else if (act === "moveok") {
       const v = mv.querySelector("input").value;
       if (!P.parse(v) || v < P.today()) { toast("今日から先の日を選んでください", true); return; }
-      P.move(id, v); toast(`${P.md(v)}に移しました`);
+      moveItem(id, v);
     }
     drawAll();
   });

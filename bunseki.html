@@ -34,6 +34,27 @@
 .bs-wrap { overflow-x: auto; }
 .bs-pick { border: 0; background: none; padding: 0; margin: 0; width: auto; min-height: 0; font: inherit; font-weight: 700; color: var(--accent-ink); text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .bs-pos { color: var(--ok); } .bs-neg { color: var(--warn); }
+/* 点数の一覧（書きかえできない表）。平均との差は ＋＝青系、−＝赤系 */
+:root { --bs-plus: #1d55bd; --bs-minus: #b3261e; }
+@media (prefers-color-scheme: dark) { :root { --bs-plus: #86b6ff; --bs-minus: #ff9b93; } }
+.bs-gwrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+.bs-grid { border-collapse: separate; border-spacing: 0; width: max-content; font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.bs-grid th, .bs-grid td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: center; vertical-align: top; }
+.bs-grid thead th { font-size: 13px; color: var(--sub); vertical-align: bottom; border-bottom-color: var(--line-strong); }
+.bs-grid thead th span { display: block; }
+.bs-grid td { min-width: 6.8em; white-space: nowrap; }
+.bs-grid .bs-rh { position: sticky; left: 0; z-index: 1; background: var(--bg); text-align: left; width: 8em; min-width: 8em; max-width: 8em; white-space: normal; overflow-wrap: anywhere;
+  padding-left: 0; font-size: 14px; color: var(--ink); vertical-align: middle; box-shadow: 1px 0 0 var(--line-strong); }
+.bs-grid b { display: block; font-size: 22px; line-height: 1.35; }
+.bs-grid b i { font-style: normal; font-size: 12px; font-weight: 400; margin-left: 1px; }
+.bs-grid td span { display: block; color: var(--sub); }
+.bs-grid td span.bs-plus { color: var(--bs-plus); font-weight: 700; }
+.bs-grid td span.bs-minus { color: var(--bs-minus); font-weight: 700; }
+.bs-grid td small { display: block; font-size: 11px; color: var(--faint); }
+.bs-grid td.bs-none { color: var(--faint); vertical-align: middle; }
+.bs-grid-ex .bs-grid thead th { white-space: normal; max-width: 9.5em; min-width: 6.8em; }
+.bs-grid-ex { margin-top: 16px; border-bottom: 1px solid var(--line); padding: 8px 0; }
+.bs-grid-ex summary { cursor: pointer; font-weight: 700; font-size: 15px; }
 .bs-small { margin: 6px 0 0; font-size: 13px; line-height: 1.7; color: var(--faint); }
 .bs-owner { margin: 14px 0 0; padding: 12px 14px; border-left: 3px solid var(--line-strong); background: var(--tint); font-size: 15px; line-height: 1.85; color: var(--ink); }
 .bs-links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 14px 0 0; font-size: 15px; }
@@ -65,6 +86,7 @@ details.bs-ex summary { cursor: pointer; font-weight: 700; font-size: 15px; }
   .bs-tbl { font-size: 13px; }
   .bs-tbl th:nth-child(3), .bs-tbl td:nth-child(3), .bs-tbl th:nth-child(7), .bs-tbl td:nth-child(7) { display: none; }
   .bs-row { grid-template-columns: 4.6em minmax(0, 1fr) 8.6em; font-size: 13px; }
+  .bs-grid .bs-rh { width: 6.4em; min-width: 6.4em; max-width: 6.4em; font-size: 13px; }
 }
 </style>
 
@@ -120,6 +142,20 @@ details.bs-ex summary { cursor: pointer; font-weight: 700; font-size: 15px; }
   </div>
 </div>
 
+<div class="card" id="bsScores">
+  <h2>点数の一覧</h2>
+  <div>
+    <p class="note" style="margin-top:0">各マスは、点数、偏差値、全国の平均点との差です。何度も解いた回は、最新の点数です。</p>
+    <div id="bsGridMain"></div>
+    <details class="bs-grid-ex" id="bsGridEx" hidden>
+      <summary>予想問題集・パックなどの点数</summary>
+      <div id="bsGridExBody"></div>
+    </details>
+    <div id="bsGridAdj"></div>
+    <p class="bs-links"><span>点数を直すときは、<a href="kakomon.html?view=quick">点数を入れる</a> へ。</span></p>
+  </div>
+</div>
+
 <div class="card" id="bsSubj">
   <h2>2 科目別</h2>
   <div>
@@ -146,6 +182,8 @@ details.bs-ex summary { cursor: pointer; font-weight: 700; font-size: 15px; }
     <div id="bsWhy"></div>
     <h3 class="bs-sub">まぐれで取れた設問</h3>
     <div id="bsLuck"></div>
+    <h3 class="bs-sub" id="bsPmH" hidden>過去問ごとのメモ</h3>
+    <div id="bsPm" hidden></div>
     <h3 class="bs-sub" id="bsMemoH">理由のメモ</h3>
     <div id="bsMemo"></div>
     <p class="bs-links"><a href="shindan.html">つまずき診断をくわしく</a><a href="kiroku.html">勉強時間</a></p>
@@ -178,7 +216,7 @@ details.bs-ex summary { cursor: pointer; font-weight: 700; font-size: 15px; }
 <script src="kakomon/kakomon-adjust.js?v=20261123a"></script>
 <script src="kakomon/kakomon-data.js"></script>
 <script src="seiseki.js?v=20261227p"></script>
-<script src="bunseki.js?v=20261221b"></script>
+<script src="bunseki.js?v=20261228a"></script>
 <script src="study-timer.js?v=20261201a" defer></script>
 </body>
 </html>

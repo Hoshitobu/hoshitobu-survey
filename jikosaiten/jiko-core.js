@@ -158,8 +158,9 @@
       var $ = function (k) { return root.querySelector('[data-r="' + k + '"]'); };
 
       var CUR = null, J = null, TPL = null, REC = null, LAST = null, CURROW = 0, PAGES_READ = {};
+      var SLOT = opts.slot || id;   // 解く画面は、自己採点のページと別の場所に答えを残す（前に採点した答えが、解く前に見えないように）
       function record(x) { var r = ls.get(x) || {}; r.a = r.a || {}; r.omr = r.omr || {}; return r; }
-      function saveRec() { REC.at = new Date().toISOString(); ls.set(CUR.id, REC); if (opts.onChange) try { opts.onChange(CUR.id, inputCount(CUR.id)); } catch (e) {} }
+      function saveRec() { REC.at = new Date().toISOString(); ls.set(SLOT, REC); if (opts.onChange) try { opts.onChange(CUR.id, inputCount(SLOT)); } catch (e) {} }
       function isHidden() { return !!(CUR && CUR.honban && settings().hide && Date.now() < HIDE_UNTIL); }
       function useOmr() { return opts.omr === true || (opts.omr !== false && CUR && !CUR.honban); }
 
@@ -175,8 +176,8 @@
         });
       }
       function start() {
-        REC = record(id);
-        try { localStorage.setItem("hoshitobu-jikosaiten:last", id); } catch (e) {}
+        REC = record(SLOT);
+        if (!opts.slot) try { localStorage.setItem("hoshitobu-jikosaiten:last", id); } catch (e) {}
         $("title").textContent = CUR.title;
         if (!opts.noScroll && cards) $("in").scrollIntoView({behavior: "smooth", block: "start"});
         if (J) { drawAll(); return; }
@@ -230,7 +231,7 @@
         var html = lay.groups.map(function (g) {
           var head = g.head || ("第" + g.q + "問" + (g.max ? "<small>（" + g.max + "点）</small>" : ""));
           var opt = J && J.optional.indexOf(g.q) >= 0 ? "<small>　選択問題</small>" : "";
-          return '<div class="js-q"><h3>' + head + opt + "</h3>" + g.keys.map(function (k) { return rowHtml(lay, g, k, cols); }).join("") +
+          return '<div class="js-q"' + (g.q ? ' data-q="' + g.q + '"' : "") + '><h3>' + head + opt + "</h3>" + g.keys.map(function (k) { return rowHtml(lay, g, k, cols); }).join("") +
             (lay.pre && lay.kind === "kana" ? '<div class="js-more"><button type="button" class="secondary" data-addq="' + g.q + '">＋ 記号を足す</button>' +
             (g.keys.length > 1 ? '<button type="button" class="secondary" data-subq="' + g.q + '">− 最後の記号を消す</button>' : "") + "</div>" : "") + "</div>";
         }).join("");
@@ -259,7 +260,7 @@
       }
 
       // ---------------- 続けて入れる：キーパッド（本番は、問題冊子の答えを見ながら速く入れるために既定でオン）
-      function padOn() { var s = settings().pad; return s === undefined ? !!CUR.honban : !!s; }
+      function padOn() { if (opts.solve) return false; var s = settings().pad; return s === undefined ? !!CUR.honban : !!s; }
       function drawPadOpt() {
         $("padopt").innerHTML = '<label class="js-opt"><input type="checkbox" data-r="padOn"' + (padOn() ? " checked" : "") + '><span>下のキーパッドで続けて入れる<br><span class="note">記号を押すと、次の解答番号へ進みます。行の番号を押すと、そこから入れられます。</span></span></label>';
         $("padOn").addEventListener("change", function () { saveSetting("pad", this.checked); drawPad(); if (this.checked) focusRow(CURROW, true); });
@@ -293,6 +294,11 @@
         CURROW = Math.max(0, Math.min(rs.length - 1, i));
         markCur();
         var r = rs[CURROW], rect = r.getBoundingClientRect(), padH = padOn() ? $("pad").offsetHeight : 0;
+        if (opts.box) {   // 解く画面：窓でなく、解答欄の枠の中だけを動かす
+          var bx = opts.box.getBoundingClientRect(), low = bx.bottom - 90;
+          if (center || rect.bottom > low) opts.box.scrollTop += rect.bottom - low + (center ? 0 : rect.height); else if (rect.top < bx.top + 8) opts.box.scrollTop += rect.top - bx.top - 40;
+          return;
+        }
         var bottom = window.innerHeight - padH - 24;
         if (center) r.scrollIntoView({behavior: "smooth", block: "center"});
         else if (rect.bottom > bottom) window.scrollBy({top: rect.bottom - bottom + rect.height, behavior: "smooth"});
@@ -340,9 +346,10 @@
       });
       $("clear").addEventListener("click", function () {
         if (!CUR || !window.confirm(CUR.title + " に入れた答えを全部消します。よろしいですか？")) return;
-        ls.del(CUR.id); REC = record(CUR.id); LAST = null; PAGES_READ = {}; $("res").hidden = true; CURROW = 0; drawSheet();
+        var vk = REC.vk; ls.del(SLOT); REC = record(SLOT); if (vk) { REC.vk = vk; ls.set(SLOT, REC); } LAST = null; PAGES_READ = {}; $("res").hidden = true; CURROW = 0; drawSheet();
         var m = $("omrMsg"); if (m) m.innerHTML = "";
         if (opts.onChange) try { opts.onChange(CUR.id, 0); } catch (e) {}
+        if (opts.onReset) opts.onReset();
         toast("入力を消しました");
       });
 
@@ -431,6 +438,7 @@
             else (u.partial || []).forEach(function (p) { if (vals.length === 1 && p.v.indexOf(vals[0]) >= 0) got = Math.max(got, p.p); });
           }
           if (got && u.req && !u.req.every(keyOk)) got = 0;
+          (u.alt || []).forEach(function (a) { if (Object.keys(a["if"]).every(function (k) { return REC.a[k] === a["if"][k]; })) got = Math.max(got, a.p); });
           return {u: u, vals: vals, got: got, answered: vals.some(Boolean)};
         });
         var per = J.qs.map(function (x) {
@@ -452,7 +460,9 @@
         return {res: res, per: per, total: total, note: note, chosen: chosen,
                 ignored: Object.keys(REC.a).filter(function (k) { return REC.a[k] && !unitOf[k]; }).length};
       }
-      $("score").addEventListener("click", function () { REC.scored = true; saveRec(); score(false); });
+      $("score").addEventListener("click", function () {
+        var rs = rows(); if (opts.beforeScore && !opts.beforeScore(rs.filter(function (r) { return REC.a[r.dataset.k]; }).length, rs.length)) return;
+        REC.scored = true; saveRec(); score(false); });
       function score(quiet) {
         if (!J) return;
         LAST = scoreAll();
@@ -477,19 +487,20 @@
         h += '<div class="js-scroll"><table class="js-tbl"><thead><tr><th>大問</th><th>あなた</th><th>配点</th>' + (past ? "<th>全国平均</th>" : "") + "</tr></thead><tbody>" +
           R.per.map(function (p) {
             return '<tr class="' + (p.on ? "" : "is-off") + '"><td>第' + p.q + "問" + (p.on ? "" : "（数えていない）") + "</td><td><b>" + p.got + "</b></td><td>" + p.max + "</td>" +
-              (past ? "<td>" + (p.avg === undefined ? "—" : p.avg.toFixed(1)) + "</td>" : "") + "</tr>";
+              (past ? "<td>" + (p.avg == null ? "—" : p.avg.toFixed(1)) + "</td>" : "") + "</tr>";
           }).join("") + "</tbody></table></div>";
-        var hasRate = R.res.some(function (r) { return r.u.rate !== undefined; });
+        var hasRate = R.res.some(function (r) { return r.u.rate != null; });
         h += '<details class="js-det" open><summary>設問ごとの ○×（正解つき）</summary><div class="js-scroll"><table class="js-tbl"><thead><tr><th>解答</th><th>あなた</th><th>正解</th><th>点</th>' +
           (hasRate ? "<th>全国の正答率</th>" : "") + "</tr></thead><tbody>" +
           R.res.map(function (r) {
             var u = r.u, mk = r.got === u.pts ? '<span class="js-mk o">○</span>' : r.got ? '<span class="js-mk p">△</span>' : '<span class="js-mk x">×</span>';
             var right = u.ok ? u.ok.map(function (c) { return c.map(disp).join(" "); }).join(" か ") : u.ans.map(disp).join(" ") + (u.mode === "set" ? "（順不同）" : "");
             if (u.partial) right += u.partial.map(function (p) { return "（" + p.v.join("・") + " なら " + p.p + "点）"; }).join("");
-            if (u.req) right += "（" + u.req.map(function (k) { return k.split("-")[1]; }).join("") + " が正解のときだけ）";
+            if (u.req) right += "（" + u.req.map(function (k) { return k.replace(/^\d+-/, ""); }).join("・") + " が正解のときだけ）";
+            if (u.alt) right += u.alt.map(function (a) { return "（" + Object.keys(a["if"]).map(function (k) { return k.replace(/^\d+-/, "") + "が" + disp(a["if"][k]); }).join("・") + " なら " + a.p + "点）"; }).join("");
             var off = R.chosen.indexOf(u.q) < 0;
             return '<tr class="' + (off ? "is-off" : "") + '"><td>' + (J.input === "kana" ? "第" + u.q + "問 " : "") + esc(u.label) + "</td><td>" + r.vals.map(disp).join(" ") + '</td><td class="ans">' + esc(right) + "</td><td>" +
-              mk + " " + r.got + "/" + u.pts + "</td>" + (hasRate ? "<td>" + (u.rate === undefined ? "—" : u.rate.toFixed(1) + "%") + "</td>" : "") + "</tr>";
+              mk + " " + r.got + "/" + u.pts + "</td>" + (hasRate ? "<td>" + (u.rate == null ? "—" : u.rate.toFixed(1) + "%") + "</td>" : "") + "</tr>";
           }).join("") + "</tbody></table></div></details>";
         h += '<p class="js-src">正解：大学入試センター公表' + (past ? "。全国の正答率・平均点：大学入試センター「設問別得点率及び正答率」" : "") + "</p>";
         if (wantSend) h += '<div class="js-acts"><button type="button" class="primary" data-r="send">みんなの集計に送る</button><button type="button" class="secondary" data-r="cmp">このサイトの集計と比べる</button></div>' +
@@ -498,9 +509,9 @@
         if (wantSend) { $("send").addEventListener("click", sendFlow); $("cmp").addEventListener("click", compare); }
         if (!quiet) {
           toast(J.title + "：" + R.total + "点");
-          $("res").scrollIntoView({behavior: "smooth", block: "start"});
+          if (!opts.box) $("res").scrollIntoView({behavior: "smooth", block: "start"});
           if (opts.onScore) try {
-            opts.onScore({id: CUR.id, sid: J.sid, title: J.title, total: R.total, full: J.full, per: R.per,
+            opts.onScore({id: CUR.id, sid: J.sid, title: J.title, total: R.total, full: J.full, per: R.per, res: R.res,
               sections: R.per.map(function (p) { return p.on && p.answered ? p.got : null; })});
           } catch (e) {}
         }

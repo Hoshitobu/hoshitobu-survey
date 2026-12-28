@@ -49,7 +49,24 @@
   function readJSON(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v === null ? d : v; } catch (e) { return d; } }
   function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   function changed() { try { window.dispatchEvent(new CustomEvent("hsplan:change")); } catch (e) { /* 古いブラウザ */ } }
-  function all() { var a = readJSON(KEY, []); return Array.isArray(a) ? a.filter(function (x) { return x && x.id && parse(x.date); }) : []; }
+  // 端末どうしの同期で、同じ予定が2つの形で残ることがある（両方の端末で日を動かした・片方で「できた」にした）。
+  // 日を動かした予定（mvAt あり）が同じ id で2件あれば1件にする：終わったほうを先に、次に、あとで動かしたほう
+  function newer(a, b) {
+    var da = a.state !== "todo", db = b.state !== "todo";
+    if (da !== db) return da ? a : b;
+    return String(b.mvAt || "") > String(a.mvAt || "") ? b : a;
+  }
+  function all() {
+    var a = readJSON(KEY, []), at = {}, out = [];
+    if (!Array.isArray(a)) return out;
+    a.forEach(function (x) {
+      if (!x || !x.id || !parse(x.date)) return;
+      if (at[x.id] === undefined) { at[x.id] = out.length; out.push(x); }
+      else if (x.mvAt || out[at[x.id]].mvAt) out[at[x.id]] = newer(out[at[x.id]], x);
+      else out.push(x);   // 日を動かしていないものは、これまでどおり
+    });
+    return out;
+  }
   var TYPE_ORDER = {kakomon: 0, review: 1, nijii: 2, free: 3};
   function saveAll(list) {
     list.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (TYPE_ORDER[a.type] || 0) - (TYPE_ORDER[b.type] || 0); });
@@ -379,6 +396,106 @@
   // 古いページ（キャッシュに残ったトップなど）が呼んでも止まらないよう、名前だけ残す。何も動かさない
   function rollOver() { return {n: 0, to: null}; }
 
+  /* ---- やっていない解き直し・復習を、本人がボタンを押したときだけ動かす（2026-12-28 利用者の要望）
+   *   planReviews は計画を作るだけ。applyReviews で入れ、undoReviews で戻す。
+   *   同じ大問の解き直し（1・3・7・14日後）は、先の回を動かした日数だけ後ろの回もずらす。同じ日に2回にしない。
+   *   共通テストの前日までに入らない回は外す（after が null）。
+   *   o … {mode:"today"}（今日に移す）／{mode:"spread"}（1日2件まで）／{mode:"delete"}／{mode:"one", id, date}
+   *   戻り値 [{before: もとの1件, after: {date}|null}] */
+  var PER_DAY = 2;
+  function lateReviews() { return late().filter(function (x) { return x.type === "review"; }); }
+  function chainKey(x) { return x.how === "auto" && x.q != null ? x.exam + "|" + x.q : x.id; }
+  function byOrder(a, b) {
+    var p = a.date + "|" + (a.at || "") + "|" + a.id, q = b.date + "|" + (b.at || "") + "|" + b.id;
+    return p < q ? -1 : p > q ? 1 : 0;
+  }
+  function change(x, date) { return {before: JSON.parse(JSON.stringify(x)), after: date ? {date: date} : null}; }
+  // chain の先頭を d へ。後ろの回は同じ日数だけずらす
+  function shiftChain(chain, d, last, out) {
+    var delta = diffDays(chain[0].date, d), dates = [d], i;
+    var keep = Math.max(1, Math.min(chain.length, diffDays(d, last) + 1));
+    for (i = 1; i < keep; i++) {
+      var w = addDays(chain[i].date, delta), lo = addDays(dates[i - 1], 1);
+      dates.push(w > lo ? w : lo);
+    }
+    for (i = keep - 1; i >= 1; i--) {
+      var hi = i === keep - 1 ? last : addDays(dates[i + 1], -1);
+      if (dates[i] > hi) dates[i] = hi;
+    }
+    chain.forEach(function (x, j) {
+      if (j >= keep) out.push(change(x, null));
+      else if (dates[j] !== x.date) out.push(change(x, dates[j]));
+    });
+  }
+  // 1日 PER_DAY 件まで。日が足りないときだけ、少ない日に重ねる
+  function spread(chains, t, last, out) {
+    var count = {};
+    var Q = chains.map(function (c) { return {c: c, i: 0, want: t, min: t}; });
+    function free(d) { return (count[d] || 0) < PER_DAY; }
+    while (Q.length) {
+      Q.sort(function (a, b) { return a.want < b.want ? -1 : a.want > b.want ? 1 : a.i - b.i || byOrder(a.c[0], b.c[0]); });
+      var e = Q.shift(), x = e.c[e.i];
+      if (e.min > last) { e.c.slice(e.i).forEach(function (y) { out.push(change(y, null)); }); continue; }
+      var room = addDays(last, -(e.c.length - 1 - e.i));   // 後ろの回の分を残す
+      if (room < e.min) room = e.min;
+      var want = e.want < room ? e.want : room;
+      if (want < e.min) want = e.min;
+      var d = null, k;
+      for (k = want; k <= room && !d; k = addDays(k, 1)) if (free(k)) d = k;
+      for (k = addDays(want, -1); k >= e.min && !d; k = addDays(k, -1)) if (free(k)) d = k;
+      if (!d) for (k = room; k >= e.min; k = addDays(k, -1)) if (!d || (count[k] || 0) < (count[d] || 0)) d = k;
+      count[d] = (count[d] || 0) + 1;
+      if (d !== x.date) out.push(change(x, d));
+      if (e.i + 1 < e.c.length) {
+        var gap = Math.max(1, diffDays(x.date, e.c[e.i + 1].date));
+        Q.push({c: e.c, i: e.i + 1, want: addDays(d, gap), min: addDays(d, 1)});
+      }
+    }
+  }
+  function planReviews(o) {
+    var t = today(), last = addDays(examDate(), -1), out = [];
+    if (o.mode === "delete") return lateReviews().map(function (x) { return change(x, null); });
+    var todo = all().filter(function (x) { return x.type === "review" && x.state === "todo"; }).sort(byOrder);
+    var chains = {}, keys = [];
+    todo.forEach(function (x) { var k = chainKey(x); if (!chains[k]) { chains[k] = []; keys.push(k); } chains[k].push(x); });
+    if (o.mode === "one") {
+      var x = todo.filter(function (y) { return y.id === o.id; })[0];
+      if (!x || !parse(o.date) || o.date > last || o.date === x.date) return out;
+      if (o.date < x.date) return [change(x, o.date)];   // 前の日へ移すときは、その1件だけ
+      var c = chains[chainKey(x)];
+      shiftChain(c.slice(c.indexOf(x)), o.date, last, out);
+      return out;
+    }
+    if (t > last) return out;
+    var lates = keys.map(function (k) { return chains[k]; }).filter(function (c2) { return c2[0].date < t; });
+    if (o.mode === "spread") spread(lates, t, last, out);
+    else lates.forEach(function (c3) { shiftChain(c3, t, last, out); });
+    return out;
+  }
+  function applyReviews(changes) {
+    if (!changes.length) return;
+    var now = new Date().toISOString(), by = {};
+    changes.forEach(function (c) { by[c.before.id] = c; });
+    saveAll(all().filter(function (x) { var c = by[x.id]; return !c || c.after; }).map(function (x) {
+      var c = by[x.id];
+      if (c) { x.from = x.from || x.date; x.date = c.after.date; x.mvAt = now; }
+      return x;
+    }));
+  }
+  // 戻すのは、動かしたあと手を付けていないものと、消えたままのものだけ
+  function undoReviews(changes) {
+    var list = all(), now = new Date().toISOString(), by = {};
+    list.forEach(function (x) { by[x.id] = x; });
+    changes.forEach(function (c) {
+      var x = by[c.before.id], b = JSON.parse(JSON.stringify(c.before));
+      if (!c.after) { if (!x) { b.mvAt = now; list.push(b); } return; }
+      if (!x || x.state !== "todo" || x.date !== c.after.date) return;
+      x.date = b.date; if (b.from) x.from = b.from; else delete x.from;
+      x.mvAt = now;
+    });
+    saveAll(list);
+  }
+
   // 今日の予定（まだのもの。過去問 → 解き直し・復習 → 二次の対策 → そのほかの順）
   function todayTodo(max) {
     var t = today();
@@ -602,6 +719,6 @@
     CATS: CATS, KIND_NAME: KIND_NAME, catOfItem: catOfItem, catOfKind: catOfKind, hm: hm, mins: mins, fromMins: fromMins, hmText: hmText, endMins: endMins,
     occurrences: occurrences, itemOcc: itemOcc, weekMinutes: weekMinutes, mondayOf: mondayOf, firstDay: firstDay,
     gcalItem: gcalItem, gcalRep: gcalRep, ui: ui, saveUi: saveUi, parseICS: parseICS, guessKind: guessKind,
-    rollOver: rollOver, todayTodo: todayTodo, onRecord: onRecord, toICS: toICS
+    rollOver: rollOver, todayTodo: todayTodo, lateReviews: lateReviews, planReviews: planReviews, applyReviews: applyReviews, undoReviews: undoReviews, onRecord: onRecord, toICS: toICS
   };
 })();

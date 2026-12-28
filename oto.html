@@ -57,6 +57,7 @@
   <audio id="otA" controls preload="metadata"></audio>
   <div class="ot-mv"><button type="button" data-mv="-10">10秒戻す</button><button type="button" data-mv="10">10秒進める</button></div>
   <p class="note" id="otN" role="status"></p>
+  <a class="ot-go" id="otView" href="kakomon.html" hidden>問題を見ながら聞く</a>
   <a class="ot-go" id="otGo" href="kakomon.html">この回を、時間を計って解く</a>
   <p class="note" id="otS"></p>
 </div>
@@ -74,6 +75,7 @@
   function kind(i) { var y = +i.slice(0, 4), h = i.indexOf("honshi") > 0; return y === 2021 ? (h ? "第1日程" : "第2日程") : h ? "本試験" : "追試験"; }
   // 戻る：前のページがあればそこへ。新しいタブで開いたときなど、無ければ過去問演習のその回へ
   $("otBack").href = $("otGo").href = "kakomon.html" + (has(id) ? "?exam=" + id : "");
+  $("otView").hidden = !has(id); if (has(id)) $("otView").href = "kakomon.html?exam=" + id + "&open=1";
   if (window.history.length > 1) $("otBack").addEventListener("click", function (e) { e.preventDefault(); history.back(); });
   else $("otBack").textContent = "← 過去問演習へ";
   $("otL").innerHTML = [2026, 2025, 2024, 2023, 2022, 2021].map(function (y) {

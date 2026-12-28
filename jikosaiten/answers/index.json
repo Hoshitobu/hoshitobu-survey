@@ -1807,6 +1807,278 @@
    "sid": "rinsei",
    "title": "2021 追試験　倫理，政治・経済",
    "built": "2026-12-22T02:46+09:00"
+  },
+  {
+   "id": "2021-IIB",
+   "year": 2021,
+   "kind": "本試験",
+   "sid": "math2bc",
+   "title": "2021 本試験　数学Ⅱ・数学Ｂ（旧課程）",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2021-tsuishi-math2bc",
+   "year": 2021,
+   "kind": "追試験",
+   "sid": "math2bc",
+   "title": "2021 追試験　数学Ⅱ・数学Ｂ（旧課程）",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2021-tsuishi-phys",
+   "year": 2021,
+   "kind": "追試験",
+   "sid": "phys",
+   "title": "2021 追試験　物理",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2022-IIB",
+   "year": 2022,
+   "kind": "本試験",
+   "sid": "math2bc",
+   "title": "2022 本試験　数学Ⅱ・数学Ｂ（旧課程）",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2022-honshi-phys_basic",
+   "year": 2022,
+   "kind": "本試験",
+   "sid": "phys_basic",
+   "title": "2022 本試験　物理基礎",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2022-tsuishi-bio",
+   "year": 2022,
+   "kind": "追試験",
+   "sid": "bio",
+   "title": "2022 追試験　生物",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2022-tsuishi-earth",
+   "year": 2022,
+   "kind": "追試験",
+   "sid": "earth",
+   "title": "2022 追試験　地学",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2022-tsuishi-phys_basic",
+   "year": 2022,
+   "kind": "追試験",
+   "sid": "phys_basic",
+   "title": "2022 追試験　物理基礎",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2022-tsuishi-sekaishi_b",
+   "year": 2022,
+   "kind": "追試験",
+   "sid": "sekaishi_b",
+   "title": "2022 追試験　世界史B",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2023-honshi-bio_basic",
+   "year": 2023,
+   "kind": "本試験",
+   "sid": "bio_basic",
+   "title": "2023 本試験　生物基礎",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2023-honshi-phys",
+   "year": 2023,
+   "kind": "本試験",
+   "sid": "phys",
+   "title": "2023 本試験　物理",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2023-tsuishi-bio",
+   "year": 2023,
+   "kind": "追試験",
+   "sid": "bio",
+   "title": "2023 追試験　生物",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2023-tsuishi-bio_basic",
+   "year": 2023,
+   "kind": "追試験",
+   "sid": "bio_basic",
+   "title": "2023 追試験　生物基礎",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2023-tsuishi-earth",
+   "year": 2023,
+   "kind": "追試験",
+   "sid": "earth",
+   "title": "2023 追試験　地学",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2023-tsuishi-earth_basic",
+   "year": 2023,
+   "kind": "追試験",
+   "sid": "earth_basic",
+   "title": "2023 追試験　地学基礎",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2023-tsuishi-phys",
+   "year": 2023,
+   "kind": "追試験",
+   "sid": "phys",
+   "title": "2023 追試験　物理",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2023-tsuishi-phys_basic",
+   "year": 2023,
+   "kind": "追試験",
+   "sid": "phys_basic",
+   "title": "2023 追試験　物理基礎",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2024-honshi-bio",
+   "year": 2024,
+   "kind": "本試験",
+   "sid": "bio",
+   "title": "2024 本試験　生物",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2024-honshi-sekaishi_b",
+   "year": 2024,
+   "kind": "本試験",
+   "sid": "sekaishi_b",
+   "title": "2024 本試験　世界史B",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2024-tsuishi-bio",
+   "year": 2024,
+   "kind": "追試験",
+   "sid": "bio",
+   "title": "2024 追試験　生物",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2024-tsuishi-bio_basic",
+   "year": 2024,
+   "kind": "追試験",
+   "sid": "bio_basic",
+   "title": "2024 追試験　生物基礎",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2024-tsuishi-earth",
+   "year": 2024,
+   "kind": "追試験",
+   "sid": "earth",
+   "title": "2024 追試験　地学",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2024-tsuishi-earth_basic",
+   "year": 2024,
+   "kind": "追試験",
+   "sid": "earth_basic",
+   "title": "2024 追試験　地学基礎",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2025-tsuishi-bio",
+   "year": 2025,
+   "kind": "追試験",
+   "sid": "bio",
+   "title": "2025 追試験　生物",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2025-tsuishi-bio_basic",
+   "year": 2025,
+   "kind": "追試験",
+   "sid": "bio_basic",
+   "title": "2025 追試験　生物基礎",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2025-tsuishi-earth",
+   "year": 2025,
+   "kind": "追試験",
+   "sid": "earth",
+   "title": "2025 追試験　地学",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2025-tsuishi-earth_basic",
+   "year": 2025,
+   "kind": "追試験",
+   "sid": "earth_basic",
+   "title": "2025 追試験　地学基礎",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2025-tsuishi-polieco",
+   "year": 2025,
+   "kind": "追試験",
+   "sid": "polieco",
+   "title": "2025 追試験　公共・政治経済",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2025-tsuishi-whist",
+   "year": 2025,
+   "kind": "追試験",
+   "sid": "whist",
+   "title": "2025 追試験　歴史総合・世界史探究",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2026-tsuishi-bio_basic",
+   "year": 2026,
+   "kind": "追試験",
+   "sid": "bio_basic",
+   "title": "2026 追試験　生物基礎",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2026-tsuishi-earth",
+   "year": 2026,
+   "kind": "追試験",
+   "sid": "earth",
+   "title": "2026 追試験　地学",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2026-tsuishi-phys_basic",
+   "year": 2026,
+   "kind": "追試験",
+   "sid": "phys_basic",
+   "title": "2026 追試験　物理基礎",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2026-tsuishi-polieco",
+   "year": 2026,
+   "kind": "追試験",
+   "sid": "polieco",
+   "title": "2026 追試験　公共・政治経済",
+   "built": "2026-12-28T16:53+09:00"
+  },
+  {
+   "id": "2026-tsuishi-whist",
+   "year": 2026,
+   "kind": "追試験",
+   "sid": "whist",
+   "title": "2026 追試験　歴史総合・世界史探究",
+   "built": "2026-12-28T16:53+09:00"
   }
  ],
  "updated": "2026-12-22T02:46+09:00"

@@ -87,6 +87,7 @@
 <section class="home-sec hm-today" id="hmToday" hidden>
   <h2 class="hm-count" id="hmCount">今日やること</h2>
   <p class="hm-lead" id="hmLead">今日はこの3つ</p>
+  <p class="hm-more" id="hmRedo" hidden></p>
   <ul class="hm-cards" id="hmCards"></ul>
   <p class="hm-more"><a href="yotei.html">予定の全部を見る →</a></p>
 </section>
@@ -113,6 +114,10 @@
     var n = P.daysLeft();
     document.getElementById("hmCount").innerHTML = n > 0 ? "共通テストまであと<b>" + n + "</b>日" : n === 0 ? "今日が共通テストです" : "今日やること";
     var todo = P.todayTodo(), cards = [], t = P.today();
+    // やっていない過ぎた解き直し（日を決めるのは予定のページ。2026-12-28）
+    var redo = document.getElementById("hmRedo"), late = P.lateReviews ? P.lateReviews().length : 0;
+    redo.hidden = !late;
+    if (late) redo.innerHTML = '<a href="yotei.html">まだの解き直しが ' + late + ' 件あります。日を決める →</a>';
     var ka = todo.filter(function (x) { return x.type === "kakomon"; })[0];
     var rv = todo.filter(function (x) { return x.type === "review"; })[0];
     var ot = todo.filter(function (x) { return x.type === "nijii" || x.type === "free"; })[0];
@@ -139,7 +144,7 @@
   });
   var left = 2;
   function loaded() { if (--left) return; draw(); }   // 遅れた予定は自動で動かさない（2026-12-03）
-  ["kakomon/kakomon-data.js?v=20261227p", "plan-store.js?v=20261221a"].forEach(function (src) {
+  ["kakomon/kakomon-data.js?v=20261228a", "plan-store.js?v=20261228a"].forEach(function (src) {
     var s = document.createElement("script"); s.src = src; s.async = false; s.onload = loaded; s.onerror = loaded; document.body.appendChild(s);
   });
 })();

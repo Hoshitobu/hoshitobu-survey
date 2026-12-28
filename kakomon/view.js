@@ -1,0 +1,252 @@
+/* 解く画面：問題・時計・音声・解答欄・メモ・手書きのノートを、1つの画面に並べる（2026-12-28 利用者の「音声を聞きながら問題を表示できない」から）
+ * - 時計・音声・記録は kakomon-core.js のものをそのまま使う（B = つなぎ役）。ここは、並べて見せるだけ
+ * - 2021〜2023年の問題は、このサイトの PDF を pdf.js で描く。2024年からは、センターの PDF を枠の中に出す（写しは置かない）。
+ *   枠に出せない端末（スマホ・タブレット）と、枠に出したくない人は、保存した PDF を入れる（この端末の中だけ。narabete.html と同じ箱）
+ * - 解答欄は jikosaiten/jiko-core.js の部品。採点したら、点と ○× を元の画面の自己採点へ渡す
+ */
+import PAGES from "./view-data.js?v=20261228a";
+const at = p => new URL(p, import.meta.url).href;
+const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k !== null && k !== "")); return e; };
+const btn = (text, onclick, cls, label) => { const b = h("button", {type: "button", textContent: text, onclick, className: cls || ""}); if (label) { b.setAttribute("aria-label", label); b.title = label; } return b; };
+const ls = {get: k => { try { return localStorage.getItem("hoshitobu-view." + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem("hoshitobu-view." + k, v); } catch (e) {} }};
+const toast = (m, w) => window.hsFx && window.hsFx.toast ? window.hsFx.toast(m, w) : 0;
+const TOUCH = navigator.maxTouchPoints > 0;
+const PHONE = TOUCH && Math.min(screen.width, screen.height) < 560;
+const TABLET = TOUCH && !PHONE && /iPad|Macintosh|Android/.test(navigator.userAgent);
+
+let PDFJS = null;
+const pdfjs = () => PDFJS || (PDFJS = import("../narabete/pdfjs/pdf.min.mjs").then(m => { m.GlobalWorkerOptions.workerSrc = at("../narabete/pdfjs/pdf.worker.min.mjs"); return m; }, e => { PDFJS = null; throw e; }));
+const N = "../narabete/pdfjs/";
+const DOC_OPT = {disableStream: true, rangeChunkSize: 65536, cMapUrl: at(N + "cmaps/"), cMapPacked: true, standardFontDataUrl: at(N + "standard_fonts/"), wasmUrl: at(N + "wasm/"), iccUrl: at(N + "iccs/"), disableAutoFetch: true};
+const idb = () => new Promise((ok, ng) => { const q = indexedDB.open("narabete", 1); q.onupgradeneeded = () => q.result.createObjectStore("pdf"); q.onsuccess = () => ok(q.result); q.onerror = () => ng(q.error); });
+const box = (mode, f) => idb().then(db => new Promise((ok, ng) => { const t = db.transaction("pdf", mode), q = f(t.objectStore("pdf")); t.oncomplete = () => { db.close(); ok(q.result); }; t.onerror = t.onabort = () => { db.close(); ng(t.error); }; }));
+
+export const canView = id => !!PAGES[id];
+
+/* ---------- 問題（pdf.js で描く） ---------- */
+class Pane {
+  constructor(root, src, right) {       // src = {url} か {data}
+    this.root = root; this.src = src; this.right = right; this.pages = []; this.width = 0; this.wantPage = 1; this.dead = false;
+    this.zoom = +ls.get("zoom" + (PHONE ? ".s" : "")) || (PHONE ? 1.2 : 1);
+    this.two = ls.get("two") === "1" && !PHONE; this.shift = false;
+    this.scroll = h("div", {className: "kkv-scroll", tabIndex: 0});
+    root.replaceChildren(this.scroll);
+    this.scroll.addEventListener("scroll", () => { if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.draw(); }); });
+    this.ro = new ResizeObserver(() => { if (this.scroll.clientWidth !== this.width) this.layout(); }); this.ro.observe(this.scroll);
+    this.pinch(); this.load();
+  }
+  destroy() { this.dead = true; this.ro.disconnect(); this.pages.forEach(p => p.canvas && this.drop(p)); if (this.doc) this.doc.destroy(); this.root.replaceChildren(); }
+  async load() {
+    this.scroll.replaceChildren(h("p", {className: "kkv-msg", textContent: "問題を読みこんでいます"}));
+    try {
+      const L = await pdfjs(), doc = await L.getDocument({...(this.src.data ? {data: new Uint8Array(this.src.data.slice(0))} : {url: this.src.url}), ...DOC_OPT}).promise;
+      if (this.dead) { doc.destroy(); return; }
+      this.doc = doc;
+      const v = (await doc.getPage(1)).getViewport({scale: 1});
+      this.pages = Array.from({length: doc.numPages}, (_, i) => ({n: i + 1, ratio: v.height / v.width, el: h("div", {className: "kkv-page"})}));
+      this.scroll.replaceChildren(...this.pages.map(p => p.el));
+      this.width = 0; this.mode(); this.layout(); this.go(this.wantPage);
+    } catch (e) {
+      if (this.dead) return;
+      console.warn(e);
+      this.scroll.replaceChildren(h("div", {className: "kkv-msg"}, h("p", {textContent: "問題を読みこめませんでした。電波のよい所で、もう一度試してください。"}), btn("もう一度読みこむ", () => this.load(), "kkv-b")));
+    }
+  }
+  mode() {                              // 1ページずつ／見開き（冊子と同じ組にする）
+    this.scroll.classList.toggle("is-two", this.two);
+    const r = this.right !== this.shift; this.pages.forEach((p, i) => { p.el.style.gridColumn = this.two && i === 0 ? (r ? "2" : "1") : ""; });
+  }
+  setTwo(on) { const n = this.page; this.two = on; ls.set("two", on ? "1" : "0"); this.mode(); this.resize(); this.go(n); }
+  setShift() { const n = this.page; this.shift = !this.shift; this.mode(); this.resize(); this.go(n); }
+  size(p) { const w = Math.floor((this.width - (this.two ? 0 : 0)) * this.zoom / (this.two ? 2 : 1)); p.el.style.width = w + "px"; p.el.style.height = Math.round(w * p.ratio) + "px"; }
+  resize() { this.pages.forEach(p => this.size(p)); }
+  anchor(y) { const t = this.scroll.scrollTop + y, p = this.pages.findLast(p => p.el.offsetTop <= t + 1) || this.pages[0]; return p && {p, f: (t - p.el.offsetTop) / (p.el.offsetHeight || 1)}; }
+  layout() {
+    if (!this.pages.length || !this.scroll.clientWidth) return;
+    const a = this.width ? this.anchor(0) : null; this.width = this.scroll.clientWidth; this.resize();
+    if (a) this.scroll.scrollTop = a.p.el.offsetTop + a.f * a.p.el.offsetHeight;
+    this.center(); this.draw();
+  }
+  center() { this.scroll.scrollLeft = (this.scroll.scrollWidth - this.scroll.clientWidth) / 2; }
+  setZoom(z, cx, cy, lazy) {
+    const s = this.scroll; if (!this.pages.length) return;
+    if (cx === undefined) { cx = s.clientWidth / 2; cy = 0; }
+    this.zoom = Math.min(4, Math.max(.5, z)); ls.set("zoom" + (PHONE ? ".s" : ""), this.zoom);
+    const fx = (s.scrollLeft + cx) / (s.scrollWidth || 1), a = this.anchor(cy); this.resize();
+    s.scrollTop = a.p.el.offsetTop + a.f * a.p.el.offsetHeight - cy; s.scrollLeft = fx * s.scrollWidth - cx;
+    if (!lazy) this.draw();
+  }
+  pinch() {                             // 2本の指で大きく・小さく
+    let st = null; const two = e => { const [a, b] = e.touches, r = this.scroll.getBoundingClientRect(); return {d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2 - r.left, y: (a.clientY + b.clientY) / 2 - r.top}; };
+    this.scroll.addEventListener("touchstart", e => { if (e.touches.length === 2) st = {...two(e), z: this.zoom}; }, {passive: true});
+    this.scroll.addEventListener("touchmove", e => { if (!st || e.touches.length !== 2) return; e.preventDefault(); const t = two(e); if (!this.pz) this.pz = requestAnimationFrame(() => { this.pz = 0; if (st) this.setZoom(st.z * t.d / st.d, t.x, t.y, true); }); }, {passive: false});
+    const end = () => { if (st) { st = null; this.draw(); } };
+    this.scroll.addEventListener("touchend", end); this.scroll.addEventListener("touchcancel", end);
+  }
+  go(n) { this.wantPage = n; const p = this.pages[n - 1]; if (p) { this.center(); this.scroll.scrollTop = p.el.offsetTop; this.draw(); } }
+  get page() { const s = this.scroll, f = this.pages[0]; if (!f) return this.wantPage; const y = s.scrollTop + Math.min(s.clientHeight * .3, f.el.offsetHeight * .5); const row = this.pages.findLast(p => p.el.offsetTop <= y) || f; return (this.pages.find(p => p.el.offsetTop === row.el.offsetTop) || row).n; }
+  draw() { const s = this.scroll, a = s.scrollTop, b = a + s.clientHeight, m = s.clientHeight * .7; for (const p of this.pages) { const y = p.el.offsetTop, z = y + p.el.offsetHeight; if (z >= a - m && y <= b + m) this.render(p); else if (p.canvas) this.drop(p); } }
+  drop(p) { p.task?.cancel(); p.canvas.width = p.canvas.height = 0; p.canvas.remove(); p.canvas = p.task = null; p.scale = 0; }
+  async render(p) {
+    const w = parseFloat(p.el.style.width), px = Math.min(w * (window.devicePixelRatio || 1), Math.sqrt(12e6 / p.ratio));
+    if (!w || (p.scale && Math.abs(p.scale - px) < 2)) return;
+    p.scale = px; const page = await this.doc.getPage(p.n); if (p.scale !== px || this.dead) return;
+    const b = page.getViewport({scale: 1}), r = b.height / b.width; if (Math.abs(r - p.ratio) > .001) { p.ratio = r; this.size(p); }
+    const vp = page.getViewport({scale: px / b.width}), canvas = h("canvas", {width: Math.floor(vp.width), height: Math.floor(vp.height)});
+    canvas.setAttribute("aria-label", p.n + "ページ"); p.task?.cancel();
+    const task = p.task = page.render({canvas, viewport: vp});
+    try { await task.promise; } catch (e) { if (e.name !== "RenderingCancelledException") console.error(e); return; }
+    if (p.scale !== px) return; if (p.canvas) p.canvas.width = 0; p.el.replaceChildren(canvas); p.canvas = canvas;
+  }
+}
+
+/* ---------- 画面 ---------- */
+let V = null;
+export function openView(B) {
+  if (V) return V;
+  const E = B.exam(), id = E.id, [pages, right, starts] = PAGES[id], P = B.pdf, self = P.host === "self", LIS = E.sid === "eng_l";
+  const root = h("div", {className: "kkv"}); root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", E.title + " を解く");
+  const back = document.activeElement;
+  // ---- 上の段
+  const clock = h("b", {className: "kkv-clock"}), left = h("small", {}), run = btn("", () => { B.toggle(); tick(); }, "kkv-run");
+  const auSt = h("span", {className: "kkv-aust"}), auB = btn("", () => { B.auButton(); tick(); }, "kkv-b"), auOn = h("input", {type: "checkbox", onchange: () => { B.setAudio(auOn.checked); tick(); }});
+  const auMv = h("span", {className: "kkv-aumv"}, btn("−10秒", () => B.auMove(-10), "kkv-b", "音声を10秒戻す"), btn("＋10秒", () => B.auMove(10), "kkv-b", "音声を10秒進める"));
+  const au = h("div", {className: "kkv-au"}, h("label", {}, auOn, "音声"), auMv, auB, auSt); au.hidden = !B.hasAudio();
+  const tabs = {mark: btn("解答欄", () => tab("mark")), memo: btn("メモ", () => tab("memo")), note: btn("ノート", () => note())};
+  const top = h("header", {className: "kkv-top"}, btn("← 閉じる", () => history.back(), "kkv-b kkv-close"), h("span", {className: "kkv-t", textContent: E.title.replace(/　/g, " ")}),
+    h("div", {className: "kkv-time"}, clock, left, run), au, h("div", {className: "kkv-tabs"}, tabs.mark, tabs.memo, tabs.note));
+  // ---- 大問の札と、問題の道具
+  const chips = h("div", {className: "kkv-chips"}, ...E.qs.map((q, i) => { const b = btn("第" + q[0] + "問", () => goQ(i)); b.dataset.q = q[0]; b.title = q[1] || ""; return b; }));
+  const tw = btn("見開き", () => { pane.setTwo(!pane.two); tools(); }, "kkv-b", "冊子と同じ2ページの見開きで見る"), sh = btn("ずらす", () => pane.setShift(), "kkv-b", "見開きの組み方を1ページずらす");
+  const zo = [btn("−", () => pane.setZoom(pane.zoom / 1.2), "kkv-b", "問題を小さく"), btn("＋", () => pane.setZoom(pane.zoom * 1.2), "kkv-b", "問題を大きく")];
+  const inp = h("input", {type: "file", accept: "application/pdf,.pdf", hidden: true, onchange: () => { const f = inp.files[0]; inp.value = ""; if (f) pick(f); }});
+  const put = btn("保存したPDFを入れる", () => inp.click(), "kkv-b"), out = btn("入れたPDFを外す", () => box("readwrite", s => s.delete(id)).finally(() => problem()), "kkv-b");
+  const win = h("a", {href: P.url, target: "_blank", rel: "noopener", className: "kkv-b", textContent: "別の窓 ↗"});
+  const bar = h("nav", {className: "kkv-qs"}, chips, h("div", {className: "kkv-tools"}, ...zo, tw, sh, put, out, win, inp)); bar.setAttribute("aria-label", "大問");
+  const hint = h("p", {className: "kkv-hint"}); hint.setAttribute("role", "status");
+  // ---- 中身
+  const pp = h("section", {className: "kkv-p"}), pn = h("section", {className: "kkv-n"}), pa = h("section", {className: "kkv-a"});
+  pp.setAttribute("aria-label", "問題"); pn.setAttribute("aria-label", "手書きのノート"); pa.setAttribute("aria-label", "解答欄とメモ");
+  const mk = h("div", {className: "kkv-mark"}), mm = h("div", {className: "kkv-memo"}); pa.append(mk, mm);
+  const g1 = h("div", {className: "kkv-g1"}), g2 = h("div", {className: "kkv-g2"}), rr = h("div", {className: "kkv-r"}, pn, g2, pa), main = h("div", {className: "kkv-main"}, pp, g1, rr);
+  [g1, g2].forEach((g, i) => { g.tabIndex = 0; g.setAttribute("role", "separator"); g.setAttribute("aria-label", i ? "ノートと解答欄の境目" : "問題と解答欄の境目"); });
+  root.append(top, bar, hint, main);
+
+  let pane = null, frame = null, jiko = null, noteC = null, wl = null, qi = 0;
+  const st = {tab: ls.get("tab") === "memo" ? "memo" : "mark", note: !PHONE && (ls.get("note") === null ? TABLET : ls.get("note") === "1")};
+
+  function goQ(i) {
+    qi = i; const n = E.qs[i][0], pg = starts[i] || 1;
+    if (pane) pane.go(pg); else if (frame) frame(pg);
+    if (!LIS && B.running()) { const r = B.goQ(n); if (r === "no") toast(`第${n}問は、選んでいない大問です。解答欄の上で選べます。`, true); }
+    const row = mk.querySelector(`.js-q[data-q="${n}"]`); if (row && !st.scored) pa.scrollTop += row.getBoundingClientRect().top - pa.getBoundingClientRect().top - 8;
+    tick();
+  }
+  function tools() { const p = !!pane; zo.forEach(b => b.hidden = !p); tw.hidden = sh.hidden = !p || PHONE; if (p) { tw.setAttribute("aria-pressed", String(pane.two)); sh.hidden = !pane.two || PHONE; } put.hidden = self || p || !frame; out.hidden = self || !p; win.hidden = p; }
+  // ---- 問題を出す
+  async function problem() {
+    if (pane) { pane.destroy(); pane = null; } frame = null;
+    if (self) pane = new Pane(pp, {url: P.url}, !!right);
+    else {
+      const data = await box("readonly", s => s.get(id)).catch(() => null); if (!V) return;
+      if (data) pane = new Pane(pp, {data}, !!right);
+      else if (navigator.pdfViewerEnabled && !(TOUCH && /iPhone|iPad|Macintosh|Android/.test(navigator.userAgent))) {
+        let now = 0; const f = n => { if (now === n) return; now = n; pp.replaceChildren(h("p", {className: "kkv-msg", textContent: "大学入試センターのサイトから読みこんでいます"}), h("iframe", {title: "問題（大学入試センターのPDF）", src: `${P.url}#page=${n}&view=FitH&navpanes=0`})); };
+        frame = f;
+      } else pp.replaceChildren(h("div", {className: "kkv-scroll"}, h("div", {className: "kkv-msg kkv-put"},
+        h("p", {}, h("b", {textContent: "問題のPDFを、1回だけ入れてください"})),
+        h("p", {textContent: "この年度の問題は、大学入試センターのサイトにあります。入れると、この画面の中に問題が出ます。"}),
+        h("ol", {}, h("li", {}, h("a", {href: P.url, target: "_blank", rel: "noopener", textContent: "センターの問題PDFを開く ↗"}), h("br"), "開いたら、端末に保存します。iPhone・iPad は、共有のボタンから「“ファイル”に保存」です。"),
+          h("li", {}, "この画面に戻って、保存したPDFを選びます。", h("br"), btn("保存したPDFを入れる", () => inp.click(), "kkv-b kkv-main1"))),
+        h("p", {className: "kkv-s", textContent: "入れたPDFは、この端末の中だけで使います。どこにも送りません。次に開いたときは、自動で出ます。"}))));
+    }
+    tools(); const pg = starts[qi] || 1; if (pane) pane.go(qi ? pg : 1); else if (frame) frame(qi ? pg : 1);
+  }
+  async function pick(file) {
+    const data = await file.arrayBuffer(); let n = 0;
+    try { const L = await pdfjs(), d = await L.getDocument({data: new Uint8Array(data.slice(0)), ...DOC_OPT}).promise; n = d.numPages; d.destroy(); } catch (e) { alert("PDFとして読めませんでした。別のファイルを選んでください。"); return; }
+    if (n !== pages) { alert(`この回の問題は ${pages}ページです。入れたPDFは ${n}ページでした。年度と科目を確かめてください。`); return; }
+    try { await box("readwrite", s => s.put(data, id)); } catch (e) { toast("この端末に残せませんでした。今回だけ使います。", true); if (pane) pane.destroy(); frame = null; pane = new Pane(pp, {data}, !!right); tools(); return; }
+    problem();
+  }
+  // ---- 解答欄
+  function sels() {
+    if (!E.optional.length) return "";
+    const el = h("div", {className: "kkv-sel"}, h("span", {textContent: `選択問題（${E.pick}問）`}));
+    E.optional.forEach(n => { const b = btn("第" + n + "問", () => { B.setSel(n); [...el.querySelectorAll("button")].forEach(x => x.setAttribute("aria-pressed", String(B.state().sel.includes(+x.dataset.n)))); tick(); }); b.dataset.n = n; b.setAttribute("aria-pressed", String(B.state().sel.includes(n))); el.append(b); });
+    return el;
+  }
+  async function marks() {
+    if (jiko) { jiko.destroy(); jiko = null; }
+    const S = B.state(), slot = "kai." + id; if (!S.vk) { S.vk = Date.now().toString(36); B.save(); }
+    let r = null; try { r = JSON.parse(localStorage.getItem("hoshitobu-jikosaiten:" + slot) || "null"); } catch (e) {}
+    if (!r || r.vk !== S.vk) { try { localStorage.setItem("hoshitobu-jikosaiten:" + slot, JSON.stringify({a: {}, vk: S.vk})); } catch (e) {} r = null; }
+    st.scored = !!(r && r.scored);
+    const host = h("div", {}), done = h("div", {className: "kkv-done"}); done.hidden = !st.scored;
+    const say = h("p", {}); done.append(say, h("div", {className: "kkv-acts"}, btn("結果を見る", () => { const r = host.querySelector('[data-r="res"]'); if (r) pa.scrollTop += r.getBoundingClientRect().top - pa.getBoundingClientRect().top - 8; }, "kkv-b"), btn("閉じて、記録へ進む", () => { B.toSave = true; history.back(); }, "kkv-b kkv-main1"), btn("新しい回で解き直す", again, "kkv-b")));
+    const total = (t, full, n) => say.replaceChildren(...(t === undefined ? [] : [h("b", {className: "kkv-ten", textContent: t}), ` / ${full}点`, h("br")]), "点と ○× を、自己採点に入れました。", ...(n ? [h("br"), `欄の分け方がちがう ${n}か所は、○× を入れていません。元の画面で確かめてください。`] : []));
+    total();
+    const ok = await B.hasAnswers().catch(() => false); if (!V) return;
+    if (!ok) { mk.replaceChildren(h("p", {className: "kkv-msg", textContent: "解答欄を読みこめませんでした。電波のよい所で、開き直してください。"}), btn("もう一度読みこむ", marks, "kkv-b")); return; }
+    mk.replaceChildren(sels(), done, host);
+    jiko = window.HSJiko.mount(host, id, {cards: false, send: false, omr: false, noScroll: true, slot, box: pa, solve: true,
+      beforeScore: (n, all) => { const live = B.running(), m = (n < all ? `まだ入れていない欄が ${all - n}個あります。` : "") + (live ? "採点すると、時計が止まり、正解が出ます。" : n < all ? "採点すると、正解が出ます。" : ""); if (m && !confirm(m + "\n採点しますか？")) return false; if (live) B.toggle(); tick(); return true; },
+      onScore: info => { const left2 = B.take(info); st.scored = true; done.hidden = false; pa.scrollTop = 0; total(info.total, info.full, left2); },
+      onReset: () => { st.scored = false; done.hidden = true; }});
+  }
+  function again() { if (!B.state().savedAt && !confirm("いまの回は、まだ記録していません。記録せずに、新しい回を始めますか？")) return; B.newRound(); st.scored = false; marks(); goQ(0); if (pane) pane.go(1); tick(); }
+  // ---- 右側：解答欄・メモ・ノート
+  function tab(t) { st.tab = st.tab === t ? "" : t; if (st.tab) ls.set("tab", st.tab); lay(); }
+  function note() {
+    if (PHONE) { root.append(guide()); return; }
+    st.note = !st.note; ls.set("note", st.note ? "1" : "0"); lay();
+  }
+  function guide() {                    // iPhone：ノートは iPad へ案内する（置いておくのは、あることに気づいてもらうため）
+    const g = h("div", {className: "kkv-guide"}), url = new URL("kakomon.html?exam=" + encodeURIComponent(id) + "&open=1", location.href).href, no = () => g.remove();
+    g.append(h("div", {}, h("h2", {textContent: "手書きのノートは、iPad で使えます"}), h("p", {textContent: "問題の横に、ペンや指で書けるノートが出ます。スマホの画面には小さいので、iPad などのタブレットか、タッチできるパソコンで開いてください。"}),
+      h("ol", {}, h("li", {}, "iPad で、このページを開きます。", h("br"), btn("このページのURLをコピー", e => (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => { e.target.textContent = "コピーしました"; }, () => prompt("このURLをコピーしてください", url)), "kkv-b")),
+        h("li", {}, "点数やメモも iPad で見たいときは、", h("a", {href: "hikitsugi.html", textContent: "2台の記録をつなぎます"}), "。")), btn("閉じる", no, "kkv-b kkv-main1")));
+    g.addEventListener("click", e => { if (e.target === g) no(); }); return g;
+  }
+  function lay() {
+    main.dataset.tab = st.tab; main.dataset.note = st.note ? "1" : ""; main.dataset.right = st.tab || st.note ? "1" : "";
+    Object.entries(tabs).forEach(([k, b]) => b.setAttribute("aria-pressed", String(k === "note" ? st.note : st.tab === k)));
+    mk.hidden = st.tab !== "mark"; mm.hidden = st.tab !== "memo"; pa.hidden = !st.tab; pn.hidden = !st.note; g2.hidden = !(st.tab && st.note); g1.hidden = rr.hidden = !(st.tab || st.note);
+    if (st.note && !noteC) import("./note.js?v=20261228a").then(m => { if (!V || noteC) return; const el = h("div", {className: "kkn"}); pn.replaceChildren(el); if (!TOUCH) pn.prepend(h("p", {className: "kkv-tip", textContent: "マウスでも書けます。iPad やタッチできるパソコンで開くと、ペンや指で書けます。"})); noteC = m.mountNote(el, id); }, () => { pn.replaceChildren(h("p", {className: "kkv-msg", textContent: "ノートを読みこめませんでした。"})); });
+    if (st.tab === "memo") B.memo(mm);
+  }
+  // ---- 境目を動かす
+  const grip = (g, name, f) => {
+    const set = v => { main.style.setProperty(name, v + "%"); ls.set(name, v); }; const s = +ls.get(name); if (s) set(s);
+    g.onpointerdown = e => { g.setPointerCapture(e.pointerId); root.classList.add("is-drag"); g.onpointermove = m => set(f(m)); g.onpointerup = g.onpointercancel = () => { g.onpointermove = null; root.classList.remove("is-drag"); }; };
+    g.onkeydown = e => { const d = {ArrowLeft: -4, ArrowUp: -4, ArrowRight: 4, ArrowDown: 4}[e.key]; if (d) { e.preventDefault(); set(lim(parseFloat(getComputedStyle(main).getPropertyValue(name)) + d)); } };
+  };
+  const lim = v => Math.round(Math.min(82, Math.max(18, v)) * 10) / 10, col = () => getComputedStyle(main).flexDirection === "column";
+  grip(g1, "--p", e => { const r = main.getBoundingClientRect(); return lim(col() ? (e.clientY - r.top) / r.height * 100 : (e.clientX - r.left) / r.width * 100); });
+  grip(g2, "--n", e => { const r = rr.getBoundingClientRect(); return lim(getComputedStyle(rr).flexDirection === "column" ? (e.clientY - r.top) / r.height * 100 : (e.clientX - r.left) / r.width * 100); });
+  // ---- 時計の表示
+  function tick() {
+    const T = B.time(), S = B.state(); clock.textContent = T.clock; left.textContent = T.left; run.textContent = T.label; root.classList.toggle("is-run", T.running); root.classList.toggle("is-over", T.over);
+    const cur = !LIS && S.cur ? B.curQs() : [E.qs[qi][0]]; [...chips.children].forEach(b => { b.setAttribute("aria-current", String(cur.includes(+b.dataset.q))); b.classList.toggle("is-off", E.optional.includes(+b.dataset.q) && !S.sel.includes(+b.dataset.q)); });
+    if (!au.hidden) { const a = B.audio(); auOn.checked = a.on; auSt.classList.toggle("is-pos", !(a.err || a.held)); auSt.textContent = a.err || a.held ? a.text : a.on && S.started ? a.pos : ""; auMv.hidden = !a.move; auB.hidden = !a.button; auB.textContent = a.button; }
+    const t = S.savedAt && !st.scored && !T.running ? "この回は記録ずみです。もう一度解くときは、「新しい回で解き直す」を押してください。" : S.started ? "" : LIS && B.audio().on ? "「開始」を押すと、時計と音声が一緒に始まります。" : "「開始」で時計が動きます。" + (LIS ? "" : "大問を移るときは、上の「第2問」などを押すと、大問ごとの時間も計れます。");
+    if (hint.dataset.t !== t) { hint.dataset.t = t; hint.replaceChildren(t, S.savedAt && t ? btn("新しい回で解き直す", again, "kkv-b") : ""); hint.hidden = !t; }
+    if (T.running && !wl && navigator.wakeLock && document.visibilityState === "visible") { wl = "wait"; navigator.wakeLock.request("screen").then(w => { wl = w; w.addEventListener("release", () => { wl = null; }); if (!V) w.release(); }, () => { wl = "no"; }); }
+    else if (!T.running && wl && wl.release) wl.release();
+  }
+  const tm = setInterval(tick, 300);
+  const key = e => { if (e.key === "Escape") { const g = root.querySelector(".kkv-guide"); if (g) g.remove(); } };
+  root.addEventListener("keydown", key);
+  // ---- 閉じる（端末の「戻る」でも閉じる。時計と音声は、動いたまま）
+  function close() {
+    if (!V) return; V = null; clearInterval(tm); if (wl && wl.release) wl.release(); if (pane) pane.destroy(); if (noteC) noteC.destroy(); if (jiko) jiko.destroy();
+    window.removeEventListener("popstate", close); document.documentElement.classList.remove("kkv-open"); [...document.body.children].forEach(x => { if (x.inert && x.dataset.kkv) { x.inert = false; delete x.dataset.kkv; } });
+    root.remove(); B.closed(); if (back && back.focus && !B.toSave) back.focus({preventScroll: true});
+  }
+  V = {root, close, get pane() { return pane; }, st, tick, problem};
+  document.body.append(root); [...document.body.children].forEach(x => { if (x !== root && !x.inert && !/^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(x.tagName) && !/toast/i.test(x.className + x.id)) { x.inert = true; x.dataset.kkv = "1"; } });
+  document.documentElement.classList.add("kkv-open");
+  history.pushState({kkv: 1}, ""); window.addEventListener("popstate", close);
+  lay(); problem(); marks(); tick(); run.focus({preventScroll: true});
+  return V;
+}

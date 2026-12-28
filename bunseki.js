@@ -79,6 +79,64 @@
     adj.forEach(function (t) { an.appendChild(el("p", {"class": "bs-small", text: t})); });
   }
 
+  // ---- 点数の一覧（読むだけの表。横＝年度・回、縦＝科目） ----------------------------------
+  var MAIN_BOOK = /^(20\d\d)(本試|追試|第1日程|第2日程)$/;
+  var KIND_ORDER = {"本試": 0, "第1日程": 0, "追試": 1, "第2日程": 1};
+  function colKey(r) { return r.book + "|" + (r.round == null ? "" : r.round); }
+  function cellOf(list) {   // 同じ科目・同じ回の記録（古い順）→ 1マス
+    // 演習の点をあとの日に「点数を入れる」から送ると2件になるので、同じ点の送った控えは回数に数えない
+    var seen = {}, own = [];
+    list.forEach(function (r) {
+      if (r.src === "kakomon") seen[r.subject + "|" + r.score] = true;
+      else if (seen[r.subject + "|" + r.score]) return;
+      own.push(r);
+    });
+    var r = own[own.length - 1], n = L.natOf(r.book, r.subject), diff = n ? r.score - n.mean : null;
+    var td = el("td", null, [el("b", null, [String(r.score), el("i", {text: "点"})]),
+      el("span", {text: "偏差値 " + (r.dev === null ? "—" : L.fmt1(r.dev))})]);
+    if (r.dev !== null && r.adj) td.appendChild(el("small", {text: "（目安）"}));
+    var cl = diff === null ? "" : clsOf(diff) === "bs-pos" ? "bs-plus" : clsOf(diff) === "bs-neg" ? "bs-minus" : "";
+    td.appendChild(el("span", {"class": cl, text: "平均差 " + (diff === null ? "—" : signed(diff, 1))}));
+    if (r.subject !== r.group) td.appendChild(el("small", {text: r.subject}));
+    if (own.length > 1) td.appendChild(el("small", {text: own.length + "回目"}));
+    return td;
+  }
+  function gridTable(cols, label) {
+    var head = el("tr", null, [el("th", {"class": "bs-rh", scope: "col", text: "科目"})].concat(cols.map(function (c) {
+      return el("th", {scope: "col"}, c.head.map(function (t) { return el("span", {text: t}); }));
+    })));
+    var body = el("tbody");
+    state.subs.forEach(function (s) {   // 科目の順は「1 全体」と同じ
+      if (!cols.some(function (c) { return c.by[s.name]; })) return;
+      body.appendChild(el("tr", null, [el("th", {"class": "bs-rh", scope: "row", text: s.name})].concat(cols.map(function (c) {
+        return c.by[s.name] ? cellOf(c.by[s.name]) : el("td", {"class": "bs-none", text: "—"});
+      }))));
+    });
+    return el("div", {"class": "bs-gwrap", tabindex: "0", role: "region", "aria-label": label}, [el("table", {"class": "bs-grid"}, [el("thead", null, [head]), body])]);
+  }
+  function drawScores(recs) {
+    var main = {}, other = {};
+    recs.forEach(function (r) {   // recs は古い順
+      var m = MAIN_BOOK.exec(r.book), isMain = !!m && +m[1] >= 2021;
+      var set = isMain ? main : other, k = isMain ? r.book : colKey(r);
+      var c = set[k] || (set[k] = {by: {}, book: r.book, round: r.round, year: isMain ? +m[1] : 0, kind: isMain ? m[2] : "",
+        head: isMain ? [m[1], m[2]] : [r.label]});
+      (c.by[r.group] = c.by[r.group] || []).push(r);
+    });
+    var list = function (o) { return Object.keys(o).map(function (k) { return o[k]; }); };
+    var mc = list(main).sort(function (a, b) { return b.year - a.year || KIND_ORDER[a.kind] - KIND_ORDER[b.kind]; });
+    var oc = list(other).sort(function (a, b) { return a.book < b.book ? -1 : a.book > b.book ? 1 : (a.round || 0) - (b.round || 0); });
+    var box = $("bsGridMain"); box.textContent = "";
+    box.appendChild(mc.length ? gridTable(mc, "過去問の点数の一覧（横に動かせます）")
+      : el("p", {"class": "note", text: "2021年から後の本試験・追試験の記録は、まだありません。"}));
+    var ex = $("bsGridEx"), eb = $("bsGridExBody"); eb.textContent = "";
+    ex.hidden = !oc.length;
+    if (oc.length) eb.appendChild(gridTable(oc, "予想問題集・パックなどの点数の一覧（横に動かせます）"));
+    var an = $("bsGridAdj"), adj = []; an.textContent = "";
+    mc.concat(oc).forEach(function (c) { Object.keys(c.by).forEach(function (k) { var a = c.by[k]; L.addText(adj, a[a.length - 1].adj); }); });
+    adj.forEach(function (t) { an.appendChild(el("p", {"class": "bs-small", text: t})); });
+  }
+
   // ---- 2 科目別 ---------------------------------------------------------------------------
   function cur() { return state.subs.filter(function (s) { return s.name === state.cur; })[0]; }
   function bar(rate, nat) {
@@ -212,6 +270,18 @@
       lb.appendChild(el("p", {"class": "bs-leg", text: "当たった○でも、理由があいまいな所です。解き直すと確かになります。"}));
     }
     // メモ（記録にあるときだけ）
+    // 過去問ごとのメモ（kakomon.<試験id>.memo。解く画面と過去問演習の「メモ」で書いたもの。記録がまだの過去問も出す）
+    var pm = $("bsPm"), np = 0; pm.textContent = "";
+    EX.filter(function (E) { return groupOf(E) === s.name; }).sort(function (a, b) { return b.year - a.year || (a.kind < b.kind ? -1 : 1); }).forEach(function (E) {
+      var m = jget("kakomon." + E.id + ".memo"); if (!m) return;
+      var q = m.q && typeof m.q === "object" ? m.q : {}, ls = [];
+      if (typeof m.all === "string" && m.all.trim()) ls.push(["", m.all]);
+      (E.qs || []).forEach(function (x) { if (typeof q[x[0]] === "string" && q[x[0]].trim()) ls.push(["第" + x[0] + "問", q[x[0]]]); });
+      if (!ls.length) return; np++;
+      pm.appendChild(el("div", {"class": "bs-item"}, [el("div", {"class": "bs-top"}, [el("span", {text: examName(E)}), el("a", {href: "kakomon.html?exam=" + encodeURIComponent(E.id) + "#kk-memocard", text: "開く"})])].concat(ls.map(function (l) {
+        return el("p", {"class": "bs-memo", text: (l[0] ? l[0] + "　" : "") + l[1]}); }))));
+    });
+    $("bsPmH").hidden = pm.hidden = !np;
     $("bsMemoH").hidden = $("bsMemo").hidden = !memos.length;
     var mm = $("bsMemo"); mm.textContent = "";
     memos.slice(0, 20).forEach(function (m) {
@@ -245,6 +315,7 @@
     state.subs.forEach(function (s) { sel.appendChild(el("option", {value: s.name, text: s.label + "（" + s.recs.length + "回）"})); });
     sel.value = state.cur;
     drawAll();
+    drawScores(data.recs);
     drawSubject();
   }
   document.addEventListener("DOMContentLoaded", function () {

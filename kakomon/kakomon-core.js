@@ -23,6 +23,7 @@
  */
 (function () {
   "use strict";
+  const VIEWV = "20261228a";   // 解く画面の部品（view.js・view.css・jiko-core.js）の版
   const SELF_SRC = (document.currentScript && document.currentScript.src) || "";   // 正解表 JSON の場所を、このファイルの場所から決める
   // 落とした理由の選択肢：科目ごとに変える（前は数学向けの4つだけだった）。自分で書いた理由は、科目のまとまりごとにこの端末に残す
   const WHY_SETS = {
@@ -162,6 +163,7 @@
       <p class="kk-faint kk-ownnote" id="kk-ownnote" hidden>自分で足した問題集です。記録はこの端末だけに残ります。<button type="button" class="kk-linkbtn" id="kk-owndel">この問題集を一覧から外す</button></p>
     </div>
     <div class="kk-hero-actions">
+      <button type="button" class="kk-btn kk-btn-primary" id="kk-view" hidden>問題を画面に出して解く</button>
       <a class="kk-btn kk-btn-secondary" id="kk-pdf-q" href="#" target="_blank" rel="noopener" hidden>問題（PDF）</a>
       <a class="kk-btn kk-btn-secondary" id="kk-pdf-a" href="#" target="_blank" rel="noopener" hidden>正解（PDF）</a>
       <a class="kk-btn kk-btn-secondary" id="kk-pdf-au" href="#" hidden>音声（Internet Archive）</a>
@@ -237,6 +239,7 @@
         </div>
         <button type="button" class="kk-btn kk-btn-secondary" id="kk-au-btn" hidden></button>
         <a class="kk-au-link" id="kk-au-link" href="#" target="_blank" rel="noopener" hidden>センターのサイトで音声を開く ↗</a>
+        <button type="button" class="kk-btn kk-btn-secondary" id="kk-view2" hidden>問題を見ながら聞く</button>
       </div>
       <div class="kk-timer-actions">
         <button type="button" class="kk-btn kk-btn-primary" id="kk-start">開始</button>
@@ -341,6 +344,11 @@
   <div class="kk-flash" id="kk-flash" hidden></div>
   <div class="kk-muted kk-hostnote" id="kk-hostnote"></div>
   </div>
+</section>
+
+<section class="kk-card" id="kk-memocard">
+  <div class="kk-eyebrow"><h3>メモ</h3><span class="kk-aside">書くと、すぐに残ります</span></div>
+  <div class="kk-memoall" id="kk-memoall"></div>
 </section>
 
 <section class="kk-card" id="kk-trendcard">
@@ -470,7 +478,10 @@
       q("#kk-dnc").hidden = WB || !!NOQ || !!(PDF && PDF.mondai);   // 予想問題集は手元の問題集で解く。PDF があればそちらを出す
       // 正解 PDF（自己採点の欄で見る用）。同じサイトの PDF とセンターの PDF は、frame に埋めこめることを確かめてある（X-Frame-Options・frame-ancestors なし）。Internet Archive などは、リンクだけ
       ANSPDF = PDF && PDF.seikai ? {url: pdfUrl(PDF.seikai), embed: PDF.host === "dnc" || PDF.host === "self"} : null;
-      if (!WB && !SEC) startAnswers(E.id);
+      VPDF = PDF && PDF.mondai && (PDF.host === "self" || PDF.host === "dnc") && E.sid !== "kokugo" && !/kokugo/.test(E.id) ? {url: pdfUrl(PDF.mondai), host: PDF.host} : null;
+      viewButtons();
+      drawPaperMemo(q("#kk-memoall"));
+      if (!WB) startAnswers(E.id);
       const opt = E.optional.length;
       const unknownMax = SEC && E.qs.some(x => !x[2]);
       q("#kk-meta").innerHTML = [
@@ -1169,7 +1180,9 @@
       if (PKFOR === A) return PKMAP;
       const keyItem = {}, deps = {};
       A.units.forEach((u, i) => u.keys.forEach((k, j) => { keyItem[k] = [i, j]; }));
-      A.units.forEach((u, d) => (u.req || []).forEach(k => { const t = keyItem[k]; if (t) (deps[t[0]] = deps[t[0]] || []).push(d); }));
+      A.units.forEach((u, d) => new Set((u.req || []).concat(...(u.alt || []).map(a => Object.keys(a.if)))).forEach(k => {
+        const t = keyItem[k]; if (t && t[0] !== d && !(deps[t[0]] || []).includes(d)) (deps[t[0]] = deps[t[0]] || []).push(d);
+      }));
       PKFOR = A; PKMAP = {keyItem, deps};
       return PKMAP;
     }
@@ -1189,6 +1202,10 @@
         else (u.partial || []).forEach(p => { if (vals.length === 1 && p.v.indexOf(vals[0]) >= 0) got = Math.max(got, p.p); });
       }
       if (got && u.req && !u.req.every(pkKeyOk)) got = 0;
+      // 2つ以上の解答にまたがる部分点（「11が2、12が1なら3点」など）。高いほうを取る
+      (u.alt || []).forEach(a => {
+        if (Object.keys(a.if).every(k => { const t = pkMaps().keyItem[k]; return t && (S.pick[t[0]] || [])[t[1]] === a.if[k]; })) got = Math.max(got, a.p);
+      });
       return got;
     }
     // 1つの欄を、いまのマークから判定する。全部マークされていないときは、マークで付けた ○× だけ外す（手で付けたものは残す）
@@ -1293,6 +1310,7 @@
               <div class="kk-ox" role="group" aria-label="${esc(it[1])}"><button type="button" class="kk-o" data-i="${i}" data-m="o" aria-pressed="${m === "o"}" aria-label="${esc(it[1])} 正解">○</button><button type="button" class="kk-x" data-i="${i}" data-m="x" aria-pressed="${m === "x"}" aria-label="${esc(it[1])} 不正解">×</button></div></div>
               ${pickShow ? pickRow(i) : ""}
               ${showAns ? ansRow(i) : ""}
+              ${m === "x" && it[2] > 1 && !S.auto[i] ? `<label class="kk-partin">部分点 <input type="number" inputmode="numeric" min="0" max="${it[2] - 1}" value="${S.part[i] || ""}" placeholder="0" data-part="${i}" aria-label="${esc(it[1])} の部分点（${it[2]}点中）"> 点<span class="kk-faint">／${it[2]}点（ないときは空のまま）</span></label>` : ""}
               ${m === "x" ? whyRow(i) : ""}
               ${m ? memoRow(i) : ""}
             </div>`;
@@ -1383,12 +1401,21 @@
       if (/^\d+$/.test(sv)) S.wbScore[n] = Math.min(+sv, mx || E.full); else delete S.wbScore[n];
       save(); drawQScores(); drawMini(); drawReport(); drawTimer();
     });
+    // 部分点を手で入れる（2026-12-21 利用者の要望「マルバツだけでなく、部分点も入れられるように」）
+    q("#kk-ox").addEventListener("input", e => {
+      const t = e.target.closest("input[data-part]"); if (!t) return;
+      const i = +t.dataset.part, v = Math.min(Math.max(0, Math.floor(+t.value || 0)), E.items[i][2] - 1);
+      if (v > 0) S.part[i] = v; else delete S.part[i];
+      if (t.value !== "" && +t.value !== v) t.value = v || "";
+      save(); drawQScores(); drawMini(); drawReport();
+    });
     q("#kk-onlyprev").addEventListener("change", () => { drawOX(); drawReport(); });
 
     // ------------------------------------------------ 正解を見る（2026-12-21 利用者の要望「正誤入力画面で、解答の確認も同時にできるように」）
     // 2025・2026 の本試験は、センターの許諾を得て置いた正解表（jikosaiten/answers/<試験id>.json）を、欄ごとに出す。
     // それ以外は、正解の PDF を欄の上に出す。正解表が読めないときも、黙って PDF にする
     const ANS_CACHE = {};
+    let VPDF = null;   // 解く画面に出す問題の PDF {url, host}
     let ANS_INDEX = null;
     const ansUrl = name => { try { return new URL("../jikosaiten/answers/" + name, SELF_SRC || location.href).href; } catch (e) { return null; } };
     const fetchJson = u => u ? fetch(u).then(r => r.ok ? r.json() : Promise.reject(new Error("no"))) : Promise.reject(new Error("no"));
@@ -1421,7 +1448,7 @@
         ? u.keys.map((k, j) => `<span class="kk-asym">${esc(k.replace(/^\d+-/, ""))}</span> <b>${one(arr[j])}</b>`).join(" ")
         : "<b>" + arr.map(one).join(" ") + "</b>";
       const alts = (u.ok || []).filter(a => Array.isArray(a) && a.join("|") !== u.ans.join("|"));
-      const star = [u.partial ? "部分点あり" : "", u.req ? `${u.req.map(k => k.replace(/^\d+-/, "")).join("・")}が正解のときだけ点` : ""].filter(Boolean).join("。");
+      const star = [u.partial || u.alt ? "部分点あり" : "", u.req ? `${u.req.map(k => k.replace(/^\d+-/, "")).join("・")}が正解のときだけ点` : ""].filter(Boolean).join("。");
       return `<div class="kk-ans">${sym ? "" : '<span class="kk-alab">正解</span> '}${body(u.ans)}` +
         (u.mode === "set" ? ` <span class="kk-faint">（順不同）</span>` : "") +
         alts.map(a => ` <span class="kk-faint">又は</span> ${body(a)}`).join("") +
@@ -1438,7 +1465,7 @@
       box.dataset.sig = sig;
       let h = "";
       if (on && mode === "json") {
-        h = ANS.data.units.some(u => u.partial || u.req) ? `<p class="kk-faint">＊は条件つきの点です（部分点がある、または別の欄が正解のときだけ点）。印に触れると説明が出ます。</p>` : "";
+        h = ANS.data.units.some(u => u.partial || u.req || u.alt) ? `<p class="kk-faint">＊は条件つきの点です（部分点がある、または別の欄が正解のときだけ点）。印に触れると説明が出ます。</p>` : "";
       } else if (on && mode === "pdf") {
         const u = esc(ANSPDF.url);
         h = (ANSPDF.embed ? `<div class="kk-ansframe"><iframe src="${u}" title="正解（PDF）" loading="lazy"></iframe></div>` : "") +
@@ -1983,7 +2010,7 @@
       const P = window.HSPlan, acts = q(".kk-hero-actions"); if (!acts) return;
       const btn = document.createElement("button");
       btn.type = "button"; btn.className = "kk-btn kk-btn-secondary"; btn.id = "kk-plan"; btn.textContent = "予定に入れる";
-      acts.insertBefore(btn, acts.firstChild);
+      acts.insertBefore(btn, q("#kk-pdf-q"));
       const row = document.createElement("div");
       row.id = "kk-planrow"; row.hidden = true;
       row.style.cssText = "display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:0 0 6px;flex:1 1 100%;width:100%";
@@ -2263,6 +2290,7 @@
     Promise.all([Promise.resolve(host.loadHistory ? host.loadHistory() : {}).catch(() => ({})), wantPack ? packReady : null]).then(([h]) => {
       const startId = examById(want) ? want : EXAMS[0].id;
       H = normAll(h); loadExam(startId);
+      if (/[?&]open=1(&|$)/.test(location.search)) setTimeout(viewOpen, 0);   // 「問題を見ながら聞く」などから来たとき
       // 予定の「解き直す」（?fix=1）から来たときは、前回 × だった所だけを出す（plan-store.js があるときだけ。2026-12-02）
       if (window.HSPlan) {
         planButton();
@@ -2279,6 +2307,105 @@
         }
       }
     });
+    // ------------------------------------------------ 過去問ごとのメモ（2026-12-28 本人「解いた過去問に対してメモ機能も作ろう」）
+    // 回とは別に、1つの過去問に1つ。書いたらすぐこの端末に残す：kakomon.<試験id>.memo = {all, q:{大問:文}, at}。記録の行ごとのメモ（S.memo）とは別
+    const PMAX = 3000;
+    const paperMemo = () => { const m = readJSON(E.id + ".memo", null) || {}; return {all: typeof m.all === "string" ? m.all : "", q: m.q && typeof m.q === "object" ? m.q : {}}; };
+    function drawPaperMemo(el) {
+      const m = paperMemo();
+      const row = (k, t, v, ph) => `<label class="kk-nm"><b>${t}</b><textarea rows="${k === "all" ? 3 : 1}" maxlength="${PMAX}" data-pm="${k}" placeholder="${ph}">${esc(v)}</textarea></label>`;
+      el.innerHTML = `<p class="kk-nmst" role="status">この過去問のメモです。何回解いても、ここに残ります。</p>` + row("all", "全体", m.all, "例）時間が足りなかった。次は第3問から解く") +
+        E.qs.map(x => row(x[0], `第${x[0]}問 <small>${esc(x[1] || "")}</small>`, typeof m.q[x[0]] === "string" ? m.q[x[0]] : "", "気づいたこと・次に気をつけること")).join("");
+      if (el.dataset.pmOn) return; el.dataset.pmOn = "1";
+      el.addEventListener("input", e => {
+        const t = e.target.closest("textarea[data-pm]"); if (!t) return;
+        const n = paperMemo(), v = t.value.slice(0, PMAX);
+        if (t.dataset.pm === "all") n.all = v; else if (v.trim()) n.q[t.dataset.pm] = v; else delete n.q[t.dataset.pm];
+        store.set(E.id + ".memo", n.all.trim() || Object.keys(n.q).length ? JSON.stringify({all: n.all, q: n.q, at: new Date().toISOString()}) : "");
+        el.querySelector(".kk-nmst").textContent = store.get(E.id + ".memo") === null ? "残せませんでした。この端末の空きを確かめてください。" : "残しました。";
+      });
+    }
+
+    // ------------------------------------------------ 解く画面（kakomon/view.js）。問題・時計・音声・解答欄を1つの画面に並べる（2026-12-28）
+    // 部品は、開いたときに初めて読みこむ。時計・音声・記録は、このファイルのものを使う
+    let VIEW = null, VIEWMOD = null;
+    function viewButtons() {
+      const on = !!VPDF && "inert" in HTMLElement.prototype;
+      q("#kk-view").hidden = !on; q("#kk-view2").hidden = !on;
+    }
+    const viewSrc = f => new URL(f, SELF_SRC || location.href).href;
+    async function viewOpen() {
+      if (!VPDF || VIEW) return;
+      const id = E.id;
+      try {
+        if (!document.getElementById("kkv-css")) await new Promise((ok, ng) => { const l = document.createElement("link"); l.id = "kkv-css"; l.rel = "stylesheet"; l.href = viewSrc("view.css?v=" + VIEWV); l.onload = ok; l.onerror = () => { l.remove(); ng(new Error("css")); }; document.head.append(l); });
+        if (!window.HSJiko) await new Promise((ok, ng) => { const s = document.createElement("script"); s.src = viewSrc("../jikosaiten/jiko-core.js?v=" + VIEWV); s.onload = ok; s.onerror = () => { s.remove(); ng(new Error("js")); }; document.head.append(s); });
+        VIEWMOD = VIEWMOD || await import(viewSrc("view.js?v=" + VIEWV));
+      } catch (e) { flash("解く画面を読みこめませんでした。電波のよい所で、もう一度押してください。", true); return; }
+      if (E.id !== id || VIEW) return;
+      if (!VIEWMOD.canView(id)) { flash("この回は、まだ画面に出して解けません。「問題（PDF）」から開いてください。", true); return; }
+      VIEW = VIEWMOD.openView(viewBridge());
+    }
+    function viewBridge() {
+      const B = {
+        exam: () => E, state: () => S, pdf: VPDF, save, toSave: false,
+        running: () => !!S.since, toggle: () => q("#kk-start").click(),
+        time: () => { const t = totalMs(), lim = E.minutes * 60000; return {clock: fmt(t), left: q("#kk-clocksub").textContent, label: q("#kk-start").textContent, running: !!S.since, over: t > lim}; },
+        curQs: () => S.cur === null || S.cur === "rev" ? [] : /^g/.test(String(S.cur)) ? gQs(S.cur) : [+S.cur],
+        goQ(n) {   // 計っている途中で大問を移る
+          if (!chosen().includes(n)) return "no";
+          const g = S.groups && S.groups.find(x => x.includes(n)), k = g ? gKey(g) : n;
+          if (String(S.cur) !== String(k)) switchTo(k);
+          return "ok";
+        },
+        setSel(n) { const c = q(`#kk-choices [data-sel="${n}"]`); if (c) c.click(); },
+        newRound, hasAudio: () => !!AU,
+        audio: () => { const A = AU; return A ? {on: auOn(), err: !!A.err, held: !!(A.held && S.since), text: q("#kk-au-st").textContent, pos: "音声 " + fmt(A.pos * 1000), move: auOn() && S.started && !A.err && !A.held, button: q("#kk-au-btn").hidden ? "" : q("#kk-au-btn").textContent} : {}; },
+        auMove: d => { if (AU) auMove(AU.pos + d); }, auButton: () => q("#kk-au-btn").click(),
+        setAudio: on => { const c = q("#kk-au-on"); if (c.checked !== on) c.click(); },
+        memo: drawPaperMemo,
+        hasAnswers: async () => { for (let i = 0; i < 100 && ANS && ANS.loading; i++) await new Promise(r => setTimeout(r, 100)); if (ANS && ANS.id === E.id && !ANS.data) { delete ANS_CACHE[E.id]; ANS_INDEX = null; startAnswers(E.id); for (let i = 0; i < 100 && ANS.loading; i++) await new Promise(r => setTimeout(r, 100)); } return !!(ANS && ANS.id === E.id && ANS.data); },
+        take: takeMarks,
+        closed() { VIEW = null; drawPaperMemo(q("#kk-memoall")); drawAll(); if (B.toSave) setTimeout(() => { q("#kk-save").scrollIntoView({block: "center"}); q("#kk-save").focus({preventScroll: true}); }, 150); },
+      };
+      return B;
+    }
+    // 正解の表の単位（units）と、○× の欄（items）を1対1に合わせる。順不同の組が欄では1つずつに分かれている回もある
+    function unitItems(units) {
+      const its = E.items, map = []; let i = 0;
+      if (units.length === its.length && units.every((u, k) => u.q === its[k][0] && u.pts === its[k][2])) return units.map((u, k) => [k]);
+      for (const u of units) {
+        const it = its[i];
+        if (it && it[0] === u.q && it[2] === u.pts && !/順不同/.test(it[1])) { map.push([i++]); continue; }
+        const n = u.keys.length, part = its.slice(i, i + n);
+        if (u.mode === "set" && part.length === n && part.every(x => x[0] === u.q) && part.reduce((a, x) => a + x[2], 0) === u.pts) { map.push(part.map((_, k) => i + k)); i += n; continue; }
+        if (it && it[0] === u.q && it[2] === u.pts) { map.push([i++]); continue; }
+        map.push(null);
+        const later = its.findIndex((x, k) => k >= i && x[0] > u.q); if (later < 0 && i < its.length && its[i][0] === u.q) i++;
+      }
+      return map;
+    }
+    // 解く画面で採点した結果を、自己採点の欄に入れる。戻り値＝入れられなかった単位の数
+    function takeMarks(info) {
+      const on = info.per.filter(p => p.on && p.answered).map(p => p.q); let miss = 0;
+      if (E.optional.length) { const o = info.per.filter(p => p.on && E.optional.includes(p.q)).map(p => p.q); if (o.length === E.pick && o.some(n => !S.sel.includes(n))) { S.sel = o; if (S.groups) regroup(fitGroups(S.groups, chosen()) || halves(chosen())); } }
+      if (SEC) info.per.forEach(p => { if (on.includes(p.q)) { S.wbScore[p.q] = p.got; S.wbMax[p.q] = QMAX[p.q] = p.max; } });
+      else {
+        const same = ansUsable(), map = unitItems(info.res.map(r => r.u));
+        const mark = (i, full, got) => { S.marks[i] = full ? "o" : "x"; if (full) delete S.why[i]; else delete S.luck[i]; if (!full && got > 0) S.part[i] = got; else delete S.part[i]; S.auto[i] = 1; };
+        info.res.forEach((r, k) => {
+          if (!on.includes(r.u.q)) return;
+          const m = map[k]; if (!m) { miss++; return; }
+          if (same) { if (r.vals.some(Boolean)) S.pick[m[0]] = r.vals.slice(); else delete S.pick[m[0]]; }
+          if (m.length === 1) { mark(m[0], r.got >= r.u.pts, r.got); return; }
+          const need = r.u.ans.slice(); let rest = r.got;   // 順不同の組：合っていた数だけ、前から ○ にする
+          m.forEach((i, j) => { const x = need.indexOf(r.vals[j]), ok = x >= 0 && r.vals[j] && rest >= E.items[i][2]; if (ok) { need.splice(x, 1); rest -= E.items[i][2]; } mark(i, !!ok, 0); });
+        });
+      }
+      save(); drawAll();
+      return miss;
+    }
+    ["#kk-view", "#kk-view2"].forEach(s => q(s).addEventListener("click", viewOpen));
     // 開いた直後（まだ最初の試験を読み込んでいないとき）に呼ばれても、描き直しは読み込みのあとにまかせる
     return {reload: () => Promise.resolve(host.loadHistory()).then(h => { H = normAll(h); if (E) drawAll(); }), current: () => E && E.id, refreshWB};
   }
