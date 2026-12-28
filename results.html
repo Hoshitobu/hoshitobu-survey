@@ -151,6 +151,8 @@
   .headcopy + .tablewrap th { visibility: hidden; }
   td.yosou, #practice td:nth-child(2), #practice td:last-child .link { white-space: nowrap; }
   #practice td:first-child { line-height: 1.5; }
+  #practice .card h2 { word-break: keep-all; overflow-wrap: anywhere; }
+  #practice tr.shelf td { padding-top: 28px; padding-bottom: 8px; color: var(--faint); font-weight: 400; font-size: 14px; }
   td.yosou small { display: inline-block; min-width: 2.4em; margin-left: 5px; text-align: left; font-size: 12px; color: var(--sub); }
   @media (max-width: 640px) {   /* スマホ：問題集の名前を折り返し、「本番なら」まで画面に入れる */
     #practice td, #practice th { padding-left: 5px; padding-right: 5px; font-size: 14px; }
@@ -348,17 +350,20 @@ function savePng() {
 // ---- 分布と順位カード ----
 function currentCell() { return CELLS.find(c => c.key === $("detailCell").value) || null; }
 
-// 回のプルダウンの並び：本番の自己採点 → 共通テストの過去問（2026本試が一番上）→ センター試験の過去問 → 予想問題集 → 模試 → その他。
-// 同じまとまりの中は集計の並び（過去問は新しい年から、本試→追試）。集計の並びのままだと、予想問題集が一番上に来てしまうため
-const GROUP_ORDER = ["共通テスト過去問", "センター試験過去問", "予想問題集", "予想問題パック", "模試", "その他"];
-const SHELF_NAMES = {"1.0": "過去問（本試験）", "1.5": "過去問（追試験）", "2.0": "センター試験（本試験）", "2.5": "センター試験（追試験）", "3.0": "予想問題集", "4.0": "パック", "5.0": "模試", "6.0": "その他"};
+// 並び（一覧の表と、回のプルダウンで同じ）：本番の自己採点 → 本試験（2026→2021）→ 追試験（2026→2021）→ パック → 予想問題集 → センター試験 → 模試 → その他。
+// 過去問は新しい年から。パック・予想問題集・模試は、駿台 → 河合 → Z会 → ベネッセ（ラーンズ）→ 代ゼミ → 東進 の順で、同じ本は第1回から
+const GROUP_ORDER = ["共通テスト過去問", "予想問題パック", "予想問題集", "センター試験過去問", "模試", "その他"];
+const SHELF_NAMES = {"1.0": "過去問（本試験）", "1.5": "過去問（追試験）", "2.0": "パック", "3.0": "予想問題集", "4.0": "センター試験（本試験）", "4.5": "センター試験（追試験）", "5.0": "模試", "6.0": "その他"};
+const MAKERS = [/駿台/, /河合/, /Z会/, /ベネッセ|ラーンズ/, /代ゼミ/, /東進/];
 function cellOrder(c) {
-  if (c.book === "") return [0, 0, 0];
+  if (c.book === "") return [0, 0, 0, 0];
   const books = (CONFIG && CONFIG.books) || [], i = books.findIndex(b => b.name === c.book);
   const g = i >= 0 ? GROUP_ORDER.indexOf(books[i].group) : /^20\d\d(本試|追試|第[12]日程)/.test(c.book) ? 0 : -1;
-  const late = g >= 0 && g < 2 && /追試|第2日程/.test(c.book) ? .5 : 0;   // 過去問は、本試験の年度 → 追試験の年度 の順
-  return [1 + (g < 0 ? GROUP_ORDER.length : g) + late, i < 0 ? 999 : i, c.round || 0];
+  const kako = g === 0 || g === 3, late = kako && /追試|第2日程/.test(c.book) ? .5 : 0;   // 過去問は、本試験の年度 → 追試験の年度 の順
+  const m = kako ? 0 : MAKERS.findIndex(x => x.test(c.book));
+  return [1 + (g < 0 ? GROUP_ORDER.length - 1 : g) + late, m < 0 ? MAKERS.length : m, i < 0 ? 999 : i, c.round || 0];
 }
+const shelfOf = c => c.book === "" ? "" : SHELF_NAMES[cellOrder(c)[0].toFixed(1)] || "その他";
 const byCellOrder = (a, b) => { const x = cellOrder(a), y = cellOrder(b); for (let k = 0; k < x.length; k++) if (x[k] !== y[k]) return x[k] - y[k]; return 0; };
 function fillCellSelect(subject, selectKey) {
   const sel = $("detailCell");
@@ -366,7 +371,7 @@ function fillCellSelect(subject, selectKey) {
   let box = null, name = null;
   CELLS.filter(c => c.subject === subject).sort(byCellOrder).forEach(c => {
     const o = document.createElement("option"); o.value = c.key; o.textContent = cellLabel(c);
-    const n = c.book === "" ? "" : SHELF_NAMES[cellOrder(c)[0].toFixed(1)] || "その他";
+    const n = shelfOf(c);
     if (n !== name) { name = n; box = n ? document.createElement("optgroup") : sel; if (n) { box.label = n; sel.append(box); } }
     box.append(o);
   });
@@ -643,7 +648,12 @@ function table(rows, firstCols, view) {
   if (view === "bands") STATS.bandLabels.forEach(b => head.append(th(b, "num")));
   else head.append(th("人数", "num"), th("平均点", "num"), th("中央値", "num"), ...(yosou ? [th("本番なら", "num")] : []), th(""));
   t.append(head);
+  let shelf = "";
   for (const r of rows) {
+    if (shelfOf(r) !== shelf) {   // 本試験・追試験・パック… の区切りの行
+      shelf = shelfOf(r);
+      const tr = document.createElement("tr"), c = td(shelf); tr.className = "shelf"; c.colSpan = head.children.length; tr.append(c); t.append(tr);
+    }
     const tr = document.createElement("tr");
     firstCols.forEach(c => tr.append(td(c.get(r))));
     if (view === "bands") r.bands.forEach(b => tr.append(td(fmt(b.mean), "num")));
@@ -735,10 +745,11 @@ function renderList() {
   const subjects = [...new Set(STATS.practice.map(r => r.subject))].filter(s => !filter || s === filter);
   const groups = [];
   for (const s of subjects) {
-    // 同じ科目名でも、表示名の違う年度（2024以前の数学IIB）は別のまとまりにする
+    // 呼び名の違う年度（2024以前の数学IIB など）も、満点が同じなら1つの表にまとめる。満点の違う センター英語（筆記200点・リスニング50点）だけは別の表
+    const rows = STATS.practice.filter(r => r.subject === s), main = ((CONFIG && CONFIG.subjects) || []).find(x => x.name === s);
     const byLabel = new Map();
-    STATS.practice.filter(r => r.subject === s).forEach(r => { const l = dispSub(s, r.book); if (!byLabel.has(l)) byLabel.set(l, []); byLabel.get(l).push(r); });
-    byLabel.forEach((rows, label) => groups.push([label, rows]));
+    rows.forEach(r => { const l = !main || r.max === main.max ? s : dispSub(s, r.book); if (!byLabel.has(l)) byLabel.set(l, []); byLabel.get(l).push(r); });
+    byLabel.forEach((rs, label) => groups.push([label, rs.sort(byCellOrder)]));
   }
   // 並びは元のまま。ただし社会だけは、新しい課程の科目のすぐ下に、それにつながる古い課程の科目を続ける
   // （歴史総合・世界史探究 → 世界史B → 世界史A のように）。目次は教科（数学・英語・理科・社会・国語・情報）で出す（data-toc-group）
@@ -755,9 +766,9 @@ function renderList() {
     // センター英語（筆記200・リスニング50）のように満点の違う年度が混ざるときは行ごとに満点を出す
     const maxes = new Set(rows.map(r => r.max));
     const common = maxes.size === 1 ? rows[0].max : null;
-    $("practice").append(grouped(kyoka(s).name, card(common ? `${s}（${common}点満点）` : s,(view === "bands" ? "学力帯別の平均点" : "") + (adjTextsOf(rows.map(r => [r.book, r.subject])).length ? (view === "bands" ? "。" : "") + adjTextsOf(rows.map(r => [r.book, r.subject])).join("") : ""),
+    $("practice").append(grouped(kyoka(s).name, card((s === "数学IIBC" && rows.some(r => dispSub(r.subject, r.book) !== s) ? "数学IIBC・IIB" : s) + (common ? `（${common}点満点）` : ""),(view === "bands" ? "学力帯別の平均点" : "") + (adjTextsOf(rows.map(r => [r.book, r.subject])).length ? (view === "bands" ? "。" : "") + adjTextsOf(rows.map(r => [r.book, r.subject])).join("") : ""),
       table(rows, [
-        {label: "問題集", get: r => common ? r.book : `${r.book}（${r.max}点満点）`},
+        {label: "問題集", get: r => r.book + (dispSub(r.subject, r.book) !== s && dispSub(r.subject, r.book) !== r.subject ? `（${dispSub(r.subject, r.book)}）` : "") + (common ? "" : `（${r.max}点満点）`)},
         {label: "回", get: r => r.round === null ? "" : `第${r.round}回`},
       ], view))));
   }
