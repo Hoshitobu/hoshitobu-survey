@@ -37,7 +37,7 @@
     out.sort(function (a, b) { return a.ts - b.ts; });
     var by = {}, one = {}; packs().forEach(function (b) { if (b.one) one[b.name] = 1; });
     out.forEach(function (r) {
-      if (/センター/.test(r.book)) return;                       // 科目の組が今とちがう
+      if (!/^202[1-6](本試|追試|第[12]日程)$/.test(r.book)) return;   // 本試験と追試験だけ。センターは科目の組が今とちがい、パック・予想問題集・模試は人数が足りない
       if (one[r.book]) r.round = null;                           // 1回分だけのパックは、回を付けない
       var k = r.book + "|" + (r.round === null ? "" : r.round), o = by[k] = by[k] || {k: k, book: r.book, round: r.round, ten: {}, moto: {}, ts: 0, order: []}, n = OLD2NEW[r.subject] || r.subject;
       if (n in o.ten) return;                                    // 同じ回を解き直した点は使わない（はじめて解いた点だけ）
@@ -53,14 +53,12 @@
     o.nendo = m ? +m[1] : 0; o.shu = !m ? "予想" : /本試|第1/.test(m[2]) ? "本試" : "追試"; o.gun = m ? (o.shu === "本試" ? "本試験" : "追試験") : packs().some(function (b) { return b.name === o.book; }) ? "パック" : "予想問題集・模試"; return o;
   }
   function packs() { return ((window.KAKOMON_WB || {}).books || []).filter(function (b) { return "one" in b; }); }
-  // 選べる回：2021〜2026年の本試験・追試験と、パックは全部。予想問題集と模試は、記録のある回だけ
+  // 選べる回：2021〜2026年の本試験・追試験だけ。パックは記録した人が増えたら足す（2026-12-29 本人「人数が足りないから」。足すときは git の 12/29 より前の allRounds と collect を戻す）
   function allRounds() {
     var L = [], by = {}, put = function (book, round) { var k = book + "|" + (round === null ? "" : round); L.push(by[k] || na({k: k, book: book, round: round, ten: {}, moto: {}, ts: 0, order: []})); delete by[k]; };
     S.rounds.forEach(function (r) { by[r.k] = r; });
     [2026, 2025, 2024, 2023, 2022].forEach(function (y) { put(y + "本試", null); }); put("2021第1日程", null);
     [2026, 2025, 2024, 2023, 2022].forEach(function (y) { put(y + "追試", null); }); put("2021第2日程", null);
-    packs().slice().sort(function (a, b) { return (a.one ? 0 : 1) - (b.one ? 0 : 1); }).forEach(function (b) { if (b.one) put(b.name, null); else for (var i = 1; i <= b.n; i++) put(b.name, i); });
-    S.rounds.forEach(function (r) { if (by[r.k]) L.push(r); });
     return L;
   }
   // 記録に、このページで入れた点（記録の無い科目だけ）を足した1回分
