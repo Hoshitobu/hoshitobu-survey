@@ -136,6 +136,7 @@
   #practice td:first-child { line-height: 1.5; }
   #practice .card h2 { word-break: keep-all; overflow-wrap: anywhere; }
   #practice tr.shelf td { padding-top: 28px; padding-bottom: 8px; color: var(--faint); font-weight: 400; font-size: 14px; }
+  td.yosou .shou { visibility: hidden; } td.yosou .aki { visibility: hidden; }
   td.yosou small { display: inline-block; min-width: 2.4em; margin-left: 5px; text-align: left; font-size: 12px; color: var(--sub); }
   @media (max-width: 640px) {   /* スマホ：問題集の名前を折り返し、「本番換算」まで画面に入れる */
     #practice td, #practice th { padding-left: 5px; padding-right: 5px; font-size: 14px; }

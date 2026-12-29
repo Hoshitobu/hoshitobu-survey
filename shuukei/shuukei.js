@@ -667,9 +667,13 @@ function renderMine() {
 // ---- 科目別の一覧 ----
 // 「本番換算」：全国の受験生が受けたときの平均点。本試は公表の全国平均、ほかは予想（honban-yosou.js）
 const yosouOf = r => (window.HONBAN_YOSOU && HONBAN_YOSOU.cells[r.key]) || null;
-function yosouTd(r) {
-  const y = yosouOf(r), el = td(y ? (y.length > 1 ? `約${y[0]}` : fmt(y[0])) : null, "num yosou");
-  if (y) { const s = document.createElement("small"); s.textContent = y.length > 1 ? `±${y[1]}` : "公表"; el.append(s); if (y.length > 1 && fewOf(r.key)) { el.classList.add("sanko"); el.append(sankoTag()); } }
+// 表の中の点は、どの行も小数第1位まで書いて、位をそろえる（2026-12-29 本人）
+const ten1 = v => v === null || v === undefined ? null : v.toFixed(1);
+// o.shou＝同じ表に公表の平均（小数つき）がある、o.san＝同じ表に「参考」がある。無い行にも同じ幅を空けて、位をそろえる
+function yosouTd(r, o) {
+  const y = yosouOf(r), el = td(y ? (y.length > 1 ? `約${y[0]}` : ten1(y[0])) : null, "num yosou");
+  if (y && o.shou && y.length > 1) { const e = document.createElement("span"); e.className = "shou"; e.setAttribute("aria-hidden", "true"); e.textContent = ".0"; el.append(e); }
+  if (y) { const s = document.createElement("small"); s.textContent = y.length > 1 ? `±${y[1]}` : "公表"; el.append(s); if (y.length > 1 && fewOf(r.key)) { el.classList.add("sanko"); el.append(sankoTag()); } else if (o.san) { const e = document.createElement("small"); e.className = "sanko-t aki"; el.append(e); } }
   return el;
 }
 // 購入リンク。予想問題集は、その科目の表で最初に出る回（ふつうは第1回）にだけ、予想問題集のページ（books.html）へ送る（2026-12-28 本人）。パックは市販の物にだけ、Amazon の紹介リンクを付ける。本番の2日め（1/17）からは出さない（books.js と同じ）
@@ -710,6 +714,7 @@ function table(rows, firstCols, view, withYosou) {
   const buy = split ? new Map() : buyLinks(rows);
   if ([...buy.values()].some(b => !b.page)) $("buyNote").hidden = false;
   const yosou = !split && (withYosou || rows.some(yosouOf));   // 科目のページでは、どの種類の表も同じ列にそろえる
+  const yo = {shou: rows.some(x => (yosouOf(x) || []).length === 1), san: rows.some(x => (yosouOf(x) || []).length > 1 && !locked(x.subject, x.book) && fewOf(x.key))};
   const wrap = document.createElement("div");
   wrap.className = "tablewrap";
   const t = document.createElement("table");
@@ -740,13 +745,13 @@ function table(rows, firstCols, view, withYosou) {
       if (!split) tr.append(td(r.n, "num")); c.colSpan = head.children.length - tr.children.length - (!split && buy.size ? 1 : 0); tr.append(c);
       if (!split && buy.size) { const e = document.createElement("td"); e.className = "buycell"; if (buy.has(r)) e.append(buyLink(buy.get(r))); tr.append(e); }
     }
-    else if (view === "bands") r.bands.forEach(b => tr.append(td(fmt(b.mean), "num")));
-    else if (view === "grades") gradeLabels().forEach(g => { const x = (r.grades || []).find(v => v.grade === g); tr.append(td(fmt(x ? x.mean : null), "num")); });
+    else if (view === "bands") r.bands.forEach(b => tr.append(td(ten1(b.mean), "num")));
+    else if (view === "grades") gradeLabels().forEach(g => { const x = (r.grades || []).find(v => v.grade === g); tr.append(td(ten1(x ? x.mean : null), "num")); });
     else {
       const tn = r.n === null ? tarinai(r, true) : null;
       if (tn) { const c = document.createElement("td"); c.colSpan = 3; c.className = "kagi-td tarinai"; c.append(tn); tr.append(c); }
-      else tr.append(td(r.n, "num"), td(fmt(r.mean), "num"), td(fmt(r.median), "num")); if (r.n !== null && r.n < 5) [...tr.children].slice(-2).forEach(c => c.classList.add("sanko"));
-      if (yosou) tr.append(yosouTd(r));
+      else tr.append(td(r.n, "num"), td(ten1(r.mean), "num"), td(ten1(r.median), "num")); if (r.n !== null && r.n < 5) [...tr.children].slice(-2).forEach(c => c.classList.add("sanko"));
+      if (yosou) tr.append(yosouTd(r, yo));
       if (buy.size) { const c = document.createElement("td"); c.className = "buycell"; if (buy.has(r)) c.append(buyLink(buy.get(r))); tr.append(c); }
     }
     t.append(tr);
