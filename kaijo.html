@@ -97,6 +97,13 @@
   .kj-ex li { gap: 2px 16px; }
   .kj-ex li b { flex: 1 1 100%; min-width: 0; }
 }
+/* 会場で解く：過去問演習の「解く画面」を、会場の上に全面で開く（2026-12-29） */
+.kj-here { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 16px; } .kj-here button { width: auto; margin: 0; } .kj-here .note { margin: 0; flex: 1 1 16em; }
+.kj-ex li button { width: auto; margin: 0; min-height: 38px; padding: 0 16px; font-size: 15px; }
+.kj-dlg { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: var(--bg); } .kj-dlg[hidden] { display: none; }
+.kj-dbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 12px; padding-top: calc(6px + env(safe-area-inset-top)); background: #14162e; color: #ffffff; font-size: 14px; font-variant-numeric: tabular-nums; } .kj-dbar span { min-width: 0; } .kj-dbar b { font-size: 16px; }
+.kj-dbar button { flex: none; width: auto; margin: 0; min-height: 34px; padding: 0 12px; border: 1px solid rgba(255,255,255,.5); border-radius: 6px; background: none; color: #ffffff; font: inherit; font-size: 14px; cursor: pointer; }
+.kj-dlg iframe { flex: 1; width: 100%; min-height: 0; border: 0; display: block; background: var(--bg); }
 </style>
 </head>
 <body>
@@ -134,6 +141,7 @@
       </div>
       <ol class="kj-tt" id="kjTT"></ol>
     </div>
+    <div class="kj-here" id="kjHere" hidden></div>
     <div class="kj-clbtns">
       <button type="button" class="secondary" id="kjSelf">自分の時刻で始める</button>
       <button type="button" class="secondary" id="kjLive" hidden>みんなの時計にもどす</button>
@@ -149,6 +157,7 @@
   </div>
   <p class="note" id="kjRule">時計は日本時間で、だれが開いても同じです。遅れた人や別の日に解く人は、「自分の時刻で始める」を使えます。</p>
 </section>
+<div class="kj-dlg" id="kjDlg" role="dialog" aria-modal="true" aria-label="会場で解く" hidden><div class="kj-dbar"><span id="kjDbarT" aria-live="off"></span><button type="button" id="kjDback">会場にもどる</button></div></div>
 <div class="kj-mini" id="kjMini" hidden><span id="kjMiniT"></span><button type="button" id="kjMiniX" aria-label="小さい時計をしまう">×</button></div>
 
 <div class="card" id="kjSolve" hidden>
@@ -208,7 +217,7 @@
 </main>
 <script src="app-config.js?v=20261123a"></script>
 <script src="kakomon/kakomon-data.js?v=20261228a"></script>
-<script src="kakomon/kakomon-pdf.js?v=20261225a"></script>
+<script src="kakomon/kakomon-pdf.js?v=20261229a"></script>
 <script src="plan-store.js?v=20261228a"></script>
 <script src="social.js?v=20261202a"></script>
 <script src="kaijo-data.js?v=20261224a"></script>
@@ -374,6 +383,7 @@
         mini = "おつかれさまでした";
       }
       var key = w.mode + ":" + w.i;
+      if (lastKey && key !== lastKey && w.mode === "exam") hereStart(slots[w.i]);
       if (lastKey && key !== lastKey) { if (w.mode === "exam") beep(1); else if (lastKey.indexOf("exam:") === 0) beep(2); }
       lastKey = key;
     }
@@ -389,9 +399,50 @@
     var note = $("kjSelfNote");
     note.hidden = !st;
     if (st) note.textContent = "自分の時計は、この端末に残ります。閉じても、同じ時刻から続きます。" + (R.date === today() ? "やめるときは「みんなの時計にもどす」を押します。" : "");
+    drawHere(slots, w); $("kjDbarT").innerHTML = mini ? "会場の時計　<b>" + esc(mini) + "</b>" : "会場の時計は、いま動いていません";
     miniText = mini; $("kjMiniT").textContent = mini;
     $("kjMini").hidden = !(miniShow && miniText);
   }
+  // ---- 会場で解く：過去問演習の「解く画面」（kakomon.html?open=1）を、会場の上に全面で開く。閉じると会場にもどる
+  var HERE = null, hereKey = "";
+  function canHere(e) { var p = PDF[e.id]; return !!(p && (p.mself || p.mondai && (p.host === "self" || p.host === "dnc"))) && e.sid !== "kokugo" && "inert" in HTMLElement.prototype; }   // kakomon-core.js の canView と同じ決まり
+  function drawHere(slots, w) {   // 時計の下のボタン：いまの枠か、次の枠の科目
+    var s = w && slots[w.i], ex = s ? REXAMS.filter(function (e) { return s.sids.indexOf(e.sid) >= 0; }) : [], k = part + ":" + (s ? w.i : "") + ":" + (w && w.mode), b = $("kjHere");
+    if (k === hereKey) return; hereKey = k; b.textContent = ""; b.hidden = !ex.length; if (!ex.length) return;
+    var one = ex.length === 1 && canHere(ex[0]), n = s.name.replace(/（.*?）/, ""), go = document.createElement("button"), p = document.createElement("p"); go.type = "button"; go.className = "primary"; p.className = "note";
+    if (one) { go.textContent = n + "をここで解く"; go.dataset.here = ex[0].id; p.textContent = w.mode === "exam" ? "問題・解答欄・時計が、この会場の上に開きます。" : "先に開いておくと、開始の時刻に時計が動き出します。"; }
+    else { go.textContent = ex.length > 1 ? n + "の科目を選んで解く" : n + "の問題を開く"; go.dataset.to = w.i; p.textContent = ex.length > 1 ? "下の「解く」から、科目を選びます。" : "国語の問題は、大学入試センターの PDF を開いて解きます。"; }
+    b.append(go, p);
+  }
+  function hereDoc() { try { return HERE && HERE.f.contentDocument; } catch (e) { return null; } }
+  function hereStart(s) {   // 開始の時刻になったら、開いてある画面の時計を動かす（リスニングは音声があるので、本人が押す）
+    if (!HERE || s.sids.indexOf(HERE.sid) < 0) return; var d = hereDoc(), b = d && d.querySelector(".kkv .kkv-run"); if (!b) return;
+    if (HERE.sid === "eng_l") { toast("リスニングが始まりました。「開始」を押すと、音声が流れます"); return; }
+    if (b.textContent.trim() === "開始") b.click();
+  }
+  function openHere(id) {
+    var e = REXAMS.filter(function (x) { return x.id === id; })[0]; if (!e || HERE) return;
+    var f = document.createElement("iframe"); f.title = (e.label || e.subject) + "を解く画面"; f.allow = "autoplay; fullscreen; screen-wake-lock"; f.src = "kakomon.html?exam=" + encodeURIComponent(id) + "&open=1&kaijo=1";
+    HERE = {id: id, sid: e.sid, f: f, at: Date.now(), seen: false, back: document.activeElement, tm: 0};
+    $("kjDlg").append(f); $("kjDlg").hidden = false; document.documentElement.style.overflow = "hidden"; $("kjDback").focus();
+    HERE.tm = setInterval(function () {   // 中の「閉じる」や端末の「戻る」で解く画面が閉じたら、会場にもどる
+      var d = hereDoc(), v = d && d.querySelector(".kkv"); if (v) HERE.seen = true; else if (HERE.seen || Date.now() - HERE.at > 25000) closeHere();
+    }, 300);
+  }
+  function closeHere() {
+    if (!HERE) return; var x = HERE; HERE = null; clearInterval(x.tm); x.f.remove(); $("kjDlg").hidden = true; document.documentElement.style.overflow = ""; if (x.back && x.back.isConnected) x.back.focus({preventScroll: true});
+    if (!x.seen) { toast("解く画面を開けませんでした。「過去問演習で解く」から開いてください", true); return; }
+    // 採点して記録した点を、下の「点数を送る」の欄に入れておく（送るのは本人が確かめてから）
+    var a = null; try { a = JSON.parse(localStorage.getItem("kakomon." + x.id + ".history") || "[]"); } catch (e) {}
+    var r = (a || []).filter(function (h) { return h && Date.parse(h.at) >= x.at && isFinite(+h.total); }).sort(function (p, q) { return Date.parse(q.at) - Date.parse(p.at); })[0];
+    if (r && window.HSKaijo && window.HSKaijo.setScore) { try { window.HSKaijo.setScore(x.sid, +r.total, (r.per || []).map(function (q) { return q && q.done === q.all ? q.got : null; })); toast("点数を「点数を送る」の欄に入れました。確かめてから送ってください"); } catch (e) {} }
+  }
+  $("kjDback").addEventListener("click", function () { var d = hereDoc(), b = d && d.querySelector(".kkv .kkv-close"); if (b) b.click(); else closeHere(); });
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-here],[data-to]"); if (!b) return; if (b.dataset.here) { openHere(b.dataset.here); return; }
+    var q = document.querySelector('.kj-slot[data-slot="' + part + "-" + b.dataset.to + '"]') || document.querySelector('.kj-slot[data-slot="' + part + "-" + (b.dataset.to - 1) + '"]') || $("kjSolve"); q.scrollIntoView({block: "start"});
+  });
+
   // 下へずらすと、右下に小さく残す（× でしまうと、上に戻るまで出さない）
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(function (es) {
@@ -416,7 +467,7 @@
         return '<li><span class="kj-d">' + esc(mdw(x.date)) + '</span><span><a href="kaijo.html?r=' + encodeURIComponent(x.id) + '">' + esc(x.title) + "の会場</a></span></li>";
       }).join("") + "</ul>";
     } else {
-      h = '<p class="note">問題はセンターの PDF です。「過去問演習で解く」から開くと、大問ごとに時間を計り、○×をつけて記録できます。</p>';
+      h = '<p class="note">「ここで解く」を押すと、問題・解答欄・時計がこの会場の上に開きます。解き終えたら、その場で採点できます。紙で解く人は、問題の PDF を開いてください。</p>';
       [1, 2].forEach(function (p) {
         (SLOTS[p] || []).forEach(function (s, i, arr) {
           // 第1・第2解答科目の枠は、科目の一覧を1回だけ出す
@@ -424,14 +475,14 @@
           var two = i + 1 < arr.length && arr[i + 1].sids.join() === s.sids.join() && s.sids.length;
           var name = two ? s.name.replace(/（.*?）/, "") : s.name, time = two ? s.from + "〜" + arr[i + 1].to : s.from + "〜" + s.to;
           var ex = REXAMS.filter(function (e) { return s.sids.indexOf(e.sid) >= 0; });
-          h += '<div class="kj-slot"><h3>' + esc(name) + "<span>" + time + "</span></h3>";
+          h += '<div class="kj-slot" data-slot="' + p + "-" + i + '"><h3>' + esc(name) + "<span>" + time + "</span></h3>";
           if (!ex.length) {
             h += '<p class="note">この枠の問題は、<a href="https://www.dnc.ac.jp/kyotsu/kakomondai/" target="_blank" rel="noopener">大学入試センターのサイト ↗</a> にあります。</p></div>';
             return;
           }
           h += '<ul class="kj-ex">' + ex.map(function (e) {
             var P = PDF[e.id] || {};
-            return "<li><b>" + esc(e.label || e.subject) + "</b>" +
+            return "<li><b>" + esc(e.label || e.subject) + "</b>" + (canHere(e) ? '<button type="button" class="secondary" data-here="' + esc(e.id) + '" aria-label="' + esc(e.label || e.subject) + 'をここで解く">ここで解く</button>' : "") +
               (P.mondai ? '<a href="' + esc(pdfUrl(P.mondai)) + '" target="_blank" rel="noopener">問題（PDF）</a>' : "") +
               (P.audio ? '<a href="oto.html?id=' + encodeURIComponent(e.id) + '">音声</a>' : "") +
               '<a href="kakomon.html?exam=' + encodeURIComponent(e.id) + '">過去問演習で解く</a></li>';
