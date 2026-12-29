@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0a0b0f" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
-<title>志望校の判定（国立大学） — 星飛ぶの勉強部屋</title>
-<meta name="description" content="共通テストの過去問を1回分解いた点を入れると、国立大学の合格最低点とくらべて、A〜Eの判定が出ます。点も志望校も、端末の外へは送りません。">
+<title>志望校の判定（国公立大学） — 星飛ぶの勉強部屋</title>
+<meta name="description" content="共通テストの過去問を1回分解いた点を入れると、国公立大学の合格最低点とくらべて、A〜Eの判定が出ます。点も志望校も、端末の外へは送りません。">
 <link rel="canonical" href="https://hoshitobu.github.io/hoshitobu-survey/hantei.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,7 +39,7 @@
 
 <div class="page-title">
   <h1>志望校の判定</h1>
-  <div class="note">1回分の点を入れると、国立大学の合格最低点とくらべて、A〜Eの判定が出ます。点も志望校も、この端末の外へは送りません。</div>
+  <div class="note">1回分の点を入れると、国公立大学の合格最低点とくらべて、A〜Eの判定が出ます。点も志望校も、この端末の外へは送りません。</div>
 </div>
 <script src="hiki.js?v=20261229a" data-text="過去問演習で記録した点数は、別の機種でも使えます。志望校と、ここで入れた点は移りません。"></script>
 
@@ -62,7 +62,7 @@
   <h2>2. 志望校</h2>
   <div>
     <div class="hn-sel"><select id="hnU" aria-label="大学"></select><select id="hnG" aria-label="学部" disabled></select><select id="hnD" aria-label="学科・日程" disabled></select><button type="button" class="primary" id="hnAdd" disabled>足す</button></div>
-    <p class="hn-note">いま載っているのは、国立の<span id="hnDaiN"></span>校です。ほかの大学は、まだ載せていません。</p>
+    <p class="hn-note">いま載っているのは、国公立の<span id="hnDaiN"></span>校です。ほかの大学は、まだ載せていません。</p>
   </div>
 </div>
 
@@ -99,7 +99,7 @@
 <div class="card" id="hoka">
   <h2>ほかの大学も見る</h2>
   <div>
-    <div class="hn-sel"><input type="search" id="hnQ" placeholder="大学・学部・学科の名前" aria-label="大学・学部・学科の名前でしぼる" style="flex:2 1 14em"><select id="hnZ" aria-label="日程"><option value="前期">前期</option><option value="後期">後期</option><option value="">前期と後期</option></select><select id="hnL" aria-label="判定"><option value="">全部の判定</option><option value="C" selected>C だけ</option><option value="B">B だけ</option><option value="A">A だけ</option><option value="D">D だけ</option><option value="E">E だけ</option></select></div>
+    <div class="hn-sel"><input type="search" id="hnQ" placeholder="大学・学部・学科の名前" aria-label="大学・学部・学科の名前でしぼる" style="flex:2 1 14em"><select id="hnZ" aria-label="日程"><option value="前期">前期</option><option value="中期">中期（公立）</option><option value="後期">後期</option><option value="">全部の日程</option></select><select id="hnL" aria-label="判定"><option value="">全部の判定</option><option value="C" selected>C だけ</option><option value="B">B だけ</option><option value="A">A だけ</option><option value="D">D だけ</option><option value="E">E だけ</option></select></div>
     <p class="hn-note" id="hnListN" aria-live="polite"></p>
     <ul class="hn-list" id="hnList"></ul>
     <p style="margin-top:12px"><button type="button" class="link" id="hnMore" hidden>もっと見る</button></p>
@@ -159,8 +159,8 @@
 <script src="honban-yosou.js?v=20261228a"></script>
 <script src="zenkoku.js?v=20261229a"></script>
 <script src="bunpu.js?v=20261229b"></script>
-<script src="hantei/core.js?v=20261229a"></script>
-<script src="hantei/hantei.js?v=20261229f"></script>
+<script src="hantei/core.js?v=20261229c"></script>
+<script src="hantei/hantei.js?v=20261229h"></script>
 <script src="study-timer.js?v=20261201a" defer></script>
 </body>
 </html>

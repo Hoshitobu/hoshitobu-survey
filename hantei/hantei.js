@@ -144,7 +144,9 @@
   function uniq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
   function drawPick(step) {
     var u = $("hnU"), g = $("hnG"), d = $("hnD");
-    if (step < 1) fill(u, uniq(X.units.map(function (q) { return q.u; })).map(function (x) { return [x, x]; }), "大学を選ぶ");
+    if (step < 1) {   // 国立と公立に分けて、北から順（順は data.json の dai のとおり）
+      fill(u, [], "大学を選ぶ"); [["国立", 0], ["公立", 1]].forEach(function (c) { var L = Object.keys(X.dai).filter(function (x) { return !!(X.kou || {})[x] === !!c[1]; }); if (!L.length) return; var o = el("optgroup", {label: c[0]}); L.forEach(function (x) { o.append(el("option", {value: x, text: x})); }); u.append(o); });
+    }
     if (step < 2) { var L = X.units.filter(function (q) { return q.u === u.value; }); fill(g, uniq(L.map(function (q) { return q.g; })).map(function (x) { return [x, gname(u.value, x) || "（学部の区分なし）"]; }).sort(function (a, b) { var p = /^理工学系/.test(a[1]) ? 1 : 0, q = /^理工学系/.test(b[1]) ? 1 : 0; return q - p; }), "学部を選ぶ"); g.disabled = !u.value; if (g.options.length === 2) g.selectedIndex = 1; }
     var M = X.units.filter(function (q) { return q.u === u.value && q.g === g.value && g.selectedIndex > 0; });
     fill(d, M.map(function (q) { return [q.i, (q.d + " " + q.q).trim() + (q.d || q.q ? "　" : "") + q.z + (q.hantei ? "" : q.niji ? "（二次の最低点だけ）" : "（判定できない）")]; }), "学科・日程を選ぶ"); d.disabled = !M.length; $("hnAdd").disabled = true;
@@ -178,7 +180,7 @@
   }
   function tasu(k, n) { var t = {}; Object.keys(k.ten).forEach(function (s) { t[s] = n * full(s) / 100; }); return t; }
   function shutten(U, o) {
-    var y = o && o.nendo ? U.sen[String(o.nendo)] : null, L = [], f = function (name, i, p) { var u = X.moji[i]; if (!u) return; var t = U.u + "「" + name + "」" + (p > 0 ? p + "ページ" : ""); L.push(X.dai[U.u] ? el("a", {href: u, target: "_blank", rel: "noopener noreferrer", text: t}) : el("span", null, [t + "　", el("span", {"class": "hn-url", text: u})])); };
+    var y = o && o.nendo ? U.sen[String(o.nendo)] : null, L = [], f = function (name, i, p) { var u = X.moji[i]; if (!u) return; var t = U.u + "「" + name + "」" + (p || ""); L.push(X.dai[U.u] ? el("a", {href: u, target: "_blank", rel: "noopener noreferrer", text: t}) : el("span", null, [t + "　", el("span", {"class": "hn-url", text: u})])); };
     if (y) f(o.nendo + "年度入試の点", y.url, y.page); if (U.niji) Object.keys(U.niji).sort().reverse().forEach(function (v) { f(v + "年度入試の点", U.niji[v].url, U.niji[v].page); }); f(X.nendo + "年度の配点", U.url, U.page);
     return el("p", {"class": "hn-src"}, ["出典："].concat(L.reduce(function (a, x, i) { return a.concat(i ? ["、", x] : [x]); }, [])));
   }
@@ -273,8 +275,8 @@
 
   var t0 = jget(TKEY); if (t0 && typeof t0 === "object" && !Array.isArray(t0)) S.te = t0;
   S.more = 30; S.rounds = collect(); S.all = allRounds(); S.picks = (jget(KEY) || []).filter(function (x) { return typeof x === "string"; });
-  fetch("hantei/data.json?v=20261229b").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
-    X = H.yomu(j); $("hnWait").hidden = true; $("hnBody").hidden = false; $("hnDai").textContent = Object.keys(X.dai).join("、"); $("hnDaiN").textContent = Object.keys(X.dai).length;
+  fetch("hantei/data.json?v=20261229e").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+    X = H.yomu(j); $("hnWait").hidden = true; $("hnBody").hidden = false; var dk = Object.keys(X.dai), dg = function (v) { return dk.filter(function (x) { return !!(X.kou || {})[x] === v; }).join("、"); }; $("hnDai").textContent = "国立：" + dg(false) + "。公立：" + dg(true); $("hnDaiN").textContent = Object.keys(X.dai).length;
     drawPick(0);
     $("hnU").onchange = function () { drawPick(1); }; $("hnG").onchange = function () { drawPick(2); }; $("hnD").onchange = function () { $("hnAdd").disabled = !this.value; };
     $("hnAdd").onclick = function () { add(X.units[+$("hnD").value]); $("hnCards").lastElementChild.scrollIntoView({block: "nearest"}); };
