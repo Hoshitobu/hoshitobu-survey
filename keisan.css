@@ -63,7 +63,7 @@
 .bz-g { stroke: var(--line); } .bz-t { fill: var(--sub); font-size: 12px; } .bz-b { fill: var(--accent); opacity: .55; } .bz-m { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 5 4; }
 .bz-k1, .bz-k2 { display: inline-block; vertical-align: middle; margin-right: 6px; } .bz-k1 { width: 14px; height: 12px; background: var(--accent); opacity: .55; } .bz-k2 { width: 22px; border-top: 2px dashed var(--ink); }
 @media (max-width: 640px) { .bz { grid-template-columns: minmax(0, 1fr); } }
-/* 付録：全部の式 */
+/* 式 */
 .sk-eq { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; max-width: 760px; margin: 14px 0 20px; } .sk-eq math { display: block; overflow-x: auto; overflow-y: hidden; padding: 6px 0; font-size: 18px; } .sk-no { color: var(--sub); font-variant-numeric: tabular-nums; }
 .sk-eq > div { min-width: 0; } #shiki p math, #shiki li math { line-height: 1; }
 #shiki h3 { margin-top: 36px; } #shiki .tablewrap { max-width: 760px; }
