@@ -74,6 +74,20 @@
 <h2>科目ごとにそろえるなら</h2>
 <div><p class="note">出版社を選ぶと、科目ごとに1冊ずつ出ます。科目によって変えたいときは「ほかの出版社」から。</p><div data-bl-subjects></div></div>
 </section>
+<section class="card" id="enpitsu">
+<h2>当日の鉛筆</h2>
+<div>
+<p>マークに使えるのは、黒鉛筆のH・F・HBだけです。</p>
+<ul>
+<li><b>シャープペンシル</b>：マークには使えません。メモや計算になら、黒い芯の物を使えます。</li>
+<li><b>字の入った鉛筆</b>：和歌や格言が印刷された物は使えません。</li>
+<li><b>鉛筆削り</b>：電動の物、大型の物、ナイフは使えません。</li>
+</ul>
+<p>条件に合う鉛筆をもう持っている人は、削れば使えます。これから買う人には、字の入っていない無地の鉛筆があります。</p>
+<ul class="bk-list"><li class="has-th"><a href="https://link.amazon/B02pQ8d9D" target="_blank" rel="sponsored noopener" referrerpolicy="origin" style="flex:none;line-height:0"><img src="https://m.media-amazon.com/images/I/71nbq54ewWL._AC_SL1500_.jpg" alt="トンボ鉛筆 MONO マークシート用 無地鉛筆セットをAmazonで見る" referrerpolicy="origin" loading="lazy" style="height:220px;width:auto;border:1px solid var(--line);background:#fff"></a><div><span class="bk-pub">トンボ鉛筆（PR）</span><span class="bk-t">MONO マークシート用 無地鉛筆セット</span> <a class="bk-go" href="https://link.amazon/B02pQ8d9D" target="_blank" rel="sponsored noopener" referrerpolicy="origin">Amazonで見る ↗</a><span class="bk-why">鉛筆3本・消しゴム2個・キャップ3個・削り器1個。届く日は、商品ページで確かめてください。</span></div></li></ul>
+<p class="note">決まりの出典：<a href="https://www.dnc.ac.jp/kyotsu/shiken_jouhou/r9/" target="_blank" rel="noopener">大学入試センター「令和9年度 受験上の注意」↗</a>（2026年12月29日に確認）</p>
+</div>
+</section>
 <section class="card" id="videos">
 <h2>比較の動画</h2>
 <ul class="links">
@@ -91,7 +105,9 @@
 </div></footer>
 <script src="books-data.js?v=7095476b"></script>
 <script src="books.js?v=20261229b"></script>
-<script>HoshitobuBooks.list(document.querySelector("main"));</script>
+<script>HoshitobuBooks.list(document.querySelector("main"));
+// 本の一覧が後から伸びるので、#enpitsu などで来たときは、読み込みが終わってからもう一度合わせる
+addEventListener("load", function () { var e = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (e) requestAnimationFrame(function () { e.scrollIntoView({ block: "start", behavior: "instant" }); }); });</script>
 <script src="app-config.js?v=20261123a"></script>
 <script src="social.js?v=20261229c"></script>
 <script>

@@ -50,7 +50,7 @@
   function thumb(b, cls) { return b && b.img ? '<img class="' + cls + '" src="' + esc(imgUrl(b.img)) + '" alt="" loading="lazy" decoding="async">' : ""; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
   function link(b) {
-    return '<span class="bk-t">' + esc(b.title) + '</span> <a class="bk-go" href="' + esc(b.url) + '" target="_blank" rel="sponsored noopener noreferrer">Amazonで見る ↗</a>';
+    return '<span class="bk-t">' + esc(b.title) + '</span> <a class="bk-go" href="' + esc(b.url) + '" target="_blank" rel="sponsored noopener" referrerpolicy="origin">Amazonで見る ↗</a>';
   }
   function where(opt) {
     if (opt && opt.sid) return opt;
@@ -183,7 +183,7 @@
 
   function getPub() { try { var v = localStorage.getItem(KEY); return ORDER.indexOf(v) >= 0 ? v : "sundai"; } catch (e) { return "sundai"; } }
   function setPub(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
-  function go(u) { return '<a class="bk-go bl-go" href="' + esc(u) + '" target="_blank" rel="sponsored noopener noreferrer">Amazonで見る ↗</a>'; }
+  function go(u) { return '<a class="bk-go bl-go" href="' + esc(u) + '" target="_blank" rel="sponsored noopener" referrerpolicy="origin">Amazonで見る ↗</a>'; }
   function short(k) { return PUB[k].name.replace(/（.*/, ""); }
 
   // みんなの記録の数（shuukei/data/books.json。split_stats.py が3人以上の回だけを足す）。読めなければ何も出さない
@@ -221,7 +221,7 @@
       var cover = img ? '<img src="' + esc(imgUrl(img)) + '" alt="' + esc(P[k].title) + 'の表紙" loading="lazy">'
                       : "<b>" + c[0] + "</b><small>" + esc(P[k].title) + "</small>";
       return '<li class="bl-tile"><a class="bl-cover' + (img ? " has-img" : "") + '" style="border-top-color:' + c[2] + '" href="' + esc(P[k].url)
-        + '" target="_blank" rel="sponsored noopener noreferrer" aria-label="' + esc(c[0] + "（" + c[1] + "）をAmazonで見る") + '">' + cover + "</a>"
+        + '" target="_blank" rel="sponsored noopener" referrerpolicy="origin" aria-label="' + esc(c[0] + "（" + c[1] + "）をAmazonで見る") + '">' + cover + "</a>"
         + '<span class="bl-s">' + (img ? c[0] + "（" + c[1] + "）" : c[1]) + "</span>" + go(P[k].url) + '<span class="bl-alt" data-bl-pk="' + k + '"></span></li>';
     }).join("") + "</ul>"
       + '<ul class="bl-notes">' + ["zkai", "kawai", "sundai"].filter(function (k) { return P[k] && PACKNOTE[k]; }).map(function (k) {

@@ -698,7 +698,7 @@ function buyPack(book) {
 function buyLink(b) {
   const a = document.createElement("a"), pr = document.createElement("small");
   if (b.page) { a.className = "buy"; a.href = `${ROOT}books.html?pub=${b.page}#subjects`; a.textContent = "本を見る →"; a.setAttribute("aria-label", `${b.title}の予想問題集を、科目ごとに見る`); return a; }
-  a.className = "buy"; a.href = b.url; a.target = "_blank"; a.rel = "sponsored noopener noreferrer";
+  a.className = "buy"; a.href = b.url; a.target = "_blank"; a.rel = "sponsored noopener"; a.referrerPolicy = "origin";
   a.setAttribute("aria-label", `PR ${b.title}をAmazonで見る（別の窓で開きます）`);
   pr.textContent = "PR"; a.append(pr, "Amazon ↗");
   return a;

@@ -797,7 +797,7 @@
     var f = $("footer.ft");
     if (!f || $(".ft-ofuse", f)) return;
     var d = document.createElement("div"); d.className = "ft-ofuse";
-    d.innerHTML = '<div class="ft-in"><p>このサイトには広告がないため、サイトからの収益はありません。YouTube の動画からは収益がありますが、過去問解説の動画は、集中を切らさないよう、大問の区切りにだけ広告を入れています。そのため、収益は多くありません。</p>' +
+    d.innerHTML = '<div class="ft-in"><p>このサイトに、外の会社の広告は入れていません。載せているのは、星飛ぶが選んだ本や文房具の紹介だけで、そこから売れると紹介料が入ります。YouTube の動画からも収益がありますが、過去問解説の動画は、集中を切らさないよう、大問の区切りにだけ広告を入れています。そのため、収益は多くありません。</p>' +
       "<p>このサイトを続けていくためにも、ぜひ応援をお願いします。</p>" +
       '<p><a class="ft-ofuse-go" href="https://ofuse.me/hoshitobu" target="_blank" rel="noopener">OFUSEで応援する ↗</a></p></div>';
     f.appendChild(d);
