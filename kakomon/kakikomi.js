@@ -3,7 +3,7 @@
  * - ペンで書いたことがある端末では、指は紙を動かす役にする（「指で書く」で変えられる）。2本指はいつも、拡大と移動
  * - 線は、ページの横幅を 1000 とした座標で持つ。拡大しても、見開きにしても、同じ所に出る
  * - 残すのはこの端末の中（IndexedDB、ノートと同じ箱）だけ。送らない。端末どうしの同期にも入れない
- *   キー kaki:試験id … {vk: 回の印, k: {ページ: [線…]}, at}　／　kaki:試験id@前 … 1つ前の回（新しい回を始めると、ここへ移す）
+ *   キー kaki:試験id … {vk: 回の印, k: {ページ（白紙は "s番号"）: [線…]}, at}　／　kaki:試験id@前 … 1つ前の回（新しい回を始めると、ここへ移す）
  *   線 = {c: 色の番号, w: 太さ, p: [x, y, 筆圧, …]}
  */
 const COLORS = ["#17191f", "#c8283c", "#1f56c4", "#ffe14d"], NAMES = ["黒のペン", "赤のペン", "青のペン", "マーカー"], PEN = 2.6, MARK = 24, MAXPX = 5e6;
@@ -60,7 +60,7 @@ export function mountKaki(o) {
     const vk = o.vk(); let a = null, b = null; try { a = await get(KEY); b = await get(KEY + "@前"); } catch (e) { st.textContent = "この端末には残せません"; }
     if (!alive) return; prev = b || null;
     if (a && a.vk === vk) D = a; else { D = {vk, k: {}}; if (has(a)) { prev = a; tx("readwrite", s => { s.put(a, KEY + "@前"); s.delete(KEY); }).catch(() => {}); } }
-    loaded = true; paintAll(); draw();
+    loaded = true; if (pane && pane.arrange) pane.arrange(); paintAll(); draw();
   }
   async function round() { await save(); undo.length = redo.length = 0; old = false; loaded = false; await load(); }
   // ---- 書く・消す
@@ -113,7 +113,7 @@ export function mountKaki(o) {
   const hide = () => { if (document.visibilityState === "hidden") save(); };
   document.addEventListener("keydown", key); document.addEventListener("visibilitychange", hide); window.addEventListener("pagehide", save);
   load();
-  return {bar, get on() { return on; }, get D() { return D; }, mode, paint, round,
+  return {bar, get on() { return on; }, get D() { return D; }, has: n => lines(n).length > 0, mode, paint, round,
     attach(x) { pane = x; const s = x.scroll; s.addEventListener("pointerdown", down); s.addEventListener("pointermove", move); s.addEventListener("pointerup", up); s.addEventListener("pointercancel", up); ["touchstart", "touchmove"].forEach(n => s.addEventListener(n, hold, {passive: false})); draw(); },
     destroy() { alive = false; save(); document.removeEventListener("keydown", key); document.removeEventListener("visibilitychange", hide); window.removeEventListener("pagehide", save); }};
 }

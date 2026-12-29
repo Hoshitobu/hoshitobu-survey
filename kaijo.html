@@ -154,7 +154,6 @@
     <button type="button" class="primary" id="kjJoin">参加する</button>
     <div class="kj-num" id="kjJoinN"></div>
     <div class="kj-num" id="kjNowN"></div>
-    <div class="kj-num" id="kjScoreN"></div>
   </div>
   <p class="note" id="kjRule">時計は日本時間で、だれが開いても同じです。遅れた人や別の日に解く人は、「自分の時刻で始める」を使えます。</p>
 </section>
@@ -220,7 +219,7 @@
 <script src="kakomon/kakomon-data.js?v=20261228a"></script>
 <script src="kakomon/kakomon-pdf.js?v=20261229a"></script>
 <script src="plan-store.js?v=20261228a"></script>
-<script src="social.js?v=20261202a"></script>
+<script src="social.js?v=20261229a"></script>
 <script src="kaijo-data.js?v=20261224a"></script>
 <script src="jikosaiten/jikosaiten-config.js?v=20261228a"></script>
 <script src="jikosaiten/jiko-core.js?v=20261229a"></script>
@@ -561,9 +560,8 @@
   });
   function refresh() { return SO.summary(true).then(function (s) { if (s) { SUM = s; NOW_N = (s.now && s.now[KEY]) || NOW_N; drawPeople(); drawSay(); drawDist(); } }); }
 
-  // ---- 参加する・いま解いている人・送られた点数（人数が少ないときは数を出さない：いま解いている人は2人以上、点数は1件以上のときだけ）
+  // ---- 参加する・いま解いている人・送られた点数（2人以上のときだけ出す）
   var NOW_N = 0;
-  function scoreN() { var c = SUM && SUM.score && SUM.score[KEY], n = 0; if (c) Object.keys(c).forEach(function (k) { n += (c[k] && c[k].n) || 0; }); return n; }
   function drawPeople() {
     var joined = !!SO.mine()["join:" + R.id], n = (SUM.join && SUM.join[KEY]) || 0;
     $("kjJoin").textContent = joined ? "参加しています" : "参加する";
@@ -571,18 +569,18 @@
     $("kjJoinN").innerHTML = n >= 2 ? "参加する人 <b>" + n + "</b>人" : "";
     if (!NOW_N) NOW_N = (SUM.now && SUM.now[KEY]) || 0;
     drawNow(null);
-    var sn = scoreN();
-    $("kjScoreN").innerHTML = sn >= 1 ? "送られた点数 <b>" + sn + "</b>件" : "";
   }
   function drawNow(r) {
     if (r && r.ok) NOW_N = r.n;
-    $("kjNowN").innerHTML = NOW_N >= 2 ? "いま <b>" + NOW_N + "</b>人が解いています<small>直近90分にこの会場を開いた人の数（このサイトだけ）</small>" : "";
+    $("kjNowN").innerHTML = NOW_N >= 2 ? "この90分に <b>" + NOW_N + "</b>人が、この会場を開きました" : "";
+    $("kjJoinN").hidden = NOW_N >= 2;   // 出す数は1つだけ（12/29 本人「開いた人数だけ」）。開いた人がいない日は、参加する人の数
   }
   $("kjJoin").addEventListener("click", function () {
     var b = $("kjJoin"); b.disabled = true;
-    SO.join(R.id).then(function (r) {
+    b.textContent = "送っています…";
+    SO.join(R.id, function () { toast("いま混み合っています。順番が来たら、自動で送ります"); }).then(function (r) {
       if (r && r.ok) { toast("参加しました。当日は、同じ時刻に解きましょう"); refresh(); }
-      else { b.disabled = false; toast(r && r.error ? r.error : "いまは送れませんでした。時間をおいてもう一度押してください", true); }
+      else { b.disabled = false; b.textContent = "参加する"; toast(r && r.error ? r.error : "いまは送れませんでした。時間をおいてもう一度押してください", true); }
     });
   });
 
@@ -649,7 +647,7 @@
   $("kjSend").addEventListener("click", function () {
     if (!pending) return;
     var f = pending, b = $("kjSend"); b.disabled = true;
-    SO.kaijoScore(R.id, f.s.sid, f.total, f.sections).then(function (r) {
+    SO.kaijoScore(R.id, f.s.sid, f.total, f.sections, function () { toast("いま混み合っています。順番が来たら、自動で送ります。この画面を開いたままにしてください"); }).then(function (r) {
       b.disabled = false;
       if (r && r.ok) { $("kjConfirm").hidden = true; pending = null; toast("点数を送りました。おつかれさまでした"); refresh(); }
       else { $("kjScoreErr").textContent = r && r.error ? r.error : "いまは送れませんでした。時間をおいてもう一度押してください"; $("kjScoreErr").hidden = false; }

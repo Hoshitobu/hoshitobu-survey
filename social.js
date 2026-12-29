@@ -82,11 +82,21 @@
   }
   function ready() { return state === "ok" ? Promise.resolve(true) : summary().then(function (s) { return !!s; }); }
   /** 送る。使えないときは null、はじかれたときは {ok:false, error} */
-  function send(body) {
+  // サーバーが順番待ちで受け取れなかったとき（「混み合っています」。記録はされていない）は、間をあけて自動で送り直す。
+  // つながらなかったときは、記録されたか分からないので送り直さない（2026-12-29）
+  function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  function post(body, left, onWait) {
+    return postJSON(body).catch(function () { return null; }).then(function (r) {
+      if (!r || r.ok || !left || !/混み合/.test(String(r.error || ""))) return r;
+      if (onWait) onWait();
+      return wait(2500 + Math.random() * 5000).then(function () { return post(body, left - 1, null); });
+    });
+  }
+  function send(body, retry, onWait) {
     return ready().then(function (ok) {
       if (!ok) return null;
       body.dev = dev();
-      return postJSON(body).catch(function () { return null; });
+      return post(body, retry === undefined ? 5 : retry, onWait);
     }).then(function (r) {
       if (r && r.ok) SUM_AT = 0;   // 次に読むときは新しく
       return r || null;
@@ -104,10 +114,13 @@
     ping: function (t) {
       var x = tgt(t); if (!x) return Promise.resolve(null);
       var b = {action: "ping"}; Object.keys(x).forEach(function (k) { b[k] = x[k]; });
-      return send(b);
+      // サーバーは同じ端末を90分のあいだ1回だけ数える。だから送るのも90分に1回にして、人数は「読む」方（順番待ちがいらない）で取る
+      var pk = "hoshitobu-social:ping:" + key(x), at = +ls.get(pk) || 0, read = function () { return summary().then(function (s) { return s ? {ok: true, n: (s.now && s.now[key(x)]) || 0} : null; }); };
+      if (Date.now() - at < 91 * 60000) return read();
+      return wait(Math.random() * 12000).then(function () { return send(b, 0); }).then(function (r) { if (r && r.ok) { ls.set(pk, Date.now()); return r; } return read(); });
     },
-    join: function (round) {
-      return send({action: "join", round: String(round)}).then(function (r) { if (r && r.ok) remember("join:" + round, Date.now()); return r; });
+    join: function (round, onWait) {
+      return send({action: "join", round: String(round)}, 5, onWait).then(function (r) { if (r && r.ok) remember("join:" + round, Date.now()); return r; });
     },
     say: function (t, i) {
       var x = tgt(t); if (!x) return Promise.resolve(null);
@@ -120,10 +133,10 @@
       return send(b).then(function (r) { if (r && r.ok) remember("stamp:" + key(x) + ":" + sayIdx + ":" + stampIdx, 1); return r; });
     },
     /** 会場の回の点数。sections は大問ごとの点の配列（入れていない大問は null）か省略 */
-    kaijoScore: function (round, sid, score, sections) {
+    kaijoScore: function (round, sid, score, sections, onWait) {
       var b = {action: "kaijoScore", round: String(round), sid: String(sid), score: score};
       if (sections && sections.length) b.sections = sections;
-      return send(b).then(function (r) {
+      return send(b, 5, onWait).then(function (r) {
         if (r && r.ok) remember("score:" + round + ":" + sid, {score: score, sections: sections || null, at: Date.now()});
         return r;
       });

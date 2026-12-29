@@ -9,9 +9,10 @@
  * - 解答欄は jikosaiten/jiko-core.js の部品。採点したら、点と ○× を元の画面の自己採点へ渡す
  */
 import PAGES from "./view-data.js?v=20261228a";
+import SIRO from "./siro-data.js?v=20261229a";      // PDFで省かれている白紙のページ
 import covers from "./cover-data.js?v=20261228e";
 import PARTS from "./part-data.js?v=20261228e";
-import {mountKaki} from "./kakikomi.js?v=20261229b";
+import {mountKaki} from "./kakikomi.js?v=20261229c";
 const at = p => new URL(p, import.meta.url).href;
 const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k !== null && k !== "")); return e; };
 const btn = (text, onclick, cls, label) => { const b = h("button", {type: "button", textContent: text, onclick, className: cls || ""}); if (label) { b.setAttribute("aria-label", label); b.title = label; } return b; };
@@ -53,19 +54,25 @@ class Pane {
       this.pages = Array.from({length: doc.numPages}, (_, i) => ({n: i + 1, ratio: v.height / v.width, el: h("div", {className: "kkv-page"})}));
       const im = (n, src) => { const p = {n, img: true, ratio: 728 / 516, el: h("div", {className: "kkv-page is-cov"}, h("img", {src, alt: n ? "問題冊子の裏の表紙" : "問題冊子の表紙", decoding: "async"}))}; return p; };
       const [c1, c2] = this.o.cov || []; if (c1) this.pages.unshift(im(0, c1)); if (c2) this.pages.push(im(doc.numPages + 1, c2));
-      this.scroll.replaceChildren(...this.pages.map(p => p.el));
-      this.width = 0; this.mode(); this.layout(); this.go(this.wantPage, this.wantF);
+      const sr = this.o.siro && this.o.siro[0] === doc.numPages ? this.o.siro[1] : [];     // 冊子では白紙で、PDFには無いページを差しこむ（見開きの左右がそろう）
+      for (const [at, n] of sr) { const p = {n: "s" + n, no: n, siro: true, ratio: v.height / v.width, el: h("div", {className: "kkv-page is-siro"})}; this.pages.splice(this.pages.findIndex(x => x.n === at) + 1, 0, p); }
+      this.all = this.pages; this.pages = []; this.arrange(); this.width = 0; this.mode(); this.layout(); this.go(this.wantPage, this.wantF);
     } catch (e) {
       if (this.dead) return;
       console.warn(e);
       this.scroll.replaceChildren(h("div", {className: "kkv-msg"}, h("p", {textContent: (this.o.what || "問題") + "を読みこめませんでした。電波のよい所で、もう一度試してください。"}), btn("もう一度読みこむ", () => this.load(), "kkv-b")));
     }
   }
+  arrange() {                           // 白紙は、見開きのときに出す。1ページずつのときは、書き込みのある白紙だけ
+    if (!this.all) return; const L = this.all.filter(p => !p.siro || this.two || (this.o.ink && this.o.ink.has(p.n))); if (L.length === this.pages.length && L.every((p, i) => p === this.pages[i])) return;
+    const n = this.pages.length && this.width ? this.page : null; this.pages.forEach(p => { if (p.canvas && !L.includes(p)) this.drop(p); }); this.pages = L; this.scroll.replaceChildren(...L.map(p => p.el));
+    if (n !== null) { this.mode(); this.resize(); this.go(n); }
+  }
   mode() {                              // 1ページずつ／見開き（冊子と同じ組にする）
     this.scroll.classList.toggle("is-two", this.two);
     const r = this.right !== this.shift; this.pages.forEach(p => { p.el.style.gridColumn = !this.two ? "" : p.img ? "1 / 3" : p.n === 1 ? (r ? "2" : "1") : ""; });
   }
-  setTwo(on) { const n = this.page; this.two = on; ls.set("two", on ? "1" : "0"); this.mode(); this.resize(); this.go(n); }
+  setTwo(on) { const n = this.page; this.two = on; ls.set("two", on ? "1" : "0"); this.arrange(); this.mode(); this.resize(); this.go(n); }
   setShift() { const n = this.page; this.shift = !this.shift; this.mode(); this.resize(); this.go(n); }
   size(p) { const w = Math.floor((this.width - (this.two ? 0 : 0)) * this.zoom / (this.two ? 2 : 1)); p.el.style.width = w + "px"; p.el.style.height = Math.round(w * p.ratio) + "px"; }
   resize() { this.pages.forEach(p => this.size(p)); }
@@ -93,13 +100,20 @@ class Pane {
     this.scroll.addEventListener("touchend", end); this.scroll.addEventListener("touchcancel", end);
   }
   go(n, f = 0) { this.wantPage = n; this.wantF = f; const p = this.pages.find(p => p.n === n); if (p) { this.center(); this.scroll.scrollTop = p.el.offsetTop + f * p.el.offsetHeight; this.draw(); } }
-  get page() { const s = this.scroll, f = this.pages[0]; if (!f) return this.wantPage; const y = s.scrollTop + Math.min(s.clientHeight * .3, f.el.offsetHeight * .5); const row = this.pages.findLast(p => p.el.offsetTop <= y) || f; return (this.pages.find(p => p.el.offsetTop === row.el.offsetTop) || row).n; }
+  get page() { const s = this.scroll, f = this.pages[0]; if (!f) return this.wantPage; const y = s.scrollTop + Math.min(s.clientHeight * .3, f.el.offsetHeight * .5); const row = this.pages.findLast(p => p.el.offsetTop <= y) || f; const i = this.pages.indexOf(row), q = this.pages.find(p => p.el.offsetTop === row.el.offsetTop && !p.siro) || this.pages.slice(0, i + 1).findLast(p => !p.siro) || f; return q.n; }
   draw() { const s = this.scroll, a = s.scrollTop, b = a + s.clientHeight, m = s.clientHeight * .7; for (const p of this.pages) { const y = p.el.offsetTop, z = y + p.el.offsetHeight; if (z >= a - m && y <= b + m) this.render(p); else if (p.canvas) this.drop(p); } }
   drop(p) { p.task?.cancel(); if (p.ink) { p.ink.width = 0; p.ink.remove(); p.ink = p.ig = null; } p.canvas.width = p.canvas.height = 0; p.canvas.remove(); p.canvas = p.task = null; p.scale = 0; }
+  async white(p, px) {                  // 白紙のページ（科目名・ページ番号・灰色の見出しだけ）
+    p.scale = px; const im = p.pic || (p.pic = new Image()); if (!im.src) im.src = new URL("./siro/" + this.o.id + "_" + p.no + ".svg", import.meta.url).href;
+    try { await im.decode(); } catch (e) { p.pic = null; } if (p.scale !== px || this.dead) return;
+    const c = h("canvas", {width: Math.floor(px), height: Math.floor(px * p.ratio)}), g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); if (p.pic) g.drawImage(im, 0, 0, c.width, c.height);
+    c.setAttribute("aria-label", "白紙のページ（" + p.no + "ページ）"); if (p.canvas) p.canvas.width = 0; p.el.replaceChildren(c); p.canvas = c; if (this.o.ink) this.o.ink.paint(p);
+  }
   async render(p) {
     if (p.img) return;
     const w = parseFloat(p.el.style.width), px = Math.min(w * (window.devicePixelRatio || 1), Math.sqrt(12e6 / p.ratio));
     if (!w || (p.scale && Math.abs(p.scale - px) < 2)) return;
+    if (p.siro) { this.white(p, px); return; }
     p.scale = px; const page = await this.doc.getPage(p.n); if (p.scale !== px || this.dead) return;
     const b = page.getViewport({scale: 1}), r = b.height / b.width; if (Math.abs(r - p.ratio) > .001) { p.ratio = r; this.size(p); }
     const vp = page.getViewport({scale: px / b.width}), canvas = h("canvas", {width: Math.floor(vp.width), height: Math.floor(vp.height)});
@@ -179,10 +193,10 @@ export function openView(B) {
   // ---- 問題を出す
   async function problem() {
     if (pane) { pane.destroy(); pane = null; } frame = null;
-    if (self) pane = new Pane(pp, {url: P.url}, !!right, {cov: COV, ink});
+    if (self) pane = new Pane(pp, {url: P.url}, !!right, {cov: COV, ink, id, siro: SIRO[id]});
     else {
       const data = await box("readonly", s => s.get(id)).catch(() => null); if (!V) return;
-      if (data) pane = new Pane(pp, {data}, !!right, {cov: COV, ink});
+      if (data) pane = new Pane(pp, {data}, !!right, {cov: COV, ink, id, siro: SIRO[id]});
       else if (navigator.pdfViewerEnabled && !(TOUCH && /iPhone|iPad|Macintosh|Android/.test(navigator.userAgent))) {
         let now = 0; const f = n => { if (now === n) return; now = n; pp.replaceChildren(h("p", {className: "kkv-msg", textContent: "大学入試センターのサイトから読みこんでいます"}), h("iframe", {title: "問題（大学入試センターのPDF）", src: `${P.url}#page=${n}&view=FitH&navpanes=0`})); };
         frame = f;
@@ -227,7 +241,7 @@ export function openView(B) {
     const data = await file.arrayBuffer(); let n = 0;
     try { const L = await pdfjs(), d = await L.getDocument({data: new Uint8Array(data.slice(0)), ...DOC_OPT}).promise; n = d.numPages; d.destroy(); } catch (e) { alert("PDFとして読めませんでした。別のファイルを選んでください。"); return; }
     if (n !== pages) { alert(`この回の問題は ${pages}ページです。入れたPDFは ${n}ページでした。年度と科目を確かめてください。`); return; }
-    try { await box("readwrite", s => s.put(data, id)); } catch (e) { toast("この端末に残せませんでした。今回だけ使います。", true); if (pane) pane.destroy(); frame = null; pane = new Pane(pp, {data}, !!right, {cov: COV, ink}); tools(); return; }
+    try { await box("readwrite", s => s.put(data, id)); } catch (e) { toast("この端末に残せませんでした。今回だけ使います。", true); if (pane) pane.destroy(); frame = null; pane = new Pane(pp, {data}, !!right, {cov: COV, ink, id, siro: SIRO[id]}); tools(); return; }
     problem();
   }
   // ---- 解答欄
