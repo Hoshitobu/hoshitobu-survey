@@ -519,9 +519,9 @@
         : "採点の単位ごとに ○ か × を押してください。「ア–ウ」のようにまとめた欄は、全部合っていれば ○ です。配点と正答率は、○× をつけた欄にだけ出ます。" +
           (E.items.some(it => it[3] === null) ? "この年度の正答率は、点数集計に送った人の ○× から出しています（みんなの正答率）。" : "");
       q("#kk-devlabel").textContent = NAT() ? "全国の中での偏差値" : "本番換算の偏差値";
-      q("#kk-ranklabel").textContent = NATR ? "全国の順位" : "このサイトの中での順位";
+      const zi = ichi(0); q("#kk-ranklabel").textContent = NATR ? "全国の順位" : zi ? (zi.pred ? "全国の順位（予想）" : "全国の順位") : "このサイトの中での順位";
       q("#kk-minidevlabel").textContent = NAT() ? "全国偏差値" : "本番換算";
-      q("#kk-minitoplabel").textContent = NATR ? "全国の上位" : "サイト内の上位";
+      q("#kk-minitoplabel").textContent = NATR ? "全国の上位" : zi ? (zi.pred ? "全国の上位（予想）" : "全国の上位") : "サイト内の順位";
       q("#kk-avglegend").textContent = SEC ? "このサイトの人の得点率（点数集計で大問ごとを入れた人）" : "全国平均（選択問題は、その大問を選んだ人の平均）";
       q("#kk-whysec").hidden = SEC;
       q("#kk-aistep2").innerHTML = (SEC
@@ -1665,6 +1665,9 @@
       if (NAT()) { rp.natDev = dev(R.total, E.mean, E.sd); rp.natMean = E.mean; rp.natKind = "全国"; }
       return rp;
     }
+    // 全国の中の位置。公表の無い回は予想（zenkoku-ichi.js）。出せない回は null
+    const ichi = v => !NATR && E.survey && window.HSICHI ? window.HSICHI(E.survey.subject, E.survey.book, E.survey.round || null, v, E.full) : null;
+    const siteTxt = rp => `このサイトでは ${rp.of || rp.n}人中 ${rp.rank}位。${rp.natMean !== null && rp.natMean !== undefined ? window.HSICHI ? window.HSICHI.sa(rp.siteMean, rp.natMean, E.full, !NAT()) : "" : ""}`;
     const devNow = (R, rp) => NAT() ? dev(R.total, E.mean, E.sd) : rp && rp.natDev !== null && rp.natDev !== undefined ? rp.natDev : null;
     function siteWhy() {
       if (!E.survey) return E.own ? "自分で足した問題集は、ほかの人と比べません" : "点数集計の対象外です";
@@ -1687,7 +1690,7 @@
       q("#kk-miniavg").textContent = NAT() ? (on ? `全国平均との差 ${R.total >= E.mean ? "+" : ""}${(R.total - E.mean).toFixed(1)}` : `全国平均 ${E.mean}`)
         : rp && rp.ok ? `サイト平均 ${rp.siteMean.toFixed(1)}` : "";
       q("#kk-minidev").textContent = on && d !== null ? d.toFixed(1) : "—";
-      q("#kk-minitop").textContent = on && rp && rp.ok ? `${rp.top}%` : "—";
+      const zi = on && ichi(R.total); q("#kk-minitop").textContent = zi ? zi.text : on && !ichi(0) && rp && rp.ok ? `${rp.rank}位` : "—";
     }
     function drawPeer() {
       if (!NATR) return;   // 全国の順位がない試験は、drawReport で点数集計の数字を出す
@@ -1797,8 +1800,9 @@
         q("#kk-devsub").textContent = NAT() ? `平均 ${E.mean}点・標準偏差 ${E.sd}`
           : rp && rp.natDev !== null ? "このサイトの人の本試の位置から換算"
           : rp && rp.anchor ? `本試の記録 ${window.HoshitobuLink.ANCHOR_MIN}人分から出ます（いま${rp.anchor.n}人分）` : "";
-        q("#kk-rank").textContent = on && rp && rp.ok ? `${rp.rank}位` : "—";
-        q("#kk-ranksub").textContent = rp && rp.ok ? `${rp.of || rp.n}人中・上位 ${rp.top}%` : siteWhy();
+        const zi = ichi(R.total);
+        q("#kk-rank").textContent = on && zi ? "上位 " + zi.text : on && rp && rp.ok ? `${rp.rank}位` : "—";
+        q("#kk-ranksub").textContent = rp && rp.ok ? (on ? siteTxt(rp) : "") : zi ? "" : siteWhy();
         q("#kk-peer").textContent = on && rp && rp.ok && rp.siteDev !== null ? rp.siteDev.toFixed(1) : "—";
         q("#kk-peersub").textContent = rp && rp.ok ? `${rp.n}人・平均 ${rp.siteMean.toFixed(1)}点` : "";
       } else {
@@ -2166,13 +2170,14 @@
     function reportCardHtml() {
       const R = result(), rp = NATR ? null : siteReport(R), d = new Date(), dv = devNow(R, rp), GI = groupInfo();
       const t = targetInfo(), natQ = hasNatQ();
-      const k = NATR ? rankOf(R.total) : null;
+      const k = NATR ? rankOf(R.total) : null, zi = ichi(R.total);
       const tile = (lab, v, sub, main) => `<div class="t${main ? " main" : ""}"><div class="l">${lab}</div><div class="v">${v}</div><div class="s">${sub || ""}</div></div>`;
       const tiles = [
         tile("点数", `${R.total}<small> / ${E.full}</small>`, NAT() ? `全国平均 ${E.mean}点` : (rp && rp.ok ? `このサイトの平均 ${rp.siteMean.toFixed(1)}点` : ""), true),
         tile(NAT() ? "全国偏差値" : "本番換算の偏差値", dv === null ? "—" : dv.toFixed(1), NAT() ? `平均 ${E.mean}・標準偏差 ${E.sd}` : "このサイトの人の本試の位置から推定"),
         NATR ? tile("全国の順位", "上位 " + topTxt(k.top), `${comma(E.n)}人中 ${comma(k.rank)}位`)
-             : tile("このサイトの中", rp && rp.ok ? `${rp.rank}位` : "—", rp && rp.ok ? `${rp.of || rp.n}人中・上位 ${rp.top}%` : "記録が少ないため出せません"),
+             : zi ? tile(zi.pred ? "全国の順位（予想）" : "全国の順位", "上位 " + zi.text, rp && rp.ok ? siteTxt(rp) : "")
+             : tile("このサイトの中", rp && rp.ok ? `${rp.rank}位` : "—", rp && rp.ok ? siteTxt(rp) : "記録が少ないため出せません"),
         tile("時間", fmt(totalMs()), `制限 ${E.minutes}分`),
       ].join("");
       const tgt = t.pick ? Object.fromEntries(t.pick.sections.map(c => [c.q, c])) : {};
@@ -2251,13 +2256,14 @@
       g.fillStyle = sub; g.font = `18px ${F}`;
       g.fillText(`${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}　時間 ${fmt(totalMs())} / ${E.minutes}分` + (R.done < R.all ? `　（${doneWord()}の途中）` : ""), 64, 152);
       const dv = devNow(R, rp);
-      const k = NATR ? rankOf(R.total) : null;
+      const k = NATR ? rankOf(R.total) : null, zi = ichi(R.total);
       const tiles = NATR
         ? [["点数", `${R.total}`, `/ ${E.full}点`, true], ["全国偏差値", dev(R.total, E.mean, E.sd).toFixed(1), `平均 ${E.mean}点`, false],
            ["全国の順位", "上位 " + topTxt(k.top), `${comma(E.n)}人中 ${comma(k.rank)}位`, false]]
         : [["点数", `${R.total}`, `/ ${E.full}点`, true],
            [NAT() ? "全国偏差値" : "本番換算の偏差値", dv !== null ? dv.toFixed(1) : "—", NAT() ? `平均 ${E.mean}点` : "このサイトの人の本試の位置から推定", false],
-           ["このサイトの中", rp && rp.ok ? `${rp.rank}位` : "—", rp && rp.ok ? `${rp.of || rp.n}人中・平均 ${rp.siteMean.toFixed(1)}点` : "記録が少ないため出せません", false]];
+           zi ? [zi.pred ? "全国の順位（予想）" : "全国の順位", "上位 " + zi.text, rp && rp.ok ? `このサイトの平均 ${rp.siteMean.toFixed(1)}点` : "", false]
+              : ["このサイトの中", rp && rp.ok ? `${rp.rank}位` : "—", rp && rp.ok ? `${rp.of || rp.n}人中・平均 ${rp.siteMean.toFixed(1)}点` : "記録が少ないため出せません", false]];
       tiles.forEach((t, i) => {
         const x = 64 + i * 362, y = 178;
         rr(x, y, 344, 128, 8, t[3] ? ink : "#f4f5f8");

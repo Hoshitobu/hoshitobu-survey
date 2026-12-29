@@ -567,7 +567,7 @@
           h("label", {class: "sg-f"}, h("span", {text: "解いた日（任意）"}), ui.date),
           h("p", {class: "sg-note", text: "解いた日がわかると、本番なら何点かの予想に使えます。演習で記録した点は、その記録の日を送ります。"})));
       }
-      el.append(h("div", {class: "sg-actions"}, ui.send, ui.status), ui.msg);
+      el.append(h("div", {class: "sg-actions"}, ui.send, ui.status), h("p", {class: "sg-note", text: "低い点ほど、集計の役に立ちます。このサイトには、高い点が多く集まっているからです。"}), ui.msg);
 
       el.append(profileBox());
       ui.result = h("div", {class: "sg-result", hidden: true});

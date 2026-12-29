@@ -252,6 +252,7 @@
 
 <div class="card">
   <button type="submit" class="primary" id="submit" style="margin-top:0">送信する</button>
+  <p class="note" style="margin-top:8px">低い点ほど、集計の役に立ちます。このサイトには、高い点が多く集まっているからです。</p>
   <div id="msg" role="alert"></div>
   <div id="done" class="okbox" hidden></div>
 </div>
@@ -288,12 +289,16 @@
 <script src="kakomon/kakomon-pdf.js?v=20261229a"></script>
 <script src="kakomon/hoshitobu-link.js?v=20261229a"></script>
 <script src="kakomon/kakomon-adjust.js?v=20261123a"></script>
+<script src="zenkoku.js?v=20261229a"></script>
+<script src="honban-yosou.js?v=20261228a"></script>
+<script src="bunpu.js?v=20261229b"></script>
+<script src="zenkoku-ichi.js?v=20261229a"></script>
 <script src="score-grid.js?v=20261229b"></script>
 <script src="quick-entry.js?v=20261229b"></script>
 <script src="kaita.js?v=20261229a"></script>
 <script src="plan-store.js?v=20261228a"></script>
 <script src="social.js?v=20261202a"></script>
-<script src="kakomon/kakomon-core.js?v=20261229d"></script>
+<script src="kakomon/kakomon-core.js?v=20261229e"></script>
 <script src="pick-data.js?v=20261222b"></script>
 <script src="pick.js?v=20261222b"></script>
 <script>
@@ -404,7 +409,7 @@
         : "";
       if (!sendable(exam)) return sched;
       const p = LINK.profile();
-      return sched + `<div class="kk-sendbox"><label class="kk-opt"><input type="checkbox" id="kk-tosurvey"${wantsSend(exam) ? " checked" : ""}>この点数を「点数集計」にも送る（匿名）</label>` +
+      return sched + `<div class="kk-sendbox"><label class="kk-opt"><input type="checkbox" id="kk-tosurvey"${wantsSend(exam) ? " checked" : ""}>この点数を「点数集計」にも送る（匿名）</label><span class="kk-faint" style="display:block">低い点ほど、集計の役に立ちます。このサイトには、高い点が多く集まっているからです。</span>` +
         `<div class="kk-sendmore"><span>学力帯（直近の模試の偏差値）</span><select id="kk-band"><option value="">選んでください</option>` +
         BANDS.map(([id, label]) => `<option value="${id}"${p.band === id ? " selected" : ""}>${esc(label)}</option>`).join("") + `</select>` +
         (KCFG && KCFG.grades && KCFG.grades.length ? `<span>現役・浪人（任意）</span><select id="kk-grade"><option value="">選んでください</option>` +

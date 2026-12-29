@@ -56,6 +56,11 @@ function myRank(cell, score) {
   const rank = 1 + cell.ranking.filter(r => r.score > score).length;
   return {rank, n: cell.ranking.length, top: Math.max(1, Math.round(rank / cell.ranking.length * 100))};
 }
+// サイトの中の順位は、全国の位置のあとに小さく出す。送る人の平均が全国より高いので、順位だけだと実際より悪く見える（2026-12-29 持ち主）
+function siteLine(cell, r) {
+  const e = document.createElement("div"), y = yosouOf(cell), pub = y && y.length < 2, sa = cell.mean === null || !y || !window.HSICHI ? "" : HSICHI.sa(cell.mean, y[0], cell.max, !pub);
+  e.className = "site-ichi"; e.textContent = `このサイトでは ${r.n}人中 ${r.rank}位（平均 ${fmt(cell.mean)}点）。${sa}`; return e;
+}
 function myFirstScore(cell) {  // サーバーと同じく、同じ回は最初に送った点数を使う
   const m = MINE.find(x => keyOf(x.subject, x.book, x.round) === cell.key);
   return m ? m.score : null;
@@ -150,7 +155,7 @@ const danOf = (z, s) => z.pred ? 1 + CUM.filter(x => zenPct(z, 0, s - 1) >= x).l
 const zenDan = (z, s) => z.d.reduce((k, t, i) => t !== null && s >= t ? i + 2 : k, 1);
 const pctText = (v, est) => est ? (v < 1 ? "1%未満" : `約${Math.round(v)}%`) : v < .1 ? "0.1%未満" : v.toFixed(1) + "%";
 // 予想の上位％の幅。平均点の±の分に、分布の形のずれの分を足す。画面の上位％で分けた帯ごとに、2023〜2026年の本試験66回で3回に2回が入る大きさ（2026-12-29、_横断/予想平均点/v3/haba_G.py）
-const HABA = [[0, 0], [3, 2], [7.5, 2.75], [20, 1.75], [50, 0], [85, 3], [100, 0]];
+const HABA = [[0, 0], [3, 2], [7.5, 2.75], [20, 1.75], [50, 0], [85, 3], [97, 1.25], [100, 0]];
 function topSpan(z, s) {   // [下, 上]
   const p = zenTop(z, s), i = Math.max(1, HABA.findIndex(h => p <= h[0])), [a, u] = HABA[i - 1], [b, v] = HABA[i];
   const w = Math.hypot((zenTop(z.hi, s) - zenTop(z.lo, s)) / 2, u + (v - u) * (p - a) / (b - a)); return [Math.max(0, p - w), Math.min(100, p + w)];
@@ -354,8 +359,7 @@ function renderDetail() {
   $("myRank").hidden = !r;
   if (r) {
     $("myRank").innerHTML = "";
-    $("myRank").append(`あなた（${mine}点）: ${r.n}人中 `);
-    const b = document.createElement("b"); b.textContent = `${r.rank}位`; $("myRank").append(b, `・上位${r.top}%`);
+    $("myRank").append(siteLine(cell, r));
   }
   toKyotsu(cell);
   const dan = "段階は、全国の受験者を9つに分けたもので、9がいちばん上（上位 約4%）です。";
@@ -445,6 +449,7 @@ function reportHtml(m, cell) {
   const siteDev = st.sd > 0 ? 50 + 10 * (m.score - st.m) / st.sd : null;
   const nat = NAT[cell.book] && NAT[cell.book][cell.subject];
   let natDev = null, natMean = null, natNote = "";
+  const zen = window.HSICHI ? HSICHI(cell.subject, cell.book, cell.round, m.score, cell.max) : null, whole = !m.sections || m.sections.reduce((a, x) => a + x.max, 0) >= cell.max;
   if (nat) {   // 過去問の本試：実際の全国の物差しで出せる
     natDev = 50 + 10 * (m.score - nat.mean) / nat.sd; natMean = nat.mean;
     natNote = `実際の${cell.book}の全国（${nat.n.toLocaleString("ja-JP")}人）の平均点・標準偏差から`;
@@ -463,11 +468,11 @@ function reportHtml(m, cell) {
   const kpi = (k, v, sub, main) => `<div class="kpi${main ? " main" : ""}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${sub || ""}</div></div>`;
   let html = `<div class="kpis">` +
     kpi("点数", `${m.score}<small> / ${full}</small>`, full < cell.max ? `入れた大問だけ（満点 ${cell.max}）` : "", true) +
-    kpi("順位", rk ? `${rk.rank}<small> / ${rk.n}人</small>` : "—", rk ? `上位 ${rk.top}%` : "") +
-    kpi("偏差値（このサイト・目安）", siteDev === null ? "—" : dev1(siteDev), `${st.n}人の中で`) +
-    kpi("平均点（このサイト）", fmt(Math.round(st.m * 10) / 10), `中央値 ${fmt(cell.median)}`) +
+    (zen && whole ? kpi(zen.pred ? "全国の位置（予想）" : "全国の位置", `<small>上位</small> ${zen.text}`, zen.pred ? "この回の難しさの予想から" : "公表された全国の分布から") : "") +
     kpi(nat ? "偏差値（全国）" : "偏差値（本番換算）", natDev === null ? "—" : dev1(natDev), nat ? "実際の本試" : "推定") +
     kpi(nat ? "全国平均" : "全国平均（推定）", natMean === null ? "—" : fmt(Math.round(natMean * 10) / 10), "") +
+    kpi("このサイトの<wbr>平均点", fmt(Math.round(st.m * 10) / 10), natMean !== null && window.HSICHI ? HSICHI.sa(st.m, natMean, cell.max, !nat) : `中央値 ${fmt(cell.median)}`) +
+    kpi("このサイトの<wbr>順位", rk ? `${rk.rank}<small> / ${rk.n}人</small>` : "—", siteDev === null ? "" : `この中での偏差値 ${dev1(siteDev)}`) +
     `</div><div class="note" style="margin-top:6px">${esc(natNote)}</div>` +
     adjTextsOf([[cell.book, cell.subject]]).map(t => `<div class="note" style="margin-top:6px">${esc(t)}</div>`).join("");
 
@@ -567,6 +572,9 @@ function askUndo(item, m, what) {
   item.append(box);
   go.focus();
 }
+// 記録が増えても縦に伸びないように、新しい3件だけ出し、残りはボタンで開く（2026-12-29 持ち主）
+const MINE_TOP = 3;
+let mineOpen = false;
 function renderMine() {
   const firsts = [], seen = new Set();
   MINE.forEach(m => {
@@ -575,22 +583,22 @@ function renderMine() {
   });
   if (!firsts.length) return;
   $("mineCard").hidden = false;
-  firsts.reverse().forEach(m => {
+  const rest = document.createElement("div"); rest.id = "mineRest"; rest.hidden = !mineOpen;
+  firsts.reverse().forEach((m, i) => {
+    const box = i < MINE_TOP ? $("mine") : rest;
     const cell = CELLS.find(c => c.key === m.key);
     const item = document.createElement("div");
     item.className = "mine-item";
     const left = document.createElement("div");
     const what = document.createElement("div"); what.className = "what";
-    what.textContent = `${m.kind === "honban" ? m.subject : dispSub(m.subject, m.book)}｜${m.kind === "honban" ? "2027 本番（自己採点）" : m.book + (m.round === null ? "" : ` 第${m.round}回`)}`;
+    what.textContent = `${m.kind === "honban" ? m.subject : dispSub(m.subject, m.book)}｜${m.kind === "honban" ? "2027 本番（自己採点）" : m.book + (m.round === null || m.round === undefined ? "" : ` 第${m.round}回`)}`;
     const rank = document.createElement("div"); rank.className = "rank";
     const r = cell ? myRank(cell, m.score) : null;
-    if (r) {
-      rank.append(`${m.score}点 → ${r.n}人中 `);
-      const b = document.createElement("b"); b.textContent = `${r.rank}位`;
-      rank.append(b, `（上位${r.top}%・平均 ${fmt(cell.mean)}点）`);
-    } else {
-      rank.textContent = `${m.score}点 → 集計中（${STATS.minN}人以上集まると順位が出ます）`;
-    }
+    const big = t => { const b = document.createElement("b"); b.textContent = t; return b; }, zen = m.kind === "practice" && window.HSICHI ? HSICHI(m.subject, m.book, m.round, m.score, cell ? cell.max : gMax(m.subject)) : null;
+    rank.append(big(`${m.score}点`));
+    if (zen) rank.append(zen.pred ? "　予想では、全国で上位 " : "　全国で上位 ", big(zen.text), `${zen.pred ? "" : "くらい"}（${zen.pred ? "本番換算の平均 約" : "全国平均 "}${zen.mean === null ? "" : zen.pred ? zen.mean : zen.mean.toFixed(1)}点）`);
+    if (r) rank.append(siteLine(cell, r));
+    else { const e = document.createElement("div"); e.className = "site-ichi"; e.textContent = `このサイトの中の順位は、${STATS.minN}人以上集まると出ます。`; rank.append(e); }
     left.append(what, rank);
     item.append(left);
     const acts = document.createElement("div"); acts.className = "acts";
@@ -607,15 +615,21 @@ function renderMine() {
     un.addEventListener("click", () => askUndo(item, m, wtext));
     acts.append(un);
     item.append(acts);
-    $("mine").append(item);
+    box.append(item);
     if (cell && m.kind === "practice") {   // 成績表（いちばん新しい記録だけ開いておく）
       const rep = document.createElement("details");
       rep.className = "report";
-      rep.open = !$("mine").querySelector("details.report");
+      rep.open = !$("mine").querySelector("details.report") && box !== rest;
       rep.innerHTML = `<summary>成績表を見る</summary><div class="body">${reportHtml(m, cell)}</div>`;
-      $("mine").append(rep);
+      box.append(rep);
     }
   });
+  const n = firsts.length - MINE_TOP;
+  if (n <= 0) return;
+  const b = document.createElement("button"), name = () => { b.textContent = mineOpen ? "3件だけにする" : `ほかの${n}件を見る`; b.setAttribute("aria-expanded", mineOpen); };
+  b.type = "button"; b.className = "mine-more"; b.setAttribute("aria-controls", "mineRest"); name();
+  b.addEventListener("click", () => { mineOpen = !mineOpen; rest.hidden = !mineOpen; name(); if (!mineOpen) b.scrollIntoView({block: "center", behavior: "instant"}); });
+  $("mine").append(rest, b);
 }
 
 // ---- 科目別の一覧 ----
@@ -874,10 +888,9 @@ function goukeiCard() {
     p2.append(info.kouhyou ? "全国の平均 " : "本番換算 "); const b2 = document.createElement("b"); b2.textContent = (info.kouhyou ? "" : "約") + info.text + "点"; p2.append(b2, info.h === null ? "" : `・本試験6回の中では「${info.h}」`);
     l.append(h, p1, p2);
     const mine = myFirstScore(cell), rk = mine === null ? null : myRank(cell, mine);
-    if (rk) { const p3 = document.createElement("p"), b3 = document.createElement("b"); b3.textContent = `${rk.rank}位`; p3.append(`あなた（${mine}点）${rk.n}人中 `, b3, `・上位${rk.top}%`); l.append(p3); }
     const z = zenOf(cell);
     if (z) {
-      const p4 = document.createElement("p"); if (mine !== null) zenLine(cell, mine, p4); else p4.textContent = `全国の8割以上 ${pctText(zenTop(z, cell.max * .8), z.s)}・9割以上 ${pctText(zenTop(z, cell.max * .9), z.s)}`; l.append(p4);
+      const p4 = document.createElement("p"); if (mine !== null) zenLine(cell, mine, p4); else p4.textContent = `全国の8割以上 ${pctText(zenTop(z, cell.max * .8), z.s)}・9割以上 ${pctText(zenTop(z, cell.max * .9), z.s)}`; l.append(p4); if (rk) l.append(siteLine(cell, rk));
       const sw = document.createElement("button"), name = () => { sw.textContent = zmode || !on.cell.ranking ? "送った人の分布" : "全国の分布"; }; sw.type = "button"; sw.className = "link";
       if (!cell.ranking) zmode = true;
       name();
@@ -894,6 +907,7 @@ function goukeiCard() {
       });
       acts.append(sw);
     }
+    if (!z && mine !== null) { if (natOf(cell)) { const p5 = document.createElement("p"); zenLine(cell, mine, p5); l.append(p5); } if (rk) l.append(siteLine(cell, rk)); }
     const more = document.createElement("a"); more.className = "go-dist"; more.href = cellHref(to, cell); more.textContent = z ? "点数を入れる" : "ランキングを見る";
     acts.className = "acts"; acts.append(more, x); l.append(acts); dist.append(l, canvas); paint();
     // 押したマスを同じ場所に保つ。分布に隠れるときは、見える所まで下げる
