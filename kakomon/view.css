@@ -93,7 +93,10 @@ html.kkv-open, html.kkv-open body { overflow: hidden; }
 /* 問題用紙への書き込み（kakikomi.js）。線の下の文字が読めるように、かけ合わせで重ねる */
 .kkv-page { position: relative; isolation: isolate; } .kkv-page .kkv-ink { position: absolute; inset: 0; mix-blend-mode: multiply; pointer-events: none; }
 .kkv-scroll.is-kaki { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .kkv-scroll.is-kaki .kkv-page:not(.is-cov) { cursor: crosshair; }
-.kkv .kkv-kaki { flex: none; } @media (max-width: 560px) { .kkv .kkv-kaki { flex-wrap: nowrap; gap: 4px; padding: 5px 8px; overflow-x: auto; scrollbar-width: none; } .kkv .kkv-kaki button { flex: none; padding: 3px 8px; font-size: 13px; } .kkv .kkv-kaki .kkn-pen { width: 34px; } .kkv .kkv-kaki [title^="戻した"] { display: none; } } .kkv .kkn-bar .kkn-pen.is-mark, .kkv .kkn-bar .kkn-pen.is-mark[aria-pressed="true"] { background: linear-gradient(transparent 32%, var(--c) 32% 68%, transparent 68%), #fff; }
+.kkv-kaki { display: contents; } .kkv-pbar { flex: none; } .kkv-pbar.is-off { display: none; } .kkv-pz { display: flex; gap: 5px; margin-left: auto; }
+.kkv .kkv-pbar .kkv-kb { padding: 3px 14px; } .kkv .kkv-kb, .kkv .kkv-pbar .kkv-kb { border-color: var(--accent-fill, #2f3fd0); color: var(--accent, #2f3fd0); font-weight: 700; } .kkv .kkv-kb[aria-pressed="true"], .kkv .kkv-pbar .kkv-kb[aria-pressed="true"] { background: var(--accent-fill, #2f3fd0); border-color: var(--accent-fill, #2f3fd0); color: var(--on-accent, #fff); }
+.kkv .kkn-bar .kkn-pen.is-mark, .kkv .kkn-bar .kkn-pen.is-mark[aria-pressed="true"] { background: linear-gradient(transparent 32%, var(--c) 32% 68%, transparent 68%), #fff; }
+@media (max-width: 560px) { .kkv .kkv-pbar { flex-wrap: nowrap; gap: 4px; padding: 5px 8px; overflow-x: auto; scrollbar-width: none; } .kkv-pbar:not(:has(.kkv-kaki:not([hidden]))):not(:has(.kkv-pz)) { display: none; } .kkv .kkv-kaki button { flex: none; padding: 3px 8px; font-size: 13px; } .kkv .kkv-kaki .kkn-pen { width: 34px; } .kkv .kkv-kaki [title^="戻した"] { display: none; } }
 .kkv-pb { flex: 1 1 0; min-height: 0; min-width: 0; position: relative; display: flex; flex-direction: column; }
 .kkv-p iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .kkv-msg { margin: 0; padding: 24px 18px; }

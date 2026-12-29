@@ -11,7 +11,7 @@
 import PAGES from "./view-data.js?v=20261228a";
 import covers from "./cover-data.js?v=20261228e";
 import PARTS from "./part-data.js?v=20261228e";
-import {mountKaki} from "./kakikomi.js?v=20261229a";
+import {mountKaki} from "./kakikomi.js?v=20261229b";
 const at = p => new URL(p, import.meta.url).href;
 const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k !== null && k !== "")); return e; };
 const btn = (text, onclick, cls, label) => { const b = h("button", {type: "button", textContent: text, onclick, className: cls || ""}); if (label) { b.setAttribute("aria-label", label); b.title = label; } return b; };
@@ -142,16 +142,19 @@ export function openView(B) {
   const gset = btn("目安を変える", () => root.append(goals()), "kkv-gset"); if (!LIS) chips.append(gset);
   const tw = btn("見開き", () => { pane.setTwo(!pane.two); tools(); }, "kkv-b", "冊子と同じ2ページの見開きで見る"), sh = btn("ずらす", () => pane.setShift(), "kkv-b", "見開きの組み方を1ページずらす");
   const zo = [btn("−", () => pane.setZoom(pane.zoom / 1.2), "kkv-b", "問題を小さく"), btn("＋", () => pane.setZoom(pane.zoom * 1.2), "kkv-b", "問題を大きく")];
-  const kakB = btn(PHONE ? "書く" : "書き込む", () => ink.mode(!ink.on), "kkv-b kkv-kb", "問題用紙に書き込む");
+  const kakT = v => PHONE ? "✎ 書く" : v ? "✎ 書き込みをやめる" : "✎ 問題に書き込む";
+  const kakB = btn(kakT(false), () => ink.mode(!ink.on), "kkv-b kkv-kb", "問題用紙に書き込む");
   const vk = () => { const S = B.state(); if (!S.vk) { S.vk = Date.now().toString(36); B.save(); } return S.vk; };
-  const ink = mountKaki({id, vk, say: (m, w) => toast(m, w), onMode: v => { kakB.setAttribute("aria-pressed", String(v)); }}); kakB.setAttribute("aria-pressed", "false");
+  const ink = mountKaki({id, vk, say: (m, w) => toast(m, w), onMode: v => { kakB.textContent = kakT(v); kakB.setAttribute("aria-pressed", String(v)); }}); kakB.setAttribute("aria-pressed", "false");
   const inp = h("input", {type: "file", accept: "application/pdf,.pdf", hidden: true, onchange: () => { const f = inp.files[0]; inp.value = ""; if (f) pick(f); }});
   const put = btn("保存したPDFを入れる", () => inp.click(), "kkv-b"), out = btn("入れたPDFを外す", () => box("readwrite", s => s.delete(id)).finally(() => problem()), "kkv-b");
   const win = h("a", {href: P.url, target: "_blank", rel: "noopener", className: "kkv-b", textContent: "別の窓 ↗"});
-  const bar = h("nav", {className: "kkv-qs"}, chips, h("div", {className: "kkv-tools"}, kakB, ...zo, tw, sh, put, out, win, inp)); bar.setAttribute("aria-label", "大問");
+  const bar = h("nav", {className: "kkv-qs"}, chips, h("div", {className: "kkv-tools"}, ...(PHONE ? [kakB, ...zo, tw, sh] : []), put, out, win, inp)); bar.setAttribute("aria-label", "大問");
   const hint = h("p", {className: "kkv-hint"}); hint.setAttribute("role", "status");
+  // 問題の道具は、問題のすぐ上に置く（スマホは大問の札のとなり）。2026-12-29 本人「場所わかりにくくね？」
+  const pbar = h("div", {className: "kkn-bar kkv-pbar"}, ...(PHONE ? [] : [kakB]), ink.bar, ...(PHONE ? [] : [h("span", {className: "kkv-pz"}, ...zo, tw, sh)])); pbar.setAttribute("aria-label", "問題の道具"); pbar.setAttribute("role", "toolbar");
   // ---- 中身
-  const pp = h("div", {className: "kkv-pb"}), cov = h("div", {className: "kkv-cover"}), pw = h("section", {className: "kkv-p"}, ink.bar, pp, cov), pn = h("section", {className: "kkv-n"}), pa = h("section", {className: "kkv-a"}), pk = h("section", {className: "kkv-k"});
+  const pp = h("div", {className: "kkv-pb"}), cov = h("div", {className: "kkv-cover"}), pw = h("section", {className: "kkv-p"}, pbar, pp, cov), pn = h("section", {className: "kkv-n"}), pa = h("section", {className: "kkv-a"}), pk = h("section", {className: "kkv-k"});
   pw.setAttribute("aria-label", "問題"); pn.setAttribute("aria-label", "手書きのノート"); pa.setAttribute("aria-label", "解答欄とメモ"); pk.setAttribute("aria-label", "解説");
   const mk = h("div", {className: "kkv-mark"}), mm = h("div", {className: "kkv-memo"}); pa.append(mk, mm);
   const g1 = h("div", {className: "kkv-g1"}), g2 = h("div", {className: "kkv-g2"}), rr = h("div", {className: "kkv-r"}, pn, g2, pa, pk), main = h("div", {className: "kkv-main"}, pw, g1, rr);
@@ -172,7 +175,7 @@ export function openView(B) {
     const row = x && qj ? mk.querySelector(`.js-row[data-k="${x[2]}"]`) : mk.querySelector(`.js-q[data-q="${n}"]`); if (row && !st.scored) pa.scrollTop += row.getBoundingClientRect().top - pa.getBoundingClientRect().top - 8;
     tick();
   }
-  function tools() { const p = !!pane; zo.forEach(b => b.hidden = !p); kakB.hidden = !p; if (!p && ink.on) ink.mode(false); tw.hidden = sh.hidden = !p || PHONE; if (p) { tw.setAttribute("aria-pressed", String(pane.two)); sh.hidden = !pane.two || PHONE; } put.hidden = self || p || !frame; out.hidden = self || !p; win.hidden = p; }
+  function tools() { const p = !!pane; zo.forEach(b => b.hidden = !p); kakB.hidden = !p; pbar.classList.toggle("is-off", !p); if (!p && ink.on) ink.mode(false); tw.hidden = sh.hidden = !p || PHONE; if (p) { tw.setAttribute("aria-pressed", String(pane.two)); sh.hidden = !pane.two || PHONE; } put.hidden = self || p || !frame; out.hidden = self || !p; win.hidden = p; }
   // ---- 問題を出す
   async function problem() {
     if (pane) { pane.destroy(); pane = null; } frame = null;

@@ -36,7 +36,7 @@ export function mountKaki(o) {
   const fb = B("指で書く", "指で書くか、指で紙を動かすか", () => { finger = !finger; ls.set("finger", finger ? "1" : "0"); draw(); o.say(finger ? "指で書けます。紙を動かすときは、2本指です" : "指は、紙を動かします"); });
   const pb = B("前の回を見る", "前の回の書き込みを見る", () => { old = !old; paintAll(); draw(); });
   const st = h("span", {className: "kkn-st"}); st.setAttribute("role", "status");
-  const bar = h("div", {className: "kkn-bar kkv-kaki"}, ...pens, er, ub, rb, fb, pb, st); bar.hidden = true; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "問題への書き込み");
+  const bar = h("div", {className: "kkv-kaki"}, ...pens, er, ub, rb, fb, pb, st); bar.hidden = true; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "問題への書き込み");
   const lines = n => ((old ? prev : D).k || {})[n] || [];
 
   function draw() {
