@@ -496,6 +496,32 @@
     saveAll(list);
   }
 
+  /* ---- 予定をまとめて消す（2026-12-29 利用者の要望「一気に予定を削除できる機能が欲しい」）
+   *   bulk(o) … 消す候補を種類ごとに分ける。o ＝ {from, to}（"YYYY-MM-DD"。省くと限りなし）
+   *   戻り値 {kakomon, review, nijii, free（まだの予定）, done（できた予定など）, fixed, periods}。fixed・periods は日の範囲を見ず、まるごと
+   *   removeBulk(list) … list ＝ {items, fixed, periods} を消す。restoreBulk(list) … 消えたままのものだけ戻す */
+  function bulk(o) {
+    o = o || {};
+    var g = {kakomon: [], review: [], nijii: [], free: [], done: [], fixed: fixed(), periods: periods()};
+    all().forEach(function (x) {
+      if ((o.from && x.date < o.from) || (o.to && x.date > o.to)) return;
+      (x.state !== "todo" ? g.done : g[x.type] && x.type !== "done" ? g[x.type] : g.free).push(x);
+    });
+    return g;
+  }
+  function without(list, gone) { var by = {}; (gone || []).forEach(function (x) { by[x.id] = 1; }); return list.filter(function (x) { return !by[x.id]; }); }
+  function removeBulk(b) {
+    if (b.items && b.items.length) saveAll(without(all(), b.items));
+    if (b.fixed && b.fixed.length) saveFixed(without(fixed(), b.fixed));
+    if (b.periods && b.periods.length) savePeriods(without(periods(), b.periods));
+  }
+  function restoreBulk(b) {
+    var a = all(), f = fixed(), p = periods();
+    if (b.items && b.items.length) saveAll(a.concat(without(b.items, a)));
+    if (b.fixed && b.fixed.length) saveFixed(f.concat(without(b.fixed, f)));
+    if (b.periods && b.periods.length) savePeriods(p.concat(without(b.periods, p)));
+  }
+
   // 今日の予定（まだのもの。過去問 → 解き直し・復習 → 二次の対策 → そのほかの順）
   function todayTodo(max) {
     var t = today();
@@ -719,6 +745,6 @@
     CATS: CATS, KIND_NAME: KIND_NAME, catOfItem: catOfItem, catOfKind: catOfKind, hm: hm, mins: mins, fromMins: fromMins, hmText: hmText, endMins: endMins,
     occurrences: occurrences, itemOcc: itemOcc, weekMinutes: weekMinutes, mondayOf: mondayOf, firstDay: firstDay,
     gcalItem: gcalItem, gcalRep: gcalRep, ui: ui, saveUi: saveUi, parseICS: parseICS, guessKind: guessKind,
-    rollOver: rollOver, todayTodo: todayTodo, lateReviews: lateReviews, planReviews: planReviews, applyReviews: applyReviews, undoReviews: undoReviews, onRecord: onRecord, toICS: toICS
+    rollOver: rollOver, todayTodo: todayTodo, lateReviews: lateReviews, planReviews: planReviews, applyReviews: applyReviews, undoReviews: undoReviews, bulk: bulk, removeBulk: removeBulk, restoreBulk: restoreBulk, onRecord: onRecord, toICS: toICS
   };
 })();

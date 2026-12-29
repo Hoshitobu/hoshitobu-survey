@@ -23,7 +23,7 @@
  */
 (function () {
   "use strict";
-  const VIEWV = "20261229e";   // 解く画面の部品（view.js・view.css・jiko-core.js）の版
+  const VIEWV = "20261229f";   // 解く画面の部品（view.js・view.css・jiko-core.js）の版
   const SELF_SRC = (document.currentScript && document.currentScript.src) || "";   // 正解表 JSON の場所を、このファイルの場所から決める
   // 落とした理由の選択肢：科目ごとに変える（前は数学向けの4つだけだった）。自分で書いた理由は、科目のまとまりごとにこの端末に残す
   const WHY_SETS = {
@@ -403,7 +403,8 @@
     // 大問のまとめ方は、科目ごとにこの端末に残す（次に同じ科目を開いたら使う）
     const GROUPS_KEY = () => "subj." + (E.sid || E.id) + ".groups";
     const fresh = () => {
-      const sel = E.optional.slice(0, E.pick), ks = [...E.required, ...sel.slice().sort((a, b) => a - b)];
+      // 旧課程の数学ⅡBは、数列とベクトルを選ぶ人が多いので、うしろの2問から始める（2026-12-29 利用者「ベクトルの入力できるスペースがありません」）
+      const sel = E.part === "IIB" ? E.optional.slice(-E.pick) : E.optional.slice(0, E.pick), ks = [...E.required, ...sel.slice().sort((a, b) => a - b)];
       return {sel, marks: {}, why: {}, luck: {}, pick: {}, memo: {}, part: {}, auto: {}, wbScore: {}, wbMax: {}, acc: {}, cur: null, since: null, started: false, savedAt: null,
               groups: fitGroups(readJSON(GROUPS_KEY(), null), ks), gGoals: {}, pgoals: readJSON(E.id + ".mygoals.p", {}) || {}, sacc: {}, sec: null, fuku: null,
               goals: Object.assign(Object.fromEntries(E.qs.map(x => [x[0], defaultGoal(x[0])])), (savedGoals() || {}).goals || {})};
@@ -1298,10 +1299,15 @@
         ? `<details class="kk-memodet" open><summary>メモの一覧（${rows.length}件）</summary><ul class="kk-memoul">${rows.reverse().join("")}</ul></details>`
         : `<p class="kk-faint">メモはまだありません。自己採点の各行の「メモ」に書いて記録すると、ここに並びます。</p>`;
     }
+    // 選んでいない大問も、見出しだけは採点の欄に出す。押すと、いちばん前に選んだ大問と入れかわる
+    const offCard = n => { const out = S.sel.length >= E.pick ? S.sel[0] : null;
+      return `<div class="kk-qcard is-off" data-qc="${n}"><div class="kk-qhead"><h4>第${n}問<span class="kk-qfield">${esc(E.qs[n - 1][1])}</span></h4>` +
+        `<button type="button" class="kk-btn kk-btn-secondary" data-selon="${n}">${out ? `第${out}問と入れかえる` : "この大問を選ぶ"}</button></div></div>`; };
+    const allQ = () => E.qs.map(x => x[0]);
     function drawOX() {
       if (SEC) {   // 大問ごとに「点数 / 配点」
         q("#kk-onlyprev-wrap").hidden = true;
-        q("#kk-ox").innerHTML = chosen().map(n => `<div class="kk-qcard"><div class="kk-qhead"><h4>第${n}問<span class="kk-qfield">${esc(E.qs[n - 1][1])}</span></h4>` +
+        q("#kk-ox").innerHTML = allQ().map(n => !chosen().includes(n) ? offCard(n) : `<div class="kk-qcard" data-qc="${n}"><div class="kk-qhead"><h4>第${n}問<span class="kk-qfield">${esc(E.qs[n - 1][1])}</span></h4>` +
           `<span class="kk-qscore" data-qs="${n}"></span></div><div class="kk-wbrow">` +
           `<label>点数 <input type="number" min="0" step="1" inputmode="numeric" data-wbs="${n}" value="${S.wbScore[n] === undefined ? "" : S.wbScore[n]}" aria-label="第${n}問の点数"></label>` +
           `<span class="kk-faint">/</span><label>配点 <input type="number" min="1" max="${E.full}" step="1" inputmode="numeric" data-wbm="${n}" value="${QMAX[n] || ""}" placeholder="?" aria-label="第${n}問の配点"></label>` +
@@ -1320,7 +1326,8 @@
       const showAns = ansMode() === "json" && store.get("showAns") === "1";
       const pickShow = pickAvail() && pickOn();
       const MATH = /^math/.test(E.sid || "");   // 数学は前の小問とつながって答えが出るので、中問のはじめから解き直す
-      const html = chosen().map(n => {
+      const html = allQ().map(n => {
+        if (!chosen().includes(n)) return only ? "" : offCard(n);
         const all = E.items.map((it, i) => [it, i]).filter(([it]) => it[0] === n);
         // 設問のデータに中問の区切りは無いので、数学は × かまぐれのある大問の欄を全部出す
         const shown = !only ? all : MATH ? (all.some(([, i]) => prevAll.has(i)) ? all : []) : all.filter(([, i]) => prevAll.has(i));
@@ -1348,7 +1355,7 @@
               (all.some(([, i]) => prevX.has(i)) ? `× は ${labs(prevX)}。` : "") + (all.some(([, i]) => prevL.has(i)) ? `まぐれは ${labs(prevL)}。` : "") + `</p>`
             : `<p class="kk-startnote">解き直す設問：${labs(prevAll)}</p>`;
         }
-        return `<div class="kk-qcard"><div class="kk-qhead"><h4>第${n}問<span class="kk-qfield">${esc(E.qs[n - 1][1])}</span></h4>` +
+        return `<div class="kk-qcard" data-qc="${n}"><div class="kk-qhead"><h4>第${n}問<span class="kk-qfield">${esc(E.qs[n - 1][1])}</span></h4>` +
           `<span class="kk-qprog" data-qp="${n}"><i></i></span><span class="kk-qscore" data-qs="${n}"></span></div>${note}${rows}</div>`;
       }).join("");
       q("#kk-ox").innerHTML = html || `<p class="kk-muted" style="margin-top:12px">表示する欄がありません。</p>`;
@@ -1368,6 +1375,14 @@
       q("#kk-oxcount").textContent = SEC ? `入力 ${R.done} / ${R.all}` : `採点 ${R.done} / ${R.all}`;
     }
     q("#kk-ox").addEventListener("click", e => {
+      const so = e.target.closest("button[data-selon]");
+      if (so) {
+        const n = +so.dataset.selon, c = q(`#kk-choices [data-sel="${n}"]`), y = so.getBoundingClientRect().top;
+        if (c) c.click();
+        const card = q(`#kk-ox [data-qc="${n}"]`);
+        if (card) scrollBy({top: card.getBoundingClientRect().top - y, behavior: "instant"});   // 押した大問が、押した場所に残るように
+        return;
+      }
       const pk = e.target.closest("button[data-pk]");
       if (pk) { pickClick(pk); return; }
       const w = e.target.closest("button[data-why]");

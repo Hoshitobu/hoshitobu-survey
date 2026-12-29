@@ -208,6 +208,9 @@
 .kk .kk-qhead { display: flex; align-items: baseline; gap: 12px; padding: 0 0 8px; border-bottom: 1px solid var(--kk-line-strong); }
 .kk .kk-qhead h4 { margin: 0; font-size: 18px; font-weight: 700; }
 .kk .kk-qhead .kk-qfield { color: var(--kk-faint); font-size: 16px; font-weight: 400; margin-left: 10px; }
+.kk .kk-qcard.is-off .kk-qhead { align-items: center; border-bottom-color: var(--kk-line); }
+.kk .kk-qcard.is-off h4 { color: var(--kk-faint); font-weight: 400; }
+.kk .kk-qcard.is-off .kk-btn { flex: none; width: auto; margin: 0 0 0 auto; min-height: 40px; padding: 0 14px; font-size: 15px; }
 .kk .kk-qhead .kk-qscore { margin-left: auto; font-weight: 400; font-size: 18px; font-variant-numeric: tabular-nums; }
 .kk .kk-qhead .kk-qscore small { color: var(--kk-faint); font-size: 14px; }
 .kk .kk-qprog { display: none; }

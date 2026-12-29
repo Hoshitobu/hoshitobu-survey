@@ -271,7 +271,7 @@ export function openView(B) {
   function sels() {
     if (!E.optional.length) return "";
     const el = h("div", {className: "kkv-sel"}, h("span", {textContent: `選択問題（${E.pick}問）`}));
-    E.optional.forEach(n => { const b = btn("第" + n + "問", () => { B.setSel(n); [...el.querySelectorAll("button")].forEach(x => x.setAttribute("aria-pressed", String(B.state().sel.includes(+x.dataset.n)))); tick(); }); b.dataset.n = n; b.setAttribute("aria-pressed", String(B.state().sel.includes(n))); el.append(b); });
+    E.optional.forEach(n => { const b = btn("第" + n + "問 " + ((E.qs.find(x => x[0] === n) || [])[1] || ""), () => { B.setSel(n); [...el.querySelectorAll("button")].forEach(x => x.setAttribute("aria-pressed", String(B.state().sel.includes(+x.dataset.n)))); tick(); }); b.dataset.n = n; b.setAttribute("aria-pressed", String(B.state().sel.includes(n))); el.append(b); });
     return el;
   }
   async function marks() {

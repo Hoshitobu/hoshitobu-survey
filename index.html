@@ -145,7 +145,7 @@
   });
   var left = 2;
   function loaded() { if (--left) return; draw(); }   // 遅れた予定は自動で動かさない（2026-12-03）
-  ["kakomon/kakomon-data.js?v=20261228a", "plan-store.js?v=20261228a"].forEach(function (src) {
+  ["kakomon/kakomon-data.js?v=20261228a", "plan-store.js?v=20261229a"].forEach(function (src) {
     var s = document.createElement("script"); s.src = src; s.async = false; s.onload = loaded; s.onerror = loaded; document.body.appendChild(s);
   });
 })();

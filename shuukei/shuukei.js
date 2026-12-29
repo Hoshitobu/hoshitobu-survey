@@ -344,7 +344,8 @@ function fillCellSelect() {
 // ---- パックの平均点・分布は、その科目の点数を入れた人にだけ出す（2026-12-29 本人「点数を入れたら平均点が見れるようにしませんか」
 // 「ここのタイルを見るには：「予想問題集を解く」みたいな感じにして」）。人数はいつでも出す
 const isPack = book => { const b = ((CONFIG && CONFIG.books) || []).find(x => x.name === book); return b ? b.group === "予想問題パック" : /パック（/.test(book || "") && !/パックV/.test(book); };
-const locked = (subject, book) => isPack(book) && !MINE.some(m => m.subject === subject && m.book === book);
+let ZENBU = false;   // 運営のコードの機種では、全部出す（zenbu.js）
+const locked = (subject, book) => !ZENBU && isPack(book) && !MINE.some(m => m.subject === subject && m.book === book);
 const tokuHref = (book, subject, round) => {   // その冊子・科目の、解く画面
   const b = ((CONFIG && CONFIG.books) || []).find(x => x.name === book), s = ((CONFIG && CONFIG.subjects) || []).find(x => x.name === subject);
   return `${ROOT}kakomon.html` + (b && s ? `?exam=wb-${b.id}-${{math1a: "IA", math2bc: "IIBC"}[s.id] || s.id}-${round || 1}` : "");
@@ -1113,9 +1114,18 @@ function loadPages(ids) {
 // 時点は「2026/12/1 22:46」の形（秒は出さない）
 function stamp(t) { const g = t ? new Date(t) : null; return g && !isNaN(g) ? `${g.getFullYear()}/${g.getMonth() + 1}/${g.getDate()} ${g.getHours()}:${String(g.getMinutes()).padStart(2, "0")}` : ""; }
 
+// 回答者コードがある機種だけ、部品を読む。読めなくても、ふつうの表示で続ける
+const zenbu = () => new Promise(ok => {
+  let c = ""; try { c = (localStorage.getItem("hoshitobu-link:code") || "") + (localStorage.getItem("hoshitobu-survey:code") || ""); } catch (e) {}
+  if (!c) { ok(false); return; }
+  const s = document.createElement("script"); s.src = `${ROOT}zenbu.js?v=20261229a`; s.onerror = () => ok(false);
+  s.onload = () => window.HSZENBU().then(ok, () => ok(false)); document.head.append(s);
+});
 async function loadBase() {
+  const zb = zenbu();
   // 科目・問題集の決まり：先に config.json（10分ごとに書き出している）、無ければ集計サーバー。予想平均点：3時間ごとの honban-yosou.json。読めなければ、前に置いた honban-yosou.js の数のまま
   const [ij, cj, yj] = await Promise.all([getJson("shuukei/data/index.json"), getJson("config.json"), getJson("honban-yosou.json")]);
+  ZENBU = await zb;
   INDEX = ij;
   try { const c = cj && cj.ok ? cj : await window.surveyApi.get("config"); if (c && c.ok) CONFIG = c; } catch (e) { /* なくても表示できる */ }
   if (CONFIG && CONFIG.books) CONFIG.books.forEach(function (b) { if (b.id === "plearnsc" || b.id === "psundaiv") { b.group = "予想問題集"; b.roundsBy = b.roundsBy || {}; } });   // 直前演習とパックVは、何回分も解く本なので「予想問題集」の棚

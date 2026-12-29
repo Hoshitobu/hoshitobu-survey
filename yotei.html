@@ -117,6 +117,27 @@ a.yt-go:hover { background: var(--accent-fill-hover); color: var(--on-accent); }
 .yt-redo-ask { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .yt-redo-ask .yt-redo-row { margin-top: 8px; }
 .yt-redo-done + .yt-redo-row { margin-top: 10px; }
+/* 予定をまとめて消す（2026-12-29） */
+.yt-bar { display: flex; align-items: flex-end; border-bottom: 1px solid var(--line); margin: 8px 0; }
+.yt-bar .yt-views { flex: 1; margin: 0; border-bottom: 0; }
+.yt-bar .yt-views button { margin-bottom: -1px; }
+.yt-bar .link { flex: none; width: auto; min-height: 40px; margin: 0; padding: 0 0 4px; font-size: 15px; }
+.yt-bulk h2 { margin: 0; font-size: 18px; }
+.yt-bulk fieldset { margin: 14px 0 0; padding: 0; border: 0; min-width: 0; }
+.yt-bulk legend { padding: 0; font-size: 15px; font-weight: 700; color: var(--ink); }
+.yt-bulk label { display: flex; align-items: center; gap: 10px; margin: 0; min-height: 40px; font-size: 16px; font-weight: 400; color: var(--ink); cursor: pointer; }
+.yt-bulk label input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.yt-bulk label b { flex: none; white-space: nowrap; margin-left: auto; font-weight: 400; font-variant-numeric: tabular-nums; }
+.yt-bulk label.is-zero { color: var(--faint); cursor: default; }
+.yt-bulk-kinds { max-width: 420px; }
+.yt-bulk-kinds label { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.yt-bulk-kinds small { display: block; font-size: 14px; color: var(--sub); line-height: 1.5; }
+.yt-bulk-days { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.yt-bulk-days .wk-in { flex-basis: 100%; flex-wrap: nowrap; max-width: 420px; }
+.yt-bulk-days .wk-in input[type="date"] { flex: 1 1 0; width: 0; min-width: 0; padding-left: 8px; padding-right: 8px; }
+.yt-bulk .yt-redo-row { margin-top: 16px; }
+.yt-bulk .yt-redo-done { margin-top: 0; }
+.yt-bulk .yt-redo-row button:disabled { opacity: .5; cursor: default; }
 /* 今週の日曜の1年分（済んだかどうかを大きく） */
 .yt-sunday { margin: 0 0 14px; }
 .yt-sunday p { margin: 0; font-size: 15px; color: var(--sub); }
@@ -347,9 +368,12 @@ label.wk-file input { font-size: 15px; padding: 6px; }
   <div class="note">何を・いつ解くかは、自分で決めて入れます。予定はこの機種のブラウザに保存します。</div>
 </div>
 <script src="hiki.js?v=20261229a"></script>
-<div class="tabs yt-views" role="group" aria-label="表示の切りかえ">
+<div class="yt-bar"><div class="tabs yt-views" role="group" aria-label="表示の切りかえ">
   <button type="button" data-view="day" aria-pressed="false">日</button><button type="button" data-view="week" aria-pressed="false">週</button><button type="button" data-view="month" aria-pressed="false">月</button>
-</div>
+</div><button type="button" class="link" id="ytBulkGo" aria-expanded="false" aria-controls="ytBulk" hidden>予定をまとめて消す</button></div>
+
+<!-- 予定をまとめて消す（2026-12-29 利用者の要望）。種類と日を選んで、消す。戻せるのは、このページを開いているあいだ -->
+<div class="yt-redo yt-bulk" id="ytBulk" hidden></div>
 
 <!-- まだの解き直し（2026-12-28）。どの表示でも上に出す。押したときだけ動かす -->
 <div class="yt-redo" id="ytRedo" hidden></div>
@@ -477,7 +501,7 @@ label.wk-file input { font-size: 15px; padding: 6px; }
 </main>
 <script src="kakomon/kakomon-data.js?v=20261228a"></script>
 <script src="kaijo-data.js?v=20261202a"></script>
-<script src="plan-store.js?v=20261228a"></script>
+<script src="plan-store.js?v=20261229a"></script>
 <script src="yotei-week.js?v=20261221a"></script>
 <script>
 // 予定のページ（2026-12-02、2026-12-03 組み直し）。
@@ -1058,6 +1082,75 @@ label.wk-file input { font-size: 15px; padding: 6px; }
     drawAll();
   }
 
+  // ================= 予定をまとめて消す（2026-12-29 利用者の要望） =================
+  // 選んで → 件数の付いたボタンで消す。すぐ下に「元にもどす」。過去問演習の記録と点数には触らない
+  const BK = {open: false, on: new Set(), days: "all", from: "", to: "", undo: null, msg: ""};
+  const BK_KINDS = [["kakomon", "過去問"], ["review", "解き直し・復習"], ["nijii", "二次の対策"], ["free", "そのほかの予定"], ["done", "できた予定", "消すと、「続けて勉強した日」の数が減ることがあります"],
+                    ["fixed", "毎週の予定", "学校・塾など。毎週の分が、すべて消えます"], ["periods", "期間の予定", "講習など。その期間の分が、すべて消えます"]];
+  function bkRange() {
+    const t = P.today();
+    return BK.days === "from" ? {from: t} : BK.days === "past" ? {to: P.addDays(t, -1)} : BK.days === "pick" ? {from: BK.from || null, to: BK.to || null} : {};
+  }
+  // 毎週・期間の予定は、日で絞ったときは出さない（1つ消すと、ほかの日の分もまるごと消えるため）
+  function bkList() { const G = P.bulk(bkRange()); if (BK.days !== "all") { G.fixed = []; G.periods = []; } return G; }
+  function drawBulk() {
+    const box = $("ytBulk"), go = $("ytBulkGo"), A0 = P.bulk({}), any = BK_KINDS.some(k => A0[k[0]].length);
+    if (!any) BK.open = false;
+    go.hidden = !any; go.setAttribute("aria-expanded", String(BK.open));
+    box.hidden = !BK.open && !BK.undo;
+    let h = BK.undo ? `<div class="yt-redo-row yt-redo-done" role="status"><p>${esc(BK.msg)}</p><button type="button" class="secondary" data-bk="undo">元にもどす</button></div>` : "";
+    if (BK.open) {
+      const G = bkList(), kinds = BK_KINDS.filter(k => A0[k[0]].length && (BK.days === "all" || !/^(fixed|periods)$/.test(k[0]))), n = kinds.reduce((a, k) => a + (BK.on.has(k[0]) ? G[k[0]].length : 0), 0);
+      const every = kinds.every(k => BK.on.has(k[0]));
+      h += `<h2${BK.undo ? ' style="margin-top:14px"' : ""}>予定をまとめて消す</h2>` +
+        `<fieldset><legend>いつの予定</legend><div class="yt-bulk-days">` +
+        [["all", "すべての日"], ["from", "今日から先"], ["past", "きのうまで"], ["pick", "日を決める"]].map(d => `<label><input type="radio" name="ytBkDays" value="${d[0]}"${BK.days === d[0] ? " checked" : ""}>${d[1]}</label>`).join("") +
+        (BK.days === "pick" ? `<div class="wk-in"><input type="date" id="ytBkFrom" aria-label="始めの日" value="${esc(BK.from)}"><span aria-hidden="true">〜</span><input type="date" id="ytBkTo" aria-label="終わりの日" value="${esc(BK.to)}"></div>` : "") + `</div></fieldset>` +
+        `<fieldset><legend>消す予定</legend><div class="yt-bulk-kinds">` + kinds.map(k => { const c = G[k[0]].length;
+          return `<label class="${c ? "" : "is-zero"}"><input type="checkbox" data-bkind="${k[0]}"${BK.on.has(k[0]) && c ? " checked" : ""}${c ? "" : " disabled"}><span>${k[1]}${k[2] ? `<small>${k[2]}</small>` : ""}</span><b data-bn="${k[0]}">${c}件</b></label>`; }).join("") + `</div></fieldset>` +
+        `<p class="yt-hnote" style="margin:12px 0 0">過去問演習の記録と点数は、消えません。</p>` +
+        `<div class="yt-redo-row"><button type="button" class="primary" data-bk="ok"${n ? "" : " disabled"}>${n ? `${n}件を消す` : "消す予定を選んでください"}</button>` +
+        (every ? "" : `<button type="button" class="secondary" data-bk="every">すべて選ぶ</button>`) + `<button type="button" class="secondary" data-bk="close">やめる</button></div>`;
+    }
+    box.innerHTML = h;
+  }
+  // 日付を変えたときは、件数だけ書きかえる（描き直すと、iPhone の日付の選び窓が閉じる）
+  function countBulk() {
+    const G = bkList(); let n = 0;
+    document.querySelectorAll("#ytBulk [data-bkind]").forEach(c => {
+      const k = c.dataset.bkind, m = G[k].length;
+      c.disabled = !m; c.checked = !!m && BK.on.has(k); if (c.checked) n += m;
+      c.closest("label").classList.toggle("is-zero", !m); document.querySelector(`#ytBulk [data-bn="${k}"]`).textContent = `${m}件`;
+    });
+    const ok = document.querySelector('#ytBulk [data-bk="ok"]');
+    ok.disabled = !n; ok.textContent = n ? `${n}件を消す` : "消す予定を選んでください";
+  }
+  function onBulk(a) {
+    if (a === "close") { BK.open = false; BK.on.clear(); }
+    else if (a === "every") BK_KINDS.forEach(k => { if (BK.days === "all" || !/^(fixed|periods)$/.test(k[0])) BK.on.add(k[0]); });
+    else if (a === "undo") { P.restoreBulk(BK.undo); BK.undo = null; toast("元にもどしました"); }
+    else if (a === "ok") {
+      const G = bkList(), pick = k => BK.on.has(k) ? G[k] : [];
+      const b = JSON.parse(JSON.stringify({items: [].concat(...["kakomon", "review", "nijii", "free", "done"].map(pick)), fixed: pick("fixed"), periods: pick("periods")}));
+      const n = b.items.length + b.fixed.length + b.periods.length;
+      if (!n) return;
+      P.removeBulk(b); BK.undo = b; BK.msg = `${n}件を消しました。`; BK.open = false; BK.on.clear(); RV.undo = null;
+    }
+    drawAll();
+    if (a === "ok") $("ytBulk").scrollIntoView({block: "nearest", behavior: "instant"});
+  }
+  document.addEventListener("change", e => {
+    const t = e.target;
+    if (t.name === "ytBkDays") { BK.days = t.value; if (t.value === "pick" && !BK.from) BK.from = BK.to = P.today(); }
+    else if (t.dataset && t.dataset.bkind) { if (t.checked) BK.on.add(t.dataset.bkind); else BK.on.delete(t.dataset.bkind); }
+    else if (t.id === "ytBkFrom" || t.id === "ytBkTo") { if (t.id === "ytBkFrom") BK.from = t.value; else BK.to = t.value; countBulk(); return; }
+    else return;
+    const k = t.dataset.bkind, v = t.name === "ytBkDays" ? t.value : "";
+    drawBulk();
+    const f = k ? document.querySelector(`[data-bkind="${k}"]`) : v ? document.querySelector(`[name="ytBkDays"][value="${v}"]`) : null;
+    if (f) f.focus({preventScroll: true});
+  });
+
   // ================= 組んである人の段 =================
   function drawToday() {
     const t = P.today(), todo = P.todayTodo(), done = P.onDate(t).filter(x => x.state !== "todo");
@@ -1167,6 +1260,7 @@ label.wk-file input { font-size: 15px; padding: 6px; }
     $("ytHintCard").hidden = !((day && built) || view === "week");
     $("ytMonthCard").hidden = view !== "month";
     $("wkCard").hidden = $("wkFixCard").hidden = view !== "week";
+    drawBulk();
     drawRedo();
     drawHints();
     const M = byDate();
@@ -1281,6 +1375,9 @@ label.wk-file input { font-size: 15px; padding: 6px; }
     }
     const day = t.closest(".yt-day[data-d]");
     if (day) { selectDay(day.dataset.d, !!day.closest("#ytWeek")); return; }
+    if (t.closest("#ytBulkGo")) { BK.open = !BK.open; drawBulk(); return; }
+    const bk = t.closest("[data-bk]");
+    if (bk) { onBulk(bk.dataset.bk); return; }
     const rv = t.closest("[data-rv]");
     if (rv) { onRedo(rv.dataset.rv); return; }
     // 予定の1件

@@ -726,7 +726,7 @@
             var adjT = sent !== undefined ? adjText(row.book, s) : "";
             var adjMark = adjT ? (addText(anyAdj, adjT), h("span", {class: "sg-adj", title: adjT, text: "調整"})) : null;
             var solve = eid ? h("a", {class: "sg-solve", href: solveHref(eid), title: row.label + " " + s.name + "を解く", text: "解く"}) : null;
-            td.append(h("div", {class: "sg-cell"}, input, tag, autoTag, adjMark, solve, S.avgOn && sent !== undefined ? h("div", {class: "sg-avg", "data-avg": k}) : null));
+            td.append(h("div", {class: "sg-cell"}, input, tag, autoTag, adjMark, solve, S.avgOn && (sent !== undefined || S.zenbu) ? h("div", {class: "sg-avg", "data-avg": k}) : null));
           }
           tr.append(td);
         });
@@ -1012,12 +1012,19 @@
         var site = siteText(S.stats, cc), nat = natMean(cc);
         box.textContent = "";
         // パックの平均点は、その科目の点数を送った人にだけ出す（集計ページと同じ。2026-12-29）
-        if (cc.book.group === "予想問題パック" && c.sent === undefined) { box.append(h("span", {text: "送ると平均が出ます"})); return; }
+        if (cc.book.group === "予想問題パック" && c.sent === undefined && !S.zenbu) { box.append(h("span", {text: "送ると平均が出ます"})); return; }
         box.append(h("span", {text: "サイト " + (!S.stats ? "…" : site.mean !== null ? fmt(site.mean) : "まだ少ない")}),
           h("span", {text: "全国 " + (nat !== null ? fmt(nat) : "—")}));
       });
     }
+    // 運営のコードの機種では、送っていないパックの平均も出す（zenbu.js）
+    function zenbu() {
+      var go = function () { window.HSZENBU().then(function (v) { if (v !== !!S.zenbu) { S.zenbu = v; if (S.avgOn) renderGrid(); } }); };
+      if (window.HSZENBU) { go(); return; }
+      var s = document.createElement("script"); s.src = near("zenbu.js?v=20261229a"); s.onload = go; document.head.appendChild(s);
+    }
     function loadStats(fresh) {
+      zenbu();
       return getStats(fresh).then(function (s) { S.stats = s; fillAvg(); return s; }, function () { return null; });
     }
     function dirtyInputs() {
