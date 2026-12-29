@@ -72,6 +72,7 @@
   <p class="note" id="sdOnly" hidden></p>
   <p class="note" id="sdUsed" style="margin-top:10px"></p>
 </div>
+<script src="hiki.js?v=20261229a"></script>
 
 <div class="sd-tabs" role="tablist" aria-label="比べ方">
   <button type="button" role="tab" id="tabT" aria-controls="paneT" aria-selected="true">1回分ごと（合計点）</button>
@@ -222,8 +223,7 @@
     if (cnt.other) skip.push("予想問題集などの記録 " + cnt.other + "件");
     $("sdUsed").innerHTML = (useTxt.length ? "分野ごとの診断に使った記録：" + esc(useTxt.join("、")) + "。" : "分野ごとの診断に使える記録は、まだありません。") +
       (nTotals ? "<br>科目ごとの点数の比較に使った記録：" + nTotals + "件。" : "") +
-      (skip.length ? "<br>分野ごとの診断に使えなかった記録：" + esc(skip.join("、")) + "。" : "") +
-      "<br>記録は機種ごとに別です。別の機種で解いた記録は、<a href=\"hikitsugi.html\">記録の引き継ぎ</a>で移すと使えます。";
+      (skip.length ? "<br>分野ごとの診断に使えなかった記録：" + esc(skip.join("、")) + "。" : "");
   }
   writeUsed(0);
 

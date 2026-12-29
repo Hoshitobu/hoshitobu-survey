@@ -87,6 +87,7 @@ html.kkv-open, html.kkv-open body { overflow: hidden; }
 /* 問題 */
 .kkv-scroll { flex: 1 1 0; min-height: 0; overflow: auto; position: relative; touch-action: pan-x pan-y; overscroll-behavior: contain; outline-offset: -3px; }
 .kkv-page { margin: 0 auto 6px; background: #fff; }
+.kkv-scroll.is-grab, .kkv-scroll.is-grab.is-kaki .kkv-page:not(.is-cov) { cursor: grab; } .kkv-scroll.is-grabbing, .kkv-scroll.is-grabbing .kkv-page, .kkv-scroll.is-grab.is-grabbing.is-kaki .kkv-page:not(.is-cov) { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 .kkv-scroll.is-two { display: grid; grid-template-columns: max-content max-content; justify-content: safe center; align-content: start; }
 .kkv-scroll.is-two .kkv-page { margin: 0 0 6px; }
 .kkv-page canvas { display: block; width: 100%; height: 100%; }

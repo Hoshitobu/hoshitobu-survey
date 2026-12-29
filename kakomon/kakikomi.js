@@ -28,21 +28,22 @@ function line(g, l, from) {             // from 番目の点から描き足す
 
 /* o = {id, vk(): いまの回の印, say(文, 注意か), onMode(): 入・切が変わったとき} */
 export function mountKaki(o) {
-  const touchy = navigator.maxTouchPoints > 0; let D = {vk: "", k: {}}, prev = null, old = false, loaded = false, alive = true, on = false, tool = Math.min(3, +ls.get("tool") || 0), erase = false, pen = ls.get("pen") === "1", finger = ls.get("finger") === null ? !pen : ls.get("finger") === "1", dirty = false, tm = 0, pane = null, cur = null;
+  const touchy = navigator.maxTouchPoints > 0; let D = {vk: "", k: {}}, prev = null, old = false, loaded = false, alive = true, on = false, hand = false, tool = Math.min(3, +ls.get("tool") || 0), erase = false, pen = ls.get("pen") === "1", finger = ls.get("finger") === null ? !pen : ls.get("finger") === "1", dirty = false, tm = 0, pane = null, cur = null;
   const undo = [], redo = [], KEY = "kaki:" + o.id, touches = new Set();
   const B = (t, label, f, cls) => h("button", {type: "button", textContent: t, title: label, ariaLabel: label, onclick: f, className: cls || ""});
-  const pens = COLORS.map((c, i) => { const b = B("", NAMES[i], () => { tool = i; erase = false; ls.set("tool", i); draw(); }, "kkn-pen" + (i === 3 ? " is-mark" : "")); b.style.setProperty("--c", c); return b; });
-  const er = B("消しゴム", "消しゴム（さわった線を消す）", () => { erase = !erase; draw(); }), ub = B("戻す", "1つ戻す", () => step(undo, redo)), rb = B("やり直す", "戻した線をもう一度出す", () => step(redo, undo));
+  const pens = COLORS.map((c, i) => { const b = B("", NAMES[i], () => { tool = i; erase = hand = false; ls.set("tool", i); draw(); }, "kkn-pen" + (i === 3 ? " is-mark" : "")); b.style.setProperty("--c", c); return b; });
+  const hb = B("動かす", "問題をつかんで動かす（スペースキーを押しながらでも動かせます）", () => { hand = !hand; if (hand) { erase = false; drop(); } draw(); });
+  const er = B("消しゴム", "消しゴム（さわった線を消す）", () => { erase = !erase; hand = false; draw(); }), ub = B("戻す", "1つ戻す", () => step(undo, redo)), rb = B("やり直す", "戻した線をもう一度出す", () => step(redo, undo));
   const fb = B("指で書く", "指で書くか、指で紙を動かすか", () => { finger = !finger; ls.set("finger", finger ? "1" : "0"); draw(); o.say(finger ? "指で書けます。紙を動かすときは、2本指です" : "指は、紙を動かします"); });
   const pb = B("前の回を見る", "前の回の書き込みを見る", () => { old = !old; paintAll(); draw(); });
   const st = h("span", {className: "kkn-st"}); st.setAttribute("role", "status");
-  const bar = h("div", {className: "kkv-kaki"}, ...pens, er, ub, rb, fb, pb, st); bar.hidden = true; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "問題への書き込み");
+  const bar = h("div", {className: "kkv-kaki"}, hb, ...pens, er, ub, rb, fb, pb, st); bar.hidden = true; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "問題への書き込み");
   const lines = n => ((old ? prev : D).k || {})[n] || [];
 
   function draw() {
-    bar.hidden = !on; pens.forEach((b, i) => { b.setAttribute("aria-pressed", String(!erase && tool === i)); b.disabled = old; }); er.setAttribute("aria-pressed", String(erase)); er.disabled = old;
+    bar.hidden = !on; pens.forEach((b, i) => { b.setAttribute("aria-pressed", String(!erase && !hand && tool === i)); b.disabled = old; }); er.setAttribute("aria-pressed", String(erase)); hb.setAttribute("aria-pressed", String(hand)); er.disabled = old;
     ub.disabled = old || !undo.length; rb.disabled = old || !redo.length; fb.hidden = !touchy; fb.setAttribute("aria-pressed", String(finger)); pb.hidden = !has(prev); pb.setAttribute("aria-pressed", String(old)); pb.textContent = old ? "いまの回にもどる" : "前の回を見る";
-    if (pane) pane.scroll.classList.toggle("is-kaki", on && !old);
+    if (pane) { pane.scroll.classList.toggle("is-kaki", on && !old); if (pane.look) pane.look(); }
   }
   // ---- 1ページぶんの、すき通った紙
   function paint(p) {
@@ -87,7 +88,7 @@ export function mountKaki(o) {
   function drop() { if (cur && cur.l) { const L = D.k[cur.p.n], i = L.indexOf(cur.l), p = cur.p; if (i >= 0) L.splice(i, 1); cur = null; paint(p); } cur = null; }   // 書きかけの線を捨てる
   const down = e => {
     if (e.pointerType === "touch") { if (e.isPrimary) touches.clear(); touches.add(e.pointerId); if (cur && !cur.touch) return; if (touches.size > 1) { drop(); return; } }
-    const ispen = e.pointerType === "pen"; if (!loaded || old || (!on && !ispen) || (e.pointerType === "mouse" && e.button) || (e.pointerType === "touch" && !finger)) return;
+    const ispen = e.pointerType === "pen"; if (!loaded || old || (on && hand) || pane.scroll.classList.contains("is-grab") && on || (!on && !ispen) || (e.pointerType === "mouse" && e.button) || (e.pointerType === "touch" && !finger)) return;
     const el = e.target.closest(".kkv-page"), p = el && pane.pages.find(x => x.el === el); if (!p || !p.canvas) return;
     if (cur) { if (!ispen) return; drop(); }
     if (ispen && !pen) { pen = true; ls.set("pen", "1"); if (ls.get("finger") === null) { finger = false; o.say("指は紙を動かします。指でも書くときは「指で書く」を押します"); } }
@@ -107,13 +108,13 @@ export function mountKaki(o) {
     touches.delete(e.pointerId); if (!cur || cur.id !== e.pointerId) return;
     if (cur.l) { undo.push({t: "add", n: cur.p.n, l: cur.l}); if (undo.length > 200) undo.shift(); redo.length = 0; touch(); draw(); } cur = null;
   };
-  const hold = e => { if (cur || (e.changedTouches[0] && e.changedTouches[0].touchType === "stylus")) e.preventDefault(); };   // 書いている間は、紙を動かさない（iPad のペンも）
-  function mode(v) { on = v; if (!on) { drop(); old = false; paintAll(); save(); } draw(); o.onMode(on); }
+  const hold = e => { if (on && hand) return; if (cur || (e.changedTouches[0] && e.changedTouches[0].touchType === "stylus")) e.preventDefault(); };   // 書いている間は、紙を動かさない（iPad のペンも）
+  function mode(v) { on = v; if (!on) { drop(); old = hand = false; paintAll(); save(); } draw(); o.onMode(on); }
   const key = e => { if (!on || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z" || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; e.preventDefault(); if (e.shiftKey) { if (!rb.disabled) rb.click(); } else if (!ub.disabled) ub.click(); };
   const hide = () => { if (document.visibilityState === "hidden") save(); };
   document.addEventListener("keydown", key); document.addEventListener("visibilitychange", hide); window.addEventListener("pagehide", save);
   load();
-  return {bar, get on() { return on; }, get D() { return D; }, has: n => lines(n).length > 0, mode, paint, round,
+  return {bar, get on() { return on; }, get hand() { return hand || old; }, get D() { return D; }, has: n => lines(n).length > 0, mode, paint, round,
     attach(x) { pane = x; const s = x.scroll; s.addEventListener("pointerdown", down); s.addEventListener("pointermove", move); s.addEventListener("pointerup", up); s.addEventListener("pointercancel", up); ["touchstart", "touchmove"].forEach(n => s.addEventListener(n, hold, {passive: false})); draw(); },
     destroy() { alive = false; save(); document.removeEventListener("keydown", key); document.removeEventListener("visibilitychange", hide); window.removeEventListener("pagehide", save); }};
 }

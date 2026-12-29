@@ -25,6 +25,9 @@
   .kk-row { display: grid; grid-template-columns: var(--label) minmax(0, 1fr); column-gap: var(--gap); align-items: baseline; }
   /* お知らせは題の下（1画面目は題と1文から）。上に細い線、下は「時間を計って解く／点数を入れる」との間をあける */
   .kk-news { padding: 12px 0; border-top: 1px solid var(--line); margin: 0 0 28px; font-size: 15px; }
+  .kk-news:has(+ .kk-hiki) { margin-bottom: 0; }
+  .kk-news a { white-space: nowrap; }
+  body.is-quick .kk-news.kk-hiki { display: grid; margin-bottom: 20px; }
   .go-btns { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 0; }
   .go-btns[hidden] { display: none; }
   .go-kami { margin: 18px 0 0; font-size: 15px; }
@@ -35,7 +38,7 @@
   html.kk-running body:not(.is-quick) .kk-kami { display: none; }
   .kk-news-label { font-size: 14px; color: var(--faint); }
   .kk-news-body { color: var(--ink); }
-  .kk-news small { color: var(--faint); font-size: 14px; margin-left: 12px; }
+  .kk-news small { color: var(--faint); font-size: 14px; }
   .kk-title { padding: 56px 0 32px; }
   .kk-title .kk-toall { grid-column: 2; margin-top: 8px; font-size: 16px; }
   @media (max-width: 760px) { .kk-title .kk-toall { grid-column: 1; } }
@@ -134,8 +137,15 @@
     <p class="kk-toall" id="kkToAll" hidden><a href="results.html">みんなの集計を見る →</a></p>
   </div>
   <div class="kk-news kk-row" role="note"><span class="kk-news-label">お知らせ</span>
-    <span class="kk-news-body"><span id="newsVideo">解説動画があります。</span>年ごとの通しで、大問ごとのチャプターつきです。<small><a href="videos.html">一覧を見る</a></small></span>
+    <span class="kk-news-body"><span id="newsVideo">解説動画があります。</span>年ごとの通しで、大問ごとのチャプターつきです。 <small><a href="videos.html">一覧を見る</a></small></span>
   </div>
+  <div class="kk-news kk-row kk-hiki"><span class="kk-news-label">記録の引き継ぎ</span>
+    <span class="kk-news-body"><span id="hikiText">スマホとパソコンで、同じ記録を使えます。</span> <small><a href="hikitsugi.html" id="hikiLink">別の機種とつなぐ →</a></small></span>
+  </div>
+  <script>
+  // 記録の引き継ぎの入口（2026-12-29 本人「どっか見れるところに」）。つないだ機種では、つながっていることを出す
+  try { if (localStorage.getItem("hoshitobu-sync:key")) { document.getElementById("hikiText").textContent = "この機種は、別の機種とつながっています。"; document.getElementById("hikiLink").textContent = "つながりを見る →"; } } catch (e) { /* 読めない機種 */ }
+  </script>
   <div class="kk-tabline"><div class="kk-viewtabs" role="tablist" id="viewTabs">
     <button type="button" role="tab" data-view="solve" aria-selected="true">時間を計って解く<small>（○×で採点）</small></button>
     <button type="button" role="tab" data-view="quick" aria-selected="false">点数を入れる<small>（まとめて送る・センター試験）</small></button>
@@ -316,7 +326,7 @@
   setInterval(function () { if (document.visibilityState === "visible") { draw(); if (SO.via === "cf") SO.ping(T); } }, 5 * 60 * 1000);
 })();
 </script>
-<script src="kakomon/kakomon-core.js?v=20261229h"></script>
+<script src="kakomon/kakomon-core.js?v=20261229i"></script>
 <script src="pick-data.js?v=20261222b"></script>
 <script src="pick.js?v=20261222b"></script>
 <script>

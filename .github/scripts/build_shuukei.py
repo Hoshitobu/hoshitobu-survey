@@ -118,6 +118,7 @@ def page(p, src):
   <h1>{'<wbr>'.join(f'<span>{e(x)}</span>' for x in re.split(r'(?<=・)', name))}</h1>
   <div><div class="note" id="summary">読み込み中…</div><a class="title-act" href="../kakomon.html?view=quick">点数を入れる</a></div>
 </div>
+<script src="../hiki.js?v=20261229a"></script>
 
 <nav class="page-toc" id="pageToc" aria-label="このページの中"></nav>
 <noscript><p class="note">表とグラフを出すには、JavaScript を有効にしてください。</p></noscript>

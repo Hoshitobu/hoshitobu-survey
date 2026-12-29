@@ -12,7 +12,7 @@ import PAGES from "./view-data.js?v=20261228a";
 import SIRO from "./siro-data.js?v=20261229a";      // PDFで省かれている白紙のページ
 import covers from "./cover-data.js?v=20261228e";
 import PARTS from "./part-data.js?v=20261228e";
-import {mountKaki} from "./kakikomi.js?v=20261229c";
+import {mountKaki} from "./kakikomi.js?v=20261229d";
 const at = p => new URL(p, import.meta.url).href;
 const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k !== null && k !== "")); return e; };
 const btn = (text, onclick, cls, label) => { const b = h("button", {type: "button", textContent: text, onclick, className: cls || ""}); if (label) { b.setAttribute("aria-label", label); b.title = label; } return b; };
@@ -30,6 +30,8 @@ const idb = () => new Promise((ok, ng) => { const q = indexedDB.open("narabete",
 const box = (mode, f) => idb().then(db => new Promise((ok, ng) => { const t = db.transaction("pdf", mode), q = f(t.objectStore("pdf")); t.oncomplete = () => { db.close(); ok(q.result); }; t.onerror = t.onabort = () => { db.close(); ng(t.error); }; }));
 
 export const canView = id => !!PAGES[id];
+// 印刷のページ番号と照らせていない回。ここだけ「ずらす」を出す。ほかの218回は左右が合っているので、押すとかえってずれる（2026-12-29）
+const ZURASU = /^202[456]-(honshi|tsuishi)-(chiri_a|gensha|nihonshi_[ab]|rinri|rinsei|sekaishi_[ab]|ethics|jhist|whist)$|^2026-tsuishi-(chem|earth)_basic$/;
 
 /* ---------- 問題（pdf.js で描く） ---------- */
 class Pane {
@@ -41,9 +43,9 @@ class Pane {
     root.replaceChildren(this.scroll);
     this.scroll.addEventListener("scroll", () => { if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.draw(); }); });
     this.ro = new ResizeObserver(() => { if (this.scroll.clientWidth !== this.width) this.layout(); }); this.ro.observe(this.scroll);
-    this.pinch(); if (this.o.ink) this.o.ink.attach(this); this.load();
+    this.pinch(); this.grab(); if (this.o.ink) this.o.ink.attach(this); this.load();
   }
-  destroy() { this.dead = true; this.ro.disconnect(); this.pages.forEach(p => p.canvas && this.drop(p)); if (this.doc) this.doc.destroy(); this.root.replaceChildren(); }
+  destroy() { this.dead = true; this.off(); this.ro.disconnect(); this.pages.forEach(p => p.canvas && this.drop(p)); if (this.doc) this.doc.destroy(); this.root.replaceChildren(); }
   async load() {
     this.scroll.replaceChildren(h("p", {className: "kkv-msg", textContent: (this.o.what || "問題") + "を読みこんでいます"}));
     try {
@@ -98,6 +100,27 @@ class Pane {
     this.scroll.addEventListener("touchmove", e => { if (!st || e.touches.length !== 2) return; e.preventDefault(); const t = two(e); if (!this.pz) this.pz = requestAnimationFrame(() => { this.pz = 0; if (!st) return; this.scroll.scrollLeft -= t.x - st.px; this.scroll.scrollTop -= t.y - st.py; st.px = t.x; st.py = t.y; this.setZoom(st.z * t.d / st.d, t.x, t.y, true); }); }, {passive: false});
     const end = () => { if (st) { st = null; this.draw(); } };
     this.scroll.addEventListener("touchend", end); this.scroll.addEventListener("touchcancel", end);
+  }
+  grab() {                              // マウスでつかんで動かす（2026-12-29 本人「問題pdfを、動かせるようにしたい」）。書き込み中は「動かす」・スペースキー・真ん中のボタン
+    const s = this.scroll, ink = this.o.ink; let st = null, sp = false, over = false;
+    const free = () => !ink || !ink.on || ink.hand || sp, look = () => s.classList.toggle("is-grab", free());
+    this.look = look; look();
+    s.addEventListener("dragstart", e => e.preventDefault());
+    s.addEventListener("pointerenter", () => { over = true; }); s.addEventListener("pointerleave", () => { over = false; });
+    s.addEventListener("pointerdown", e => {
+      if (e.pointerType !== "mouse" || !(e.button === 1 || (e.button === 0 && free())) || e.target.closest("button, a, input")) return;
+      const r = s.getBoundingClientRect(); if (e.clientX - r.left > s.clientWidth || e.clientY - r.top > s.clientHeight) return;   // スクロールバー
+      e.preventDefault(); s.focus({preventScroll: true}); st = {id: e.pointerId, x: e.clientX, y: e.clientY, l: s.scrollLeft, t: s.scrollTop}; try { s.setPointerCapture(e.pointerId); } catch (x) {} s.classList.add("is-grabbing");
+    });
+    s.addEventListener("pointermove", e => { if (st && e.pointerId === st.id) { s.scrollLeft = st.l - (e.clientX - st.x); s.scrollTop = st.t - (e.clientY - st.y); } });
+    const end = e => { if (st && e.pointerId === st.id) { st = null; s.classList.remove("is-grabbing"); } };
+    s.addEventListener("pointerup", end); s.addEventListener("pointercancel", end);
+    s.addEventListener("wheel", e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); const r = s.getBoundingClientRect(); this.setZoom(this.zoom * Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) / 240), e.clientX - r.left, e.clientY - r.top); }, {passive: false});
+    const key = e => {
+      if (e.code !== "Space") return; if (e.type === "keyup") { if (sp) { sp = false; look(); } return; }
+      if (!over || !ink || !ink.on || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; e.preventDefault(); sp = true; look();
+    };
+    document.addEventListener("keydown", key); document.addEventListener("keyup", key); this.off = () => { document.removeEventListener("keydown", key); document.removeEventListener("keyup", key); };
   }
   go(n, f = 0) { this.wantPage = n; this.wantF = f; const p = this.pages.find(p => p.n === n); if (p) { this.center(); this.scroll.scrollTop = p.el.offsetTop + f * p.el.offsetHeight; this.draw(); } }
   get page() { const s = this.scroll, f = this.pages[0]; if (!f) return this.wantPage; const y = s.scrollTop + Math.min(s.clientHeight * .3, f.el.offsetHeight * .5); const row = this.pages.findLast(p => p.el.offsetTop <= y) || f; const i = this.pages.indexOf(row), q = this.pages.find(p => p.el.offsetTop === row.el.offsetTop && !p.siro) || this.pages.slice(0, i + 1).findLast(p => !p.siro) || f; return q.n; }
@@ -189,7 +212,7 @@ export function openView(B) {
     const row = x && qj ? mk.querySelector(`.js-row[data-k="${x[2]}"]`) : mk.querySelector(`.js-q[data-q="${n}"]`); if (row && !st.scored) pa.scrollTop += row.getBoundingClientRect().top - pa.getBoundingClientRect().top - 8;
     tick();
   }
-  function tools() { const p = !!pane; zo.forEach(b => b.hidden = !p); kakB.hidden = !p; pbar.classList.toggle("is-off", !p); if (!p && ink.on) ink.mode(false); tw.hidden = sh.hidden = !p || PHONE; if (p) { tw.setAttribute("aria-pressed", String(pane.two)); sh.hidden = !pane.two || PHONE; } put.hidden = self || p || !frame; out.hidden = self || !p; win.hidden = p; }
+  function tools() { const p = !!pane; zo.forEach(b => b.hidden = !p); kakB.hidden = !p; pbar.classList.toggle("is-off", !p); if (!p && ink.on) ink.mode(false); tw.hidden = sh.hidden = !p || PHONE; if (p) { tw.setAttribute("aria-pressed", String(pane.two)); sh.hidden = !pane.two || PHONE || !ZURASU.test(id); } put.hidden = self || p || !frame; out.hidden = self || !p; win.hidden = p; }
   // ---- 問題を出す
   async function problem() {
     if (pane) { pane.destroy(); pane = null; } frame = null;
