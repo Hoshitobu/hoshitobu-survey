@@ -624,6 +624,8 @@
           var v = ui.codeIn.value.trim().toUpperCase();
           if (!CODE_RE.test(v)) { ui.msg.textContent = "回答者コードは6文字の英数字です（0・O・1・I は使われていません）"; return; }
           ui.msg.textContent = ""; ui.code = v; sset("code", v); ui.codeView.textContent = v; ui.codeWrap.hidden = true; sumUp();
+          var tw = document.querySelector("details[data-tori-wrap]:not([hidden])"), ti = tw && tw.querySelector("input");
+          if (ti) { tw.open = true; ti.value = v; ui.status.textContent = "このコードで前に送った点は、下の「ほかの機種で送った点を取り寄せる」で出せます。"; }
         }}}, "このコードを使う"));
       ui.copy = h("button", {type: "button", class: "sg-link", on: {click: function () {
         var done = function (t) { ui.copy.textContent = t; };

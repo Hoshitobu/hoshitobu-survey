@@ -27,6 +27,14 @@
       var go = function () { loadJs("sync.js"); };
       if (window.HOSHITOBU_FIREBASE || window.HOSHITOBU_SYNC_URL) go(); else loadJs("firebase-config.js", go);
     }
+    // 回答者コードで点を取り寄せた機種では、30分おきに表の新しい点を取り寄せる（tori.js。2026-12-29）。ほかの機種では読みこまない
+    if (localStorage.getItem("hoshitobu-survey:tori") === "1" && Date.now() - (+localStorage.getItem("hoshitobu-tori:at") || 0) > 18e5) {
+      window.addEventListener("load", function () {
+        var add = function (f, done) { var s = document.createElement("script"); s.src = base + f + "?v=20261229a"; s.async = true; s.onload = done || null; document.head.appendChild(s); };
+        if (window.HSTORI) return;
+        if (window.surveyApi) add("tori.js"); else add("app-config.js", function () { add("tori.js"); });
+      });
+    }
   } catch (e) { /* 記録が使えない機種では何もしない */ }
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }

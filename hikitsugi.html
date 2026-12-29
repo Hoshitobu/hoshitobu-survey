@@ -124,6 +124,14 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
   <p class="note">記録は、この機種の中で暗号にしてから預けます。サイトの持ち主にも、中身は見えません。名前やメールは使いません。</p>
 </div>
 
+<div class="card" id="hkTori" data-tori-wrap hidden>
+  <h2>送った点だけ取り寄せる（回答者コード）</h2>
+  <p>前に集計へ送った点を、回答者コードでこの機種に出します。先に使っていた機種の「点数を入れる」で、「送る人の情報」にある6文字のコードを見て、ここに入れてください。</p>
+  <div data-tori></div>
+  <p class="note">届くのは、集計に送った過去問と予想問題集の点・大問ごとの点・解いた日です。○×の採点、復習、予定は、上の「いつも同じ記録にする」でそろえます。</p>
+  <p class="note">コードを知っている人は、送った点を見られます。ほかの人には教えないでください。</p>
+</div>
+
 <div class="card" id="hkOut">
   <h2>この機種の記録を送る（手動）</h2>
   <ul class="hk-sum" id="hkSum"><li>記録を数えています…</li></ul>
@@ -170,6 +178,8 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
 </main>
 <script src="firebase-config.js"></script>
 <script src="sync.js"></script>
+<script src="app-config.js?v=20261229a"></script>
+<script src="tori.js?v=20261229a"></script>
 <script>
 // 記録の引き継ぎ（2026-12-02、視聴者のコメント「別の機種での使用でデータを反映することって出来ますか？」→ 本人「引き継ぎコードで作る」）。
 // サーバーには何も送らない。記録をまとめて圧縮し、URL の # の後ろ（サーバーに届かない）かコードの文字列にして、別の機種で読みこむ。
