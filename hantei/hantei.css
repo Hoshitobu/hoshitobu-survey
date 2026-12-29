@@ -32,3 +32,5 @@
 .hn-path .hn-l.is-s { margin: 0 0 2px; } .hn-path td:first-child { width: 40%; } .hn-path button.link { width: auto; margin: 0; padding: 0; min-height: 0; text-align: left; white-space: normal; font-size: 14px; } .hn .hn-gun th { padding-top: 18px; font-size: 13px; font-weight: 700; color: var(--sub); } .hn-tbl .hn-mada { color: var(--faint); font-size: 13px; }
 .hn-nw { white-space: nowrap; } .hn-tbl .hn-nw { display: inline-block; }
 @media (max-width: 760px) { .hn-path thead th:nth-child(4), .hn-path td:nth-child(4) { display: none; } }
+/* 合計点 */
+.hn .hn-gk { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; margin: 20px 0 14px; font-variant-numeric: tabular-nums; } .hn .hn-gk[hidden] { display: none; } .hn-gk-k { font-size: 16px; font-weight: 700; } .hn-gk-v b { font-size: 60px; line-height: 1.15; } .hn-gk-v small { margin-left: 4px; font-size: 20px; color: var(--sub); } .hn-gk-r { font-size: 15px; color: var(--sub); }

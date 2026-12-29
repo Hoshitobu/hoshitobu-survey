@@ -251,7 +251,13 @@
     V.slice(0, S.more).forEach(function (o) { var has = S.picks.indexOf(uid(o.U)) >= 0; box.append(el("li", null, [big(o.dan, 1), el("span", null, [el("b", {text: o.U.u}), " " + uname(o.U) + "　" + o.U.z, el("small", {text: "線から " + sgn(o.sa) + "点（満点 " + f1(o.man) + "点）"})]), el("button", {type: "button", "class": "link", disabled: has ? "" : null, text: has ? "追加ずみ" : "志望校に足す", onclick: function () { add(o.U); }})])); });
     $("hnMore").hidden = V.length <= S.more;
   }
-  function drawAll() {
+  // 入れた点の合計（12/29 本人「合計点もでかく出したらいいよ」）。圧縮する前の、そのままの点
+  function drawGk() {
+    var a = 0, b = 0, c = 0, p = $("hnGk"); FIELDS.forEach(function (f) { var k = f[1] ? S.sel[f[0]] : f[0], v = S.ten[f[0]]; if (!k || typeof v !== "number") return; a += v; b += full(k); c++; });
+    p.hidden = !c; p.textContent = ""; if (!c) return;
+    p.append(el("span", {"class": "hn-gk-k", text: c + "科目の合計"}), el("span", {"class": "hn-gk-v"}, [el("b", {text: String(a)}), el("small", {text: "／" + b + "点"})]), el("span", {"class": "hn-gk-r", text: "得点率 " + (100 * a / b).toFixed(1) + "%" + (S.kari ? "（情報Ⅰの仮の点をふくむ）" : "")}));
+  }
+  function drawAll() { drawGk();
     if (!X) return; var k = kai(), c = $("hnCards"); c.textContent = "";
     var us = S.picks.map(function (p) { return X.units.find(function (q) { return uid(q) === p; }); }).filter(Boolean);
     if (us.length && !us.some(function (U) { return uid(U) === S.cur && H.hitotsu(X, U, k).dan; })) { var g = us.find(function (U) { return H.hitotsu(X, U, k).dan; }); S.cur = uid(g || us[0]); }
