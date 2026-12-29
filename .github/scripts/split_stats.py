@@ -144,10 +144,15 @@ def split():
                 c[x["score"]] = c.get(x["score"], 0) + 1
             cells[f"{r['subject']}|{r['book']}|{'' if r['round'] is None else r['round']}"] = [v for s in sorted(c) for v in (s, c[s])]
     wrote += save(OUT / "ten.json", {"ok": True, "generatedAt": stats.get("generatedAt"), "minN": stats.get("minN"), "cells": cells})
+    # nin：回ごとの、点数を送った人の数（3人以上の回だけ）。合計の表のマスに「24人」と出す（2026-12-29 本人）
+    nin = {}
+    for r in stats["practice"]:
+        if (r.get("n") or 0) >= MIN_N:
+            nin.setdefault(r["subject"], {})[f"{r['book']}|{'' if r['round'] is None else r['round']}"] = r["n"]
     # rev：どこかのページの中身が変われば index も書きかわり、generatedAt が新しくなる
     wrote += save(OUT / "index.json", {"ok": True, "generatedAt": stats.get("generatedAt"), "minN": stats.get("minN"),
                                        "respondents": stats.get("respondents"), "activity": stats.get("activity"),
-                                       "rev": digest.hexdigest()[:12], "pages": pages,
+                                       "rev": digest.hexdigest()[:12], "pages": pages, "nin": nin,
                                        # few：解いた人が5人未満の回。予想が当たるかを確かめたのは5人以上の回だけなので、合計の表では薄い色の「参考」にする（2026-12-29）
                                        "few": sorted(f"{r['subject']}|{r['book']}|{'' if r['round'] is None else r['round']}" for r in stats["practice"] if (r.get("n") or 0) < 5)})
     print(f"科目ごとのファイル：{wrote}個を書きかえた")

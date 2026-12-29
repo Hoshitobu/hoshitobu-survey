@@ -29,7 +29,8 @@
   .sanko-t { font-size: 11px; }
   /* マス：見た目は色を付けた表のまま。分布のある回は、押すと表の上に分布が出る（2026-12-28 本人：ボタンの形にはしない） */
   #practice .mtx tr:not(.shelf) td:has(> .tile) { padding: 0; height: 1px; }
-  .mtx .tile { display: block; box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: 10px 7px; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; line-height: inherit; text-align: center; font-variant-numeric: tabular-nums; }
+  /* マスの高さは、どの行も同じ（点＋小さい字3行の分）。行数がちがっても、点の高さがそろうように上から並べる（2026-12-29 本人） */
+  .mtx .tile { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-height: 98px; box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: 10px 7px; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; line-height: inherit; text-align: center; font-variant-numeric: tabular-nums; }
   .mtx button.tile { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .mtx td:has(> button.tile:hover) { filter: var(--tile-hover); }
   .mtx button.tile:focus-visible, .mtx button.tile[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: -2px; }
@@ -72,7 +73,7 @@
   #practice .mtx td.buycell small { display: inline; font-size: 10px; }
   @media (max-width: 760px) {
     .goukei-wide { margin-left: 0; }
-    #practice .mtx tr:not(.shelf) td:first-child { position: sticky; left: 0; z-index: 1; width: 6.5em; min-width: 6.5em; padding-right: 8px; }
+    #practice .mtx tr:not(.shelf) td:first-child { position: sticky; left: 0; z-index: 1; width: 7em; min-width: 7em; padding-right: 6px; font-size: 13px; line-height: 1.25; }
     #practice .headcopy.mtx th:first-child { z-index: 3; }
     #practice .headcopy.mtx table { table-layout: fixed; }
   }

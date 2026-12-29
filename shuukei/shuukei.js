@@ -862,6 +862,8 @@ function monosashi(subs, rows) {
 }
 // 回の平均点の高さは5段階で出す（2026-12-29 持ち主「偏差値は5段階にするか」）。境は偏差値の 35・45・55・65
 // 5人未満の回は「参考」。予想の当たり外れを確かめたのは、5人以上が解いた本試験だけ（計算方法のページ）
+// 点数を送った人の数。3人未満の回は集計に数が無い。予想は2人からしか出ないので、予想のある回なら2人
+const ninOf = k => { const i = k.indexOf("|"), o = INDEX && INDEX.nin && INDEX.nin[k.slice(0, i)]; return !(INDEX && INDEX.nin) ? null : (o && o[k.slice(i + 1)]) || 2; };
 const fewOf = k => !!(INDEX && INDEX.few && INDEX.few.includes(k)), sankoTag = () => { const s = document.createElement("small"); s.className = "sanko-t"; s.textContent = "参考"; return s; };
 const GODAN = ["低い", "低め", "並", "高め", "高い"], godan = p => p < 35 ? 0 : p < 45 ? 1 : p < 55 ? 2 : p < 65 ? 3 : 4;
 const godanText = (h, v, pm) => { const a = godan(h(v - (pm || 0))), b = godan(h(v + (pm || 0))); return a === b ? GODAN[a] : `${GODAN[a]}〜${GODAN[b]}`; };
@@ -870,7 +872,7 @@ const SHUPPAN = ["駿台 実戦問題集（青本）", "河合 共通テスト�
 // ±：科目ごとに √（各回の±²の和）÷回数、そこへ全科目がそろって外れる分 19点を、いちばん回数の少ない科目の回数で割って足す。2回以下の科目は「参考」、半分より多くが参考なら合計も「参考」
 function shuppanRows(subs) {
   const cells = Object.entries((window.HONBAN_YOSOU || {}).cells || {});
-  return SHUPPAN.map(b => ({book: b, v: subs.map(s => { const l = cells.filter(([k]) => k.startsWith(`${s}|${b}|`)).map(x => x[1]); return l.length ? {n: l.length, m: l.reduce((a, x) => a + x[0], 0) / l.length, e: Math.sqrt(l.reduce((a, x) => a + (x[1] || 0) ** 2, 0)) / l.length} : null; })}))
+  return SHUPPAN.map(b => ({book: b, v: subs.map(s => { const l = cells.filter(([k]) => k.startsWith(`${s}|${b}|`)).map(x => x[1]); return l.length ? {n: l.length, hito: cells.filter(([k]) => k.startsWith(`${s}|${b}|`)).reduce((a, x) => a + (ninOf(x[0]) || 0), 0), m: l.reduce((a, x) => a + x[0], 0) / l.length, e: Math.sqrt(l.reduce((a, x) => a + (x[1] || 0) ** 2, 0)) / l.length} : null; })}))
     .filter(r => r.v.some(Boolean)).map(r => ({...r, total: r.v.every(Boolean) ? r.v.reduce((a, x) => a + x.m, 0) : null, pm: r.v.every(Boolean) ? Math.sqrt(r.v.reduce((a, x) => a + x.e ** 2, 361 / Math.min(...r.v.map(x => x.n)))) : null, sanko: r.v.filter(x => x && x.n <= 2).length * 2 > r.v.length}));
 }
 function goukeiCard() {
@@ -966,7 +968,7 @@ function goukeiCard() {
   // マス1つ。分布のある回（key）はボタンにする
   const mass = (text, v, h, cls, key, name, kouhyou, pm) => {
     const p = h ? h(v) : null, ht = p === null ? null : godanText(h, v, pm), c = td("", cls || ""), cell = key && pageOfSub(key.split("|")[0]), t = document.createElement(cell ? "button" : "div");
-    t.className = "tile"; if (p !== null) c.classList.add("g" + godan(p) * 2); t.textContent = text; if (h) t.append(small(ht)); if (key && !kouhyou && fewOf(key)) { c.classList.add("sanko"); t.append(sankoTag()); }
+    t.className = "tile"; if (p !== null) c.classList.add("g" + godan(p) * 2); t.textContent = text; if (h) t.append(small(ht)); if (key && !kouhyou) { const n = ninOf(key), few = fewOf(key); if (few) c.classList.add("sanko"); if (n) t.append(small(n + "人")); else if (few) t.append(sankoTag()); }   // 人数を書くので「参考」の字は重ねない。薄い色はそのまま
     if (cell) { t.type = "button"; t.setAttribute("aria-pressed", "false"); t.title = "この回の分布を見る"; t.setAttribute("aria-label", `${name} ${text}点${ht ? "、平均点は" + ht : ""}。分布を見る`); t.addEventListener("click", () => openDist(t, key, {text, h: ht, kouhyou})); }
     c.append(t); c.tile = t; return c;
   };
@@ -976,7 +978,8 @@ function goukeiCard() {
     closeDist(false); body.innerHTML = "";
     if (!rows.length) { const p = document.createElement("p"); p.className = "note"; p.textContent = "この組み合わせで、全科目の予想がそろった回は、まだありません。"; body.append(p); return; }
     const {each: H, total: HT} = monosashi(subs, rows);
-    const lg = document.createElement("p"); lg.className = "goukei-legend"; lg.append("マスの下の字は、2021〜2026年の本試験6回とくらべた、平均点の高さです。「±」は、3回に2回ほど入る幅です。薄い色の「参考」は、解いた人が5人未満の回です。問題集ごとの平均では、予想が2回分以下の科目を「参考」にしています。「解く」「入れる」のマスは、まだ人数が足りない科目です。科目のマスを押すと、その回の点数分布が出ます。色：");
+    const lg = document.createElement("p"); lg.className = "goukei-legend"; if (INDEX && INDEX.respondents && INDEX.activity && INDEX.activity.total) lg.append(`もとにしているのは、${INDEX.respondents.toLocaleString("ja-JP")}人が送った点数 ${INDEX.activity.total.toLocaleString("ja-JP")}件です（同じ人の同じ回は、最初の1回だけを使います）。`);
+    lg.append("マスの「24人」のような数は、その回の点数を送った人の数です。5人未満の回は、参考として薄い色にしています。「公表」の行は、全国の受験生の平均点です。マスの下の字は、2021〜2026年の本試験6回とくらべた、平均点の高さです。「±」は、3回に2回ほど入る幅です。問題集ごとの平均では、予想が2回分以下の科目を、同じように薄い色にしています。「解く」「入れる」のマスは、まだ人数が足りない科目です。科目のマスを押すと、その回の点数分布が出ます。色：");
     const bar = document.createElement("span"); bar.className = "bar"; GODAN.forEach((x, i) => { const e = document.createElement("span"); e.className = "g" + i * 2; e.textContent = x; bar.append(e); }); lg.append(bar);
     head.append(th("問題集"), th("合計"), ...subs.map(x => th(GNAME[x] || x))); t.append(head);
     const pr = new Date() < BUY_UNTIL; if (pr) head.append(th("", "buyhead")); if (rows.some(r => buyPack(r.book))) $("buyNote").hidden = false;
@@ -986,15 +989,15 @@ function goukeiCard() {
       done = true; const l = shuppanRows(subs); if (!l.length) return;
       kugiri("予想問題集ごとの平均（本番換算）");
       l.forEach(r => {
-        const tr = document.createElement("tr"), g = r.total === null ? td("—", "goukei") : mass("約" + Math.round(r.total), r.total, HT, "goukei", null, "", false, r.pm), usui = c => { c.classList.add("sanko"); c.tile.append(sankoTag()); };
+        const tr = document.createElement("tr"), g = r.total === null ? td("—", "goukei") : mass("約" + Math.round(r.total), r.total, HT, "goukei", null, "", false, r.pm), usui = c => c.classList.add("sanko");
         if (g.tile) { g.tile.append(small("±" + Math.round(r.pm))); if (r.sanko) usui(g); } tr.append(td(r.book), g);
-        r.v.forEach((x, i) => { if (!x) { tr.append(td("—")); return; } const c = mass(x.m.toFixed(1), x.m, H[i]); c.tile.append(small(x.n + "回")); if (x.n <= 2) usui(c); tr.append(c); });
+        r.v.forEach((x, i) => { if (!x) { tr.append(td("—")); return; } const c = mass(x.m.toFixed(1), x.m, H[i]); c.tile.append(small(x.n + "回")); if (x.hito) c.tile.append(small(`のべ${x.hito}人`)); if (x.n <= 2) usui(c); tr.append(c); });
         if (pr) { const c = document.createElement("td"), bk = CONFIG.books.find(x => x.name === r.book), b = bk && bookPage(bk.id); c.className = "buycell"; if (b) c.append(buyLink(b)); tr.append(c); } t.append(tr);
       });
     };
     rows.forEach(r => {
       if (shelfOf(r) !== shelf) { shelf = shelfOf(r); if (!done && shelf !== "パック" && !/^過去問/.test(shelf)) matome(); kugiri(shelf + (/^過去問/.test(shelf) ? "" : "（本番換算の平均点）")); }
-      const tr = document.createElement("tr"), g = r.ana ? td("—", "goukei") : mass((r.pm === null ? "" : "約") + Math.round(r.total), r.total, HT, "goukei", null, "", false, r.pm); if (r.ana) { const s = small(`${r.v.length}科目のうち${r.ana}`); s.className = "ana"; g.append(s); } else g.tile.append(small(r.pm === null ? "公表" : "±" + Math.round(r.pm)));
+      const tr = document.createElement("tr"), g = r.ana ? td("—", "goukei") : mass((r.pm === null ? "" : "約") + Math.round(r.total), r.total, HT, "goukei", null, "", false, r.pm); if (r.ana) { const s = small(`${r.ana}／${r.v.length}科目`); s.className = "ana"; g.append(s); } else g.tile.append(small(r.pm === null ? "公表" : "±" + Math.round(r.pm)));
       const nm = td(r.book); if (r.round !== null) { const n = document.createElement("span"); n.style.whiteSpace = "nowrap"; n.textContent = `第${r.round}回`; nm.append(" ", n); }
       // パック：点数を入れた科目のマスだけ開く。合計は、全部の科目を入れると開く
       const lk = isPack(r.book) ? r.keys.map(k => locked(k.split("|")[0], r.book)) : [], nl = lk.filter(Boolean).length;
