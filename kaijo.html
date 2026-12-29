@@ -101,7 +101,7 @@
 .kj-here { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 16px; } .kj-here button { width: auto; margin: 0; } .kj-here .note { margin: 0; flex: 1 1 16em; }
 .kj-ex li button { width: auto; margin: 0; min-height: 38px; padding: 0 16px; font-size: 15px; }
 .kj-dlg { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: var(--bg); } .kj-dlg[hidden] { display: none; }
-.kj-dbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 12px; padding-top: calc(6px + env(safe-area-inset-top)); background: #14162e; color: #ffffff; font-size: 14px; font-variant-numeric: tabular-nums; } .kj-dbar span { min-width: 0; } .kj-dbar b { font-size: 16px; }
+.kj-dbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 12px; padding-top: calc(6px + env(safe-area-inset-top)); background: #14162e; color: #ffffff; font-size: 14px; font-variant-numeric: tabular-nums; } .kj-dbar span { min-width: 0; } .kj-dbar b { font-size: 16px; } .kj-dbar i { font-style: normal; } @media (max-width: 760px) { .kj-dbar i { display: none; } .kj-dbar b { font-size: 15px; } }
 .kj-dbar button { flex: none; width: auto; margin: 0; min-height: 34px; padding: 0 12px; border: 1px solid rgba(255,255,255,.5); border-radius: 6px; background: none; color: #ffffff; font: inherit; font-size: 14px; cursor: pointer; }
 .kj-dlg iframe { flex: 1; width: 100%; min-height: 0; border: 0; display: block; background: var(--bg); }
 </style>
@@ -399,7 +399,7 @@
     var note = $("kjSelfNote");
     note.hidden = !st;
     if (st) note.textContent = "自分の時計は、この端末に残ります。閉じても、同じ時刻から続きます。" + (R.date === today() ? "やめるときは「みんなの時計にもどす」を押します。" : "");
-    drawHere(slots, w); $("kjDbarT").innerHTML = mini ? "会場の時計　<b>" + esc(mini) + "</b>" : "会場の時計は、いま動いていません";
+    drawHere(slots, w); $("kjDbarT").innerHTML = mini ? "<i>会場の時計　</i><b>" + esc(mini) + "</b>" : "会場の時計は、いま動いていません";
     miniText = mini; $("kjMiniT").textContent = mini;
     $("kjMini").hidden = !(miniShow && miniText);
   }
