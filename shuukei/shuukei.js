@@ -979,7 +979,7 @@ function goukeiCard() {
     if (!rows.length) { const p = document.createElement("p"); p.className = "note"; p.textContent = "この組み合わせで、全科目の予想がそろった回は、まだありません。"; body.append(p); return; }
     const {each: H, total: HT} = monosashi(subs, rows);
     const lg = document.createElement("p"); lg.className = "goukei-legend"; if (INDEX && INDEX.respondents && INDEX.activity && INDEX.activity.total) lg.append(`もとにしているのは、${INDEX.respondents.toLocaleString("ja-JP")}人が送った点数 ${INDEX.activity.total.toLocaleString("ja-JP")}件です（同じ人の同じ回は、最初の1回だけを使います）。`);
-    lg.append("マスの「24人」のような数は、その回の点数を送った人の数です。5人未満の回は、参考として薄い色にしています。「公表」の行は、全国の受験生の平均点です。マスの下の字は、2021〜2026年の本試験6回とくらべた、平均点の高さです。「±」は、3回に2回ほど入る幅です。問題集ごとの平均では、予想が2回分以下の科目を、同じように薄い色にしています。「解く」「入れる」のマスは、まだ人数が足りない科目です。科目のマスを押すと、その回の点数分布が出ます。色：");
+    lg.append("マスの「24人」のような数は、その回の点数を送った人の数です。5人未満の回は、参考として薄い色にしています。半分以上の科目が5人未満の回は、合計の高い・低いを出さず、「参考」とだけ書きます。「公表」の行は、全国の受験生の平均点です。マスの下の字は、2021〜2026年の本試験6回とくらべた、平均点の高さです。「±」は、3回に2回ほど入る幅です。問題集ごとの平均では、予想が2回分以下の科目を、同じように薄い色にしています。「解く」「入れる」のマスは、まだ人数が足りない科目です。科目のマスを押すと、その回の点数分布が出ます。色：");
     const bar = document.createElement("span"); bar.className = "bar"; GODAN.forEach((x, i) => { const e = document.createElement("span"); e.className = "g" + i * 2; e.textContent = x; bar.append(e); }); lg.append(bar);
     head.append(th("問題集"), th("合計"), ...subs.map(x => th(GNAME[x] || x))); t.append(head);
     const pr = new Date() < BUY_UNTIL; if (pr) head.append(th("", "buyhead")); if (rows.some(r => buyPack(r.book))) $("buyNote").hidden = false;
@@ -997,7 +997,9 @@ function goukeiCard() {
     };
     rows.forEach(r => {
       if (shelfOf(r) !== shelf) { shelf = shelfOf(r); if (!done && shelf !== "パック" && !/^過去問/.test(shelf)) matome(); kugiri(shelf + (/^過去問/.test(shelf) ? "" : "（本番換算の平均点）")); }
-      const tr = document.createElement("tr"), g = r.ana ? td("—", "goukei") : mass((r.pm === null ? "" : "約") + Math.round(r.total), r.total, HT, "goukei", null, "", false, r.pm); if (r.ana) { const s = small(`${r.ana}／${r.v.length}科目`); s.className = "ana"; g.append(s); } else g.tile.append(small(r.pm === null ? "公表" : "±" + Math.round(r.pm)));
+      // 半分以上の科目が5人未満の回は、合計で「低い」「高い」と言わない（12/29）。±の幅も5人以上の回で決めた物なので出さない。色のかわりに灰色の地、「参考」と人数だけ
+      const nk = r.keys.filter((k, i) => k && r.v[i] && r.v[i].length > 1), usu = !r.ana && nk.length > 0 && nk.filter(fewOf).length * 2 >= r.v.length, hs = usu ? nk.map(ninOf).filter(Boolean) : [];
+      const tr = document.createElement("tr"), g = r.ana ? td("—", "goukei") : usu ? mass("約" + Math.round(r.total), r.total, null, "goukei usui") : mass((r.pm === null ? "" : "約") + Math.round(r.total), r.total, HT, "goukei", null, "", false, r.pm); if (r.ana) { const s = small(`${r.ana}／${r.v.length}科目`); s.className = "ana"; g.append(s); } else if (usu) { g.tile.append(sankoTag()); if (hs.length) { const a = Math.min(...hs), b = Math.max(...hs); g.tile.append(small(a === b ? `各${a}人` : `${a}〜${b}人`)); } } else g.tile.append(small(r.pm === null ? "公表" : "±" + Math.round(r.pm)));
       const nm = td(r.book); if (r.round !== null) { const n = document.createElement("span"); n.style.whiteSpace = "nowrap"; n.textContent = `第${r.round}回`; nm.append(" ", n); }
       // パック：点数を入れた科目のマスだけ開く。合計は、全部の科目を入れると開く
       const lk = isPack(r.book) ? r.keys.map(k => locked(k.split("|")[0], r.book)) : [], nl = lk.filter(Boolean).length;

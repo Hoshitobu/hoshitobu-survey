@@ -25,6 +25,7 @@
   .mtx .g4.sanko { background: color-mix(in srgb, var(--g4) 38%, var(--bg)); }
   .mtx .g6.sanko { background: color-mix(in srgb, var(--g6) 38%, var(--bg)); }
   .mtx .g8.sanko { background: color-mix(in srgb, var(--g8) 38%, var(--bg)); }
+  .mtx td.usui { background: var(--surface-2); color: var(--sub); }
   td.sanko { color: var(--sub); }
   .sanko-t { font-size: 11px; }
   /* マス：見た目は色を付けた表のまま。分布のある回は、押すと表の上に分布が出る（2026-12-28 本人：ボタンの形にはしない） */
