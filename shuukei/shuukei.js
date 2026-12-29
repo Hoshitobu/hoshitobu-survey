@@ -246,7 +246,7 @@ function stripes(ctx, x, y, w, h, color, mine) {   // 予想の棒：薄い塗�
 const drawBunpu = (zen, ...a) => zen && natOf(a[3]) ? drawZenkoku(...a) : drawHistogram(...a);
 const geomText = g => g.zen ? g.bins.map(b => b.tip).join("、") : binsText(g.bins);
 function zenScore(cell) { const v = $("zenScore").value.trim(), s = Number(v); return v !== "" && Number.isInteger(s) && s >= 0 && s <= cell.max ? s : null; }
-const shownScore = cell => ZENMODE && natOf(cell) ? zenScore(cell) : (zenScore(cell) ?? myFirstScore(cell));
+const shownScore = cell => zenScore(cell);
 function renderZen(cell) {
   const z = natOf(cell), box = $("zenOut"), all = $("zenAll"), sent = $("zenSent");
   all.hidden = !z; sent.hidden = !cell.ranking; all.textContent = z && z.pred ? "全国の分布（予想）" : "全国の分布";
@@ -365,7 +365,8 @@ function tarinai(r, wide) {
   if (wide) { const w = document.createElement("span"); w.textContent = `${STATS.minN || 3}人そろうと出ます`; box.append(w); } box.append(a); return box;
 }
 
-let zenFor = null, ZENPREF = true;   // ZENPREF：全国と送った人の、どちらを見たいか
+// ZENPREF：全国と送った人の、どちらを見たいか。点数や回・科目を変えても、選んだ側のまま（2026-12-29 本人）
+let zenFor = null, ZENPREF = true; try { ZENPREF = sessionStorage.getItem("shuukei.bunpu") !== "sent"; } catch (e) {}
 function renderDetail() {
   const cell = currentCell();
   if (!cell) return;
@@ -385,8 +386,7 @@ function renderDetail() {
     const d = document.createElement("div"); d.textContent = k;
     const b = document.createElement("b"); b.textContent = v; d.append(b); $("detailStats").append(d);
   });
-  const mine = myFirstScore(cell);
-  const r = mine === null ? null : myRank(cell, mine);
+  const mine = shownScore(cell), r = mine === null || !nat ? null : myRank(cell, mine);   // 順位は、上の欄に入っている点で出す。全国の分布が無い回は、上の行に順位が出ている
   $("myRank").hidden = !r;
   if (r) {
     $("myRank").innerHTML = "";
@@ -1176,8 +1176,8 @@ async function initPage() {
     $("detailCell").addEventListener("change", () => { showAll = false; renderDetail(); const c = currentCell(); if (c) history.replaceState(null, "", cellQuery(c)); });
     $("showAll").addEventListener("click", () => { showAll = !showAll; renderDetail(); });
     $("savePng").addEventListener("click", savePng);
-    [["zenAll", true], ["zenSent", false]].forEach(([id, on]) => $(id).addEventListener("click", () => { ZENPREF = on; $("tip").hidden = true; renderDetail(); }));
-    $("zenScore").addEventListener("input", () => { const c = currentCell(); if (!c) return; if (!ZENMODE && natOf(c) && zenScore(c) !== null) { ZENPREF = true; renderDetail(); } else { renderZen(c); renderChart(c); } });
+    [["zenAll", true], ["zenSent", false]].forEach(([id, on]) => $(id).addEventListener("click", () => { ZENPREF = on; try { sessionStorage.setItem("shuukei.bunpu", on ? "all" : "sent"); } catch (e) {} $("tip").hidden = true; renderDetail(); }));
+    $("zenScore").addEventListener("input", () => { $("tip").hidden = true; renderDetail(); });
     $("hist").addEventListener("pointermove", showTip);
     $("hist").addEventListener("pointerdown", showTip);
     $("hist").addEventListener("pointerleave", () => { $("tip").hidden = true; });
