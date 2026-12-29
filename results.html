@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css?v=20261222b">
-<link rel="stylesheet" href="keisan.css?v=20261229g">
+<link rel="stylesheet" href="keisan.css?v=20261229z">
 <link rel="stylesheet" href="shuukei/shuukei.css?v=20261229g">
 <meta property="og:image" content="https://hoshitobu.github.io/hoshitobu-survey/img/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -68,10 +68,9 @@
 
 <div class="page-title">
   <h1>みんなの集計</h1>
-  <div><div class="note" id="summary">読み込み中…</div><a class="title-act" href="kakomon.html?view=quick">点数を入れる</a></div>
+  <div><div class="note" id="summary">読み込み中…</div><div class="title-acts"><a class="title-act" href="kakomon.html?view=quick">点数を入れる</a><a class="title-act" href="kansan.html">本番なら何点？</a></div></div>
 </div>
 <script src="hiki.js?v=20261229a"></script>
-<p class="note"><a href="kansan.html">自分の1回分の点が、本番なら何点くらいかを見る →</a></p>
 
 <section class="card mokuji" id="kamoku">
   <h2>科目を選ぶ</h2>
@@ -307,7 +306,7 @@
 </section>
 </div>
 
-<p class="foot">人数が<span class="minN">3</span>人未満の欄は「—」で表示しています。同じ人が同じ回を何度か送った場合は、最初の点数だけを集計しています。</p>
+<p class="foot">合計点の表では、1人だけの回は数字を出さず、2〜4人の回は「参考」として薄い色で出しています。送られた点の平均・分布・順位を出すのは、<span class="minN">3</span>人以上の回だけです。同じ人が同じ回を何度か送った場合は、最初の点数だけを集計しています。</p>
 <footer class="src"><p class="note small">全国の平均点などの出典：大学入試センター『実施結果の概要』『科目別成績分布』（<a href="https://www.dnc.ac.jp/" target="_blank" rel="noopener">大学入試センター</a>）。このサイトの集計は、送られた点数から作っています。</p></footer>
 </main>
 <script src="app-config.js?v=20261123a"></script>
@@ -318,9 +317,9 @@
 <script src="bunpu.js?v=20261229b"></script>
 <script src="zenkoku-ichi.js?v=20261229a"></script>
 <script src="books-data.js?v=7095476b"></script>
-<script src="keisan.js?v=20261228d"></script>
+<script src="keisan.js?v=20261229z"></script>
 <script src="model.js?v=20261229a"></script>
 <script src="mail.js?v=20261229a"></script>
-<script src="shuukei/shuukei.js?v=20261229q"></script>
+<script src="shuukei/shuukei.js?v=20261229r"></script>
 </body>
 </html>

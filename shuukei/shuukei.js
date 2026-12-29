@@ -861,11 +861,12 @@ const fewOf = k => !!(INDEX && INDEX.few && INDEX.few.includes(k)), sankoTag = (
 const GODAN = ["低い", "低め", "並", "高め", "高い"], godan = p => p < 35 ? 0 : p < 45 ? 1 : p < 55 ? 2 : p < 65 ? 3 : 4;
 const godanText = (h, v, pm) => { const a = godan(h(v - (pm || 0))), b = godan(h(v + (pm || 0))); return a === b ? GODAN[a] : `${GODAN[a]}〜${GODAN[b]}`; };
 const SHUPPAN = ["駿台 実戦問題集（青本）", "河合 共通テスト総合問題集（黒本）", "Z会 実戦模試（緑本）", "代ゼミ 実戦問題集（白本）"];
-// 予想問題集ごとの平均：解いた人数に関わらず、どの回も同じ重みで平均する
+// 予想問題集ごとの平均：解いた人数に関わらず、どの回も同じ重みで平均する。1回ずつの行と同じ強さで言うために、±と幅も付ける（12/29）
+// ±：科目ごとに √（各回の±²の和）÷回数、そこへ全科目がそろって外れる分 19点を、いちばん回数の少ない科目の回数で割って足す。2回以下の科目は「参考」、半分より多くが参考なら合計も「参考」
 function shuppanRows(subs) {
   const cells = Object.entries((window.HONBAN_YOSOU || {}).cells || {});
-  return SHUPPAN.map(b => ({book: b, v: subs.map(s => { const l = cells.filter(([k]) => k.startsWith(`${s}|${b}|`)).map(x => x[1][0]); return l.length ? {n: l.length, m: l.reduce((a, x) => a + x, 0) / l.length} : null; })}))
-    .filter(r => r.v.some(Boolean)).map(r => ({...r, total: r.v.every(Boolean) ? r.v.reduce((a, x) => a + x.m, 0) : null}));
+  return SHUPPAN.map(b => ({book: b, v: subs.map(s => { const l = cells.filter(([k]) => k.startsWith(`${s}|${b}|`)).map(x => x[1]); return l.length ? {n: l.length, m: l.reduce((a, x) => a + x[0], 0) / l.length, e: Math.sqrt(l.reduce((a, x) => a + (x[1] || 0) ** 2, 0)) / l.length} : null; })}))
+    .filter(r => r.v.some(Boolean)).map(r => ({...r, total: r.v.every(Boolean) ? r.v.reduce((a, x) => a + x.m, 0) : null, pm: r.v.every(Boolean) ? Math.sqrt(r.v.reduce((a, x) => a + x.e ** 2, 361 / Math.min(...r.v.map(x => x.n)))) : null, sanko: r.v.filter(x => x && x.n <= 2).length * 2 > r.v.length}));
 }
 function goukeiCard() {
   const box = document.createElement("div"), seg = document.createElement("div"), sels = document.createElement("div"), body = document.createElement("div");
@@ -970,7 +971,7 @@ function goukeiCard() {
     closeDist(false); body.innerHTML = "";
     if (!rows.length) { const p = document.createElement("p"); p.className = "note"; p.textContent = "この組み合わせで、全科目の予想がそろった回は、まだありません。"; body.append(p); return; }
     const {each: H, total: HT} = monosashi(subs, rows);
-    const lg = document.createElement("p"); lg.className = "goukei-legend"; lg.append("マスの下の字は、2021〜2026年の本試験6回とくらべた、平均点の高さです。「±」は、3回に2回ほど入る幅です。薄い色の「参考」は、解いた人が5人未満の回です。「解く」「入れる」のマスは、まだ人数が足りない科目です。科目のマスを押すと、その回の点数分布が出ます。色：");
+    const lg = document.createElement("p"); lg.className = "goukei-legend"; lg.append("マスの下の字は、2021〜2026年の本試験6回とくらべた、平均点の高さです。「±」は、3回に2回ほど入る幅です。薄い色の「参考」は、解いた人が5人未満の回です。問題集ごとの平均では、予想が2回分以下の科目を「参考」にしています。「解く」「入れる」のマスは、まだ人数が足りない科目です。科目のマスを押すと、その回の点数分布が出ます。色：");
     const bar = document.createElement("span"); bar.className = "bar"; GODAN.forEach((x, i) => { const e = document.createElement("span"); e.className = "g" + i * 2; e.textContent = x; bar.append(e); }); lg.append(bar);
     head.append(th("問題集"), th("合計"), ...subs.map(x => th(GNAME[x] || x))); t.append(head);
     const pr = new Date() < BUY_UNTIL; if (pr) head.append(th("", "buyhead")); if (rows.some(r => buyPack(r.book))) $("buyNote").hidden = false;
@@ -980,8 +981,9 @@ function goukeiCard() {
       done = true; const l = shuppanRows(subs); if (!l.length) return;
       kugiri("予想問題集ごとの平均（本番換算）");
       l.forEach(r => {
-        const tr = document.createElement("tr"); tr.append(td(r.book), r.total === null ? td("—", "goukei") : mass("約" + Math.round(r.total), r.total, HT, "goukei"));
-        r.v.forEach((x, i) => { if (!x) { tr.append(td("—")); return; } const c = mass(x.m.toFixed(1), x.m, H[i]); c.tile.append(small(x.n + "回")); tr.append(c); });
+        const tr = document.createElement("tr"), g = r.total === null ? td("—", "goukei") : mass("約" + Math.round(r.total), r.total, HT, "goukei", null, "", false, r.pm), usui = c => { c.classList.add("sanko"); c.tile.append(sankoTag()); };
+        if (g.tile) { g.tile.append(small("±" + Math.round(r.pm))); if (r.sanko) usui(g); } tr.append(td(r.book), g);
+        r.v.forEach((x, i) => { if (!x) { tr.append(td("—")); return; } const c = mass(x.m.toFixed(1), x.m, H[i]); c.tile.append(small(x.n + "回")); if (x.n <= 2) usui(c); tr.append(c); });
         if (pr) { const c = document.createElement("td"), bk = CONFIG.books.find(x => x.name === r.book), b = bk && bookPage(bk.id); c.className = "buycell"; if (b) c.append(buyLink(b)); tr.append(c); } t.append(tr);
       });
     };

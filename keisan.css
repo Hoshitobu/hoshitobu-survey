@@ -78,3 +78,4 @@
 .md-hero { border-top: 1px solid var(--line-strong); margin-top: 32px; scroll-margin-top: calc(var(--hdr-h, 0px) + 8px); }
 .md-furoku > summary { cursor: pointer; padding: 12px 0; color: var(--accent); font-size: 17px; }
 .md .md-furoku > p, .md .md-furoku > ul, .md .md-furoku > ol { max-width: 44em; margin: 0 0 14px; line-height: 1.9; } .md .md-furoku > h3 { margin: 38px 0 10px; font-size: 18px; font-weight: 700; line-height: 1.6; }
+.title-acts { display: flex; flex-wrap: wrap; gap: 0 10px; }

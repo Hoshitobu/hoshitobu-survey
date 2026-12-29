@@ -70,14 +70,14 @@
     });
   }
 
-  // 合計の例：いまの表の1行を足す
+  // 合計の例：いまの表の1行を足す。パックの回は使わない（点数を入れた人にだけ見せる約束。12/29 に青パックが出ていたのを直した）
   function goukei() {
     var box = document.getElementById("kzSum"); if (!box) return; box.textContent = "";
-    var subs = ["英語R", "英語L", "数学IA", "数学IIBC", "国語", "情報I", "物理", "化学", "地理総合・地理探究"], rs = goukeiRows(subs), r = rs.filter(function (x) { return /青パック/.test(x.book); })[0] || rs.filter(function (x) { return x.book === "2026追試"; })[0]; if (!r) { box.parentElement.hidden = true; return; }
+    var subs = ["英語R", "英語L", "数学IA", "数学IIBC", "国語", "情報I", "物理", "化学", "地理総合・地理探究"], rs = goukeiRows(subs), r = rs.filter(function (x) { return x.book === "駿台 実戦問題集（青本）" && x.round === 1 && x.total !== null; })[0] || rs.filter(function (x) { return x.book === "2026追試"; })[0]; if (!r) { box.parentElement.hidden = true; return; }
     var p = H("p", "k-sum"); r.v.forEach(function (v, i) { if (i) p.append(H("i", "", "＋")); var s = H("span"); s.append(H("small", "", GNAME[subs[i]] || subs[i]), H("b", "", String(v[0]))); p.append(s); });
     p.append(H("i", "", "＝")); var t = H("span", "k-ans"); t.append(H("small", "", "合計"), H("b", "", "約" + Math.round(r.total))); p.append(t);
     var pm = r.v.map(function (v) { return v[1] || 0; }), q = H("p", "k-sum"); q.append(H("small", "", "±は √（" + pm.map(function (x) { return x + "²"; }).join("＋") + "＋19²）＝ 約" + Math.round(Math.sqrt(pm.reduce(function (a, x) { return a + x * x; }, 361))) + "点"));
-    box.append(H("p", "k-ttl", r.book + "（物理・化学・地理の場合）"), p, q);
+    box.append(H("p", "k-ttl", r.book + (r.round === null ? "" : " 第" + r.round + "回") + "（物理・化学・地理の場合）"), p, q);
   }
 
   // 図5：偏差値。数学IA の過去問の中での位置
