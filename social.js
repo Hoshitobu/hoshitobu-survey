@@ -119,6 +119,8 @@
     SAYS: SAYS, STAMPS: STAMPS,
     dev: dev, mine: mine, key: function (t) { var x = tgt(t); return x ? key(x) : ""; },
     available: ready,
+    /** 受け口："cf"（人数を数えても混み合わない）か "gas" */
+    get via() { return via; },
     summary: summary,
     /** いま解いている人。t = {exam} か {round}。返り値 {ok, n}（直近90分の人数。自分を含む）か null */
     ping: function (t) {

@@ -130,6 +130,7 @@
   <div class="kk-title kk-row">
     <h1 id="kkHead">過去問演習</h1>
     <p id="kkLead">時間を計って解き、自己採点すると、偏差値・順位と、どこで落としたかが出ます。過去問は全国（2021年以降の本試験）と、予想問題集はこのサイトの利用者と比べます。</p>
+    <p class="kk-toall" id="kkNow90" hidden></p>
     <p class="kk-toall" id="kkToAll" hidden><a href="results.html">みんなの集計を見る →</a></p>
   </div>
   <div class="kk-news kk-row" role="note"><span class="kk-news-label">お知らせ</span>
@@ -297,7 +298,24 @@
 <script src="quick-entry.js?v=20261229b"></script>
 <script src="kaita.js?v=20261229a"></script>
 <script src="plan-store.js?v=20261228a"></script>
-<script src="social.js?v=20261229b"></script>
+<script src="social.js?v=20261229c"></script>
+<script>
+// この90分に、このページを開いた人の数（2026-12-29 本人「過去問演習サイト側にも、ここ90分で何人が見ているみたいなものを表示したい」）
+// 開いた人を数えるのは、混み合わない受け口（Cloudflare）が使えるときだけ。それまでは、時間を計って解き始められた回数を出す
+(function () {
+  var SO = window.HSSocial, el = document.getElementById("kkNow90"), T = {exam: "kakomon-top"}, K = "e:kakomon-top"; if (!SO || !el || /[?&]kaijo=1/.test(location.search)) return;
+  function show(n, tail) { el.hidden = !(n >= 2); el.innerHTML = "この90分に <b>" + n + "</b>" + tail; }
+  function draw() {
+    return SO.summary().then(function (s) {
+      if (!s || !s.now) return;
+      if (SO.via === "cf") { show(s.now[K] || 0, "人が、このページを開きました"); return; }
+      var n = 0; Object.keys(s.now).forEach(function (k) { if (k.indexOf("e:") === 0) n += +s.now[k] || 0; }); show(n, "回分の問題が、解き始められました");
+    });
+  }
+  draw().then(function () { if (SO.via === "cf") SO.ping(T).then(function (r) { if (r && r.ok) show(r.n, "人が、このページを開きました"); }); });
+  setInterval(function () { if (document.visibilityState === "visible") { draw(); if (SO.via === "cf") SO.ping(T); } }, 5 * 60 * 1000);
+})();
+</script>
 <script src="kakomon/kakomon-core.js?v=20261229h"></script>
 <script src="pick-data.js?v=20261222b"></script>
 <script src="pick.js?v=20261222b"></script>
