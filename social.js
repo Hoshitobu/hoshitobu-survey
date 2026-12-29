@@ -2,7 +2,7 @@
  * 本人「人とのつながりが、こういうサービスには最も重要だと思っていて」
  * 芯は「同じ時刻に、同じ問題を、同じように解いている人がいると分かること」。
  *
- * 集計サーバー（Apps Script の Code.gs、SOCIAL の節）の action を呼ぶ：
+ * 集計サーバー（Cloudflare の worker.js「つながり」、使えないときは Apps Script の Code.gs の SOCIAL の節）の action を呼ぶ：
  *   ping（いま解いている人）・join（会場の回に参加）・say（決まった一言）・stamp（スタンプ）・kaijoScore（会場の回の点数）・social（まとめて読む）
  * - 名前・メールは聞かない。自由な文字は送らない（一言・スタンプは下の表の番号だけ）
  * - 端末ごとのランダムな文字列 dev は localStorage「hoshitobu-social:dev」。サーバーは dev をそのまま残さない
@@ -55,13 +55,23 @@
   // ---- サーバー
   var state = "unknown";        // unknown | ok | off
   var SUM = null, SUM_AT = 0, SUM_P = null;
+  // 受け口は2つ。新しい方（Cloudflare。順番待ちが無い）が使えればそちら、使えなければ今までの Apps Script（2026-12-29 本人「Cloudflareに移行したほうがいい」）
+  var CF = "https://hoshitobu-question.hoshitobu.workers.dev/t", via = "";
+  function getCF() {
+    var c = window.AbortController ? new AbortController() : null, t = c && setTimeout(function () { c.abort(); }, 4000);
+    return fetch(CF, {cache: "no-store", signal: c ? c.signal : undefined}).then(function (r) { return r.json(); }).then(function (s) { clearTimeout(t); return s && s.ok === true && s.v === 2 && s.join ? s : null; }, function () { clearTimeout(t); return null; });
+  }
+  function getSum() {
+    if (via === "gas") return getJSON("social");
+    return getCF().then(function (s) { if (s) { via = "cf"; return s; } if (via === "cf") throw new Error("cf"); via = "gas"; return getJSON("social"); });
+  }
   function getJSON(action) {
     var u = apiUrl();
     return fetch(u + (u.indexOf("?") >= 0 ? "&" : "?") + "action=" + action, {cache: "no-store"}).then(function (r) { return r.json(); });
   }
   function postJSON(body) {
     // text/plain で送ると CORS のプリフライトが起きず、Apps Script でも受け取れる（hoshitobu-link.js と同じ）
-    return fetch(apiUrl(), {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body)})
+    return fetch(via === "cf" ? CF : apiUrl(), {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body)})
       .then(function (r) { return r.json(); });
   }
   // サーバーの一言・スタンプの表が、この表と同じか
@@ -73,10 +83,10 @@
     if (state === "off") return Promise.resolve(null);
     if (!fresh && SUM && Date.now() - SUM_AT < 30000) return Promise.resolve(SUM);
     if (!fresh && SUM_P) return SUM_P;
-    SUM_P = getJSON("social").then(function (s) {
+    SUM_P = getSum().then(function (s) {
       if (!s || s.ok !== true || typeof s.join !== "object" || typeof s.score !== "object") { state = "off"; return null; }
       state = "ok"; s.tableOk = sameTable(s); SUM = s; SUM_AT = Date.now(); return s;
-    }).catch(function () { state = "off"; return null; })
+    }).catch(function () { if (SUM) return SUM; state = "off"; return null; })   // 1回でも読めていれば、次に読めなくても前の数のまま続ける
       .then(function (s) { SUM_P = null; return s; });
     return SUM_P;
   }
