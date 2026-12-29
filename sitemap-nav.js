@@ -345,10 +345,54 @@
     mountNews();
     mountOfuse();
     mountFind();
+    mountSet();
     mountToc();
     mountDrop();
     syncThemeRows();
     mountBnav();
+  }
+
+  // ---------- 右上の歯車（2026-12-29 本人「設定の歯車を作って、そこで引継ぎとかできるように。画面右上」） ----------
+  // 中身は5つまで：つなぐ・取り寄せる・回答者コード・サイトの色・勉強時間の札。全部のページで同じ。増やすときは、どれかをまとめる
+  var ST_OFF = "hs-st-off";
+  function lsGet(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function setFuda() { document.documentElement.classList.toggle("hs-st-off", lsGet(ST_OFF) === "1"); }
+  setFuda();
+  function mountSet() {
+    var nv = $("body > header nav.hd-nav"); if (!nv || $(".hd-set")) return;
+    var st = document.createElement("style");
+    st.textContent = ".hd .hd-set{display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;min-width:40px;min-height:40px;margin:0 -8px 0 4px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--band-sub,var(--band-ink));cursor:pointer}" +
+      ".hd .hd-set svg{width:20px;height:20px}.hd .hd-set:hover,.hd .hd-set[aria-expanded=\"true\"]{color:var(--band-ink);background:rgba(255,255,255,.12)}" +
+      ".sd{position:fixed;right:max(12px,calc((100vw - 1040px)/2));z-index:70;width:min(360px,calc(100vw - 24px));overflow:auto;padding:6px 18px 10px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface,var(--bg));color:var(--ink);box-shadow:0 14px 40px rgba(0,0,0,.24);overscroll-behavior:contain}.sd[hidden]{display:none}" +
+      ".sd-r{padding:12px 0;border-bottom:1px solid var(--line)}.sd-r:last-child{border-bottom:0}.sd .sd-h{margin:0;font-size:15px;font-weight:700;line-height:1.5}.sd .sd-p{margin:2px 0 0;font-size:13px;line-height:1.65;color:var(--sub)}" +
+      "a.sd-r{display:block;color:inherit;text-decoration:none}a.sd-r .sd-h{color:var(--accent-ink)}a.sd-r:hover .sd-h{text-decoration:underline}" +
+      ".sd-c{display:flex;align-items:center;gap:8px;margin-top:4px}.sd-c b{flex:1;font-size:20px;letter-spacing:.12em;font-variant-numeric:tabular-nums}.sd-c button{width:auto;margin:0;min-height:40px;padding:0 14px;font-size:14px}" +
+      ".sd-w{display:flex;align-items:center;gap:12px;cursor:pointer;margin:0;color:inherit}.sd-w>span{flex:1}.sd-w input{flex:none;width:22px;height:22px;min-height:0;margin:0;accent-color:var(--accent-fill)}.sd .th{margin:0;padding:0;border:0}" +
+      "html.hs-st-off .hs-st:not(.is-on){display:none}@media print{.sd{display:none}}";
+    document.head.appendChild(st);
+    var b = document.createElement("button"); b.type = "button"; b.className = "hd-set"; b.setAttribute("aria-label", "設定"); b.title = "設定"; b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-controls", "sd");
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M10.3 2.8h3.4l.5 2.5 1.7.7 2.1-1.4 2.4 2.4L19 9.1l.7 1.7 2.5.5v3.4l-2.5.5-.7 1.7 1.4 2.1-2.4 2.4-2.1-1.4-1.7.7-.5 2.5h-3.4l-.5-2.5-1.7-.7L6 21.4 3.6 19 5 16.9l-.7-1.7-2.5-.5v-3.4l2.5-.5L5 9.1 3.6 7 6 4.6 8.1 6l1.7-.7z"/></svg>';
+    nv.appendChild(b);
+    var sd = document.createElement("div"); sd.className = "sd"; sd.id = "sd"; sd.hidden = true; sd.setAttribute("role", "dialog"); sd.setAttribute("aria-label", "設定"); document.body.appendChild(sd);
+    function draw() {
+      var on = !!lsGet("hoshitobu-sync:key"), code = lsGet("hoshitobu-link:code") || lsGet("hoshitobu-survey:code"); if (!/^[A-Z2-9]{6}$/.test(code)) code = "";
+      sd.innerHTML = '<a class="sd-r" href="' + base + 'hikitsugi.html"><p class="sd-h">' + (on ? "別の機種とつながっています" : "記録を別の機種とつなぐ") + ' →</p><p class="sd-p">' + (on ? "つながりを見る・ほかの機種を足す・やめる" : "スマホとパソコンで、いつも同じ記録になります。") + "</p></a>" +
+        '<a class="sd-r" href="' + base + 'hikitsugi.html#hkTori"><p class="sd-h">送った点を取り寄せる →</p><p class="sd-p">ほかの機種で送った点を、回答者コードで出します。</p></a>' +
+        '<div class="sd-r"><p class="sd-h">回答者コード</p>' + (code ? '<div class="sd-c"><b>••••••</b><button type="button" class="secondary" data-sd="mi">見る</button><button type="button" class="secondary" data-sd="copy">コピー</button></div><p class="sd-p">このコードで、送った点を見られます。ほかの人には教えないでください。</p>' : '<p class="sd-p">まだありません。点数を送ると作られます。</p>') + "</div>" +
+        '<div class="sd-r">' + themeRowHtml() + "</div>" +
+        '<div class="sd-r"><label class="sd-w"><span><span class="sd-h">勉強時間の札</span><span class="sd-p" style="display:block">右下の「今日 ○分」を出します。計っている間は、いつも出ます。</span></span><input type="checkbox"' + (lsGet(ST_OFF) === "1" ? "" : " checked") + "></label></div>";
+      var m = $('[data-sd="mi"]', sd), c = $('[data-sd="copy"]', sd);
+      if (m) m.onclick = function () { var t = $(".sd-c b", sd), h = t.textContent === code; t.textContent = h ? "••••••" : code; m.textContent = h ? "見る" : "隠す"; };
+      if (c) c.onclick = function () { navigator.clipboard.writeText(code).then(function () { c.textContent = "コピーしました"; }, function () { $(".sd-c b", sd).textContent = code; m.textContent = "隠す"; }); };
+      $("input", sd).onchange = function () { try { if (this.checked) localStorage.removeItem(ST_OFF); else localStorage.setItem(ST_OFF, "1"); } catch (e) { /* 保存できない機種 */ } setFuda(); };
+    }
+    function place() { var y = Math.max(0, $("body > header").getBoundingClientRect().bottom) + 8; sd.style.top = y + "px"; sd.style.maxHeight = "calc(100vh - " + (y + 12) + "px)"; if (CSS.supports("height", "1dvh")) sd.style.maxHeight = "calc(100dvh - " + (y + 12) + "px)"; }
+    function shut(f) { if (sd.hidden) return; sd.hidden = true; b.setAttribute("aria-expanded", "false"); if (f) b.focus(); }
+    b.addEventListener("click", function () { if (!sd.hidden) { shut(); return; } draw(); place(); sd.hidden = false; b.setAttribute("aria-expanded", "true"); });
+    document.addEventListener("click", function (e) { if (!sd.hidden && !e.composedPath().some(function (x) { return x === sd || x === b; })) shut(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") shut(true); });
+    sd.addEventListener("click", function (e) { if (e.target.closest("a")) shut(); });
+    addEventListener("resize", function () { if (!sd.hidden) place(); }); addEventListener("scroll", function () { if (!sd.hidden) place(); }, {passive: true});
   }
 
   // ---------- 上のメニューの「∨」（2026-12-21 利用者の要望：「∨」を押すと、同じページの下に中身が開くように） ----------

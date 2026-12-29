@@ -531,5 +531,9 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
   refreshOut().catch(function () { $("hkSum").innerHTML = "<li>記録を書き出せませんでした。</li>"; });
 })();
 </script>
+<script>
+// 右上の設定から #hkTori で来たとき：この欄はあとから出るので、出たら移る（2026-12-29）
+(function () { var c = document.getElementById("hkTori"); if (location.hash !== "#hkTori" || !c) return; var go = function () { if (c.hidden) return false; c.scrollIntoView({behavior: "instant", block: "start"}); return true; }; if (go()) return; var m = new MutationObserver(function () { if (go()) m.disconnect(); }); m.observe(c, {attributes: true, attributeFilter: ["hidden"]}); })();
+</script>
 </body>
 </html>
