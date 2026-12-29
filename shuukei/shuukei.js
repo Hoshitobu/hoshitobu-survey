@@ -979,7 +979,7 @@ function goukeiCard() {
     if (!rows.length) { const p = document.createElement("p"); p.className = "note"; p.textContent = "この組み合わせで、全科目の予想がそろった回は、まだありません。"; body.append(p); return; }
     const {each: H, total: HT} = monosashi(subs, rows);
     const lg = document.createElement("p"); lg.className = "goukei-legend"; if (INDEX && INDEX.respondents && INDEX.activity && INDEX.activity.total) lg.append(`もとにしているのは、${INDEX.respondents.toLocaleString("ja-JP")}人が送った点数 ${INDEX.activity.total.toLocaleString("ja-JP")}件です（同じ人の同じ回は、最初の1回だけを使います）。`);
-    lg.append("マスの「24人」のような数は、その回の点数を送った人の数です。5人未満の回は、参考として薄い色にしています。半分以上の科目が5人未満の回は、合計の高い・低いを出さず、「参考」とだけ書きます。「公表」の行は、全国の受験生の平均点です。マスの下の字は、2021〜2026年の本試験6回とくらべた、平均点の高さです。「±」は、3回に2回ほど入る幅です。問題集ごとの平均では、予想が2回分以下の科目を、同じように薄い色にしています。「解く」「入れる」のマスは、まだ人数が足りない科目です。科目のマスを押すと、その回の点数分布が出ます。色：");
+    lg.append("マスの「24人」のような数は、その回の点数を送った人の数です。人数の少ない回は、1人増えるだけで数点動くことがあります。5人未満の回は、参考として薄い色にしています。半分以上の科目が5人未満の回は、合計の高い・低いを出さず、「参考」とだけ書きます。「公表」の行は、全国の受験生の平均点です。マスの下の字は、2021〜2026年の本試験6回とくらべた、平均点の高さです。「低い」は、本番より難しめの回です。問題の良し悪しを表す物ではありません。「±」は、3回に2回ほど入る幅です。問題集ごとの平均では、予想が2回分以下の科目を、同じように薄い色にしています。「解く」「入れる」のマスは、まだ人数が足りない科目です。科目のマスを押すと、その回の点数分布が出ます。色：");
     const bar = document.createElement("span"); bar.className = "bar"; GODAN.forEach((x, i) => { const e = document.createElement("span"); e.className = "g" + i * 2; e.textContent = x; bar.append(e); }); lg.append(bar);
     head.append(th("問題集"), th("合計"), ...subs.map(x => th(GNAME[x] || x))); t.append(head);
     const pr = new Date() < BUY_UNTIL; if (pr) head.append(th("", "buyhead")); if (rows.some(r => buyPack(r.book))) $("buyNote").hidden = false;

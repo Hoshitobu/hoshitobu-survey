@@ -48,6 +48,11 @@ function eigo(c, r) {
   return { v: ((c.t["英語R"] || 0) * r[0] + (c.t["英語L"] || 0) * r[1]) / (100 * (r[0] + r[1])), tuka: ["英語"] };
 }
 function kokugo(c, kin) {
+  if (Array.isArray(kin)) {                          // 近代以降と、古文・漢文とで換算がちがう [近代以降の配点, 古文と漢文の配点]
+    if (!ari(c, "国語")) return miss("国語");
+    if (c.kindai === null) return { v: c.t["国語"] / 200, tuka: ["国語"], chui: "国語は近代以降の文章と古文・漢文で換算がちがう大学。近代以降の点が無いので、国語全体の得点率で計算した" };
+    return { v: (c.kindai * kin[0] + Math.max(0, Math.min(1, (c.t["国語"] - c.kindai * 110) / 90)) * kin[1]) / (kin[0] + kin[1]), tuka: ["国語"] };
+  }
   if (kin === "hi" && ari(c, "国語")) {              // 国語全体と近代以降の、得点率の高い方
     var z = c.t["国語"] / 200; if (c.kindai !== null && c.kindai > z) return { v: c.kindai, tuka: ["国語（近代以降）"] };
     return { v: z, tuka: ["国語"], chui: c.kindai === null ? "国語は全体と近代以降の得点率の高い方を使う大学。近代以降の点が無いので、国語全体の得点率で計算した" : null };
@@ -71,11 +76,15 @@ function ichi1(q, L) {
   return q.hi ? L.reduce(function (a, x) { return x.r > a.r ? x : a; }) : L[0];
 }
 var DAI1 = "この大学で使える第1解答科目";
-/* 理科。q＝その大学の決まり（must 必須、ok 使える科目、any どちらか、kng 地学基礎は不可、kb 使える基礎、mk 必須は基礎でもよい、mi 専門2科目を基礎とみなす、f1 第1解答科目だけを見る＝先頭が使えない科目なら点を出さない、on 基礎と同じ名前の専門は組めない） */
+/* z＝要項が「0点とする」と決めている所。第1解答科目が使えない科目で、第2解答科目が使える科目のときなど */
+function rei(k, L) { return { v: 0, tuka: L.map(function (x) { return x.n; }), chui: k + "：要項の決まりで、この科目は0点として計算した" }; }
+/* 理科の2科目が、基礎と同じ名前の専門の組か */
+function onaji(L) { return L.some(function (x) { return x.k && L.some(function (y) { return x.k.indexOf(y.n + "基礎") >= 0; }); }); }
+/* 理科。q＝その大学の決まり（must 必須、ok 使える科目、any どちらか、kng 地学基礎は不可、kb 使える基礎、mk 必須は基礎でもよい、mi 専門2科目を基礎とみなす、f1 第1解答科目だけを見る＝先頭が使えない科目なら点を出さない、on 基礎と同じ名前の専門は組めない、oz 同じ名前の組を受けた人はこの型を使えない、t1 理科を1科目だけ受けた人の型、dh 同じ名前の組を受けた人は高い1科目、sm 基礎と専門1科目の高い方、hd 基礎の型で第1解答科目に受けてよい専門、z 0点の決まり） */
 function rikaOK(q, L) {
   var names = []; L.forEach(function (x) { if (x.k) { if (q.kb && !x.k.every(function (y) { return q.kb.indexOf(y.replace("基礎", "")) >= 0; })) names.push("×"); if (q.kng && x.k.indexOf("地学基礎") >= 0) names.push("×"); x.k.forEach(function (y) { if (q.mk) names.push(y.replace("基礎", "")); }); } else { if (q.ok && q.ok.indexOf(x.n) < 0) names.push("×"); names.push(x.n); } });
   if (names.indexOf("×") >= 0) return false;
-  if (q.on && L.some(function (x) { return x.k && L.some(function (y) { return x.k.indexOf(y.n + "基礎") >= 0; }); })) return false;
+  if (q.on && onaji(L)) return false;
   if (q.must && !q.must.every(function (m) { return names.indexOf(m) >= 0; })) return false;
   if (q.any && !q.any.some(function (m) { return names.indexOf(m) >= 0; })) return false;
   return true;
@@ -89,20 +98,30 @@ function rikaNai(q) {
 }
 function rika(c, q) {
   var L = [], i, j, best = null, x, y, v;
+  if (q.t1 && c.tan.length > 1 || q.oz && onaji(c.tan)) return miss(rikaNai({ n: 2, s: "両", on: 1 }));
   if (q.s === "基") {
+    if (q.sm) {                                     // 基礎をふくむ2科目なら高い方の1科目
+      if (!c.kiso || !c.tan.every(function (x) { return rikaOK(q, [x]); })) return miss(rikaNai(q));
+      x = ichi1({ hi: 1 }, c.tan); return { v: x.r, tuka: [x.n] };
+    }
+    if (c.kiso && c.tan[0] !== c.kiso && (q.f1 || q.hd && q.hd.indexOf(c.tan[0].n) < 0)) return q.z && rikaOK(q, [c.kiso]) ? rei("理科", c.tan.slice(0, 2)) : miss(DAI1 + "（理科）");
     if (c.kiso && rikaOK(q, [c.kiso])) best = { v: c.kiso.r, tuka: [c.kiso.n] };
     if (q.mi && c.sen.length >= 2) { v = (c.sen[0].r + c.sen[1].r) / 2; if (!best || v > best.v) best = { v: v, tuka: [c.sen[0].n, c.sen[1].n] }; }
     return best || miss(rikaNai(q));
   }
   L = q.f1 ? c.tan.slice(0, 1).filter(function (x) { return !(q.s === "専" && x.k); }) : q.s === "専" ? c.sen : c.tan;
   if (q.n !== 2) {
+    if (q.dh && onaji(c.tan)) return rika(c, Object.assign({}, q, { dh: 0, hi: 1 }));
+    if (q.f1 && q.z && c.tan.length > 1 && !(L.length && rikaOK(q, L)) && !(q.s === "専" && c.tan[1].k) && rikaOK(q, [c.tan[1]])) return rei("理科", c.tan.slice(0, 2));
     if (q.hi || q.nn || q.sa || q.f1) { x = ichi1(q, L.filter(function (x) { return rikaOK(q, [x]); })); return x ? { v: x.r, tuka: [x.n] } : miss(q.nn ? "理科（2科目め）" : q.f1 && c.tan.length ? DAI1 + "（理科）" : rikaNai(q)); }
     // 1科目：第1解答科目（受けた順の先頭）を使う。使えない科目なら次へ
     for (i = 0; i < L.length; i++) if (rikaOK(q, [L[i]])) return { v: L[i].r, tuka: [L[i].n] };
     return miss(rikaNai(q));
   }
   for (i = 0; i < L.length; i++) for (j = i + 1; j < L.length; j++) {
-    x = L[i]; y = L[j]; if (!rikaOK(q, [x, y])) continue;
+    x = L[i]; y = L[j];
+    if (q.z && q.on && onaji([x, y])) { v = x.r / 2; if (!best || v > best.v) best = { v: v, tuka: [x.n], chui: rei("理科の第2解答科目", []).chui }; continue; }   // 同じ名前の組は、第2解答科目が0点
+    if (!rikaOK(q, [x, y])) continue;
     if (q.km) {                                     // 科目ごとに配点が違う
       var a = q.km[0][0], b = q.km[1][0], p = x.n === a ? x : y.n === a ? y : null, r = p === x ? y : x; if (!p || (b && r.n !== b)) continue;
       v = (p.r * q.km[0][1] + r.r * q.km[1][1]) / (q.km[0][1] + q.km[1][1]);
@@ -113,7 +132,7 @@ function rika(c, q) {
   return best || miss(rikaNai(q));
 }
 function chikou(c, q) {
-  if (q.f1 && c.chi.length) { var d = chikou({ chi: c.chi.slice(0, 1) }, Object.assign({}, q, { f1: 0 })); return d.v === null ? miss(DAI1 + "（地歴・公民）") : d; }   // 第1解答科目だけを見る
+  if (q.f1 && c.chi.length) { var d = chikou({ chi: c.chi.slice(0, 1) }, Object.assign({}, q, { f1: 0 })); return d.v === null && q.z && c.chi.length > 1 && chikou({ chi: c.chi.slice(1, 2) }, Object.assign({}, q, { f1: 0 })).v !== null ? rei("地歴・公民", c.chi.slice(0, 2)) : d.v === null ? miss(DAI1 + "（地歴・公民）") : d; }   // 第1解答科目だけを見る
   var L = c.chi.filter(function (x) { return !(q.ng && x.n === SOUGOU); }), i, a, b, s = q.ng ? "、「地理総合・歴史総合・公共」のほか" : "";
   if (q.nk) L = L.filter(function (x) { return KOUMIN.indexOf(x.n) < 0; });      // 公民の2科目は使えない
   if (q.ky) L = L.filter(function (x) { return x.n === SOUGOU || (q.ky === "歴" ? CHIREKI : KOUMIN).indexOf(x.n) >= 0; });   // 地歴だけ・公民だけ
@@ -125,6 +144,8 @@ function chikou(c, q) {
   if (q.n === 2) {
     if (q.rek && !L.some(function (x) { return CHIREKI.indexOf(x.n) >= 0; })) return miss("地歴（1科目は必須）");
     if (L.length < 2) return miss("地歴・公民（2科目" + s + "）");
+    if (q.nw && !L.slice(0, 2).some(function (x) { return x.n === CHIREKI[1] || x.n === CHIREKI[2]; })) return miss("日本史探究か世界史探究（1科目は必須）");
+    if (q.ns && L.slice(0, 2).every(function (x) { return x.n === CHIREKI[1] || x.n === CHIREKI[2]; })) return miss("地歴・公民（2科目、日本史探究と世界史探究の組のほか）");
     a = L[0]; b = L[1]; if (q.taka && b.r > a.r) { a = L[1]; b = L[0]; }
     return { v: q.om ? (a.r * q.om[0] + b.r * q.om[1]) / (q.om[0] + q.om[1]) : (a.r + b.r) / 2, tuka: [L[0].n, L[1].n] };
   }
@@ -274,7 +295,7 @@ function nobasu(kai, tasu) {
 /* どの科目の1点が、この募集単位で何点になるか（5点足して計った平均。満点に近いときは下げて計る） */
 function omomi(X, U, kai) {
   var a = hitoTsu(X, U, kai), o = {}; if (a.ten === undefined) return null;
-  Object.keys(kai.ten).forEach(function (k) { if (!kazu(kai.ten[k])) return; var n = KYU[k] || k, d = kai.ten[k] + 5 <= man(n) ? 5 : -5, q = {}; q[k] = d; var b = hitoTsu(X, U, nobasu(kai, q)); o[n] = b.ten === undefined ? null : (b.ten - a.ten) / d; });
+  Object.keys(kai.ten).forEach(function (k) { if (!kazu(kai.ten[k])) return; var n = KYU[k] || k, d = kai.ten[k] + 5 <= man(n) ? 5 : -5, q = {}; q[k] = d; var b = hitoTsu(X, U, nobasu(kai, q)), a2 = n === "国語" && kazu(kai.kindai) ? hitoTsu(X, U, Object.assign({}, kai, { kindai: null })) : a; o[n] = b.ten === undefined || a2.ten === undefined ? null : (b.ten - a2.ten) / d; });
   return o;
 }
 /* ---- 科目ごとの段階を、大学側の目安とならべる（科目には A〜E を付けない） ----

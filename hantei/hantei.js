@@ -275,7 +275,7 @@
 
   var t0 = jget(TKEY); if (t0 && typeof t0 === "object" && !Array.isArray(t0)) S.te = t0;
   S.more = 30; S.rounds = collect(); S.all = allRounds(); S.picks = (jget(KEY) || []).filter(function (x) { return typeof x === "string"; });
-  fetch("hantei/data.json?v=20261229e").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+  fetch("hantei/data.json?v=20261229f").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
     X = H.yomu(j); $("hnWait").hidden = true; $("hnBody").hidden = false; var dk = Object.keys(X.dai), dg = function (v) { return dk.filter(function (x) { return !!(X.kou || {})[x] === v; }).join("、"); }; $("hnDai").textContent = "国立：" + dg(false) + "。公立：" + dg(true); $("hnDaiN").textContent = Object.keys(X.dai).length;
     drawPick(0);
     $("hnU").onchange = function () { drawPick(1); }; $("hnG").onchange = function () { drawPick(2); }; $("hnD").onchange = function () { $("hnAdd").disabled = !this.value; };
