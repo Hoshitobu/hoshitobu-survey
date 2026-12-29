@@ -34,3 +34,4 @@
 @media (max-width: 760px) { .hn-path thead th:nth-child(4), .hn-path td:nth-child(4) { display: none; } }
 /* 合計点 */
 .hn .hn-gk { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; margin: 20px 0 14px; font-variant-numeric: tabular-nums; } .hn .hn-gk[hidden] { display: none; } .hn-gk-k { font-size: 16px; font-weight: 700; } .hn-gk-v b { font-size: 60px; line-height: 1.15; } .hn-gk-v small { margin-left: 4px; font-size: 20px; color: var(--sub); } .hn-gk-r { font-size: 15px; color: var(--sub); }
+.hn-ni { display: flex; flex-wrap: wrap; gap: 8px 36px; margin: 6px 0 10px; font-variant-numeric: tabular-nums; } .hn-ni dt { font-size: 14px; color: var(--sub); } .hn-ni dd { margin: 0; font-size: 16px; } .hn-ni b { font-size: 32px; line-height: 1.3; }

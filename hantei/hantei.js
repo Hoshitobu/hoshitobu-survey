@@ -137,7 +137,7 @@
   }
 
   // ---- 志望校 ----
-  var uid = function (U) { return [U.u, U.g, U.d, U.q, U.z].join("|"); }, uname = function (U) { return [U.g, U.d === U.g ? "" : U.d, U.q].filter(Boolean).join(" "); };
+  var uid = function (U) { return [U.u, U.g, U.d, U.q, U.z].join("|"); }, gname = function (u, g) { return u === "東京科学大学" && /学院$/.test(g) ? "理工学系 " + g : g; }, uname = function (U) { return [gname(U.u, U.g), U.d === U.g ? "" : U.d, U.q].filter(Boolean).join(" "); };
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S.picks)); } catch (e) { /* 入らないときは、この画面の間だけ持つ */ } }
   function add(U) { var k = uid(U); if (S.picks.indexOf(k) < 0) S.picks.push(k); S.cur = k; save(); drawAll(); }
   function fill(sel, list, head) { sel.textContent = ""; sel.append(el("option", {value: "", text: head})); list.forEach(function (v) { sel.append(el("option", {value: v[0], text: v[1]})); }); }
@@ -145,9 +145,9 @@
   function drawPick(step) {
     var u = $("hnU"), g = $("hnG"), d = $("hnD");
     if (step < 1) fill(u, uniq(X.units.map(function (q) { return q.u; })).map(function (x) { return [x, x]; }), "大学を選ぶ");
-    if (step < 2) { var L = X.units.filter(function (q) { return q.u === u.value; }); fill(g, uniq(L.map(function (q) { return q.g; })).map(function (x) { return [x, x || "（学部の区分なし）"]; }), "学部を選ぶ"); g.disabled = !u.value; if (g.options.length === 2) g.selectedIndex = 1; }
+    if (step < 2) { var L = X.units.filter(function (q) { return q.u === u.value; }); fill(g, uniq(L.map(function (q) { return q.g; })).map(function (x) { return [x, gname(u.value, x) || "（学部の区分なし）"]; }).sort(function (a, b) { var p = /^理工学系/.test(a[1]) ? 1 : 0, q = /^理工学系/.test(b[1]) ? 1 : 0; return q - p; }), "学部を選ぶ"); g.disabled = !u.value; if (g.options.length === 2) g.selectedIndex = 1; }
     var M = X.units.filter(function (q) { return q.u === u.value && q.g === g.value && g.selectedIndex > 0; });
-    fill(d, M.map(function (q) { return [q.i, (q.d + " " + q.q).trim() + (q.d || q.q ? "　" : "") + q.z + (q.hantei ? "" : "（判定できない）")]; }), "学科・日程を選ぶ"); d.disabled = !M.length; $("hnAdd").disabled = true;
+    fill(d, M.map(function (q) { return [q.i, (q.d + " " + q.q).trim() + (q.d || q.q ? "　" : "") + q.z + (q.hantei ? "" : q.niji ? "（二次の最低点だけ）" : "（判定できない）")]; }), "学科・日程を選ぶ"); d.disabled = !M.length; $("hnAdd").disabled = true;
   }
 
   // ---- 判定の表示 ----
@@ -179,12 +179,18 @@
   function tasu(k, n) { var t = {}; Object.keys(k.ten).forEach(function (s) { t[s] = n * full(s) / 100; }); return t; }
   function shutten(U, o) {
     var y = o && o.nendo ? U.sen[String(o.nendo)] : null, L = [], f = function (name, i, p) { var u = X.moji[i]; if (!u) return; var t = U.u + "「" + name + "」" + (p > 0 ? p + "ページ" : ""); L.push(X.dai[U.u] ? el("a", {href: u, target: "_blank", rel: "noopener noreferrer", text: t}) : el("span", null, [t + "　", el("span", {"class": "hn-url", text: u})])); };
-    if (y) f(o.nendo + "年度入試の点", y.url, y.page); f(X.nendo + "年度の配点", U.url, U.page);
+    if (y) f(o.nendo + "年度入試の点", y.url, y.page); if (U.niji) Object.keys(U.niji).sort().reverse().forEach(function (v) { f(v + "年度入試の点", U.niji[v].url, U.niji[v].page); }); f(X.nendo + "年度の配点", U.url, U.page);
     return el("p", {"class": "hn-src"}, ["出典："].concat(L.reduce(function (a, x, i) { return a.concat(i ? ["、", x] : [x]); }, [])));
   }
   function cardOf(U, k) {
     var o = H.hitotsu(X, U, k), c = el("article", {"class": "hn-c"}), key = uid(U);
     c.append(el("div", {"class": "hn-h"}, [el("h3", null, [U.u + " ", el("span", {text: uname(U) + "　" + U.z})]), el("button", {type: "button", "class": "link", text: "外す", onclick: function () { S.picks = S.picks.filter(function (x) { return x !== key; }); if (S.cur === key) S.cur = S.picks[0] || null; save(); drawAll(); }})]));
+    if (U.niji) {   // 共通テストの点が合計に入らない所：二次だけの合格最低点を出す（2026-12-29）
+      var ys = Object.keys(U.niji).sort().reverse(), mm = U.niji[ys[0]].m;
+      c.append(el("p", {"class": "hn-none"}, [el("b", {text: "共通テストの点は、合否の合計に入りません。"}), "二次試験（" + mm + "点満点）と調査書で決まるので、A〜Eの判定は出しません。二次の合格最低点は、次のとおりです。"]),
+        el("dl", {"class": "hn-ni"}, ys.map(function (v) { var q = U.niji[v]; return el("div", null, [el("dt", {text: v + "年"}), el("dd", null, [el("b", {text: f1(q.mt)}), "／" + q.m + "点（" + Math.round(100 * q.mt / q.m) + "%）"])]); })),
+        U.ashi ? el("p", {"class": "hn-sub", text: "共通テストは、第1段階選抜（足切り）だけに使います（" + X.nendo + "年度：" + U.ashi + "）。"}) : "", shutten(U, o)); return c;
+    }
     if (!o.dan) { c.append(el("p", {"class": "hn-none", text: !U.hantei ? "判定できません。" + U.riyu + "。" : Object.keys(k.ten).length ? "あと " + uniq(o.nai).join("、") + " の点があると、判定が出ます。" : "上に点を入れると、判定が出ます。"}), shutten(U, o)); return c; }
     var iru = o.iruRitsu === null ? (o.iru > 0 ? "二次の点は合計に入りません。最低点まで、あと" + f1(o.iru) + "点です。" : "二次の点は合計に入りません。最低点には届いています。") : o.iruRitsu > 1 ? "二次が満点でも、" + o.nendo + "年度の最低点には届きません。" : "二次で" + Math.round(100 * o.iruRitsu) + "%（" + Math.ceil(o.iru - 1e-9) + "／" + f1(o.niji) + "点）取ると、" + o.nendo + "年度の最低点に届きます。最低点の人の二次は、" + Math.round(100 * o.nijiSen) + "%ほどと見込まれます。";
     c.append(el("div", {"class": "hn-m"}, [big(o.dan), el("div", null, [el("p", {"class": "hn-t"}, ["そのままの点 ", el("b", {text: f1(o.ten)}), "／" + f1(o.man) + "点　C の真ん中 " + f1(o.sen) + "点から ", el("b", {text: sgn(o.sa)}), "点"]), bar(o),
@@ -267,7 +273,7 @@
 
   var t0 = jget(TKEY); if (t0 && typeof t0 === "object" && !Array.isArray(t0)) S.te = t0;
   S.more = 30; S.rounds = collect(); S.all = allRounds(); S.picks = (jget(KEY) || []).filter(function (x) { return typeof x === "string"; });
-  fetch("hantei/data.json?v=20261229a").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+  fetch("hantei/data.json?v=20261229b").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
     X = H.yomu(j); $("hnWait").hidden = true; $("hnBody").hidden = false; $("hnDai").textContent = Object.keys(X.dai).join("、"); $("hnDaiN").textContent = Object.keys(X.dai).length;
     drawPick(0);
     $("hnU").onchange = function () { drawPick(1); }; $("hnG").onchange = function () { drawPick(2); }; $("hnD").onchange = function () { $("hnAdd").disabled = !this.value; };
