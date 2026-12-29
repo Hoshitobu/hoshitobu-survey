@@ -82,8 +82,25 @@ def kakusu(s):
     return s
 
 
+# 予想問題集の選び方（books.html）に出す、本ごとの記録の数。3人以上が解いた回だけを足す（2026-12-29 持ち主「予想問題集の方も、販促のために」）
+HON = {"sundai": "駿台 実戦問題集（青本）", "kawai": "河合 共通テスト総合問題集（黒本）", "zkai": "Z会 実戦模試（緑本）"}
+HAKO = {"sundai": "2027 青パック（駿台 市販）", "kawai": "2027 桃パック（河合 市販）", "zkai": "2027 緑パック（Z会 市販）"}
+
+
+def hon(practice):
+    page = {s: p["id"] for p in PAGES for s in p["subs"]}
+
+    def kazu(name):
+        o = {}
+        for r in practice:
+            if r["book"] == name and r["subject"] in page and (r.get("n") or 0) >= MIN_N:
+                o[page[r["subject"]]] = o.get(page[r["subject"]], 0) + r["n"]
+        return {"n": sum(o.values()), "s": o}
+    return {"books": {k: {"name": v, **kazu(v)} for k, v in HON.items()}, "packs": {k: {"name": v, **kazu(v)} for k, v in HAKO.items()}}
+
+
 def missing():
-    return any(not (OUT / f"{n}.json").exists() for n in ["index"] + [p["id"] for p in PAGES])
+    return any(not (OUT / f"{n}.json").exists() for n in ["index", "books"] + [p["id"] for p in PAGES])
 
 
 def split():
@@ -117,6 +134,7 @@ def split():
         rows = d["practice"] + d["honban"]
         pages[p["id"]] = {"rows": len(rows), "scores": sum(r.get("n") or 0 for r in rows), "kinds": kinds,
                           "old": sum(1 for r in rows if r["subject"] in p["old"])}
+    wrote += save(OUT / "books.json", {"ok": True, "generatedAt": stats.get("generatedAt"), **hon(stats["practice"])})
     # rev：どこかのページの中身が変われば index も書きかわり、generatedAt が新しくなる
     wrote += save(OUT / "index.json", {"ok": True, "generatedAt": stats.get("generatedAt"), "minN": stats.get("minN"),
                                        "respondents": stats.get("respondents"), "activity": stats.get("activity"),

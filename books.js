@@ -136,7 +136,6 @@
   //   [data-bl-subjects]：出版社を切りかえると、科目ごとに1冊（「ほかの出版社」でその科目の残り）。選んだ出版社はこのブラウザに覚える（送らない）
   var PACK = { kawai: ["桃パック", "河合塾", "#d97a93"], sundai: ["青パック", "駿台", "#3d6fb8"], zkai: ["緑パック", "Z会", "#3a9468"] };
   var PACKNOTE = {
-    zkai: "Z会とPASSLABOの共同企画で、緑パックを使った解説つきのLIVE配信（12/26・27、参加無料）があります。",
     kawai: "星飛ぶの企画「みんなで解こう 共通テスト」で、1/6（水）に桃パックをみんなで解きます。",
     sundai: "星飛ぶの企画「みんなで解こう 共通テスト」で、1/9（土）に青パックをみんなで解きます（本番1週間前の通し）。"
   };
@@ -164,6 +163,7 @@
     + ".bl-t{color:var(--ink);overflow-wrap:anywhere}"
     + ".bl-go{white-space:nowrap;font-size:.9em;margin-left:.6em}"
     + ".bl-alt{display:block;font-size:.82em;color:var(--sub)}"
+    + ".bl-kz{display:block;font-size:.82em;margin-top:2px}"
     + ".bl-b{display:flex;gap:12px;align-items:center;min-width:0}.bl-bt{min-width:0}"
     + ".bl-th{flex:none;height:76px;width:auto;border:1px solid var(--line);border-radius:3px;background:#fff}"
     + ".bl-others li{display:flex;gap:10px;align-items:center}.bl-others .bl-th{height:52px}"
@@ -186,13 +186,19 @@
   function go(u) { return '<a class="bk-go bl-go" href="' + esc(u) + '" target="_blank" rel="sponsored noopener noreferrer">Amazonで見る ↗</a>'; }
   function short(k) { return PUB[k].name.replace(/（.*/, ""); }
 
+  // みんなの記録の数（shuukei/data/books.json。split_stats.py が3人以上の回だけを足す）。読めなければ何も出さない
+  var KZ = null;
+  function kirokuSubj(sid, pub) {
+    var b = KZ && KZ.books[pub], n = b && b.s[sid]; if (!n) return "";
+    return '<a class="bl-kz" href="shuukei/' + sid + ".html?k=" + encodeURIComponent(b.name) + '">みんなの記録 ' + n + "回分と平均点 →</a>";
+  }
   function subjRow(sid, name, pub, B) {
     var set = B[sid]; if (!set) return "";
     var use = set[pub] ? pub : (set.sundai ? "sundai" : ORDER.filter(function (k) { return set[k]; })[0]);
     var alt = use !== pub ? '<span class="bl-alt">' + short(pub) + "の本が無いため" + short(use) + "</span>" : "";
     var others = ORDER.filter(function (k) { return k !== use && set[k]; });
     var id = "bl-o-" + sid;
-    return '<li><span class="bl-s">' + esc(name) + '</span><span class="bl-b">' + thumb(set[use], "bl-th") + '<span class="bl-bt"><span class="bl-t">' + esc(set[use].title) + "</span>" + go(set[use].url) + alt + "</span></span>"
+    return '<li><span class="bl-s">' + esc(name) + '</span><span class="bl-b">' + thumb(set[use], "bl-th") + '<span class="bl-bt"><span class="bl-t">' + esc(set[use].title) + "</span>" + go(set[use].url) + alt + kirokuSubj(sid, use) + "</span></span>"
       + (others.length ? '<button type="button" class="bl-more" aria-expanded="false" aria-controls="' + id + '">ほかの出版社</button>'
         + '<ul class="bl-others" id="' + id + '" hidden>' + others.map(function (k) {
           return "<li>" + thumb(set[k], "bl-th") + '<span><span class="bl-p">' + PUB[k].name + '</span><span class="bl-t">' + esc(set[k].title) + "</span>" + go(set[k].url) + "</span></li>";
@@ -216,22 +222,24 @@
                       : "<b>" + c[0] + "</b><small>" + esc(P[k].title) + "</small>";
       return '<li class="bl-tile"><a class="bl-cover' + (img ? " has-img" : "") + '" style="border-top-color:' + c[2] + '" href="' + esc(P[k].url)
         + '" target="_blank" rel="sponsored noopener noreferrer" aria-label="' + esc(c[0] + "（" + c[1] + "）をAmazonで見る") + '">' + cover + "</a>"
-        + '<span class="bl-s">' + (img ? c[0] + "（" + c[1] + "）" : c[1]) + "</span>" + go(P[k].url) + "</li>";
+        + '<span class="bl-s">' + (img ? c[0] + "（" + c[1] + "）" : c[1]) + "</span>" + go(P[k].url) + '<span class="bl-alt" data-bl-pk="' + k + '"></span></li>';
     }).join("") + "</ul>"
-      + '<ul class="bl-notes">' + ["zkai", "kawai", "sundai"].filter(function (k) { return P[k]; }).map(function (k) {
+      + '<ul class="bl-notes">' + ["zkai", "kawai", "sundai"].filter(function (k) { return P[k] && PACKNOTE[k]; }).map(function (k) {
         return "<li>" + PACKNOTE[k] + "</li>";
       }).join("") + "</ul>";
     if (!subjBox) return;
     function draw() {
       var pub = getPub();
       [].forEach.call(subjBox.querySelectorAll(".bl-seg button"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.pub === pub)); });
+      var kz = subjBox.querySelector("[data-bl-kz]"), kb = KZ && KZ.books[pub];
+      kz.hidden = !(kb && kb.n >= 10); if (!kz.hidden) kz.innerHTML = PUB[pub].name + "は、このサイトに <b>" + kb.n + "回分</b>の記録があります。解いたあとに点数を入れると、平均点や自分の位置と比べられます。";
       subjBox.querySelector("[data-bl-main]").innerHTML = MAINS.map(function (s) { return subjRow(s[0], s[1], pub, B); }).join("");
       subjBox.querySelector("[data-bl-other]").innerHTML = OTHERS.map(function (s) { return subjRow(s[0], s[1], pub, B); }).join("");
     }
     subjBox.innerHTML = '<div class="bl-seg" role="group" aria-label="出版社">' + ORDER.map(function (k) {
       return '<button type="button" data-pub="' + k + '" aria-pressed="false">' + PUB[k].name + "</button>";
     }).join("") + "</div>"
-      + '<ul class="bl-rows" data-bl-main></ul><p class="bl-sep">ほかの教科</p><ul class="bl-rows" data-bl-other></ul>';
+      + '<p class="note" data-bl-kz hidden></p><ul class="bl-rows" data-bl-main></ul><p class="bl-sep">ほかの教科</p><ul class="bl-rows" data-bl-other></ul>';
     subjBox.addEventListener("click", function (ev) {
       var b = ev.target.closest(".bl-seg button");
       if (b) { setPub(b.dataset.pub); draw(); return; }
@@ -241,6 +249,15 @@
     // みんなの集計から ?pub=sundai#subjects で来たときは、その出版社を選んだ形で、この場所を出す
     var q = /[?&]pub=(sundai|kawai|zkai)(&|$)/.exec(location.search); if (q) setPub(q[1]);
     draw();
+    fetch("shuukei/data/books.json", {cache: "no-cache"}).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !d.ok || !d.books) return;
+      KZ = d; draw();
+      var sum = 0; ORDER.forEach(function (k) {
+        var b = d.books[k], p = d.packs[k], e = root.querySelector('[data-bl-pk="' + k + '"]'); sum += (b ? b.n : 0) + (p ? p.n : 0);
+        if (e && p && p.n >= 10) e.textContent = "みんなの記録 " + p.n + "回分";
+      });
+      var a = root.querySelector("[data-bl-sum]"); if (a && sum >= 100) { a.innerHTML = "このサイトには、ここにある本の記録が <b>" + sum.toLocaleString() + "回分</b>あります。"; a.hidden = false; }
+    }).catch(function () {});
     if (q && location.hash === "#subjects") {
       var sec = document.getElementById("subjects"), moved = false, go2 = function () { if (sec && !moved) sec.scrollIntoView({behavior: "instant", block: "start"}); };
       ["wheel", "touchstart", "keydown"].forEach(function (e) { addEventListener(e, function () { moved = true; }, {passive: true, once: true}); });

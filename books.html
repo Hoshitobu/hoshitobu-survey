@@ -53,6 +53,8 @@
 <div class="k-title">
   <h1>共通テスト <span class="nw">予想問題集の選び方</span></h1>
   <p class="note">過去問を解き終えた人が、通し練習の本をそろえるためのページです。</p>
+  <p class="note" data-bl-sum hidden></p>
+  <p class="note" id="bkNow90" hidden></p>
 </div>
 <section class="card" id="when">
 <h2>いつ始めるか</h2>
@@ -87,7 +89,17 @@
   名前やメールアドレスは聞きません。<a href="kakomon.html?view=quick">送る内容について</a></p>
 </div></footer>
 <script src="books-data.js?v=7095476b"></script>
-<script src="books.js?v=20261228a"></script>
+<script src="books.js?v=20261229a"></script>
 <script>HoshitobuBooks.list(document.querySelector("main"));</script>
+<script src="app-config.js?v=20261123a"></script>
+<script src="social.js?v=20261229c"></script>
+<script>
+// この90分に、このページを開いた人の数。混み合わない受け口（Cloudflare）が使えるときだけ数えて、出す
+(function () {
+  var SO = window.HSSocial, el = document.getElementById("bkNow90"), T = {exam: "books-top"}; if (!SO || !el) return;
+  function show(n) { el.hidden = !(n >= 2); el.innerHTML = "この90分に <b>" + n + "人</b>が、このページを開きました。"; }
+  SO.summary().then(function (s) { if (!s || SO.via !== "cf") return; show(s.now["e:books-top"] || 0); SO.ping(T).then(function (r) { if (r && r.ok) show(r.n); }); });
+})();
+</script>
 </body>
 </html>
