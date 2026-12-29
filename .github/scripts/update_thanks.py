@@ -15,6 +15,19 @@ if not m or not m.group(1).startswith("https://"):
     sys.exit("app-config.js に集計サーバーの URL がない")
 url = m.group(1) + ("&" if "?" in m.group(1) else "?") + "action=stats"
 
+# Cloudflare の「点数の箱」に、まだ表へ渡していない点数があれば、先に渡させる（2026-12-29）。箱が無い・読めないときは、そのまま進む
+import time
+try:
+    for _ in range(3):
+        with urllib.request.urlopen(urllib.request.Request("https://hoshitobu-question.hoshitobu.workers.dev/p", headers={"User-Agent": "Mozilla/5.0 hoshitobu-survey-thanks"}), timeout=20) as r:
+            hako = json.loads(r.read().decode("utf-8"))
+        if hako.get("hako") != 1 or not hako.get("machi"):
+            break
+        print("箱で待っている点数：", hako["machi"], "回分")
+        time.sleep(12)
+except Exception as ex:
+    print("箱を読めなかった：", type(ex).__name__)
+
 req = urllib.request.Request(url, headers={"User-Agent": "hoshitobu-survey-thanks"})
 with urllib.request.urlopen(req, timeout=120) as r:
     s = json.loads(r.read().decode("utf-8"))

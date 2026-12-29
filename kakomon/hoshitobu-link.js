@@ -24,7 +24,7 @@
 
   // ------------------------------------------------ 点数集計の読み書き
   let CFG = null, STATS = null;
-  L.get = action => fetch(apiUrl() + (apiUrl().includes("?") ? "&" : "?") + "action=" + action).then(r => r.json());
+  L.get = action => window.surveyApi ? window.surveyApi.get(action) : fetch(apiUrl() + (apiUrl().includes("?") ? "&" : "?") + "action=" + action).then(r => r.json());
   // 科目・問題集の決まり：先に config.json（10分ごとに書き出している。速い）、無い・読めないときは集計サーバー
   L.config = () => CFG || (CFG = fetch(new URL("../config.json", SELF).href, {cache: "no-cache"})
     .then(r => r.ok ? r.json() : null).catch(() => null)
@@ -41,7 +41,7 @@
     : fetch(new URL("../stats.json", SELF).href, {cache: "no-cache"}).then(r => r.ok ? r.json() : null).catch(() => null)
       .then(s => s && s.ok && Date.now() - Date.parse(s.generatedAt) < 30 * 60 * 1000 && !(sentAt() > Date.parse(s.generatedAt)) ? s : fromServer()))
     .catch(err => { STATS = null; throw err; }));
-  L.post = body => fetch(apiUrl(), {
+  L.post = body => window.surveyApi ? window.surveyApi.post(body) : fetch(apiUrl(), {
     method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body),
   }).then(r => r.json());
 
