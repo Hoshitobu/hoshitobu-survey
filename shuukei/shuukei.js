@@ -67,21 +67,36 @@ function myFirstScore(cell) {  // サーバーと同じく、同じ回は最初�
 }
 
 // ---- 分布グラフ（canvas で描き、画面表示と PNG 保存で同じ処理を使う） ----
-// 横軸は満点の2割から。1割ごとの棒を目盛りに合わせて置き、満点だけは右はしに分ける。2割未満の人は、左はしの棒に入れる（2026-12-28 本人）
+// 横軸は0点から満点まで（2026-12-29 本人「0-100にしようか」）。満点だけは右はしに分ける
+// 50人以上の回は、全国の分布と同じ細かさ（満点の20分の1。50点満点は5点）で、割合を出す。人数が少ないためのでこぼこは、ならす。
+// 本試験の全国の分布68個から50人・100人・200人を引いて確かめると、ならした方が本物の形に近かった（68個中 63・58・41個）
+const FINE_N = 50;
+const erf = x => { const k = 1 / (1 + .3275911 * Math.abs(x)), y = 1 - (((((1.061405429 * k - 1.453152027) * k) + 1.421413741) * k - .284496736) * k + .254829592) * k * Math.exp(-x * x); return x < 0 ? -y : y; };
 function binsOf(cell) {
-  const w = cell.max / 10, all = cell.ranking.map(r => r.score), n = f => all.filter(f).length, low = all.some(s => s < 2 * w);
-  const out = []; for (let i = 2; i < 10; i++) out.push({from: i * w, to: (i + 1) * w - 1, count: n(s => s < (i + 1) * w && (i === 2 || s >= i * w)), text: i === 2 && low ? `${3 * w - 1}点以下` : `${i * w}〜${(i + 1) * w - 1}点`});
-  out.push({from: cell.max, to: cell.max, count: n(s => s >= cell.max), text: `満点（${cell.max}点）`, full: true});
-  return out;
+  const all = cell.ranking.map(r => r.score), N = all.length, full = all.filter(s => s >= cell.max).length, fine = N >= FINE_N, k = fine && cell.max !== 50 ? 20 : 10, w = cell.max / k, out = [];
+  const text = i => `${i * w}〜${(i + 1) * w - 1}点`, end = {from: cell.max, to: cell.max, text: `満点（${cell.max}点）`, full: true, label: `${full}人`};
+  if (!fine) {
+    for (let i = 0; i < k; i++) out.push({from: i * w, to: (i + 1) * w - 1, count: all.filter(s => s >= i * w && s < (i + 1) * w).length, text: text(i)});
+    return [...out, {...end, count: full}];
+  }
+  // 1人の点を、はば h の山に広げて足す（はしの外へ出た分は折り返す）。h は Silverman の目安
+  const xs = all.filter(s => s < cell.max).sort((a, b) => a - b), m = xs.reduce((a, x) => a + x, 0) / xs.length, sd = Math.sqrt(xs.reduce((a, x) => a + (x - m) ** 2, 0) / Math.max(1, xs.length - 1));
+  const iqr = (xs[Math.floor(xs.length * .75)] - xs[Math.floor(xs.length * .25)]) / 1.34, h = Math.max(.9 * Math.min(sd, iqr || sd) * xs.length ** -.2, cell.max * .02), lo = -.5, hi = cell.max - .5;
+  const F = (x, c) => .5 * (1 + erf((x - c) / h / Math.SQRT2)), cs = xs.flatMap(x => [x, 2 * lo - x, 2 * hi - x]);
+  for (let i = 0; i < k; i++) {
+    const a = i * w - .5, b = (i + 1) * w - .5, p = 100 * cs.reduce((s, c) => s + F(b, c) - F(a, c), 0) / N;
+    out.push({from: i * w, to: (i + 1) * w - 1, count: p, text: text(i), tip: `${text(i)}：約${p < .95 ? p.toFixed(1) : Math.round(p)}%`});
+  }
+  return [...out, {...end, count: 100 * full / N, tip: `満点（${cell.max}点）：${full}人（${(100 * full / N).toFixed(1)}%）`}];
 }
-const binsText = bins => bins.map(b => `${b.text} ${b.count}人`).join("、");
+const binsText = bins => bins.map(b => b.tip || `${b.text} ${b.count}人`).join("、");
 // 平均点とくらべる線：本試は公表の全国平均、ほかは本番換算
 function kuraberu(cell) { const y = yosouOf(cell); return y ? {name: y.length > 1 ? "本番換算" : "全国平均", v: y[0], text: y.length > 1 ? `約${y[0]}` : fmt(y[0])} : null; }
 
 function drawHistogram(ctx, W, H, cell, mine, frame) {
-  const bins = binsOf(cell), yo = kuraberu(cell), unit = cell.max / 10;
+  const bins = binsOf(cell), yo = kuraberu(cell), nb = bins.length - 1, unit = cell.max / nb, fine = !!bins[0].tip;
   const pad = {l: 40, r: 26, t: frame ? 78 : 22, b: frame ? 58 : 30};
-  const pw = W - pad.l - pad.r, slot = pw / 9.5, X = v => pad.l + (Math.max(2 * unit, Math.min(cell.max, v)) / unit - 2) * slot;   // 8区間＋すき間0.5＋満点
+  const pw = W - pad.l - pad.r, slot = pw / (nb + 1.5), X = v => pad.l + Math.max(0, Math.min(cell.max, v)) / unit * slot;   // 区間＋すき間0.5＋満点
   // 平均点（点線）と、本番換算か全国平均（実線）。名前は外側へ向けて書き、重なるときは低い方を1段上げる
   const lines = [{v: cell.mean, t: `平均 ${fmt(cell.mean)}`, dash: true}].concat(yo ? [{v: yo.v, t: `${yo.name} ${yo.text}`}] : []).sort((a, b) => a.v - b.v);
   ctx.font = `700 11px ${FONT}`; ctx.textBaseline = "bottom"; ctx.textAlign = "left";
@@ -103,23 +118,23 @@ function drawHistogram(ctx, W, H, cell, mine, frame) {
     ctx.fillText("星飛ぶの勉強部屋", W - pad.r, H - 12);
   }
   const maxCount = Math.max(...bins.map(b => b.count));
-  const step = Math.max(1, Math.ceil(maxCount / 4));
+  const step = fine ? [1, 2, 5, 10, 20].find(k => maxCount / k <= 4) || 25 : Math.max(1, Math.ceil(maxCount / 4));
   const top = step * Math.ceil(maxCount / step);
   ctx.font = `11px ${FONT}`; ctx.textBaseline = "middle"; ctx.textAlign = "right";
   for (let v = 0; v <= top; v += step) {  // 控えめな目盛り線
     const y = pad.t + ph - v / top * ph;
     ctx.strokeStyle = COLOR.grid; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(pad.l, Math.round(y) + .5); ctx.lineTo(pad.l + pw, Math.round(y) + .5); ctx.stroke();
-    ctx.fillStyle = COLOR.sub; ctx.fillText(v + step > top ? `${v}人` : String(v), pad.l - 6, y);
+    ctx.fillStyle = COLOR.sub; ctx.fillText(v + step > top ? v + (fine ? "%" : "人") : String(v), pad.l - 6, y);
   }
-  const mineBin = mine === null ? -1 : mine >= cell.max ? 8 : Math.max(0, Math.min(7, Math.floor(mine / unit) - 2));
+  const mineBin = mine === null ? -1 : mine >= cell.max ? nb : Math.floor(mine / unit), every = nb === 20 ? 4 : W < 480 ? 2 : 1;
   ctx.textAlign = "center";
   bins.forEach((b, i) => {
     b.x = pad.l + (i + (b.full ? .5 : 0)) * slot; b.w = slot;
     const h = b.count / top * ph, y = pad.t + ph - h;
     if (b.count) { ctx.fillStyle = i === mineBin ? COLOR.mine : COLOR.bar; ctx.fillRect(b.x + 1, y, slot - 2, h); }
-    ctx.fillStyle = COLOR.sub; ctx.textBaseline = "top"; ctx.fillText(String(b.from), b.full ? b.x + slot / 2 : b.x, pad.t + ph + 6);
-    if (b.full) { ctx.fillStyle = COLOR.ink; ctx.textBaseline = "bottom"; ctx.fillText(`${b.count}人`, b.x + slot / 2, y - 3); }
+    ctx.fillStyle = COLOR.sub; ctx.textBaseline = "top"; if (b.full || i % every === 0) ctx.fillText(String(b.from), b.full ? b.x + slot / 2 : b.x, pad.t + ph + 6);
+    if (b.full) { ctx.fillStyle = COLOR.ink; ctx.textBaseline = "bottom"; ctx.fillText(b.label, b.x + slot / 2, y - 3); }
   });
   ctx.fillStyle = COLOR.sub; ctx.textAlign = "right"; ctx.textBaseline = "top"; ctx.fillText("点", W - 2, pad.t + ph + 6);
   ctx.font = `700 11px ${FONT}`; ctx.textBaseline = "bottom"; ctx.textAlign = "left";
@@ -394,7 +409,8 @@ function renderDetail() {
   else if (zen) $("histNote").textContent = `段階は、大学入試センターが全国の受験者を9つに分けたもので、9がいちばん上（上位 約4%）です。${zen.s ? "この年は1点ごとの表がないので、公表された9段階の区切りをつないだ形です。上位の割合は、2ポイントほどずれることがあります。出典：大学入試センター「段階表示換算表」。" : "出典：大学入試センター「科目別成績分布」。"}「同じ順位の点」は、その年の本試験で同じ順位になる点です。`;
   else {
   $("histNote").textContent = mine === null
-    ? "棒を押すと人数が出ます。" : "強い色の棒が、あなたの点数が入る区間です。";
+    ? (cell.n >= FINE_N ? "棒を押すと割合が出ます。" : "棒を押すと人数が出ます。") : "強い色の棒が、あなたの点数が入る区間です。";
+  if (cell.n >= FINE_N) $("histNote").textContent += "棒の高さは、送った人の中での割合です。人数が少ないためのでこぼこは、ならしています。";
   $("histNote").textContent += `点線は、送った人の平均点です。${yo ? `実線は、${yo.name === "本番換算" ? "全国の受験生が本番で受けたときの平均点（予想）" : "公表された全国の平均点"}です。` : ""}右はしの棒は、満点の人です。`;
   }
   const t = $("rankTable");
