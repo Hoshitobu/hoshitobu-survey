@@ -90,6 +90,10 @@ html.kkv-open, html.kkv-open body { overflow: hidden; }
 .kkv-scroll.is-two { display: grid; grid-template-columns: max-content max-content; justify-content: safe center; align-content: start; }
 .kkv-scroll.is-two .kkv-page { margin: 0 0 6px; }
 .kkv-page canvas { display: block; width: 100%; height: 100%; }
+/* 問題用紙への書き込み（kakikomi.js）。線の下の文字が読めるように、かけ合わせで重ねる */
+.kkv-page { position: relative; isolation: isolate; } .kkv-page .kkv-ink { position: absolute; inset: 0; mix-blend-mode: multiply; pointer-events: none; }
+.kkv-scroll.is-kaki { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .kkv-scroll.is-kaki .kkv-page:not(.is-cov) { cursor: crosshair; }
+.kkv .kkv-kaki { flex: none; } @media (max-width: 560px) { .kkv .kkv-kaki { flex-wrap: nowrap; gap: 4px; padding: 5px 8px; overflow-x: auto; scrollbar-width: none; } .kkv .kkv-kaki button { flex: none; padding: 3px 8px; font-size: 13px; } .kkv .kkv-kaki .kkn-pen { width: 34px; } .kkv .kkv-kaki [title^="戻した"] { display: none; } } .kkv .kkn-bar .kkn-pen.is-mark, .kkv .kkn-bar .kkn-pen.is-mark[aria-pressed="true"] { background: linear-gradient(transparent 32%, var(--c) 32% 68%, transparent 68%), #fff; }
 .kkv-pb { flex: 1 1 0; min-height: 0; min-width: 0; position: relative; display: flex; flex-direction: column; }
 .kkv-p iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .kkv-msg { margin: 0; padding: 24px 18px; }
