@@ -17,7 +17,7 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="sitemap-nav.js?v=20261222b" defer></script>
-<link rel="stylesheet" href="hantei/hantei.css?v=20261229b">
+<link rel="stylesheet" href="hantei/hantei.css?v=20261229c">
 </head>
 <body>
 <header class="hd hd-a">
@@ -45,12 +45,13 @@
 <p class="note" id="hnWait">判定の数字を読みこんでいます。</p>
 <div id="hnBody" hidden>
 <div class="card" id="ten">
-  <h2>1. 今の点</h2>
+  <h2>1. 回と点</h2>
   <div>
     <div class="hn-sel"><select id="hnRound" aria-label="どの回の点で判定するか"></select></div>
     <div class="hn-ten" id="hnTen"></div>
     <p class="hn-note" id="hnKari" hidden></p>
-    <p class="hn-note">記録した点が、そのまま入ります。ここで書きかえても、記録は変わりません。理科と地歴・公民を1科目だけ使う大学では、上に書いた科目を第1解答科目として計算します。</p>
+    <p class="hn-note" id="hnKiroku"></p>
+    <p class="hn-note">2021〜2026年の本試験・追試験と、パックを選べます。予想問題集と模試は、記録のある回が並びます。理科と地歴・公民を1科目だけ使う大学では、上に書いた科目を第1解答科目として計算します。<a href="kakomon.html?view=quick">点数をまとめて記録する</a></p>
   </div>
 </div>
 
@@ -72,11 +73,12 @@
 </div>
 
 <div class="card" id="hnPathCard" hidden>
-  <h2>これまでの道</h2>
+  <h2>回ごとの判定</h2>
   <div>
-    <p class="hn-t" id="hnPathName"></p>
-    <table class="hn-tbl"><thead><tr><th>解いた日</th><th>回</th><th>判定</th><th>線からの差</th></tr></thead><tbody id="hnPath"></tbody></table>
+    <div class="hn-sel hn-kai"><select id="hnPathCur" aria-label="どの志望校で見るか"></select><div class="seg" role="group" aria-label="並べ方"><button type="button" id="hnJun-kai" aria-pressed="true">試験の順</button><button type="button" id="hnJun-hi" aria-pressed="false">解いた順</button></div></div>
+    <table class="hn-tbl hn-path"><thead><tr><th>回</th><th>そのままの点</th><th>難しさをそろえると</th><th>くらべた線</th></tr></thead><tbody id="hnPath"></tbody></table>
     <p class="hn-note" id="hnPathNote"></p>
+    <p class="hn-note">回の名前を押すと、その回の点に切りかわります。難しい年の点は、そのままだと低い判定になりやすいので、右の判定も見てください。</p>
   </div>
 </div>
 
@@ -105,8 +107,9 @@
   <h2>判定のしかた</h2>
   <div>
     <ul class="hn-ul">
-      <li><b>点は、そのまま使う</b>：入れた点を、大学の2027年度の配点に直して足すだけです。解いた時期や難しさによる補正はしません。</li>
-      <li><b>くらべる線</b>：「合格最低点ちょうどの人が、共通テストで取っていたと見込まれる点」をCの真ん中にします。本試験は同じ年度の最低点、追試験・予想問題集・パックは、いちばん新しい年度の最低点とくらべます。</li>
+      <li><b>点は、そのまま使う</b>：大きく出す判定は、入れた点を大学の2027年度の配点に直して足すだけです。解いた時期や難しさによる補正はしません。</li>
+      <li><b>難しさをそろえた判定</b>：科目ごとに、全国の中で同じ順位になる、線と同じ年の本試験の点へ直してから、同じ計算をします。本試験の順位は、大学入試センターの公表から出しています。追試験とパックの順位は、このサイトに送られた点からの予想です。</li>
+      <li><b>くらべる線</b>：「合格最低点ちょうどの人が、共通テストで取っていたと見込まれる点」をCの真ん中にします。2025年と2026年の本試験は、同じ年度の最低点とくらべます。2024年までの本試験と、追試験・パック・予想問題集は、いちばん新しい年度の最低点とくらべます。</li>
       <li><b>共通テストの分の線</b>：合格者の平均点から、「平均点と最低点の差」のうち共通テストの分を引いて出します。</li>
       <li><b>配点が変わる大学</b>：前の年度の線を、得点率のまま2027年度の満点に直します。</li>
     </ul>
@@ -125,6 +128,7 @@
   <h2>当てにならない所</h2>
   <ul class="hn-ul">
     <li><b>合否では確かめていない</b>：この判定で合格した人の割合は、わかりません。</li>
+    <li><b>1回の点は、ぶれる</b>：このサイトに点を送った人のうち、同じ6科目以上を2回分解いた137人で調べました。同じ人の2つの回は、合計の得点率で平均4.8ポイントちがいます。難しさをそろえても、4.2ポイントちがいます（解くまでに伸びた分も入っています）。判定の1段階くらいは動くので、何回分かをならべて見てください。</li>
     <li><b>二次の出来は入っていない</b>：どの判定でも、二次の点で結果は変わります。二次の割合が大きい大学ほど、判定だけでは決まりません。</li>
     <li><b>線が見積もりの大学がある</b>：共通テストだけの平均点を公表していない大学では、共通テストの線が、その満点の平均3.6%ほど外れます。二次の割合が大きい大学では、7%ほど外れることがあり、低めに出やすくなります。</li>
     <li><b>最低点も見積もりの大学がある</b>：東北大学などは、合格者の平均点だけを公表しています。最低点の見積もりは、満点の平均1.7%ほど外れます。</li>
@@ -153,7 +157,7 @@
 <script src="zenkoku.js?v=20261229a"></script>
 <script src="bunpu.js?v=20261229b"></script>
 <script src="hantei/core.js?v=20261229a"></script>
-<script src="hantei/hantei.js?v=20261229a"></script>
+<script src="hantei/hantei.js?v=20261229c"></script>
 <script src="study-timer.js?v=20261201a" defer></script>
 </body>
 </html>
