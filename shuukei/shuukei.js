@@ -337,11 +337,38 @@ function fillCellSelect() {
   });
 }
 
+// ---- パックの平均点・分布は、その科目の点数を入れた人にだけ出す（2026-12-29 本人「点数を入れたら平均点が見れるようにしませんか」
+// 「ここのタイルを見るには：「予想問題集を解く」みたいな感じにして」）。人数はいつでも出す
+const isPack = book => { const b = ((CONFIG && CONFIG.books) || []).find(x => x.name === book); return b ? b.group === "予想問題パック" : /パック（/.test(book || "") && !/パックV/.test(book); };
+const locked = (subject, book) => isPack(book) && !MINE.some(m => m.subject === subject && m.book === book);
+const tokuHref = (book, subject, round) => {   // その冊子・科目の、解く画面
+  const b = ((CONFIG && CONFIG.books) || []).find(x => x.name === book), s = ((CONFIG && CONFIG.subjects) || []).find(x => x.name === subject);
+  return `${ROOT}kakomon.html` + (b && s ? `?exam=wb-${b.id}-${{math1a: "IA", math2bc: "IIBC"}[s.id] || s.id}-${round || 1}` : "");
+};
+// 鍵の中身。wide＝ひと続きの広いマス、せまいマスは「解く →」だけ
+function kagiBody(book, subject, wide, lead) {
+  const box = document.createElement("div"); box.className = "kagi" + (wide ? "" : " semai");
+  const a = document.createElement("a"); a.href = tokuHref(book, subject); a.textContent = wide ? "予想問題集を解く →" : "解く →"; if (!wide) a.setAttribute("aria-label", `${subject}を解いて、平均点を見る`);
+  if (wide) { const s = document.createElement("span"), b = document.createElement("a"); s.textContent = lead; b.href = `${ROOT}kakomon.html?view=quick`; b.textContent = "解いた点数を入れる →"; box.append(s, a, b); } else box.append(a);
+  return box;
+}
+
+// まだ人数が足りない回（予想問題集・パック・模試）：解く画面か、点数を入れる画面へ送る（2026-12-29 本人「こういうタイプのデータとかね」）
+function tarinai(r, wide) {
+  const s = shelfOf(r), a = document.createElement("a"), box = document.createElement("div"); if (!["予想問題集", "パック", "模試"].includes(s)) return null;
+  box.className = "kagi" + (wide ? "" : " semai"); a.href = s === "模試" ? `${ROOT}kakomon.html?view=quick` : tokuHref(r.book, r.subject, r.round); a.textContent = s === "模試" ? (wide ? "点数を入れる →" : "入れる →") : "解く →";
+  a.setAttribute("aria-label", `${r.book}${r.round === null ? "" : ` 第${r.round}回`} ${r.subject}：${s === "模試" ? "点数を入れる" : "解く"}`);
+  if (wide) { const w = document.createElement("span"); w.textContent = `${STATS.minN || 3}人そろうと出ます`; box.append(w); } box.append(a); return box;
+}
+
 let zenFor = null, ZENPREF = true;   // ZENPREF：全国と送った人の、どちらを見たいか
 function renderDetail() {
   const cell = currentCell();
   if (!cell) return;
   if (zenFor !== cell.key) { zenFor = cell.key; const m = myFirstScore(cell); $("zenScore").value = m === null ? "" : m; }   // 回を変えたら、その回に自分が送った点を入れておく
+  const kg = $("detailCard").querySelector(".kagi"), lk = locked(cell.subject, cell.book); if (kg) kg.remove();
+  $("detailCard").classList.toggle("is-kagi", lk);
+  if (lk) { const k = kagiBody(cell.book, cell.subject, true, `${cell.n}人が解いています。平均点・分布・順位を見るには：`); $("detailCard").querySelector(".sel-row").after(k); return; }
   const nat = natOf(cell);
   ZENMODE = !!nat && (ZENPREF || !cell.ranking);
   $("detailStats").innerHTML = "";
@@ -703,10 +730,17 @@ function table(rows, firstCols, view, withYosou) {
       }
       tr.append(e);
     });
-    if (view === "bands") r.bands.forEach(b => tr.append(td(fmt(b.mean), "num")));
+    if (locked(r.subject, r.book)) {
+      const c = document.createElement("td"); c.className = "kagi-td"; c.append(kagiBody(r.book, r.subject, true, "平均点を見るには："));
+      if (!split) tr.append(td(r.n, "num")); c.colSpan = head.children.length - tr.children.length - (!split && buy.size ? 1 : 0); tr.append(c);
+      if (!split && buy.size) { const e = document.createElement("td"); e.className = "buycell"; if (buy.has(r)) e.append(buyLink(buy.get(r))); tr.append(e); }
+    }
+    else if (view === "bands") r.bands.forEach(b => tr.append(td(fmt(b.mean), "num")));
     else if (view === "grades") gradeLabels().forEach(g => { const x = (r.grades || []).find(v => v.grade === g); tr.append(td(fmt(x ? x.mean : null), "num")); });
     else {
-      tr.append(td(r.n, "num"), td(fmt(r.mean), "num"), td(fmt(r.median), "num")); if (r.n !== null && r.n < 5) [...tr.children].slice(-2).forEach(c => c.classList.add("sanko"));
+      const tn = r.n === null ? tarinai(r, true) : null;
+      if (tn) { const c = document.createElement("td"); c.colSpan = 3; c.className = "kagi-td tarinai"; c.append(tn); tr.append(c); }
+      else tr.append(td(r.n, "num"), td(fmt(r.mean), "num"), td(fmt(r.median), "num")); if (r.n !== null && r.n < 5) [...tr.children].slice(-2).forEach(c => c.classList.add("sanko"));
       if (yosou) tr.append(yosouTd(r));
       if (buy.size) { const c = document.createElement("td"); c.className = "buycell"; if (buy.has(r)) c.append(buyLink(buy.get(r))); tr.append(c); }
     }
@@ -786,7 +820,11 @@ function goukeiRows(subs) {
     if (/^センター/.test(x.book)) return;
     const old = /^202[1-4](本試|追試|第[12]日程)/.test(x.book);
     const v = subs.map(s => !old ? x.c[s] : s === "情報I" ? jouhou(/追試|第2日程/.test(x.book) ? "追試" : "本試") : x.c[SHAKAI_OLD[s] || s]);
-    if (!v.every(Boolean)) return;
+    const keys0 = s => keyOf(s, x.book, x.round);
+    if (!v.every(Boolean)) {   // 模試・予想問題集・パックは、予想の出ていない科目があっても、半分より多くそろえば「—」のまま載せる（2026-12-29 本人「穴あきでも」）。合計は出さない
+      if (["模試", "予想問題集", "パック"].includes(shelfOf(x)) && v.filter(Boolean).length * 2 > v.length) out.push({book: x.book, round: x.round, old, v, keys: subs.map(keys0), total: null, pm: null, ana: v.filter(Boolean).length});
+      return;
+    }
     const main = v.filter((y, i) => !(old && subs[i] === "情報I"));   // 全科目がそろって外れる分（19点）は、公表の平均だけの回には足さない
     const keys = subs.map(s => old && s === "情報I" ? null : keyOf(old && SHAKAI_OLD[s] || s, x.book, x.round));
     out.push({book: x.book, round: x.round, old, v, keys, total: v.reduce((a, y) => a + y[0], 0),
@@ -927,7 +965,7 @@ function goukeiCard() {
     closeDist(false); body.innerHTML = "";
     if (!rows.length) { const p = document.createElement("p"); p.className = "note"; p.textContent = "この組み合わせで、全科目の予想がそろった回は、まだありません。"; body.append(p); return; }
     const {each: H, total: HT} = monosashi(subs, rows);
-    const lg = document.createElement("p"); lg.className = "goukei-legend"; lg.append("マスの下の字は、2021〜2026年の本試験6回とくらべた、平均点の高さです。「±」は、3回に2回ほど入る幅です。薄い色の「参考」は、解いた人が5人未満の回です。科目のマスを押すと、その回の点数分布が出ます。色：");
+    const lg = document.createElement("p"); lg.className = "goukei-legend"; lg.append("マスの下の字は、2021〜2026年の本試験6回とくらべた、平均点の高さです。「±」は、3回に2回ほど入る幅です。薄い色の「参考」は、解いた人が5人未満の回です。「解く」「入れる」のマスは、まだ人数が足りない科目です。科目のマスを押すと、その回の点数分布が出ます。色：");
     const bar = document.createElement("span"); bar.className = "bar"; GODAN.forEach((x, i) => { const e = document.createElement("span"); e.className = "g" + i * 2; e.textContent = x; bar.append(e); }); lg.append(bar);
     head.append(th("問題集"), th("合計"), ...subs.map(x => th(GNAME[x] || x))); t.append(head);
     const pr = new Date() < BUY_UNTIL; if (pr) head.append(th("", "buyhead")); if (rows.some(r => buyPack(r.book))) $("buyNote").hidden = false;
@@ -944,10 +982,20 @@ function goukeiCard() {
     };
     rows.forEach(r => {
       if (shelfOf(r) !== shelf) { shelf = shelfOf(r); if (!done && shelf !== "パック" && !/^過去問/.test(shelf)) matome(); kugiri(shelf + (/^過去問/.test(shelf) ? "" : "（本番換算の平均点）")); }
-      const tr = document.createElement("tr"), g = mass((r.pm === null ? "" : "約") + Math.round(r.total), r.total, HT, "goukei", null, "", false, r.pm); g.tile.append(small(r.pm === null ? "公表" : "±" + Math.round(r.pm)));
+      const tr = document.createElement("tr"), g = r.ana ? td("—", "goukei") : mass((r.pm === null ? "" : "約") + Math.round(r.total), r.total, HT, "goukei", null, "", false, r.pm); if (r.ana) { const s = small(`${r.v.length}科目のうち${r.ana}`); s.className = "ana"; g.append(s); } else g.tile.append(small(r.pm === null ? "公表" : "±" + Math.round(r.pm)));
       const nm = td(r.book); if (r.round !== null) { const n = document.createElement("span"); n.style.whiteSpace = "nowrap"; n.textContent = `第${r.round}回`; nm.append(" ", n); }
-      tr.append(nm, g);
+      // パック：点数を入れた科目のマスだけ開く。合計は、全部の科目を入れると開く
+      const lk = isPack(r.book) ? r.keys.map(k => locked(k.split("|")[0], r.book)) : [], nl = lk.filter(Boolean).length;
+      const span = from => { let n = 0; while (from + n < lk.length && lk[from + n]) n++; return n; };
+      const kagiTd = (n, i, lead) => { const c = document.createElement("td"); c.className = "kagi-td"; c.colSpan = n; c.append(kagiBody(r.book, subs[i], n >= 4, lead)); return c; };
+      let skip = 0; tr.append(nm);
+      if (!nl) tr.append(g);
+      else if (lk[0]) { const n = span(0); if (n + 1 >= 4) { tr.append(kagiTd(n + 1, 0, "ここのタイルを見るには：")); skip = n; } else tr.append(td(`あと${nl}科目`, "kagi-td")); }
+      else tr.append(td(`あと${nl}科目`, "kagi-td"));
       r.v.forEach((v, i) => {
+        if (skip > 0) { skip--; return; }
+        if (lk[i]) { const n = span(i); if (n >= 4) { tr.append(kagiTd(n, i, "ここのタイルを見るには：")); skip = n - 1; } else tr.append(kagiTd(1, i)); return; }
+        if (!v) { const c = td("—"), k = tarinai({book: r.book, round: r.round, subject: subs[i]}, false); if (k) { c.textContent = ""; c.className = "kagi-td"; c.append(k); } tr.append(c); return; }
         const s = subs[i], c = mass(v.length === 1 ? v[0].toFixed(1) : String(Math.round(v[0])), v[0], H[i], "", r.keys[i], `${r.book}${r.round === null ? "" : ` 第${r.round}回`} ${GNAME[s] || s}`, v.length === 1);
         if (r.old) { const o = s === "情報I" ? "※" : s === "数学IIBC" ? "IIB" : SHAKAI_OLD[s]; if (o) c.tile.append(small(o === "政治・経済" ? "政経" : o)); }
         tr.append(c);

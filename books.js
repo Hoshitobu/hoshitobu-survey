@@ -226,7 +226,7 @@
     }).join("") + "</ul>"
       + '<ul class="bl-notes">' + ["zkai", "kawai", "sundai"].filter(function (k) { return P[k] && PACKNOTE[k]; }).map(function (k) {
         return "<li>" + PACKNOTE[k] + "</li>";
-      }).join("") + "</ul>";
+      }).join("") + '<li>パックの平均点と分布は、解いた点数を入れると見られます。<a href="kakomon.html?view=quick">点数を入れる →</a></li></ul>';
     if (!subjBox) return;
     function draw() {
       var pub = getPub();

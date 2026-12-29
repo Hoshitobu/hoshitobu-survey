@@ -1011,6 +1011,8 @@
         var c = input._cell, cc = {subject: c.subject, book: c.row.book, round: c.row.round};
         var site = siteText(S.stats, cc), nat = natMean(cc);
         box.textContent = "";
+        // パックの平均点は、その科目の点数を送った人にだけ出す（集計ページと同じ。2026-12-29）
+        if (cc.book.group === "予想問題パック" && c.sent === undefined) { box.append(h("span", {text: "送ると平均が出ます"})); return; }
         box.append(h("span", {text: "サイト " + (!S.stats ? "…" : site.mean !== null ? fmt(site.mean) : "まだ少ない")}),
           h("span", {text: "全国 " + (nat !== null ? fmt(nat) : "—")}));
       });
