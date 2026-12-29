@@ -189,11 +189,6 @@
     });
   }
 
-  function devCell(dev, adj) {
-    var td = el("td", {text: dev === null ? "—" : fmt1(dev)});
-    if (dev !== null && adj) td.appendChild(el("small", {"class": "sj-aim", text: "目安"}));
-    return td;
-  }
   // ---- 画面 ------------------------------------------------------------------------------
   var state = {data: null, subs: [], cur: null, xmode: "date"};
 
@@ -217,6 +212,16 @@
     $("sjMerged").textContent = m ? "同じ日に同じ試験で記録した分は、1回にまとめています（" + m + "件）。" : "";
   }
 
+  // サイトの中の値（site-ichi.js）。読みこむ前と、送った人が少ない回は null
+  function uchi(r) { return window.HSSITE ? window.HSSITE(r.subject, r.book, r.round, r.score) : null; }
+  function devTd(r, adj) {   // 全国の偏差値の下に、サイト内の偏差値
+    var u = uchi(r);
+    return el("td", {title: r.label}, [r.dev === null ? "—" : fmt1(r.dev) + (adj ? "（目安）" : ""), el("small", {"class": "sj-uchi", text: "サイト内 " + (u && u.dev !== null ? fmt1(u.dev) : "—")})]);
+  }
+  function junTd(r) {
+    var z = window.HSSITE && window.HSSITE.zen(r.subject, r.book, r.round, r.score, r.max), u = uchi(r);
+    return el("td", {title: r.label}, [z ? z.big : "—", z ? el("small", {text: z.sub}) : null, el("small", {"class": "sj-uchi", text: u ? window.HSSITE.jun(u) : "サイト内 —"})]);
+  }
   function latestDev(s) { for (var i = s.recs.length - 1; i >= 0; i--) if (s.recs[i].dev !== null) return s.recs[i]; return null; }
   function cur() { return state.subs.find(function (s) { return s.name === state.cur; }); }
 
@@ -228,6 +233,10 @@
     k("最新の点数", last.score + "点", "満点 " + last.max + "点（" + Math.round(100 * last.score / last.max) + "%）");
     var ld = latestDev(s);
     k("全国偏差値", ld ? fmt1(ld.dev) : "—", ld ? (ld === last ? "" : ymd(ld.ts) + " の") + ld.label + (ld.adj ? "（目安）" : "") : "全国の値がある試験の記録なし");
+    var jr = ld || last, zr = window.HSSITE && window.HSSITE.zen(jr.subject, jr.book, jr.round, jr.score, jr.max), ur = uchi(jr);
+    if (ur && ur.dev !== null) kpi.lastChild.appendChild(el("small", {text: "サイト内偏差値 " + fmt1(ur.dev)}));
+    k("全国順位", zr ? zr.big : "—", zr ? zr.sub : "全国の値がある試験の記録なし");
+    if (ur) kpi.lastChild.appendChild(el("small", {text: window.HSSITE.jun(ur)}));
     var ys = s.pred ? s.pred.years.filter(function (v) { return v !== null; }) : [], lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys);
     k("予想得点", ys.length ? (lo === hi ? lo : lo + "〜" + hi) + "点" : "—", ys.length ? "2026・2025・2024年の難しさで計算。満点 " + s.max + "点" : "まだ出せません");
     k("記録した回数", s.recs.length + "回", ymd(s.recs[0].ts) + " から");
@@ -294,7 +303,7 @@
       body.appendChild(el("tr", null, [
         el("td", {text: dshort(r.ts), title: ymd(r.ts)}), el("td", {text: name}), el("td", {text: r.score + "/" + r.max}),
         el("td", {text: Math.round(100 * r.score / r.max) + "%"}),
-        devCell(r.dev, r.adj)]));
+        devTd(r, r.adj)]));
       addText(adj, r.adj);
     });
     var an = $("sjRowsAdj"); an.textContent = "";
@@ -427,7 +436,7 @@
 
   // ---- つなぐ ---------------------------------------------------------------------------
   // 分析のページ（bunseki.js）が、同じ計算を呼ぶための出口
-  window.SEISEKI_LIB = {PRED_YEARS: PRED_YEARS, OWNER_TEXT: OWNER_TEXT, collect: collect, subjectsOf: subjectsOf, latestDev: latestDev, natOf: natOf, devOf: devOf,
+  window.SEISEKI_LIB = {PRED_YEARS: PRED_YEARS, OWNER_TEXT: OWNER_TEXT, collect: collect, subjectsOf: subjectsOf, latestDev: latestDev, devTd: devTd, junTd: junTd, natOf: natOf, devOf: devOf,
     OLD2NEW: OLD2NEW, fmt1: fmt1, ymd: ymd, dshort: dshort, addText: addText};
   document.addEventListener("DOMContentLoaded", function () {
     if (!$("sjSubject")) return;   // 分析のページなど、推移のページでない所では動かさない
@@ -443,6 +452,7 @@
     window.addEventListener("resize", function () { cancelAnimationFrame(rz); rz = requestAnimationFrame(function () { if (state.subs.length && cur()) drawChart(cur()); }); });
     window.addEventListener("storage", render);
     render();
+    if (window.HSSITE) window.HSSITE.load().then(function () { if (state.subs.length) drawAll(); });   // サイト内の順位・偏差値は、届いてから足す
     if (/^#(nerai|yosou|zenkamoku|setsumei)$/.test(location.hash) && state.subs.length) $(location.hash.slice(1)).scrollIntoView({behavior: "instant"});   // 欄は render のあとに出るので、ここで送る
   });
 })();

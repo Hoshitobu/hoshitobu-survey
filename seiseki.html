@@ -23,7 +23,8 @@
 @media (prefers-color-scheme: dark) { .sj { --sj-1: #338ced; --sj-2: #e76624; } }
 .sj-sel { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 14px; }
 .sj-sel select { width: auto; max-width: 100%; min-width: 12em; margin: 0; }
-.sj-kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.sj-tbl td small.sj-uchi { display: block; margin: 0; font-size: 12px; color: var(--sub); white-space: nowrap; }
+.sj-kpi { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0; }
 .sj-kpi div { padding: 14px 12px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
 .sj-kpi dt { font-size: 13px; color: var(--sub); }
 .sj-kpi dd { margin: 4px 0 0; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -212,7 +213,7 @@
   <h2>記録の一覧</h2>
   <div>
     <table class="sj-tbl">
-      <thead><tr><th>日付</th><th>試験</th><th>点</th><th>得点率</th><th>偏差値</th></tr></thead>
+      <thead><tr><th>日付</th><th>試験</th><th>点</th><th>得点率</th><th>偏差値<br>全国／サイト内</th></tr></thead>
       <tbody id="sjRows"></tbody>
     </table>
     <div id="sjRowsAdj"></div>
@@ -241,6 +242,7 @@
   <ul class="sj-list">
     <li>偏差値は、全国の受験者の中での位置の目安です。</li>
     <li>その試験の年の全国の平均点と標準偏差から、50＋10×（点数−平均点）÷標準偏差で出しています。</li>
+    <li>サイト内の偏差値と順位は、同じ回の点をこのサイトに送った人の中での値です。点の高い人が多く送っているので、全国より低めに出ます。偏差値は10人以上、順位は3人以上が送った回に出ます。</li>
     <li>過去の年の受験者の値なので、本番の偏差値とは一致しません。</li>
     <li>予想問題集・追試験など、全国の値がない試験は、点数と得点率だけを出します。</li>
     <li>予想得点は、新しい5回までの偏差値を、新しい回ほど重くして平均し、2026・2025・2024年の本試験の平均点・標準偏差で、それぞれ点数に戻した値です。</li>
@@ -268,7 +270,12 @@
 <script src="nerai.js?v=20261229a"></script>
 <script src="kata-data.js?v=20261224b"></script>
 <script src="kata.js?v=20261224f"></script>
-<script src="seiseki.js?v=20261229b"></script>
+<script src="honban-yosou.js?v=20261228a"></script>
+<script src="zenkoku.js?v=20261229a"></script>
+<script src="bunpu.js?v=20261229b"></script>
+<script src="zenkoku-ichi.js?v=20261229b"></script>
+<script src="site-ichi.js?v=20261229a"></script>
+<script src="seiseki.js?v=20261229c"></script>
 <script src="study-timer.js?v=20261201a" defer></script>
 </body>
 </html>

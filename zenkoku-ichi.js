@@ -8,7 +8,9 @@
   window.HSICHI = function (sub, book, round, score, max) {
     var none = round === null || round === undefined || round === "", z = none && ((window.ZENKOKU || {})[book] || {})[sub], y = ((window.HONBAN_YOSOU || {}).cells || {})[sub + "|" + book + "|" + (none ? "" : round)];
     var s = Math.max(0, Math.min(max, Math.round(score))), n = ((window.NATIONAL_STATS || {})[book] || {})[sub], p;
-    if (z && z.c.length === max + 1) { p = top(z.c, s); return {pred: false, top: p, mean: n ? n.mean : y ? y[0] : null, text: p < 1 ? "1%未満" : (z.s ? "約" : "") + Math.round(p) + "%"}; }
+    if (z && z.c.length === max + 1) { p = top(z.c, s); var up = 0, al = 0; for (var k = 0; k < z.c.length; k++) { al += z.c[k]; if (k > s) up += z.c[k]; }
+      var N = z.n || al, rk = 1 + Math.round(N * up / al), u = Math.pow(10, Math.max(0, String(rk).length - 2)); if (z.s) rk = Math.max(1, Math.round(rk / u) * u);   // 順位：上の点の人数＋1。s の回は割合からの目安なので、上2けた
+      return {rank: rk, n: N, about: !!z.s, pred: false, top: p, mean: n ? n.mean : y ? y[0] : null, text: p < 1 ? "1%未満" : (z.s ? "約" : "") + Math.round(p) + "%"}; }
     if (!y || !window.HS_BUNPU) return null;
     var mk = function (m) { return window.HS_BUNPU(sub, Math.min(.99, Math.max(.01, m / max)), max); }, a = mk(y[0]); if (!a) return null;
     p = top(a, s); var i = 1; while (i < HABA.length - 1 && p > HABA[i][0]) i++; var b = HABA[i - 1], c = HABA[i], pm = y[1] || 0;

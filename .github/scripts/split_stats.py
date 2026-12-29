@@ -100,7 +100,7 @@ def hon(practice):
 
 
 def missing():
-    return any(not (OUT / f"{n}.json").exists() for n in ["index", "books"] + [p["id"] for p in PAGES])
+    return any(not (OUT / f"{n}.json").exists() for n in ["index", "books", "ten"] + [p["id"] for p in PAGES])
 
 
 def split():
@@ -135,6 +135,15 @@ def split():
         pages[p["id"]] = {"rows": len(rows), "scores": sum(r.get("n") or 0 for r in rows), "kinds": kinds,
                           "old": sum(1 for r in rows if r["subject"] in p["old"])}
     wrote += save(OUT / "books.json", {"ok": True, "generatedAt": stats.get("generatedAt"), **hon(stats["practice"])})
+    # 分析・成績の推移のページ（site-ichi.js）が、サイト内の順位と偏差値を出すのに読む：回ごとの [点, 人数, 点, 人数, …]。3人以上の回だけ（2026-12-29）
+    cells = {}
+    for r in stats["practice"]:
+        if (r.get("n") or 0) >= MIN_N and r.get("ranking"):
+            c = {}
+            for x in r["ranking"]:
+                c[x["score"]] = c.get(x["score"], 0) + 1
+            cells[f"{r['subject']}|{r['book']}|{'' if r['round'] is None else r['round']}"] = [v for s in sorted(c) for v in (s, c[s])]
+    wrote += save(OUT / "ten.json", {"ok": True, "generatedAt": stats.get("generatedAt"), "minN": stats.get("minN"), "cells": cells})
     # rev：どこかのページの中身が変われば index も書きかわり、generatedAt が新しくなる
     wrote += save(OUT / "index.json", {"ok": True, "generatedAt": stats.get("generatedAt"), "minN": stats.get("minN"),
                                        "respondents": stats.get("respondents"), "activity": stats.get("activity"),

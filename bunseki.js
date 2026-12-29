@@ -69,7 +69,7 @@
         el("td", null, [b]),
         el("td", {text: last.score + "点"}),
         el("td", {text: best.score + "点"}),
-        el("td", {text: ld ? L.fmt1(ld.dev) + (ld.adj ? "（目安）" : "") : "—"}),
+        L.devTd(ld || last, ld ? ld.adj : ""), L.junTd(ld || last),
         nd ? el("td", {"class": clsOf(nd.diff), text: signed(nd.diff, 1) + "点", title: nd.rec.label}) : el("td", {text: "—"}),
         s.pred ? el("td", null, [el("a", {href: goS("seiseki", s, "#yosou"), text: predText(s).replace("点", "")})]) : el("td", {text: "—"}),
         el("td", {text: s.recs.length + "回"})]));
@@ -304,6 +304,7 @@
     $("bsSel").addEventListener("change", function () { state.cur = this.value; drawSubject(); });
     window.addEventListener("storage", render);
     render();
+    if (window.HSSITE) window.HSSITE.load().then(function () { if (state.subs.length) drawAll(); });   // サイト内の順位・偏差値は、届いてから足す
     if (/^#bs(Subj|Items)$/.test(location.hash) && state.subs.length) $(location.hash.slice(1)).scrollIntoView({behavior: "instant"});
   });
 })();

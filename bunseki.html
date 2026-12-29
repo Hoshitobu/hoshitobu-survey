@@ -30,6 +30,7 @@
 .bs-tbl th, .bs-tbl td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; vertical-align: top; }
 .bs-tbl th:first-child, .bs-tbl td:first-child { text-align: left; }
 .bs-tbl thead th { font-size: 12px; color: var(--sub); font-weight: 400; }
+.bs-tbl td small { display: block; font-size: 12px; line-height: 1.5; color: var(--sub); white-space: nowrap; }
 .bs-sum { margin: 10px 0 0; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .bs-wrap { overflow-x: auto; }
 .bs-pick { border: 0; background: none; padding: 0; margin: 0; width: auto; min-height: 0; font: inherit; font-weight: 700; color: var(--accent-ink); text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
@@ -84,7 +85,7 @@ details.bs-ex summary { cursor: pointer; font-weight: 700; font-size: 15px; }
 @media (max-width: 760px) {
   .bs-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bs-tbl { font-size: 13px; }
-  .bs-tbl th:nth-child(3), .bs-tbl td:nth-child(3), .bs-tbl th:nth-child(7), .bs-tbl td:nth-child(7) { display: none; }
+  .bs-tbl th:nth-child(3), .bs-tbl td:nth-child(3), .bs-tbl th:nth-child(8), .bs-tbl td:nth-child(8) { display: none; }
   .bs-row { grid-template-columns: 4.6em minmax(0, 1fr) 8.6em; font-size: 13px; }
   .bs-grid .bs-rh { width: 6.4em; min-width: 6.4em; max-width: 6.4em; font-size: 13px; }
 }
@@ -130,12 +131,13 @@ details.bs-ex summary { cursor: pointer; font-weight: 700; font-size: 15px; }
   <div>
     <div class="bs-wrap">
       <table class="bs-tbl">
-        <thead><tr><th>科目</th><th>最新</th><th>最高</th><th>偏差値</th><th>平均との差</th><th>予想得点</th><th>回数</th></tr></thead>
+        <thead><tr><th>科目</th><th>最新</th><th>最高</th><th>偏差値<br>全国／サイト内</th><th>順位<br>全国／サイト内</th><th>平均との差</th><th>予想得点</th><th>回数</th></tr></thead>
         <tbody id="bsAllRows"></tbody>
               </table>
     </div>
     <p class="bs-sum" id="bsAllSum" hidden></p>
     <p class="bs-small">科目の名前を押すと、下の「2 科目別」がその科目に替わります。</p>
+    <p class="bs-small">偏差値と順位は、全国の値がある新しい回（本試験）で出しています。サイト内は、その回の点をこのサイトに送った人の中での値です。点の高い人が多く送っているので、全国より低めに出ます。</p>
     <p class="bs-owner" id="bsOwner" hidden></p>
     <div id="bsAllAdj"></div>
     <p class="bs-links"><a href="seiseki.html">成績の推移・予想得点をくわしく</a>　<a href="seiseki.html#nerai">次に狙う設問</a></p>
@@ -211,8 +213,13 @@ details.bs-ex summary { cursor: pointer; font-weight: 700; font-size: 15px; }
 <script src="national-stats.js"></script>
 <script src="kakomon/kakomon-adjust.js?v=20261123a"></script>
 <script src="kakomon/kakomon-data.js"></script>
-<script src="seiseki.js?v=20261229b"></script>
-<script src="bunseki.js?v=20261229b"></script>
+<script src="honban-yosou.js?v=20261228a"></script>
+<script src="zenkoku.js?v=20261229a"></script>
+<script src="bunpu.js?v=20261229b"></script>
+<script src="zenkoku-ichi.js?v=20261229b"></script>
+<script src="site-ichi.js?v=20261229a"></script>
+<script src="seiseki.js?v=20261229c"></script>
+<script src="bunseki.js?v=20261229c"></script>
 <script src="study-timer.js?v=20261201a" defer></script>
 </body>
 </html>
