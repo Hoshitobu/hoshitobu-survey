@@ -154,6 +154,13 @@
 
   // ---- 判定の表示 ----
   var KIND = {A: "", B: "共通テストの分の線は、見積もりです。大学が、共通テストだけの平均点を公表していないためです。", C: "合格最低点も見積もりです。大学が公表しているのは平均点だけなので、似た条件の募集単位の「平均と最低の差」から出しました。"};
+  // 遊び（2026-12-30 本人）：全科目0点は S（Sleep）判定、全科目満点は C（Cheat）判定。5科目以上入れたときだけ。本当の判定も、すぐ下に書く
+  function asobi() {
+    var a = 0, b = 0, c = 0; FIELDS.forEach(function (f) { var k = f[1] ? S.sel[f[0]] : f[0], v = S.ten[f[0]]; if (!k || typeof v !== "number") return; a += v; b += full(k); c++; });
+    return c < 5 ? null : a === 0 ? {d: "S", t: "Sleep。まず起きてください。"} : a === b ? {d: "C", t: "Cheat。正直に話してください。"} : null;
+  }
+  // 足切りをする所か（「行わない」「なし」「記載なし」は出さない）
+  function ashiAri(t) { return !!t && !/^(2段階選抜は)?(行わない|実施しない|なし)|記載なし|足切りはなし/.test(t); }
   function big(d, small) { return el("span", {"class": "hn-l l-" + (d || "x") + (small ? " is-s" : ""), text: d || "—"}); }
   function bar(o) {
     var W = 14, h = o.haba, w = [["E", W - h[1]], ["D", h[1] - h[0]], ["C", 2 * h[0]], ["B", h[1] - h[0]], ["A", W - h[1]]], p = Math.max(1, Math.min(99, 50 + 50 * o.sap / W));
@@ -195,13 +202,16 @@
     }
     if (!o.dan) { c.append(el("p", {"class": "hn-none", text: !U.hantei ? "判定できません。" + U.riyu + "。" : Object.keys(k.ten).length ? "あと " + uniq(o.nai).join("、") + " の点があると、判定が出ます。" : "上に点を入れると、判定が出ます。"}), shutten(U, o)); return c; }
     var iru = o.iruRitsu === null ? (o.iru > 0 ? "二次の点は合計に入りません。最低点まで、あと" + f1(o.iru) + "点です。" : "二次の点は合計に入りません。最低点には届いています。") : o.iruRitsu > 1 ? "二次が満点でも、" + o.nendo + "年度の最低点には届きません。" : "二次で" + Math.round(100 * o.iruRitsu) + "%（" + Math.ceil(o.iru - 1e-9) + "／" + f1(o.niji) + "点）取ると、" + o.nendo + "年度の最低点に届きます。最低点の人の二次は、" + Math.round(100 * o.nijiSen) + "%ほどと見込まれます。";
-    c.append(el("div", {"class": "hn-m"}, [big(o.dan), el("div", null, [el("p", {"class": "hn-t"}, ["そのままの点 ", el("b", {text: f1(o.ten)}), "／" + f1(o.man) + "点　C の真ん中 " + f1(o.sen) + "点から ", el("b", {text: sgn(o.sa)}), "点"]), bar(o),
+    var as = asobi(), soto = (o.dan === "D" || o.dan === "E") && ashiAri(U.ashi);
+    c.append(el("div", {"class": "hn-m"}, [big(as ? as.d : o.dan), el("div", null, [el("p", {"class": "hn-t"}, ["そのままの点 ", el("b", {text: f1(o.ten)}), "／" + f1(o.man) + "点　C の真ん中 " + f1(o.sen) + "点から ", el("b", {text: sgn(o.sa)}), "点"]), bar(o),
       o.tsugi !== null ? el("p", {"class": "hn-t"}, o.saikou && o.saikou > String.fromCharCode(o.dan.charCodeAt(0) - 1) ? ["この大学は二次の割合が大きく、共通テストが満点でも " + o.saikou + " までです。"] : [String.fromCharCode(o.dan.charCodeAt(0) - 1) + " まで、あと", el("b", {text: f1(Math.ceil(o.tsugi * 10 - 1e-6) / 10)}), "点（1000点満点の点で、約" + Math.max(1, sen100(o, o.tsugi)) + "点ぶん）"]) : null])]));
+    if (as) c.append(el("p", {"class": "hn-p"}, [el("b", {text: as.d + "判定"}), el("br"), as.t, el("br"), "（本当の判定は " + o.dan + " です）"]));
     c.append(el("p", {"class": "hn-p", text: iru}));
+    if (soto) c.append(el("p", {"class": "hn-p", text: "第1段階選抜（足切り）：" + U.ashi + "。この判定には入れていません。"}));
     var hb = honbanLine(U, o, k); if (hb) c.append(hb);
     var ag = agaru(U, k, o); if (ag.length) c.append(el("p", {"class": "hn-p", text: "全部の科目を同じだけ上げると：" + ag.join("、") + "（100点満点の科目で）。"}));
     var y = U.sen[String(o.nendo)], sub = [o.nendo + "年度の合格最低点：" + f1(o.saitei) + "／" + f1(o.saiteiMan) + "点" + (o.saiteiKouhyou ? "" : "（見積もり）") + "。"];
-    if (o.hoka) sub.push(o.hoka.nendo + "年度の線とくらべると " + o.hoka.dan + "。"); if (o.kata) sub.push("計算に使った型：" + o.kata + "。"); if (KIND[y.kind]) sub.push(KIND[y.kind]); if (U.ashi) sub.push("第1段階選抜（" + X.nendo + "年度）：" + U.ashi + "。判定には入れていません。");
+    if (o.hoka) sub.push(o.hoka.nendo + "年度の線とくらべると " + o.hoka.dan + "。"); if (o.kata) sub.push("計算に使った型：" + o.kata + "。"); if (KIND[y.kind]) sub.push(KIND[y.kind]); if (U.ashi && !soto) sub.push("第1段階選抜（" + X.nendo + "年度）：" + U.ashi + "。判定には入れていません。");
     c.append(el("details", {"class": "hn-d"}, [el("summary", {text: "線の年度と注意"}), el("ul", null, sub.concat(uniq(o.chui)).map(function (t) { return el("li", {text: t.replace(/[。]?$/, "。")}); })), shutten(U, o)]));
     return c;
   }
