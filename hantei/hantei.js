@@ -157,10 +157,39 @@
   // 遊び（2026-12-30 本人）：全科目0点は S（Sleep）判定、全科目満点は C（Cheat）判定。5科目以上入れたときだけ。本当の判定も、すぐ下に書く
   function asobi() {
     var a = 0, b = 0, c = 0; FIELDS.forEach(function (f) { var k = f[1] ? S.sel[f[0]] : f[0], v = S.ten[f[0]]; if (!k || typeof v !== "number") return; a += v; b += full(k); c++; });
-    return c < 5 ? null : a === 0 ? {d: "S", t: "Sleep。まず起きてください。"} : a === b ? {d: "C", t: "Cheat。正直に話してください。"} : null;
+    return c < 5 ? null : a === 0 ? {d: "S", t: "Sleep。まず起きてください。", a: a, b: b} : a === b ? {d: "C", t: "Cheat。正直に話してください。", a: a, b: b} : null;
   }
   // 足切りをする所か（「行わない」「なし」「記載なし」は出さない）
   function ashiAri(t) { return !!t && !/^(2段階選抜は)?(行わない|実施しない|なし)|記載なし|足切りはなし/.test(t); }
+  // S判定・C判定の投稿用の画像。画像はこの端末の中で作る。投稿の文と URL に、大学名と点は入れない（大学名は画像の中だけ）
+  function tokoE(U, o, as) {
+    var c = document.createElement("canvas"), g = c.getContext("2d"), W = c.width = 1200, H2 = c.height = 675, F = '"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif', q = as.d === "S" ? 7 : 11, i, x, y;
+    var gr = g.createLinearGradient(0, 0, 0, H2); gr.addColorStop(0, "#0b1030"); gr.addColorStop(1, "#1d2358"); g.fillStyle = gr; g.fillRect(0, 0, W, H2);
+    for (i = 0; i < 80; i++) { q = q * 16807 % 2147483647; x = q % W; q = q * 16807 % 2147483647; y = q % H2; g.globalAlpha = .15 + (q % 50) / 100; g.fillStyle = "#fff"; g.beginPath(); g.arc(x, y, 1 + q % 2, 0, 7); g.fill(); } g.globalAlpha = 1;
+    var ji = function (t, x, y, s, w, col, max) { do { g.font = w + " " + s + "px " + F; s -= 2; } while (g.measureText(t).width > max); g.fillStyle = col; g.fillText(t, x, y); };
+    g.textAlign = "left"; ji(U.u, 70, 112, 54, 700, "#ffffff", 1060); ji(uname(U) + "　" + U.z, 70, 172, 34, 400, "#dfe4ff", 1060);
+    g.fillStyle = as.d === "S" ? "#3a4a86" : "#fbe99c"; g.beginPath(); if (g.roundRect) g.roundRect(70, 222, 310, 310, 34); else g.rect(70, 222, 310, 310); g.fill();
+    g.textAlign = "center"; g.fillStyle = as.d === "S" ? "#fff" : "#1b1d28"; g.font = "700 230px " + F; g.fillText(as.d, 225, 460); g.textAlign = "left";
+    var p = as.t.split("。"); ji("共通テスト " + as.a + "／" + as.b + "点", 430, 262, 40, 700, "#dfe4ff", 700); ji(p[0], 427, 381, 116, 700, "#ffd84d", 700); ji(p[1] + "。", 430, 474, 58, 700, "#ffffff", 700); ji("（本当の判定は " + o.dan + " です）", 430, 526, 30, 400, "#dfe4ff", 700);
+    ji("星飛ぶの勉強部屋　志望校の判定　hoshitobu.github.io/hoshitobu-survey/hantei.html", 70, 622, 26, 700, "#ffffff", 1060); return c;
+  }
+  async function toko(U, o, as) {
+    try { await document.fonts.load("700 50px 'Noto Sans JP'", U.u + uname(U) + as.t + "共通テスト点本当の判定は"); } catch (e) { /* 無ければ端末の字 */ }
+    var c = tokoE(U, o, as), bun = "志望校、" + as.d + "判定でした。\n\n" + as.t + "\n", url = "https://hoshitobu.github.io/hoshitobu-survey/hantei.html", na = as.d + "判定.png", hiraku = function () { window.open("https://x.com/intent/post?text=" + encodeURIComponent(bun) + "&url=" + encodeURIComponent(url), "_blank", "noopener"); };
+    var img = el("img", {src: c.toDataURL("image/png"), alt: U.u + " " + uname(U) + "。" + as.d + "判定。" + as.t}), x = el("button", {type: "button", "class": "primary", text: "Xに投稿する"}), h = el("button", {type: "button", "class": "secondary", text: "画像を保存する"}), memo = el("p", {"class": "hn-sub", "aria-live": "polite"}), d = el("dialog", {"class": "hn-dlg", "aria-label": as.d + "判定の投稿用の画像"}, [img, el("div", {"class": "hn-dlg-b"}, [x, h, el("button", {type: "button", "class": "link", text: "閉じる", onclick: function () { d.close(); }})]), memo]);
+    c.toBlob(function (bl) {
+      var fi = new File([bl], na, {type: "image/png"}), sh = matchMedia("(pointer: coarse)").matches && navigator.canShare && navigator.canShare({files: [fi]});
+      memo.textContent = sh ? "送り先にXを選ぶと、画像を付けて投稿できます。大学名を出したくないときは、画像を付けずに投稿してください。" : "押すと、画像をコピーしてからXの投稿画面を開きます。投稿画面で貼りつけ（Ctrl+V）をすると、画像が付きます。";
+      if (sh) { x.textContent = "画像を付けて送る"; h.textContent = "文だけでXに投稿する"; }
+      x.onclick = async function () {
+        if (sh) { navigator.share({files: [fi], text: bun + url}).catch(function () { /* 閉じただけ */ }); return; }
+        try { await navigator.clipboard.write([new ClipboardItem({"image/png": bl})]); memo.textContent = "画像をコピーしました。Xの投稿画面で貼りつけてください。"; } catch (e) { memo.textContent = "画像をコピーできませんでした。「画像を保存する」で保存して、投稿に付けてください。"; }
+        hiraku();
+      };
+      h.onclick = function () { if (sh) { hiraku(); return; } var a = el("a", {download: na}), u = URL.createObjectURL(bl); a.href = u; document.body.append(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); };
+    });
+    d.onclick = function (v) { if (v.target === d) d.close(); }; d.onclose = function () { d.remove(); }; document.body.append(d); d.showModal();
+  }
   function big(d, small) { return el("span", {"class": "hn-l l-" + (d || "x") + (small ? " is-s" : ""), text: d || "—"}); }
   function bar(o) {
     var W = 14, h = o.haba, w = [["E", W - h[1]], ["D", h[1] - h[0]], ["C", 2 * h[0]], ["B", h[1] - h[0]], ["A", W - h[1]]], p = Math.max(1, Math.min(99, 50 + 50 * o.sap / W));
@@ -205,7 +234,7 @@
     var as = asobi(), soto = (o.dan === "D" || o.dan === "E") && ashiAri(U.ashi);
     c.append(el("div", {"class": "hn-m"}, [big(as ? as.d : o.dan), el("div", null, [el("p", {"class": "hn-t"}, ["そのままの点 ", el("b", {text: f1(o.ten)}), "／" + f1(o.man) + "点　C の真ん中 " + f1(o.sen) + "点から ", el("b", {text: sgn(o.sa)}), "点"]), bar(o),
       o.tsugi !== null ? el("p", {"class": "hn-t"}, o.saikou && o.saikou > String.fromCharCode(o.dan.charCodeAt(0) - 1) ? ["この大学は二次の割合が大きく、共通テストが満点でも " + o.saikou + " までです。"] : [String.fromCharCode(o.dan.charCodeAt(0) - 1) + " まで、あと", el("b", {text: f1(Math.ceil(o.tsugi * 10 - 1e-6) / 10)}), "点（1000点満点の点で、約" + Math.max(1, sen100(o, o.tsugi)) + "点ぶん）"]) : null])]));
-    if (as) c.append(el("p", {"class": "hn-p"}, [el("b", {text: as.d + "判定"}), el("br"), as.t, el("br"), "（本当の判定は " + o.dan + " です）"]));
+    if (as) c.append(el("p", {"class": "hn-p"}, [el("b", {text: as.d + "判定"}), el("br"), as.t, el("br"), "（本当の判定は " + o.dan + " です）"]), el("p", {"class": "hn-toko"}, [el("button", {type: "button", "class": "secondary", text: "投稿用の画像を出す", onclick: function () { toko(U, o, as); }})]));
     c.append(el("p", {"class": "hn-p", text: iru}));
     if (soto) c.append(el("p", {"class": "hn-p", text: "第1段階選抜（足切り）：" + U.ashi + "。この判定には入れていません。"}));
     var hb = honbanLine(U, o, k); if (hb) c.append(hb);
