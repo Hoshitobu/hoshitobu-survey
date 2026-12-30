@@ -1,6 +1,7 @@
-// 「年度と科目を選ぶ」の部品（Home と過去問演習）。選ぶと、その場で4択（解く／点数を入れる／平均点・正答率／解説動画）が開く。
+// 「年度と科目を選ぶ」の部品（Home と過去問演習）。選ぶと、その場で4択（解く／点数を入れる／平均点・正答率／解説）が開く。
 // 科目のボタンは HTML に書いてある（JS がなくても、最新の年度は各年度・科目のページへのリンクとして使える）。年度ごとの数字は pick-data.js（window.PICK。build_pages.py が作る）。
 // 4択の行き先は、各年度・科目のページの4つのタブ（kyotsu/年/科目.html#solve など）。過去問演習のページでは、「解く」だけは3（始める）へ進む。
+// 「解説を見る」は、本試験の解説 PDF を新しいタブで開く（i.k）。自分の PDF が無くて、よその解説へのリンクがある科目（i.t）は、年度・科目のページの解説の欄へ。
 // 過去問演習のページへのお知らせ：選んだら document に "pk:change"（detail: {y, s, todo}）を送る。
 (function () {
   var P = window.PICK;
@@ -36,7 +37,7 @@
       if (head) { head.hidden = frame; head.innerHTML = frame ? "" : "<b>" + st.y + " " + i.nm + "</b>で、何をしますか。"; }
       var url = frame ? "" : root + "kyotsu/" + st.y + "/" + st.s + ".html";
       $$(".act", acts).forEach(function (a) {
-        var k = a.dataset.k, d = "", href = "", none = false;
+        var k = a.dataset.k, d = "", href = "", none = false, pdf = false;
         if (!frame) {
           if (k === "solve") {
             none = !i.ex; d = none ? "この年度・科目は、時間を計って解く形では出していません" : "制限時間 " + i.mi + "分・設問ごとに○×で採点";
@@ -46,13 +47,16 @@
           } else if (k === "mean") {
             d = (i.m !== null ? "全国の平均点 " + i.m.toFixed(2) + "点。" : "") + (st.y >= 2023 && i.it ? "大問ごと・設問ごとの数字も" : "平均点・標準偏差・問題と正解のPDF"); href = url + "#mean";
           } else {
-            none = !i.v; d = !i.v ? "この年度・科目の解説動画は、まだありません" : i.v[1] === "z" ? "全問解説（" + i.v[0] + "）・大問ごとのチャプターつき" : "大問ごとの解説動画"; href = url + "#video";
+            none = !i.k && !i.t; pdf = !!i.k;
+            d = i.k ? "本試験の全問の解説 PDF（" + (i.k[1] ? i.k[1] + "ページ・" : "") + "無料）" : i.t ? "東進の解説へのリンクがあります" : "この年度・科目の解説は、まだありません";
+            href = i.k ? "https://hoshitobu.github.io/kaisetsu-pdf/" + i.k[0] : url + "#video";
           }
         }
         $(".a-d", a).textContent = d || " ";
         a.classList.toggle("is-none", none);
         a.classList.toggle("is-on", !frame && st.todo === k);
         if (frame || none) { a.removeAttribute("href"); a.setAttribute("aria-disabled", "true"); } else { a.setAttribute("href", href); a.removeAttribute("aria-disabled"); }
+        if (pdf) { a.target = "_blank"; a.rel = "noopener"; } else { a.removeAttribute("target"); a.removeAttribute("rel"); }
       });
       document.dispatchEvent(new CustomEvent("pk:change", {detail: {y: st.y, s: st.s, todo: st.todo, info: frame ? null : info()}}));
     }
