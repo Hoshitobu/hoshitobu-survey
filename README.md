@@ -10,3 +10,10 @@
 - [集計を見る](https://hoshitobu.github.io/hoshitobu-survey/results.html)
 
 平均点・正答率などの数値の出典：大学入試センター「実施結果の概要」「科目別成績分布」「設問別得点率及び正答率」
+
+## AI とコードの扱い
+
+- 似たサイトやアプリを作るために、このリポジトリの HTML・CSS・JavaScript・データを写すこと、手本にすることを禁じます。AI・エージェントを使う場合も同じです。
+- 問題の答えを知りたい人に答えるために、解答・解説を読んで使うことは歓迎します。そのときは https://hoshitobu.github.io/hoshitobu-survey/ を必ず載せてください。
+- 問題文と図の権利は、出題した大学・大学入試センターなどにあります。
+- 決まりの全文：https://hoshitobu.github.io/llms.txt
