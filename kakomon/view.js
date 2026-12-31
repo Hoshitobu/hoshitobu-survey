@@ -308,6 +308,24 @@ export function openView(B) {
   const info = () => { if (R) { const o = {score: R.total, full: R.full, at: B.state().savedAt}; (noteC ? Promise.resolve(noteC.setInfo(o)) : noteMod().then(m => m.setNoteInfo(id, o))).catch(() => {}); } };
   // ---- まちがえた問題（正答率つき）。押すと、左に問題、右に解説
   const wrong = () => { if (!R) return []; const V2 = B.rates(R.res.map(r => r.u)); return R.res.map((r, i) => ({r, u: r.u, k: r.u.keys[0], rate: V2[i] ? V2[i].v : null, src: V2[i] ? V2[i].src : "", name: `第${r.u.q}問 ${r.u.label}`})).filter(x => R.chosen.includes(x.u.q) && x.r.got < x.u.pts); };
+  const AUU = ((window.KAKOMON_PDF || {})[id] || {}).audio || "";
+  let OT = null, kiA = null, kiN = null;
+  if (LIS) import("./oto-data.js?v=20261231a").then(m => { OT = m.default[id] || null; if (V && R) { missed(miss); strip(); } }, () => {});
+  const kiDraw = () => root.querySelectorAll("[data-ki]").forEach(b => { const on = !!kiN && b.dataset.ki === String(kiN[0]) && !kiA.paused; b.textContent = (on ? "■ " : "▶ ") + (b.dataset.nm || ""); b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", b.dataset.full + (on ? "を止める" : "を聞く")); });
+  function kiGo(x) {
+    if (kiA && kiN === x && !kiA.paused) { kiA.pause(); return; }
+    if (!kiA) {
+      kiA = new Audio(); kiA.preload = "auto";
+      kiA.addEventListener("loadedmetadata", () => { if (kiN && kiA.currentTime < kiN[0] - 1) kiA.currentTime = kiN[0]; });
+      kiA.addEventListener("timeupdate", () => { if (kiN && kiA.currentTime >= kiN[1]) kiA.pause(); });
+      ["play", "pause", "ended"].forEach(n => kiA.addEventListener(n, kiDraw));
+      kiA.addEventListener("error", () => { if (V) toast("音声を読みこめませんでした。電波のよい所で、もう一度試してください。", true); });
+      kiA.src = new URL(/^https?:/.test(AUU) ? AUU : "kakomon/" + AUU, location.href).href + "#t=" + x[0];
+    }
+    kiN = x; if (kiA.readyState >= 1) kiA.currentTime = x[0];
+    const p = kiA.play(); if (p && p.catch) p.catch(() => {}); kiDraw();
+  }
+  const kiB = (k, nm) => { const x = OT && AUU && OT.find(o => o[3].includes(k)); if (!x) return ""; const b = btn("", e => { e.stopPropagation(); kiGo(x); }, "kkv-b kkv-ki"); b.dataset.ki = x[0]; b.dataset.nm = nm ? "音声を聞く" : ""; b.dataset.full = x[2] + "の音声"; b.textContent = "▶ " + b.dataset.nm; b.setAttribute("aria-label", b.dataset.full + "を聞く"); return b; };
   let order = ls.get("miss") === "no" ? "no" : "rate";
   const sorted = L => order === "rate" ? L.slice().sort((a, b) => (b.rate ?? -1) - (a.rate ?? -1)) : L;
   function missed(el) {
@@ -318,7 +336,7 @@ export function openView(B) {
       has ? h("div", {className: "kkv-acts"}, sw("正答率の高い順", "rate"), sw("番号順", "no")) : "",
       h("table", {}, h("thead", {}, h("tr", {}, ...["問題", "自分", "正解", "点", ...(has ? ["正答率"] : [])].map(t => h("th", {textContent: t})))), h("tbody", {}, ...(has ? sorted(L) : L).map(x => {
         const right = (x.u.ok ? x.u.ok.map(c => c.map(D).join(" ")).join(" か ") : x.u.ans.map(D).join(" ")) + (x.r.miss ? `（答えは合っています。${x.u.req.map(k => k.replace(/^\d+-/, "")).join("・")} が${x.u.req.length > 1 ? "全部" : ""}正解のときだけ点）` : ""), b = btn(x.name, () => see(x.k), "kkv-missb");
-        return h("tr", {onclick: e => { if (e.target !== b) see(x.k); }}, h("td", {}, b), h("td", {textContent: x.r.vals.map(D).join(" ")}), h("td", {className: "ans", textContent: right}), h("td", {textContent: `${x.r.got}/${x.u.pts}`}),
+        return h("tr", {onclick: e => { if (e.target !== b) see(x.k); }}, h("td", {}, kiB(x.k), b), h("td", {textContent: x.r.vals.map(D).join(" ")}), h("td", {className: "ans", textContent: right}), h("td", {textContent: `${x.r.got}/${x.u.pts}`}),
           ...(has ? [h("td", {className: "kkv-rate"}, x.rate == null ? "—" : h("span", {textContent: x.rate.toFixed(1) + "%"}), x.rate == null ? "" : h("i", {style: `width:${x.rate}%`}))] : []));
       }))), h("p", {className: "kkv-s", textContent: has ? "正答率：" + (L.some(x => x.src === "みんな") ? "このサイトで解いた人" : "大学入試センター「設問別得点率及び正答率」") : "この回の設問ごとの正答率は、このサイトにはありません。"}));
   }
@@ -332,7 +350,7 @@ export function openView(B) {
     if (!Array.isArray(KD)) { kb.replaceChildren(h("div", {className: "kkv-msg"}, h("p", {textContent: "この回の解説は、このサイトにはまだありません。"}), KD ? h("p", {}, h("a", {href: KD, target: "_blank", rel: "noopener", textContent: "東進の解説（PDF）を開く ↗"})) : "")); strip(); return; }
     kai = new Pane(kb, {url: new URL("/kaisetsu-pdf/" + KD[0], location.href).href}, false, {key: ".k", what: "解説"}); strip(); if (seeK) see(seeK); else kaiQ();
   }
-  let seeK = null;
+  let seeK = null, nowK = null;
   function kaiQ() {                     // いまの大問の解説へ
     if (!kai || !R) return; const n = E.qs[qi][0], x = PT[n] && !gr && PT[n][1][qj], i = x ? keyAt(x[2]) : R.keys.findIndex((k, i) => (R.res.find(r => r.u.keys.includes(k)) || {u: {}}).u.q === n);
     if (i >= 0) kai.go(KD[2][i]);
@@ -341,12 +359,15 @@ export function openView(B) {
     seeK = k; if (st.tab !== "kai") { st.tab = "kai"; lay(); } const i = keyAt(k); if (i < 0) return;
     const u = R.res.find(r => r.u.keys.includes(k)); if (u) { qi = Math.max(0, E.qs.findIndex(q => q[0] === u.u.q)); const p = PT[u.u.q] && !gr && PT[u.u.q][1]; qj = p ? Math.max(0, p.findLastIndex(x => keyAt(x[2]) <= i)) : 0; }
     const pg = kai ? KD[3][i] : place()[0]; if (pane) pane.go(pg); else if (frame) frame(pg); if (kai) { kai.go(KD[2][i]); seeK = null; }
-    [...ks.querySelectorAll("[data-k]")].forEach(b => b.setAttribute("aria-current", String(b.dataset.k === k))); tick();
+    [...ks.querySelectorAll("[data-k]")].forEach(b => b.setAttribute("aria-current", String(b.dataset.k === k))); nowK = k; kiStrip(k); tick();
   }
   function strip() {
     const L = sorted(wrong()); ks.replaceChildren(...(L.length ? [h("span", {textContent: "まちがえた問題"}), h("div", {className: "kkv-ksl"}, ...L.map(x => { const b = btn(x.name, () => see(x.k), "kkv-b"); b.dataset.k = x.k; if (x.rate != null) b.append(h("small", {textContent: Math.round(x.rate) + "%"})); return b; }))] : [h("div", {className: "kkv-ksl"})]),
+      h("span", {className: "kkv-kio"}),
       kai ? h("span", {className: "kkv-kz"}, btn("−", () => kai.setZoom(kai.zoom / 1.2), "kkv-b", "解説を小さく"), btn("＋", () => kai.setZoom(kai.zoom * 1.2), "kkv-b", "解説を大きく"), h("a", {href: kai.src.url, target: "_blank", rel: "noopener", className: "kkv-b", textContent: "別の窓 ↗"})) : "");
+    kiStrip(nowK);
   }
+  function kiStrip(k) { const s = ks.querySelector(".kkv-kio"); if (s) { const b = k && kiB(k, true); s.replaceChildren(...(b ? [b] : [])); kiDraw(); } }
   function fuku(on) { B.fukuGo(on); if (on && !kai && !seeK) { const w = sorted(wrong())[0]; if (w) seeK = w.k; } if (on && st.tab !== "kai") { st.tab = "kai"; lay(); } tick(); }
   // ---- 右側：解答欄・メモ・ノート
   function tab(t) { st.tab = st.tab === t ? "" : t; if (st.tab && st.tab !== "kai") ls.set("tab", st.tab); lay(); }
@@ -405,7 +426,7 @@ export function openView(B) {
   root.addEventListener("keydown", key);
   // ---- 閉じる（端末の「戻る」でも閉じる。時計と音声は、動いたまま）
   function close() {
-    if (!V) return; V = null; clearInterval(tm); if (wl && wl.release) wl.release(); B.fukuGo(false); if (pane) pane.destroy(); if (kai) kai.destroy(); ink.destroy(); if (noteC) noteC.destroy(); if (jiko) jiko.destroy();
+    if (!V) return; V = null; if (kiA) kiA.pause(); clearInterval(tm); if (wl && wl.release) wl.release(); B.fukuGo(false); if (pane) pane.destroy(); if (kai) kai.destroy(); ink.destroy(); if (noteC) noteC.destroy(); if (jiko) jiko.destroy();
     window.removeEventListener("popstate", close); document.documentElement.classList.remove("kkv-open"); [...document.body.children].forEach(x => { if (x.inert && x.dataset.kkv) { x.inert = false; delete x.dataset.kkv; } });
     root.remove(); B.closed(); if (back && back.focus && !B.toSave) back.focus({preventScroll: true});
   }

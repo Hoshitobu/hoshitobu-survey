@@ -172,3 +172,4 @@ html.kkv-open, html.kkv-open body { overflow: hidden; }
 @media print { .kkv { display: none; } }
 /* ノートを出しているときは、解答欄が低いので、採点のボタンは流れの中に置く */
 .kkv-main[data-note="1"] .kkv-mark .js-acts { position: static; }
+.kkv .kkv-ki { flex: none; white-space: nowrap; } .kkv td .kkv-ki { min-width: 40px; margin-right: 8px; }

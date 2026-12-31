@@ -30,6 +30,12 @@
 .ot-list b { min-width: 4em; }
 .ot-list a { display: inline-flex; align-items: center; min-height: 48px; }
 .ot-list a[aria-current] { font-weight: 700; color: var(--ink); text-decoration: none; }
+.ot-qh { margin: 16px 0 4px; font-size: 16px; }
+.ot-qr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
+.ot-qr b { flex: 0 0 4.2em; }
+.ot-qr button { margin: 0; min-width: 48px; min-height: 44px; padding: 4px 10px; font-size: 16px; font-weight: 700; cursor: pointer; border-radius: var(--radius); background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.ot-qr button:hover { border-color: var(--accent); }
+.ot-qr button[aria-current="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
 </style>
 </head>
 <body>
@@ -57,6 +63,7 @@
   <audio id="otA" controls preload="metadata"></audio>
   <div class="ot-mv"><button type="button" data-mv="-10">10秒戻す</button><button type="button" data-mv="10">10秒進める</button></div>
   <p class="note" id="otN" role="status"></p>
+  <div id="otQ" hidden><h3 class="ot-qh">問いを選んで聞く</h3></div>
   <a class="ot-go" id="otView" href="kakomon.html" hidden>問題を見ながら聞く</a>
   <a class="ot-go" id="otGo" href="kakomon.html">この回を、時間を計って解く</a>
   <p class="note" id="otS"></p>
@@ -97,6 +104,17 @@
   A.addEventListener("playing", function () { $("otN").textContent = ""; });
   A.addEventListener("ended", function () { try { localStorage.removeItem(KEY); } catch (e) {} });
   A.addEventListener("error", function () { $("otN").textContent = "音声を読みこめませんでした。つながっているかを確かめて、ページを開き直してください。"; });
+  import("./kakomon/oto-data.js?v=20261231a").then(function (m) {
+    var D = m.default[id], box = $("otQ"), rows = {}; if (!D) return;
+    function now() { var t = A.currentTime + .3; [].forEach.call(box.querySelectorAll("button"), function (b) { var x = D[b.dataset.i]; b.setAttribute("aria-current", String(t >= x[0] && t < x[1] + 1)); }); }
+    D.forEach(function (x, i) {
+      var r = rows[x[2].split(" ")[0]]; if (!r) { r = rows[x[2].split(" ")[0]] = document.createElement("div"); r.className = "ot-qr"; r.innerHTML = "<b>" + x[2].split(" ")[0] + "</b>"; box.appendChild(r); }
+      var b = document.createElement("button"); b.type = "button"; b.dataset.i = i; b.textContent = x[2].split(" ")[1] || "聞く"; b.setAttribute("aria-label", x[2] + "から聞く");
+      b.addEventListener("click", function () { at = 0; if (A.readyState >= 1) A.currentTime = x[0]; else A.addEventListener("loadedmetadata", function () { A.currentTime = x[0]; }, {once: true}); var p = A.play(); if (p && p.catch) p.catch(function () {}); now(); });
+      r.appendChild(b);
+    });
+    A.addEventListener("timeupdate", now); A.addEventListener("seeked", now); box.hidden = false;
+  }).catch(function () {});
   A.src = /^https?:/.test(u) ? u : "kakomon/" + u;
   document.querySelector(".ot-mv").addEventListener("click", function (e) { var b = e.target.closest("[data-mv]"); if (b) A.currentTime = Math.max(0, Math.min((A.duration || 1750) - 1, A.currentTime + +b.dataset.mv)); });
 })();

@@ -23,7 +23,7 @@
  */
 (function () {
   "use strict";
-  const VIEWV = "20261231a";   // 解く画面の部品（view.js・view.css・jiko-core.js）の版
+  const VIEWV = "20261231c";   // 解く画面の部品（view.js・view.css・jiko-core.js）の版
   const SELF_SRC = (document.currentScript && document.currentScript.src) || "";   // 正解表 JSON の場所を、このファイルの場所から決める
   // 落とした理由の選択肢：科目ごとに変える（前は数学向けの4つだけだった）。自分で書いた理由は、科目のまとまりごとにこの端末に残す
   const WHY_SETS = {
