@@ -317,7 +317,7 @@ export function openView(B) {
     el.replaceChildren(h("h3", {textContent: "まちがえた問題"}), h("p", {className: "kkv-s", textContent: `${L.length}か所、${lost}点ぶんです。押すと、その問題と解説が並びます。` + (has && order === "rate" ? "ほかの人が取れている問題から並べています。" : "")}),
       has ? h("div", {className: "kkv-acts"}, sw("正答率の高い順", "rate"), sw("番号順", "no")) : "",
       h("table", {}, h("thead", {}, h("tr", {}, ...["問題", "自分", "正解", "点", ...(has ? ["正答率"] : [])].map(t => h("th", {textContent: t})))), h("tbody", {}, ...(has ? sorted(L) : L).map(x => {
-        const right = (x.u.ok ? x.u.ok.map(c => c.map(D).join(" ")).join(" か ") : x.u.ans.map(D).join(" ")), b = btn(x.name, () => see(x.k), "kkv-missb");
+        const right = (x.u.ok ? x.u.ok.map(c => c.map(D).join(" ")).join(" か ") : x.u.ans.map(D).join(" ")) + (x.r.miss ? `（答えは合っています。${x.u.req.map(k => k.replace(/^\d+-/, "")).join("・")} が${x.u.req.length > 1 ? "全部" : ""}正解のときだけ点）` : ""), b = btn(x.name, () => see(x.k), "kkv-missb");
         return h("tr", {onclick: e => { if (e.target !== b) see(x.k); }}, h("td", {}, b), h("td", {textContent: x.r.vals.map(D).join(" ")}), h("td", {className: "ans", textContent: right}), h("td", {textContent: `${x.r.got}/${x.u.pts}`}),
           ...(has ? [h("td", {className: "kkv-rate"}, x.rate == null ? "—" : h("span", {textContent: x.rate.toFixed(1) + "%"}), x.rate == null ? "" : h("i", {style: `width:${x.rate}%`}))] : []));
       }))), h("p", {className: "kkv-s", textContent: has ? "正答率：" + (L.some(x => x.src === "みんな") ? "このサイトで解いた人" : "大学入試センター「設問別得点率及び正答率」") : "この回の設問ごとの正答率は、このサイトにはありません。"}));

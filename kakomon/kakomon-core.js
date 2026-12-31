@@ -23,7 +23,7 @@
  */
 (function () {
   "use strict";
-  const VIEWV = "20261229f";   // 解く画面の部品（view.js・view.css・jiko-core.js）の版
+  const VIEWV = "20261231a";   // 解く画面の部品（view.js・view.css・jiko-core.js）の版
   const SELF_SRC = (document.currentScript && document.currentScript.src) || "";   // 正解表 JSON の場所を、このファイルの場所から決める
   // 落とした理由の選択肢：科目ごとに変える（前は数学向けの4つだけだった）。自分で書いた理由は、科目のまとまりごとにこの端末に残す
   const WHY_SETS = {
@@ -405,7 +405,7 @@
     const fresh = () => {
       // 旧課程の数学ⅡBは、数列とベクトルを選ぶ人が多いので、うしろの2問から始める（2026-12-29 利用者「ベクトルの入力できるスペースがありません」）
       const sel = E.part === "IIB" ? E.optional.slice(-E.pick) : E.optional.slice(0, E.pick), ks = [...E.required, ...sel.slice().sort((a, b) => a - b)];
-      return {sel, marks: {}, why: {}, luck: {}, pick: {}, memo: {}, part: {}, auto: {}, wbScore: {}, wbMax: {}, acc: {}, cur: null, since: null, started: false, savedAt: null,
+      return {pv: 1, sel, marks: {}, why: {}, luck: {}, pick: {}, memo: {}, part: {}, auto: {}, wbScore: {}, wbMax: {}, acc: {}, cur: null, since: null, started: false, savedAt: null,
               groups: fitGroups(readJSON(GROUPS_KEY(), null), ks), gGoals: {}, pgoals: readJSON(E.id + ".mygoals.p", {}) || {}, sacc: {}, sec: null, fuku: null,
               goals: Object.assign(Object.fromEntries(E.qs.map(x => [x[0], defaultGoal(x[0])])), (savedGoals() || {}).goals || {})};
     };
@@ -442,6 +442,13 @@
       return x && x.rate !== null && x.rate !== undefined ? {v: x.rate, src: "みんな", n: x.n} : null;
     }
     const usesSite = () => WB || SEC || !NATR || E.items.some(it => it[3] === null);
+    // 2026-12-31：分数のある欄で、記号の並びが「コ・ケ」のように入れかわっていたのを直した。それより前に保存したマークは前の並びなので、読みかえる
+    const PKNARABI = {"2022-IA":{10:[0,1,3,2,4]},"2022-tsuishi-math2bc":{34:[0,2,1]},"2023-IIB":{7:[0,2,1,3],21:[0,2,1],50:[0,2,1,3]},"2024-IIB":{18:[0,2,1],41:[1,0,3,2]}};
+    function pkNarabi(id, o, pick) {
+      const m = PKNARABI[id];
+      if (m && o.pv !== 1) Object.keys(m).forEach(i => { const p = pick[i]; if (Array.isArray(p)) pick[i] = m[i].map(j => p[j] || ""); });
+      return pick;
+    }
     function loadExam(id) {
       E = examById(id) || EXAMS[0];
       WB = E.kind === "workbook";
@@ -449,7 +456,7 @@
       NATR = !WB && !!E.dist && NAT();
       QMAX = Object.fromEntries(E.qs.map(x => [x[0], x[2]]));
       S = fresh();
-      try { const raw = store.get(E.id + ".session"); if (raw) S = Object.assign(fresh(), JSON.parse(raw)); } catch (e) {}
+      try { const raw = store.get(E.id + ".session"); if (raw) { const o = JSON.parse(raw); if (o.pick) pkNarabi(E.id, o, o.pick); S = Object.assign(fresh(), o, {pv: 1}); } } catch (e) {}
       S.sel = S.sel.filter(n => E.optional.includes(n));
       if (SEC) Object.entries(S.wbMax || {}).forEach(([n, mx]) => { if (n in QMAX && mx > 0) QMAX[n] = mx; });   // 配点を直していたら、それを使う
       S.luck = S.luck || {}; S.gGoals = S.gGoals || {};
@@ -1233,6 +1240,10 @@
       });
       return got;
     }
+    // 答えは合っているのに、ほかの欄がまちがっているので点が入らないとき（センターの正解表の注の決まり）
+    function reqMiss(u, vals) {
+      return !!u.req && (u.ok || [u.ans]).some(c => c.every((x, i) => x === vals[i])) && !u.req.every(pkKeyOk);
+    }
     // 1つの欄を、いまのマークから判定する。全部マークされていないときは、マークで付けた ○× だけ外す（手で付けたものは残す）
     function applyJudge(i) {
       const u = ANS.data.units[i], p = S.pick[i] || [];
@@ -1251,7 +1262,7 @@
       const grp = u.keys.map((k, j) => `<div class="kk-pk"><span class="kk-pklab">${esc(sym ? k.replace(/^\d+-/, "") : k)}</span><span class="kk-pkbtns">` +
         ch.map(c => `<button type="button" data-pk="${i}" data-j="${j}" data-c="${esc(c)}" aria-pressed="${p[j] === c}" aria-label="${esc(E.items[i][1])} ${esc(sym ? k.replace(/^\d+-/, "") : k)} は ${c === "-" ? "マイナス" : esc(c)}">${c === "-" ? "−" : esc(c)}</button>`).join("") +
         `</span></div>`).join("");
-      const part = S.marks[i] === "x" && S.part[i] ? `<span class="kk-pkstat">部分点 ${S.part[i]}点（${u.pts}点中）</span>` : "";
+      const part = S.marks[i] === "x" && S.part[i] ? `<span class="kk-pkstat">部分点 ${S.part[i]}点（${u.pts}点中）</span>` : S.auto[i] && S.marks[i] === "x" && reqMiss(u, p) ? `<span class="kk-pkstat">この答えは合っています。${esc(u.req.map(k => k.replace(/^\d+-/, "")).join("・"))} が${u.req.length > 1 ? "全部" : ""}正解のときだけ、点が入る問いです</span>` : "";
       return `<div class="kk-pick" role="group" aria-label="${esc(E.items[i][1])} のマーク">${grp}${part}</div>`;
     }
     function pickClick(b) {
@@ -1457,7 +1468,7 @@
     let VPDF = null;   // 解く画面に出す問題の PDF {url, host}
     let ANS_INDEX = null;
     const ansUrl = name => { try { return new URL("../jikosaiten/answers/" + name, SELF_SRC || location.href).href; } catch (e) { return null; } };
-    const fetchJson = u => u ? fetch(u).then(r => r.ok ? r.json() : Promise.reject(new Error("no"))) : Promise.reject(new Error("no"));
+    const fetchJson = u => u ? fetch(u, {cache: "no-cache"}).then(r => r.ok ? r.json() : Promise.reject(new Error("no"))) : Promise.reject(new Error("no"));
     function startAnswers(id) {
       if (id in ANS_CACHE) { ANS = {id, data: ANS_CACHE[id]}; return; }
       ANS = {id, loading: true, data: null};
@@ -2010,7 +2021,7 @@
                    top: NATR ? +rankOf(R.total).top.toFixed(2) : null,
                    ms: Math.round(totalMs()), sel: S.sel.slice().sort((a, b) => a - b),
                    per: R.per.map(r => ({q: r.q, got: r.got, max: r.max, name: r.name, ms: Math.round(r.ms), done: r.done, all: r.all})),
-                   marks, why, luck, pick, memo, complete: R.done === R.all};
+                   marks, why, luck, pick, pv: 1, memo, complete: R.done === R.all};
       if (Object.keys(part).length) rec.part = part;
       if (prevAt) rec.edited = nowIso;
       if (R.groups) rec.groups = R.groups;
@@ -2143,7 +2154,7 @@
       Object.entries(r.marks || {}).forEach(([i, m]) => { if ((m === "o" || m === "x") && E.items[i]) S.marks[i] = m; });
       Object.entries(r.why || {}).forEach(([i, w]) => { if (S.marks[i] === "x" && w) S.why[i] = w; });
       Object.entries(r.luck || {}).forEach(([i, v]) => { if (v && S.marks[i] === "o") S.luck[i] = 1; });
-      Object.entries(r.pick || {}).forEach(([i, p]) => { if (E.items[i] && Array.isArray(p) && p.some(x => typeof x === "string" && x)) S.pick[i] = p.map(x => typeof x === "string" ? x : ""); });
+      Object.entries(pkNarabi(E.id, r, Object.assign({}, r.pick))).forEach(([i, p]) => { if (E.items[i] && Array.isArray(p) && p.some(x => typeof x === "string" && x)) S.pick[i] = p.map(x => typeof x === "string" ? x : ""); });
       Object.entries(r.memo || {}).forEach(([i, t]) => { if (E.items[i] && typeof t === "string" && t.trim()) S.memo[i] = t.slice(0, MEMO_MAX); });
       Object.entries(r.part || {}).forEach(([i, v]) => { if (S.marks[i] === "x" && +v > 0) S.part[i] = +v; });
       (r.per || []).forEach(p => {

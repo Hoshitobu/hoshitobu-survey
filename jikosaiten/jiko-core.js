@@ -437,9 +437,10 @@
             if (cands.some(function (c) { return c.every(function (x, i) { return x === vals[i]; }); })) got = u.pts;
             else (u.partial || []).forEach(function (p) { if (vals.length === 1 && p.v.indexOf(vals[0]) >= 0) got = Math.max(got, p.p); });
           }
-          if (got && u.req && !u.req.every(keyOk)) got = 0;
+          var miss = !!(got && u.req && !u.req.every(keyOk));   // 答えは合っているが、ほかの欄がまちがっているので点が入らない
+          if (miss) got = 0;
           (u.alt || []).forEach(function (a) { if (Object.keys(a["if"]).every(function (k) { return REC.a[k] === a["if"][k]; })) got = Math.max(got, a.p); });
-          return {u: u, vals: vals, got: got, answered: vals.some(Boolean)};
+          return {u: u, vals: vals, got: got, miss: miss && !got, answered: vals.some(Boolean)};
         });
         var per = J.qs.map(function (x) {
           var rs = res.filter(function (r) { return r.u.q === x.q; });
@@ -496,11 +497,11 @@
             var u = r.u, mk = r.got === u.pts ? '<span class="js-mk o">○</span>' : r.got ? '<span class="js-mk p">△</span>' : '<span class="js-mk x">×</span>';
             var right = u.ok ? u.ok.map(function (c) { return c.map(disp).join(" "); }).join(" か ") : u.ans.map(disp).join(" ") + (u.mode === "set" ? "（順不同）" : "");
             if (u.partial) right += u.partial.map(function (p) { return "（" + p.v.join("・") + " なら " + p.p + "点）"; }).join("");
-            if (u.req) right += "（" + u.req.map(function (k) { return k.replace(/^\d+-/, ""); }).join("・") + " が正解のときだけ）";
+            if (u.req) right += "（" + u.req.map(function (k) { return k.replace(/^\d+-/, ""); }).join("・") + (u.req.length > 1 ? " が全部" : " が") + "正解のときだけ点が入る）";
             if (u.alt) right += u.alt.map(function (a) { return "（" + Object.keys(a["if"]).map(function (k) { return k.replace(/^\d+-/, "") + "が" + disp(a["if"][k]); }).join("・") + " なら " + a.p + "点）"; }).join("");
             var off = R.chosen.indexOf(u.q) < 0;
             return '<tr class="' + (off ? "is-off" : "") + '"><td>' + (J.input === "kana" ? "第" + u.q + "問 " : "") + esc(u.label) + "</td><td>" + r.vals.map(disp).join(" ") + '</td><td class="ans">' + esc(right) + "</td><td>" +
-              mk + " " + r.got + "/" + u.pts + "</td>" + (hasRate ? "<td>" + (u.rate == null ? "—" : u.rate.toFixed(1) + "%") + "</td>" : "") + "</tr>";
+              mk + " " + r.got + "/" + u.pts + (r.miss ? '<br><small>答えは合っています</small>' : "") + "</td>" + (hasRate ? "<td>" + (u.rate == null ? "—" : u.rate.toFixed(1) + "%") + "</td>" : "") + "</tr>";
           }).join("") + "</tbody></table></div></details>";
         h += '<p class="js-src">正解：大学入試センター公表' + (past ? "。全国の正答率・平均点：大学入試センター「設問別得点率及び正答率」" : "") + "</p>";
         if (wantSend) h += '<div class="js-acts"><button type="button" class="primary" data-r="send">みんなの集計に送る</button><button type="button" class="secondary" data-r="cmp">このサイトの集計と比べる</button></div>' +

@@ -147,9 +147,11 @@
       if (!Array.isArray(arr)) return;
       arr.forEach(function (r) {
         if (!r || r.kind !== "practice" || typeof r.score !== "number" || !isFinite(r.score) || !r.subject || !r.book) return;
-        var ts = Date.parse(r.at);
+        // 「解いた日」を入れて送った分は、送った日でなく、その日に置く（時刻は分からないので昼の12時）
+        var sent = Date.parse(r.at), day = /^\d{4}-\d{2}-\d{2}$/.test(r.solved || "") ? Date.parse(r.solved + "T12:00:00") : NaN;
+        var ts = isFinite(day) ? day : sent;
         if (!isFinite(ts)) return;
-        out.push({src: "sent", at: r.at, ts: ts, subject: r.subject, book: r.book, round: r.round == null ? null : r.round, score: r.score, max: maxFor(r.book, r.subject)});
+        out.push({src: "sent", at: isFinite(day) ? new Date(day).toISOString() : r.at, ts: ts, was: sent, subject: r.subject, book: r.book, round: r.round == null ? null : r.round, score: r.score, max: maxFor(r.book, r.subject)});
       });
     });
     // 二重に数えない：同じ「科目×問題集（試験）×回×日」は1件に。過去問演習の記録を先に残し、同じ側ならあとの時刻を残す
@@ -158,7 +160,7 @@
       var key = [r.subject, r.book, r.round == null ? "" : r.round, dayOf(r.ts)].join("|"), o = best[key];
       if (!o) { best[key] = r; return; }
       merged++;
-      var rank = function (x) { return (x.src === "kakomon" ? 1e15 : 0) + x.ts; };
+      var rank = function (x) { return (x.src === "kakomon" ? 1e15 : 0) + (x.was || x.ts); };
       if (rank(r) > rank(o)) best[key] = r;
     });
     var list = Object.keys(best).map(function (k) { return best[k]; });
