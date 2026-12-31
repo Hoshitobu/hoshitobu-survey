@@ -539,6 +539,7 @@
       el.append(nickBox());
       el.append(h("p", {class: "sg-note", text: "大問ごとの点数も入れられます。まだ送っていないマスを押すと、下に「大問ごとに入れる」が出ます（出ない試験もあります）。"}));
       el.append(h("p", {class: "sg-note", text: "まちがえて送った点数は、マスを押すと取り消せます。"}));
+      if (!embedded) el.append(h("p", {class: "sg-note"}, h("button", {type: "button", class: "sg-itibtn", on: {click: openSheet}}, "入れた点を1枚の表で見る（合計・PDF）")));
       ui.scroll = h("div", {class: "sg-scroll", tabindex: "-1"});
       el.append(ui.scroll);
       ui.sec = h("div", {class: "sg-sec", hidden: true});
@@ -766,6 +767,45 @@
         var si = inputOf(S.secKey);
         if (!si || si.readOnly) closeSec();
       }
+    }
+
+    // ---- 1枚の表（2026-12-31 利用者の要望）。いま選んでいる科目と試験のうち、点が入っている行だけを、スマホの幅に収まる小さい字で並べる。印刷から PDF にもできる
+    function openSheet() {
+      var subs = subjectList(), mine = mineMap(), body = h("tbody"), rowsN = 0, back = document.activeElement;
+      rowList().forEach(function (row) {
+        var tr = h("tr", null, h("th", {scope: "row", text: row.label})), sum = 0, mx = 0, all = 0, got = 0;
+        subs.forEach(function (col) {
+          var s = resolveSub(col, row.book, row.round), v = "", k;
+          if (s) {
+            k = cellKey(row, s); all += maxOf(s, row.book);
+            v = mine[mineKey(s.name, row.book.name, row.round)];
+            if (v === undefined) v = S.drafts[k];
+            if (v === undefined || v === "") { var au = S.noAuto[k] ? null : practiceScore(row, s, maxOf(s, row.book)); v = au ? au.total : ""; }
+            if (v !== "" && isFinite(v)) { got++; sum += +v; mx += maxOf(s, row.book); } else v = "";
+          }
+          tr.append(h("td", {class: s ? "" : "na", text: String(v)}));
+        });
+        if (!got) return;
+        rowsN++;
+        tr.append(h("td", {class: "tot"}, h("b", {text: String(sum)}), h("small", {text: "/" + mx}), mx < all ? h("i", {text: "途中"}) : null));
+        body.append(tr);
+      });
+      var d = new Date(), box = h("div", {class: "sg-sheet", role: "dialog", "aria-modal": "true", "aria-label": "入れた点の一覧"});
+      function close() { box.remove(); document.documentElement.classList.remove("sg-sheeton"); document.removeEventListener("keydown", esc); if (back && back.focus) back.focus(); }
+      function esc(ev) { if (ev.key === "Escape") close(); }
+      var x = h("button", {type: "button", on: {click: close}}, "閉じる");
+      box.append(h("div", {class: "sg-sh-bar"}, x, rowsN ? h("button", {type: "button", class: "is-go", on: {click: function () { window.print(); }}}, "印刷・PDF にする") : null),
+        h("h2", {text: "点数の一覧　" + (S.table ? S.table.label : "")}),
+        h("p", {text: d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日"}));
+      if (rowsN) {
+        var hd = h("tr", null, h("th"));
+        subs.forEach(function (s) { hd.append(h("th", {scope: "col", text: shortOf(s)})); });
+        hd.append(h("th", {scope: "col", class: "tot", text: "合計"}));
+        box.append(h("table", null, h("thead", null, hd), body),
+          h("p", {text: "合計の「/」のあとは、点を入れた科目の満点です。「途中」は、まだ点を入れていない科目がある行です。"}),
+          h("p", {class: "sg-sh-how", text: "PDF にするには、「印刷・PDF にする」を押し、プリンターの欄で「PDF に保存」を選びます。iPhone・iPad は、印刷の画面で共有の印を押し、「ファイルに保存」を選びます。"}));
+      } else box.append(h("p", {text: "まだ点が入っていません。表のマスに点を入れると、ここに並びます。"}));
+      document.body.append(box); document.documentElement.classList.add("sg-sheeton"); document.addEventListener("keydown", esc); x.focus();
     }
 
     // ---- 大問ごとの点数。配点の決まりは quick-entry.js の sectionTpl と同じ

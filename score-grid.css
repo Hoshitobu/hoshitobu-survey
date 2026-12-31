@@ -263,3 +263,46 @@
 .sg .sg-pw-3y td.is-none { font-weight: 400; color: var(--sg-faint); }
 .sg .sg-pw-3y small { display: block; font-size: 12px; font-weight: 400; color: var(--sg-faint); }
 .sg .sg-pw-3y tfoot th, .sg .sg-pw-3y tfoot td { border-top: 2px solid var(--sg-line); border-bottom: 0; font-weight: 700; }
+
+/* 点数を入れるページ：左のあいている所まで表を広げ、横に動かさなくても合計まで見えるようにする（2026-12-31） */
+@media (min-width: 761px) {
+  .qk-grid .sg .sg-scroll { margin-left: calc(-1 * (var(--label, 0px) + var(--gap, 0px))); max-width: none; }
+  .qk-grid .sg .sg-table:not(.sg-rt) { width: 100%; }
+  .qk-grid .sg .sg-table .sg-rh { padding-right: 8px; }
+  .qk-grid .sg .sg-cell { width: auto; min-width: 44px; max-width: 72px; }
+}
+.sg .sg-itibtn { min-height: 44px; padding: 8px 16px; font: inherit; font-size: 16px; font-weight: 700; color: var(--sg-accent-ink); background: var(--sg-accent-soft); border: 1px solid var(--sg-line-strong); border-radius: 6px; cursor: pointer; }
+.sg .sg-itibtn:hover { border-color: var(--sg-accent); }
+
+/* 1枚の表 */
+.sg-sheeton { overflow: hidden; }
+.sg-sheet { position: fixed; inset: 0; z-index: 90; overflow: auto; padding: max(12px, env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom)); background: #fff; color: #16181d; font-size: 14px; line-height: 1.7; }
+.sg-sheet *, .sg-sheet { box-sizing: border-box; }
+.sg-sheet > * { max-width: 960px; margin-left: auto; margin-right: auto; }
+.sg-sheet h2 { margin-top: 12px; margin-bottom: 0; padding: 0; border: 0; font-size: 20px; line-height: 1.5; color: inherit; }
+.sg-sheet p { margin-top: 4px; margin-bottom: 8px; font-size: 13px; color: #4a4f5a; }
+.sg-sh-bar { display: flex; gap: 10px; justify-content: space-between; }
+.sg-sh-bar button { min-height: 44px; margin: 0; padding: 8px 18px; font: inherit; font-size: 16px; font-weight: 700; color: #16181d; background: #fff; border: 1px solid #b9bec9; border-radius: 6px; cursor: pointer; }
+.sg-sh-bar .is-go { color: #fff; background: #4251de; border-color: #4251de; }
+.sg-sheet table { width: 100%; border-collapse: collapse; table-layout: auto; font-variant-numeric: tabular-nums; font-size: 15px; }
+.sg-sheet th, .sg-sheet td { padding: 7px 2px; border: 1px solid #ccd0d9; text-align: center; background: none; color: inherit; white-space: nowrap; }
+.sg-sheet thead th { font-size: 13px; background: #f1f3f8; }
+.sg-sheet tbody th { text-align: left; padding-left: 5px; font-size: 13px; }
+.sg-sheet .na { background: #f1f3f8; }
+.sg-sheet .tot b { font-size: 16px; } .sg-sheet .tot small { font-size: 11px; color: #4a4f5a; } .sg-sheet .tot i { display: block; font-style: normal; font-size: 10px; line-height: 1.2; color: #4a4f5a; }
+@media (max-width: 560px) {
+  .sg-sheet { padding-left: 6px; padding-right: 6px; }
+  .sg-sheet table { font-size: 12.5px; letter-spacing: -.02em; }
+  .sg-sheet thead th, .sg-sheet tbody th { font-size: 10px; white-space: normal; line-height: 1.3; }
+  .sg-sheet th, .sg-sheet td { padding: 6px 1px; }
+  .sg-sheet .tot b { display: block; font-size: 13px; line-height: 1.3; } .sg-sheet .tot small { font-size: 10px; }
+}
+@media print {
+  .sg-sheeton, .sg-sheeton body { overflow: visible; background: #fff; }
+  .sg-sheeton body > :not(.sg-sheet) { display: none !important; }
+  .sg-sheet { position: static; padding: 0; overflow: visible; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sg-sh-bar, .sg-sh-how { display: none !important; }
+  .sg-sheet tr { break-inside: avoid; }
+}
+.sg-sheet th, .sg-sheet td { vertical-align: middle; }
+.sg-sheet tbody tr:last-child > th, .sg-sheet tbody tr:last-child > td { border-bottom: 1px solid #ccd0d9; }
