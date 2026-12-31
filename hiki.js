@@ -1,3 +1,5 @@
+// 記録の引き継ぎの入口（2026-12-29 本人「人のデータを使うところのページには、記録の引継ぎを上の方に置いておくべき」）
+// 題のすぐ下に <script src="hiki.js"></script> と書くと、その場所に1行が出る。文を変えるときは data-text。別の機種とつないだ機種では、つながっていることを出す
 (function () {
   var me = document.currentScript, on = false; if (!me) return;
   try { on = !!localStorage.getItem("hoshitobu-sync:key"); } catch (e) { /* 読めない機種 */ }

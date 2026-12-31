@@ -1,3 +1,4 @@
+/* 解く画面（view.js・note.js）。すべて .kkv の中だけに効かせる */
 html.kkv-open, html.kkv-open body { overflow: hidden; }
 .kkv { position: fixed; inset: 0; z-index: 900; display: flex; flex-direction: column; background: var(--bg, #fff); color: var(--ink, #15171c); font: 400 15px/1.6 var(--sans, "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", sans-serif); font-variant-numeric: tabular-nums; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); overscroll-behavior: none; }
 .kkv *, .kkv *::before, .kkv *::after { box-sizing: border-box; }
@@ -49,6 +50,7 @@ html.kkv-open, html.kkv-open body { overflow: hidden; }
 .kkv-goals { display: grid; gap: 8px; margin: 0 0 14px; } .kkv-goals label { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; } .kkv-goals span { min-width: 4.5em; } .kkv-goals input { width: 5em; margin: 0; padding: 7px 8px; font-size: 16px; text-align: right; } .kkv-goals small { font-weight: 400; color: var(--sub, #555a65); }
 .kkv-gn { font-size: 13px; color: var(--sub, #555a65); } .kkv-goals + .kkv-acts { margin-bottom: 10px; }
 
+/* 表紙：「開始」まで問題を隠す */
 .kkv-cover { position: absolute; inset: 0; z-index: 3; display: none; flex-direction: column; background: var(--bar-track, #eceef2); transform-origin: 0 50%; }
 .kkv-cover[data-on="1"], .kkv-cover[data-on="2"], .kkv-cover.is-open:not(:empty) { display: flex; }
 .kkv-cover.is-open { animation: kkv-mekuru .65s ease-in both; pointer-events: none; } .kkv-p { perspective: 2200px; overflow: hidden; }
@@ -67,6 +69,7 @@ html.kkv-open, html.kkv-open body { overflow: hidden; }
 @media (max-width: 1000px) { .kkv .kkv-lap { gap: 6px; padding-left: 10px; padding-right: 4px; } .kkv-lap small, .kkv-lapn i { display: none; } .kkv-lapt { font-size: 20px; } .kkv-lapbar { left: 10px; right: 4px; } }
 @media (max-width: 560px) { .kkv .kkv-lap { border-left: 0; padding-left: 2px; } .kkv-lapbar { left: 2px; } .kkv-lapn i { display: inline; } .kkv-seal { font-size: 12px; padding: 3px 8px; margin-bottom: 18px; white-space: nowrap; } .kkv-paper { padding: 20px 18px; } .kkv-ttl { margin-bottom: 18px; } .kkv-covs { display: none; } .kkv-covbar { padding: 8px 12px; } .kkv .kkv-covbar .kkv-run { min-height: 44px; } }
 
+/* 並べ方：左に問題、右に（ノート／解答欄） */
 .kkv-main { --p: 68%; --n: 66%; --pk: 50%; --nk: 36%; flex: 1 1 0; min-height: 0; display: flex; }
 .kkv-main[data-note="1"] { --p: 50%; }
 .kkv-p { flex: 0 0 var(--p); min-width: 0; min-height: 0; position: relative; background: var(--bar-track, #eceef2); display: flex; flex-direction: column; }
@@ -88,6 +91,7 @@ html.kkv-open, html.kkv-open body { overflow: hidden; }
 .kkv-scroll.is-two { display: grid; grid-template-columns: max-content max-content; justify-content: safe center; align-content: start; }
 .kkv-scroll.is-two .kkv-page { margin: 0 0 6px; }
 .kkv-page canvas { display: block; width: 100%; height: 100%; }
+/* 問題用紙への書き込み（kakikomi.js）。線の下の文字が読めるように、かけ合わせで重ねる */
 .kkv-page { position: relative; isolation: isolate; } .kkv-page .kkv-ink { position: absolute; inset: 0; mix-blend-mode: multiply; pointer-events: none; }
 .kkv-scroll.is-kaki { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .kkv-scroll.is-kaki .kkv-page:not(.is-cov) { cursor: crosshair; }
 .kkv-kaki { display: contents; } .kkv-pbar { flex: none; } .kkv-pbar.is-off { display: none; } .kkv-pz { display: flex; gap: 5px; margin-left: auto; }
@@ -100,6 +104,7 @@ html.kkv-open, html.kkv-open body { overflow: hidden; }
 .kkv-put { max-width: 34em; margin: 0 auto; background: var(--bg, #fff); min-height: 100%; }
 .kkv-put p { margin: 0 0 12px; } .kkv-put b { font-size: 18px; } .kkv-put ol { margin: 0 0 14px; padding-left: 1.5em; } .kkv-put li { margin-bottom: 14px; } .kkv-put .kkv-b { margin-top: 8px; } .kkv-put .kkv-s { font-size: 14px; color: var(--sub, #555a65); }
 
+/* 解答欄・メモ */
 .kkv-mark .js-status, .kkv-mark .js-padopt, .kkv-mark .js-in > .js-h { display: none; }
 .kkv-mark .js-row { padding: 2px 0; } .kkv-mark .js-q { margin-bottom: 14px; }
 .kkv-mark .js-acts { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); background: var(--bg, #fff); padding: 8px 0 12px; margin-top: 8px; z-index: 2; }
@@ -145,10 +150,12 @@ html.kkv-open, html.kkv-open body { overflow: hidden; }
 .kkn-no { position: absolute; right: 8px; bottom: 4px; font-size: 12px; color: #6b7180; pointer-events: none; }
 .kkv .kkn-more { display: block; width: 100%; min-height: 44px; border: 1px dashed var(--faint, #868b96); border-radius: 4px; background: transparent; color: var(--ink, #15171c); font-size: 15px; }
 
+/* iPhone の案内 */
 .kkv-guide { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 16px; background: rgba(10, 12, 20, .55); }
 .kkv-guide > div { width: 100%; max-width: 26em; max-height: 100%; overflow: auto; padding: 20px; background: var(--bg, #fff); border: 1px solid var(--line-strong, #cfd3da); border-radius: 6px; }
 .kkv-guide h2 { font-size: 18px; margin: 0 0 8px; } .kkv-guide p { margin: 0 0 10px; } .kkv-guide ol { margin: 0 0 14px; padding-left: 1.4em; } .kkv-guide li { margin-bottom: 10px; } .kkv-guide li .kkv-b { margin-top: 6px; }
 
+/* 縦長の画面：上に問題、下に（ノート｜解答欄） */
 @media (max-width: 899px) and (orientation: portrait), (max-width: 699px) {
   .kkv-main { flex-direction: column; --p: 54%; } .kkv-main[data-note="1"] { --p: 50%; }
   .kkv-r { flex-direction: row; } .kkv-main[data-note="1"] { --n: 60%; }
@@ -163,4 +170,5 @@ html.kkv-open, html.kkv-open body { overflow: hidden; }
 }
 @media (max-height: 480px) { .kkv-top { padding: 3px 8px; } .kkv-qs { padding: 1px 8px; } .kkv-hint { display: none; } }
 @media print { .kkv { display: none; } }
+/* ノートを出しているときは、解答欄が低いので、採点のボタンは流れの中に置く */
 .kkv-main[data-note="1"] .kkv-mark .js-acts { position: static; }

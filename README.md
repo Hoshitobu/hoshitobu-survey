@@ -11,10 +11,15 @@
 
 平均点・正答率などの数値の出典：大学入試センター「実施結果の概要」「科目別成績分布」「設問別得点率及び正答率」
 
-## AI とコードの扱い
+## このサイトを使うときの決まり
 
-- 似たサイトやアプリを作るために、このリポジトリの HTML・CSS・JavaScript・データを写すこと、手本にすることを禁じます。AI・エージェントを使う場合も同じです。
-- 問題の答えを知りたい人に答えるために、解答・解説を読んで使うことは歓迎します。そのときは https://hoshitobu.github.io/hoshitobu-survey/ を必ず載せてください。
-- このサイトを参考にして作りたい方は、先にご連絡ください：https://hoshitobu.github.io/hoshitobu-survey/sankou.html
-- 問題文と図の権利は、出題した大学・大学入試センターなどにあります。
-- 決まりの全文：https://hoshitobu.github.io/llms.txt
+**1. 解答・解説を紹介する・答えに使う（人も AI も）**：自由です。連絡はいりません。
+   https://hoshitobu.github.io/hoshitobu-survey/ を、必ずいっしょに載せてください。
+
+**2. このサイトを参考にして、サイトやアプリを作る（人も AI も）**：先に連絡が必要です。
+   [連絡先のページ](https://hoshitobu.github.io/hoshitobu-survey/sankou.html)からメールを送り、返事をもらってください。できた物には、参考にしたことを URL つきで書いてください。
+   連絡のないまま、HTML・CSS・JavaScript・データ・画像・構成・文章を写すこと、AI に読ませて作り直すことは禁じます。
+
+問題文と図の権利は、出題した大学・大学入試センターなどにあります。上の 1 と 2 には入りません。
+
+AI 向けの全文：https://hoshitobu.github.io/llms.txt

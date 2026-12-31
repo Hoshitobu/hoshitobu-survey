@@ -1,7 +1,10 @@
+// 解説に質問する（kiku.html）。中継役の住所は kiku/config.js の KIKU_API。空のときは「準備中」を出す。
+// 質問と答えは localStorage「kiku:log」に残す。サーバーに残るのは、「残してよい」を選んだときの質問の文（問題文を除く）と1行の要約だけ。
 (function () {
   "use strict";
   var TODAI = !!window.KIKU_TODAI, API = window.KIKU_API || "", V = window.KIKU_V || "";
   var PDF = "https://hoshitobu.github.io/kaisetsu-pdf/niji/todai_math_2026-2021.pdf";
+  // 質問の形。空らん（r）を埋めると、そのまま具体的な質問になる。{D} は選んだ段、{0}{1} は空らん
   var KATA = {
     omoi: {b: "この手を思いつかない", q: "{0}まではできました。そこから{D}に進むには、どこを見て、何に気づけばよいですか。", r: [["自分でできた所", "例：微分して f'(θ) を出す所"]]},
     shiki: {b: "式の変わり方が分からない", q: "{D}で、「{0}」が「{1}」になる理由が分かりません。間の計算を書いてください。", r: [["変わる前の式", "例：sin(cos x − x)"], ["変わった後の式", "例：cos x sin(cos x) − sin x cos(cos x)"]]},
@@ -12,28 +15,35 @@
     hajime: {b: "最初の1手が出ない", q: "まだ手が出ません。求める物（示す物）は「{0}」です。手が出ないのは、「{1}」からです。最初の1手をどう決めればよいですか。", r: [["求める物（示す物）", "例：積分の値が 7π/8 + 4M 以下であること"], ["手が出ない理由", "例：sin の中に cos x と x が両方あって、積分できない", 250, 0, 5]]},
     imi: {b: "問題文の意味が分からない", q: "問題文の「{0}」の意味が分かりません。自分は「{1}」という意味だと思いました。合っていますか。", r: [["分からない所", "例：P が動くときの R の軌跡"], ["自分が思った意味", "例：R が通る線を全部かく"]]},
     tsuzuki: {b: "さっきの答えが分からない", q: "さっきの答えの「{0}」が分かりません。その1つ手前から説明してください。", r: [["答えの中で分からない所", "その文や式を写す"]]},
+    // 自分の問題：まず「いま、どうなっているか」を選び、できない理由を自分の言葉にする。空らんの5つ目は、書いてほしい字数の下限
     imiF: {b: "問題文の意味が分からない", c: "言葉、記号、条件の読み方", q: "【問題】\n{0}\n【分からない言葉や式】\n{1}\n【自分はこう読んだ】\n{2}", r: [["問題文か式", "例：x>0, y>0, x+2y=4 のとき、1/x + 1/y の最小値を求めよ。", 500, 1], ["分からない言葉や式", "例：「x の値によらず成り立つ」", 200], ["自分はこう読んだ", "例：どれか1つの x で成り立てばよい、と読んだ", 200, 0, 4]]},
     teF: {b: "最初の1手が出ない", c: "聞かれていることは分かるが、何から始めればよいか決まらない", q: "【問題】\n{0}\n【求める物】\n{1}\n【手が出ない理由】\n{2}", r: [["問題文か式", "例：x>0, y>0, x+2y=4 のとき、1/x + 1/y の最小値を求めよ。", 500, 1], ["求める物", "例：1/x + 1/y の最小値", 200], ["手が出ない理由", "例：x も y も動くから、どちらから見ればよいか決まらない", 250, 0, 5]]},
     kaiF: {b: "解説を読んでも分からない", c: "参考書や模試の解説の、この行が分からない", q: "【問題】\n{0}\n【解説の分からない行】\n{1}\n【どこまでは分かるか】\n{2}", r: [["問題文か式", "例：x>0, y>0, x+2y=4 のとき、1/x + 1/y の最小値を求めよ。", 500, 1], ["解説の分からない行", "例：「両辺に (x+2y)/4 をかけて」。解説の写真を付けたら「写真の3行目」でもよい", 300, 0, 4], ["どこまでは分かるか", "例：かけても等しいのは分かる。なぜ、かけようと思うのかが分からない", 250, 0, 5]]},
     komaF: {b: "途中で困った", c: "やってみたが、その先へ進めない", q: "【問題】\n{0}\n【自分でやった所】\n{1}\n【困ったこと】\n{2}", r: [["問題文か式", "例：x>0, y>0, x+2y=4 のとき、1/x + 1/y の最小値を求めよ。", 500, 1], ["自分でやった所", "例：相加・相乗平均を2回使った。ノートの写真を付けたら「写真の3行目まで」でもよい", 400, 0, 5], ["困ったこと", "例：等号が成り立つ x, y が、2つの式で合わなくなった", 200, 0, 4]]},
     awaF: {b: "答えが合わない・自信がない", c: "最後まで解いたので、どこがあやしいかを見てほしい", q: "【問題】\n{0}\n【自分の答えと、そこまでの式】\n{1}\n【あやしいと思う所】\n{2}", r: [["問題文か式", "例：x>0, y>0, x+2y=4 のとき、1/x + 1/y の最小値を求めよ。", 500, 1], ["自分の答えと、そこまでの式", "例：最小値は √2。1/x+1/y ≥ 2/√(xy) に、xy ≤ 2 を入れた", 400, 0, 5], ["あやしいと思う所", "例：2つの不等式を続けて使った所", 200, 0, 4]]},
     kotobaF: {b: "言葉や公式の意味を確かめたい", c: "自分の思っている意味で合っているか", q: "「{0}」の意味を確かめたいです。自分は「{1}」だと思っています。合っていますか。", r: [["確かめたい言葉や公式", "例：必要条件", 120], ["自分はこう思っている", "例：それがあれば必ず成り立つ条件", 200, 0, 4]]},
+    // 英語だけ。soeF＝英文添削、soe2＝直した英文をもう一度見てもらう。6つ目が 1 の欄は、空のままでよい
     soeF: {b: "英文を添削してほしい", c: "直す所と理由、点の目安（やさしめ・厳しめ）", q: "【お題】\n{0}\n【自分の英文】\n{1}\n【気になる所】\n{2}", r: [["お題と条件", "例：高校生はアルバイトをすべきか。60〜80語", 400, 0, 0, 1], ["自分の英文", "例：I think high school students should have a part-time job because ...", 3000, 1, 10], ["気になる所", "例：because を2回使ってよいか", 200, 0, 0, 1]]},
     soe2: {b: "", q: "{0}", r: [["直した英文か、聞きたいこと", "例：I agree with this idea for two reasons. First, ...", 3000]]},
     tangoF: {b: "英単語の意味やニュアンスを知りたい", c: "似た語との違い、文の中での感じ", q: "【単語】\n{0}\n【出てきた文】\n{1}\n【知りたいこと】\n{2}", r: [["単語や熟語", "例：assume", 80], ["出てきた文", "例：We tend to assume that others think the way we do.", 400, 0, 0, 1], ["知りたいこと", "例：「思う」と訳したが、think とどう違うのか", 200, 0, 4]]},
     bunF: {b: "この英文の意味が分からない", c: "1〜2文ずつ、文の形から見ていく", q: "【英文】\n{0}\n【分からない所】\n{1}", r: [["英文", "例：What matters is not what you say but how you say it.", 500, 1, 5], ["分からない所", "例：What matters が、なぜ主語になるのか", 250, 0, 4]]},
     yakuF: {b: "自分の訳が合っているか確かめたい", c: "ずれている所と、その理由を知りたい", q: "【英文】\n{0}\n【自分の訳】\n{1}\n【自信のない所】\n{2}", r: [["英文", "例：What matters is not what you say but how you say it.", 500, 1, 5], ["自分の訳", "例：大切なのは、何を言うかではなく、どう言うかだ。", 400, 0, 4], ["自信のない所", "例：not A but B の訳し方", 200, 0, 0, 1]]},
+    // 選ばずに、自由に書いて送る
     jiyuF: {b: "自由に書いて送る", q: "{0}", r: [["聞きたいこと", "例：対数って、結局なんのためにあるの？　例：あと3週間で数学を60点から70点にしたい。何からやればいい？", 2000, 1]]},
     jiyu2: {b: "", q: "{0}", r: [["続き", "例：じゃあ、底が1より小さいときはどうなるの？", 2000, 1]]},
+    // 類題：ruiF＝出してもらう、rui2＝解いた所を見てもらう
     ruiF: {b: "類題を出してほしい", c: "同じ手を使う問題を1問。解いた所も見てもらえる", q: "類題を1問出してください。\n【問題】\n{0}\n【練習したい所】\n{1}", r: [["問題文か式", "例：x>0, y>0, x+2y=4 のとき、1/x + 1/y の最小値を求めよ。", 500, 1], ["練習したい所", "例：何をかければよいかを思いつく所", 200, 0, 4]]},
     rui2: {b: "", q: "【類題で自分がやった所】\n{0}", r: [["類題を解いた式と答え", "例：3行目まで書いて、ここで止まった。途中まででもよい。ノートの写真でもよい", 1200, 1, 2]]},
+    // 何が分からないのかも言えないとき：下の SAGASU を上から選ぶと、止まっている所が決まる（AI は使わない）
     saga: {b: "何が分からないのかも、分からない", saga: 1, q: "まだ手が出ません。\n{S}", r: []},
     sagaF: {b: "何が分からないのかも、分からない", c: "選んでいくと、止まった所が見つかる", saga: 1, q: "【問題】\n{0}\n{S}", r: [["問題文か式", "例：x>0, y>0, x+2y=4 のとき、1/x + 1/y の最小値を求めよ。", 500, 1]]},
+    // ここから3つは、答えを教えずに、方針を一緒に考える（bure: 1）
     bure: {b: "一緒に方針を考える（答えは言わない）", bure: 1, q: "方針を一緒に考えてください。いま考えていることは、「{0}」です。", r: [["思いついた手か、手が出ない理由", "例：加法定理で cos x と x を離したい。でも、そのあとが積分できなさそう", 300, 0, 4]]},
     bureF: {b: "一緒に方針を考える", c: "答えは言わずに、3往復まで話し合う", bure: 1, q: "【問題】\n{0}\n【いま考えていること】\n{1}", r: [["問題文か式", "例：x>0, y>0, x+2y=4 のとき、1/x + 1/y の最小値を求めよ。", 500, 1], ["思いついた手か、手が出ない理由", "例：y を消して x だけの式にしたい。でも、分数の式になって重そう", 300, 0, 4]]},
     bure2: {b: "", bure: 1, q: "{0}", r: [["あなたの考え", "例：x を固定すると、y の1次関数です。端だけ調べればいい？", 400]]},
     jiyu: {b: "自分の言葉で書く", q: "{0}", r: [["質問", "段の番号、自分の式、どこまでできたかを入れると、答えが具体的になります", 1]]}
   };
+  // t＝聞くこと、ok＝次へ進んだら「分かる」に入れる言葉、a＝[選ぶ物, 止まった所, 書きたい人のための欄（空でもよい）]。止まった所が無い物は、次へ進む
   var SAGASU = [
     {t: "問題文に、意味を言えない言葉や記号はある？", ok: "言葉の意味", a: [["ない"], ["ある", "問題文の言葉や記号の意味が分からない", "どの言葉や記号？"]]},
     {t: "何を答えればよいか、言える？", ok: "答える物", a: [["言える"], ["言えない", "何を答えればよいのかが分からない"]]},
@@ -41,6 +51,7 @@
     {t: "最初に何をするか、思いつく？", ok: "最初の1手", a: [["思いついて、やってみた"], ["1つも思いつかない", "条件は式や図にできたが、最初にすることが思いつかない"], ["いくつかあって、選べない", "最初にすることがいくつかあって、選べない", "どれとどれ？"], ["使いたい物はあるが、使い方が分からない", "使いたい公式や考え方はあるが、この問題での使い方が分からない", "何を使いたい？"]]},
     {t: "やってみて、どうなった？", a: [["文字が多くて、減らせない", "やってみたが、文字が多くて減らせない", "いまの式は？"], ["計算が重くて、進まない", "やってみたが、計算が重くて進まない", "いまの式は？"], ["次に何を目指すか分からない", "やってみたが、次に何を目指せばよいか分からない", "いまの式は？"], ["答えは出たが、合っているか分からない", "答えは出たが、合っているか分からない", "出した答えは？"]]}
   ];
+  // 数学のほかの科目
   var SAGASU2 = [
     SAGASU[0], SAGASU[1],
     {t: "問題文や資料の中で、使いそうな所は見つかった？", ok: "使う所", a: [["見つかった"], ["見つからない", "問題文や資料の、どこを使えばよいか分からない"], ["いくつかあって、選べない", "使いそうな所がいくつかあって、選べない", "どことどこ？"]]},
@@ -48,6 +59,7 @@
     {t: "やってみて、どうなった？", a: [["途中で進めなくなった", "やってみたが、途中で進めなくなった", "どこまで進んだ？"], ["選択肢が残って、選べない", "選択肢がいくつか残って、選べない", "どれとどれ？"], ["答えは出たが、合っているか分からない", "答えは出たが、合っているか分からない", "出した答えは？"]]}
   ];
   function SA() { return !cur || !cur.free || cur.id === "free" ? SAGASU : SAGASU2; }
+  // 自分の問題の科目。e＝空らんの例（p 問題、w 求める物、y 手が出ない理由、d やった所、a 自分の答え、k 言葉、o 思っている意味）
   var KAMOKU = [
     ["free", "数学"],
     ["f-ei", "英語", {p: "例：次の英文の空所に入る語を選べ。He is used to (  ) up early.", w: "例：空所に入る動詞の形", y: "例：used to のあとは動詞の原形だと思うが、is が付いている", d: "例：get を入れて「早く起きたものだ」と訳した", a: "例：get。used to のあとは原形だと習ったから", k: "例：関係代名詞の what", o: "例：先行詞が「物」のときに使う which と同じ"}],
@@ -61,11 +73,12 @@
   ].map(function (k) { return {id: k[0], free: 1, na: k[1], e: k[2], steps: [], miss: []}; });
   var REI = {"問題文か式": "p", "求める物": "w", "手が出ない理由": "y", "思いついた手か、手が出ない理由": "y", "自分でやった所": "d", "自分の答えと、そこまでの式": "a", "確かめたい言葉や公式": "k", "自分はこう思っている": "o"};
   var REI2 = {"解説の分からない行": "例：分からない1文を、そのまま書く。解説の写真を付けたら「写真の3行目」でもよい", "どこまでは分かるか": "例：前の行までは分かる。この行が急に出てくる理由が分からない", "困ったこと": "例：次に何を使えばよいか決まらない", "あやしいと思う所": "例：根拠がはっきりしない所"};
+  // いまの科目に合わせた空らん。数学と東大数学は、そのまま
   function rr() {
     var l = KATA[kata].r; if (!cur.e) return l;
     return l.map(function (x) { var y = x.slice(), h = REI[x[0]] ? cur.e[REI[x[0]]] : REI2[x[0]]; if (h) y[1] = h; y[0] = x[0].replace("問題文か式", "問題文（聞きたい所だけでよい）").replace("自分の答えと、そこまでの式", "自分の答えと、そう考えた理由").replace("言葉や公式", "言葉や決まり"); y[2] = x[0] === "問題文か式" ? 900 : x[2]; return y; });
   }
-  var SG = [];
+  var SG = [];   // 選んだ物。{n: 何番目（-1 は「そのほか」）, x: 書いた文}
   function sagaS() {
     var ok = [], end = "";
     SG.forEach(function (g, i) {
@@ -95,6 +108,7 @@
       return true;
     });
   }
+  // 1問で減る回数（中継役の WEIGHT と同じ。言葉の確認は 0.25、参考書の解説の写真つきは 2、ほかは 1）
   function heru() { return /^(kotobaF|tangoF)$/.test(kata) && !IMG ? 0.25 : kata === "kaiF" && IMG ? 2 : 1; }
   function $(i) { return document.getElementById(i); }
   function el(t, c, s) { var e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; }
@@ -113,9 +127,11 @@
     b.dev = dev;
     return fetch(API, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(b)}).then(function (r) { return r.json(); });
   }
+  // 文を入れてから数式だけを組む。HTML としては読まないので、答えに何が書いてあっても動かない
   function text(box, s) {
     box.textContent = "";
     var parts = String(s).split(/(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\begin\{(align\*?|aligned|cases|gather\*?)\}[\s\S]+?\\end\{\2\})/), p = null;
+    // split は2つの組を返すので、2つ目（環境の名前）は飛ばす
     for (var i = 0; i < parts.length; i++) {
       if (i % 3 === 2 || parts[i] == null || parts[i] === "") continue;
       if (i % 3 === 1) { box.appendChild(el("div", "", parts[i])); continue; }
@@ -145,7 +161,7 @@
     $("kk-qbox").hidden = $("kk-kai").hidden = free; $("kk-kabox").hidden = !free; $("kk-fs1").hidden = false; $("kk-fs1t").textContent = free ? "続きを話す" : "1　どこで止まった？"; $("kk-fs3t").textContent = free ? "2　できない理由を、自分の言葉にする" : "3　空らんを埋める";
     if (free) {
       $("kk-title").textContent = cur.id === "free" ? "高校数学の範囲なら、どの問題でも聞けます。AI が自分で解いてから答えます。" : cur.id === "f-ei" ? "英単語の意味やニュアンス、英文の意味、添削、文法や読解の問題を聞けます。" : cur.id === "f-ko" ? "現代文、古文、漢文を聞けます。本文は、聞きたい段落だけ送ってください。" : cur.id === "f-sy" ? "地理、歴史、公民を聞けます。年号や数字は、教科書でも確かめてください。" : "高校の" + cur.na + "の範囲なら、どの問題でも聞けます。";
-      $("kk-title").className = "note"; try { ls.set("kiku:ka", cur.id); history.replaceState(null, "", "#" + cur.id); } catch (e) {   }
+      $("kk-title").className = "note"; try { ls.set("kiku:ka", cur.id); history.replaceState(null, "", "#" + cur.id); } catch (e) { /* file: など */ }
       dan = null; kata = ""; ma = null; thread(); dans(); return;
     }
     $("kk-title").className = "kk-title";
@@ -154,15 +170,17 @@
     $("kk-pdf").textContent = "この問題の解説を開く（PDF " + cur.page + "ページ）";
     $("kk-src").textContent = "出典：東京大学 " + cur.y + "年度 第2次学力試験（前期日程）数学（理科） 第" + cur.q + "問（問題文は、文字に打ち直して載せています。図は解説の PDF で描き直しています）";
     $("kk-det").open = false; $("kk-montext").textContent = "";
-    try { history.replaceState(null, "", "#" + cur.id); } catch (e) {   }
+    try { history.replaceState(null, "", "#" + cur.id); } catch (e) { /* file: など */ }
     dan = null; kata = ""; ma = null;
     thread(); dans();
   }
+  // ---- 質問を組み立てる
   function btn(box, on, small, label, f, cls) {
     var b = el("button", cls || ""), t = el("span"); b.type = "button"; b.setAttribute("aria-pressed", on ? "true" : "false");
     if (small) b.appendChild(el("small", "", small));
     t.textContent = label; b.appendChild(t); math(t); b.onclick = f; box.appendChild(b); return b;
   }
+  // 一緒に方針を考えるのは3往復まで。いま続いている分が、何往復したか（考え直しは数えない）
   var OUFUKU = 3;
   function ou(l) { var i = l.map(function (y) { return y.b; }).lastIndexOf(2); return i < 0 || !l.length || !l[l.length - 1].b ? 0 : l.slice(i).filter(function (y) { return y.up !== 2; }).length; }
   function tsuzu() { var z = (log[cur.id] || []).slice(-1)[0]; if (z && /^soe/.test(z.k)) return "soe2"; if (z && z.k === "ruiF") return "rui2"; if (z && /^jiyu[F2]$/.test(z.k)) return "jiyu2"; var n = ou(log[cur.id] || []); return n && n < OUFUKU ? "bure2" : "tsuzuki"; }
@@ -198,6 +216,7 @@
     era("kk-kata", kata === "miss" ? "よくある間違え方：" + ma.t : cur.free && dan && dan.n === -1 ? "さっきの答えの続き" : kata ? KATA[kata].b : "");
     rans();
   }
+  // 選ぶ物は、押すと下から出るシートに入れる。閉じるのは、選んだとき・×・外側・Esc
   function era(i, s) { var b = $(i + "b"), t = b.firstChild; t.textContent = s || "選んでください"; b.classList.toggle("kk-mada", !s); if (s) math(t); }
   function hiraku(i) { var d = $(i + "s"); if (d.open) return; d.showModal(); var p = d.querySelector("[aria-pressed=true]"); if (p) p.scrollIntoView({block: "nearest"}); else d.scrollTop = 0; }
   function toji(i) { var d = $(i + "s"); if (!d.open) return false; d.close(); return true; }
@@ -221,6 +240,7 @@
       return k === "D" ? (dan.n > 100 ? "(" + dan.s + ")の始め" : "段" + dan.n) + "「" + dan.t + "」" : k === "M" ? ma.t : v[+k] || (rr()[+k][5] ? "（なし）" : IMG && rr()[+k][3] ? "（写真）" : "［" + rr()[+k][0].replace(/（.*/, "") + "］");
     });
   }
+  // 写真：長い辺を1500pxまで縮めて JPEG にする。描き直すので、撮った場所などの記録は消える
   function photo(f) {
     if (!f) return;
     if (!/^image\//.test(f.type) && f.type) { msg("写真か画像を選んでください。", true); return; }
@@ -247,6 +267,7 @@
       text($("kk-montext"), j.text.split("## 問題\n")[1].split("\n\n## ")[0].replace(/〔図[^〕]*〕/g, "（図は、解説の PDF にあります。）"));
     }).catch(function () { $("kk-montext").textContent = "読みこめませんでした。解説の PDF を開いてください。"; });
   }
+  // 考え直してもらえるのは、上の AI がある答え（x.c）で、この機種のいちばん新しい答えだけ。1つの答えに1回まで
   function canUp(x) { return x.c && !x.used && !x.w && upn > 0 && !busy && ls.get("kiku:last", 0) === x.t && x.t; }
   function again(x) {
     if (busy) return;
@@ -254,6 +275,7 @@
     go(cur, {q: x.q, s: x.s, k: x.k, b: x.b ? 1 : undefined, up: 2, st: x.st === 1 ? 2 : 1}, {id: cur.id, sub: x.s, q: x.q, kind: x.k, up: true, step: x.st === 1 ? 2 : 1, mode: x.b ? "bure" : undefined, last: ou(l.slice(0, i + 1)) === OUFUKU || undefined, rc: x.rc, img: (x.p && MAE[cur.id]) || undefined,
       prev: l.slice(Math.max(hj, 0), i + 1).slice(-5).map(function (y) { return {q: y.q, a: y.a}; })}, function () { x.used = 1; });
   }
+  // 答えの下のボタンから、同じ手を使う類題を出してもらう
   function rui(x) {
     if (busy) return;
     var im = (x.p && MAE[cur.id]) || undefined;
@@ -274,6 +296,7 @@
     });
     if (canUp(x) && x.r !== "good") { var u = el("button", "kk-up"); u.appendChild(el("span", "", "もう少し深く考え直す")); u.appendChild(el("small", "", (x.cc < 1 ? "さっきの分と合わせて1回分" : x.cc + "回分使います") + "・残り" + upn + "回")); u.type = "button"; u.onclick = function () { again(x); }; r.appendChild(u); }
     if (cur.free && i === (log[cur.id] || []).length - 1 && x.t && !x.b && x.k !== "ruiF" && x.r !== "bad" && !busy && left > 0) { var ru = el("button", "kk-rui"); ru.appendChild(el("span", "", "類題を出す")); ru.appendChild(el("small", "", "1回分")); ru.type = "button"; ru.onclick = function () { rui(x); }; r.appendChild(ru); }
+    // 控え（rc）のある答えは、間違いを知らせられる。考え直した答えがあるときは、新しいほうにだけ出す
     if (x.rc && !x.w && !x.used) { var g = el("button", "", "答えが間違っている"); g.type = "button"; g.onclick = function () { var o = d.querySelector(".kk-hou"); if (o) d.removeChild(o); else { o = hou(x); d.appendChild(o); o.querySelector("textarea").focus(); } }; r.appendChild(g); }
     d.appendChild(r);
     var li = log[cur.id] || [];
@@ -281,6 +304,7 @@
     if (x.w) d.appendChild(el("p", "note small", "間違いを知らせてくれて、ありがとうございます。" + (x.w > 0 ? x.w + "回分を戻しました。" : "自動で戻せるのは1台につき3回までなので、今回は回数を戻していません。")));
     return d;
   }
+  // 間違いを知らせる。ここで送った文だけが、サイトの側に残る
   function hou(x) {
     var f = el("div", "kk-hou"), l = el("label", "", "どこが違うと思いましたか"), t = el("textarea"), e = el("p", "note small"), y = el("button", "primary", "送って、回数を戻す"), n = el("button", "", "やめる");
     t.id = "kk-why"; l.htmlFor = t.id; t.maxLength = 300; t.rows = 2; t.placeholder = "例：3行目の符号が逆。x=1 を入れると合わない"; y.type = n.type = "button"; e.setAttribute("role", "status");
@@ -299,6 +323,7 @@
   }
   function thread() { var t = $("kk-thread"); t.textContent = ""; (log[cur.id] || []).forEach(function (x, i) { t.appendChild(one(x, i)); }); }
 
+  // 質問の文を残してよいか。最初に1回だけ聞き（null＝まだ）、あとは「設定」で変える
   var KEEP = ls.get("kiku:keep", null);
   function keep() {
     $("kk-keepq").hidden = KEEP !== null; $("kk-keepv").textContent = KEEP === null ? "まだ選んでいません" : KEEP ? "残してよい" : "残さない";
@@ -319,6 +344,7 @@
     msg("あと " + (hon || !kot ? hon + "回分" : "") + (hon && kot ? "と、" : "") + (kot ? "言葉や英単語の質問" + kot + "問分" : "") + "です。" + (rest != null ? "（全員分の残り：約" + rest + "%）" : ""));
     if (left <= 0) close("used");
   }
+  // 聞けなくなったときの画面。続きがほしいかを1回だけ聞く
   function close(why) {
     var e = $("kk-end"), h = {used: "この機種で聞ける " + $("kk-per").textContent + "回を使いきりました。", end: "用意した分は、全部なくなりました。", today: "今日の分はなくなりました。朝7時に、また聞けるようになります。", off: "いま準備をしています。もう少し待ってください。"}[why];
     $("kk-form").hidden = true; e.hidden = false; e.textContent = "";
@@ -353,15 +379,17 @@
     if (KEEP === null) { msg("「質問の文を残してもよいですか？」の、どちらかを選んでください。", true); $("kk-keepq").querySelector("button").focus(); return; }
     ls.set("kiku:age", true);
     var old = log[c.id] || [], hj = bu ? old.map(function (y) { return y.b; }).lastIndexOf(2) : -1, prev = old.slice(Math.max(hj, 0)).slice(bu ? -5 : kata === "jiyu2" ? -Math.min(3, Math.max(1, old.length - old.map(function (y) { return y.k; }).lastIndexOf("jiyuF"))) : -1).map(function (y) { return {q: y.q, a: y.a}; });
-    if (kata === "bure" || (c.free && !/^(tsuzuki|bure2|soe2|rui2|jiyu2)$/.test(kata))) prev = [];
+    if (kata === "bure" || (c.free && !/^(tsuzuki|bure2|soe2|rui2|jiyu2)$/.test(kata))) prev = [];   // 新しく始めるときは、前の話を持ちこまない
     var k0 = kata;
     go(c, {q: q, s: s, k: kata, b: !bu ? undefined : kata === "bure2" ? 1 : 2, p: img ? 1 : undefined}, {id: c.id, sub: s, q: q, prev: prev, img: img || undefined, mode: bu ? "bure" : undefined, last: (kata === "bure2" && ou(old) === OUFUKU - 1) || undefined, kind: kata, keep: KEEP === true},
       function () { if (img) MAE[c.id] = img; else delete MAE[c.id]; IMG = ""; }, function () { if (cur.id === c.id && kata === k0) $("kk-fs3").hidden = false; });
     $("kk-fs3").hidden = true;
   }
+  // 送って、答えを少しずつ出す。x＝残す記録、b＝送る中身、done＝うまくいったとき、fail＝だめだったとき（書いた空らんを戻す）
   function go(c, x, b, done, fail) {
     var bu = !!x.b; x.a = ""; b.a = "ask"; b.dev = dev; b.age = true;
     busy = true; $("kk-send").disabled = true; $("kk-send").textContent = "答えを待っています";
+    // 送ったら、すぐ質問を上に出す。答えはその下に少しずつ出る
     var d = el("div", "kk-one"), mq = el("div", "kk-mine kk-text"), box = el("div", "kk-text"), last = 0;
     d.appendChild(el("p", "kk-who", "あなたの質問")); text(mq, x.up === 2 ? "（同じ質問を、もう少し深く考え直してもらう）" : x.q); d.appendChild(mq); d.appendChild(el("p", "kk-who", "AI の答え"));
     box.appendChild(el("p", "kk-wait", "考えています。10〜30秒ほどかかります。")); d.appendChild(box);
@@ -370,6 +398,7 @@
     if (d.scrollIntoView) d.scrollIntoView({block: "start", behavior: "smooth"});
     function draw() {
       last = Date.now();
+      // 書きかけの数式と太字は、終わりの印がそろうまで出さない
       var t = x.a, open = "", at = 0;
       t.replace(/\$\$|\$|\*\*/g, function (m, i) { if (!open) { open = m; at = i; } else if (open === m || (open === "$" && m === "$$")) open = ""; return m; });
       if (open) t = t.slice(0, at);
@@ -409,6 +438,7 @@
       msg(fin.error === "net" ? "同じ回線からの質問が、今日の分に届きました。朝7時に、また聞けるようになります。学校などの Wi-Fi なら、スマホの回線に替えると聞けることがあります。" : fin.error === "noup" ? "この質問は、もう考え直せません。分からない所を写して、続きを聞いてください。" : fin.error === "img" ? "写真を読めませんでした。撮り直すか、文字で書いてください。回数は減っていません。" : fin.error === "no" ? "この質問には答えられませんでした。書き方を変えて、もう一度聞いてください。回数は減っていません。" : "いま混み合っています。10秒ほど待って、もう一度押してください。回数は減っていません。", true);
     }).catch(function () { back(); msg("とちゅうで切れました。つながりを確かめて、もう一度押してください。", true); })
       .then(function () { busy = false; $("kk-send").disabled = false; $("kk-send").textContent = "この質問を送る（" + heru() + "回分）"; });
+    // うまくいかなかったら、書いた空らんをそのまま戻す
     function back() { busy = false; if (d.parentNode) d.parentNode.removeChild(d); if (fail) fail(); if (cur.id === c.id) thread(); }
   }
 

@@ -21,7 +21,9 @@
 <link rel="stylesheet" href="score-grid.css?v=20261231b">
 <link rel="stylesheet" href="kaita.css?v=20261229a">
 <style>
+  /* お知らせ・題字も「左に見出し・右に中身」の2段 */
   .kk-row { display: grid; grid-template-columns: var(--label) minmax(0, 1fr); column-gap: var(--gap); align-items: baseline; }
+  /* お知らせは題の下（1画面目は題と1文から）。上に細い線、下は「時間を計って解く／点数を入れる」との間をあける */
   .kk-news { padding: 12px 0; border-top: 1px solid var(--line); margin: 0 0 28px; font-size: 15px; }
   .kk-news:has(+ .kk-hiki) { margin-bottom: 0; }
   .kk-news a { white-space: nowrap; }
@@ -42,6 +44,7 @@
   @media (max-width: 760px) { .kk-title .kk-toall { grid-column: 1; } }
   .kk-title h1 { font-weight: 700; font-size: 22px; line-height: 1.5; margin: 0; }
   .kk-title p { margin: 0; color: var(--sub); font-size: 18px; max-width: 40em; }
+  /* 2つの使い方：時間を計って解く／点数だけ入れる（右の列にそろえた下線のタブ） */
   .kk-viewtabs { display: flex; gap: 32px; margin: 0 0 0 calc(var(--label) + var(--gap)); }
   .kk-viewtabs button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; border: 0; border-bottom: 1px solid transparent;
                         margin: 0 0 -1px; background: none; padding: 0 0 10px; font: inherit; font-size: 16px; font-weight: 700; color: var(--faint);
@@ -50,11 +53,13 @@
   .kk-viewtabs button:hover { color: var(--ink); }
   .kk-viewtabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
   .kk-tabline { border-bottom: 1px solid var(--line); }
+  /* 点数を入れるときは、お知らせをたたんで、マス目を上のほうに出す */
   body.is-quick .kk-news { display: none; }
   body.is-quick .kk-title { padding: 32px 0 16px; }
   body.is-quick .kk-title p { font-size: 16px; }
   #quickPanel > .note:first-child { margin: 32px 0 0 calc(var(--label) + var(--gap)); max-width: 44em; }
   #quickPanel .card:first-of-type { margin-top: 32px; }
+  /* 大問ごとの点数（任意） */
   details.sec { margin-top: 12px; }
   details.sec summary { cursor: pointer; font-size: 16px; color: var(--accent); padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
   details.sec summary:hover { color: var(--accent-ink); }
@@ -65,16 +70,21 @@
   .secgrid .pair input[data-sm] { width: 52px; flex: none; color: var(--sub); }
   .secsum { margin-top: 8px; font-size: 16px; color: var(--sub); }
   .secsum.bad { color: var(--warn); }
+  /* 解いている最中は、ページの上の部分をほとんど見えなくする（マウスを乗せると戻る） */
   .kk-news, .kk-title, .kk-tabline, .kk-entry { transition: opacity .4s ease; }
   html.kk-running body:not(.is-quick) :is(.kk-news, .kk-title, .kk-tabline, .kk-entry) { opacity: .08; }
   body.is-quick .kk-entry { display: none; }
+  /* この画面の 1・2・3 と重ならないよう、下の解く画面の小さな番号は出さない */
   .kk .kk-step { display: none; }
   .kk-entry { margin: 8px 0 0; }
   .kk-entry .card { grid-template-columns: var(--label) minmax(0, 1fr); }
   @media (max-width: 760px) { .kk-entry .card { grid-template-columns: minmax(0, 1fr); } }
   html.kk-running body:not(.is-quick) .kk-tabline:hover, html.kk-running body:not(.is-quick) .kk-entry:hover { opacity: 1; }
+  /* 時間を計って解いている最中は、サイトのヘッダーを出さない（「一時停止」で戻ると、ヘッダーも戻る） */
   html.kk-running body:not(.is-quick) > header { display: none; }
   html.kk-running { --hdr-h: 0px; }
+  /* 狭い画面の下の帯（時間と「開始」）は、年度と科目を選ぶ前には出さない。
+     「3 始める」か下の解く画面が見えている間と、時間を計っている間だけ出す（kk-dock-on は下のスクリプトが付ける） */
   @media (max-width: 920px) {
     html:not(.kk-running) body:not(.kk-dock-on) .kk .kk-dock { display: none; }
   }
@@ -85,6 +95,7 @@
     .kk-viewtabs { gap: 20px; margin-left: 0; }
     .kk-viewtabs button { flex: 1 1 0; min-width: 0; }
     #quickPanel > .note:first-child { margin-left: 0; }
+    /* 点数を入れるとき（狭い画面）：目次をたたみ、「いまの実力」はマス目のあとに回して、マス目を上に出す */
     body.is-quick nav.toc { display: none; }
     body.is-quick .sg { display: flex; flex-direction: column; }
     body.is-quick .sg > .sg-power { order: 5; }
@@ -132,6 +143,7 @@
     <span class="kk-news-body"><span id="hikiText">スマホとパソコンで、同じ記録を使えます。</span> <small><a href="hikitsugi.html" id="hikiLink">別の機種とつなぐ →</a></small></span>
   </div>
   <script>
+  // 記録の引き継ぎの入口（2026-12-29 本人「どっか見れるところに」）。つないだ機種では、つながっていることを出す
   try { if (localStorage.getItem("hoshitobu-sync:key")) { document.getElementById("hikiText").textContent = "この機種は、別の機種とつながっています。"; document.getElementById("hikiLink").textContent = "つながりを見る →"; } } catch (e) { /* 読めない機種 */ }
   </script>
   <div class="kk-tabline"><div class="kk-viewtabs" role="tablist" id="viewTabs">
@@ -303,6 +315,8 @@
 <script src="plan-store.js?v=20261229a"></script>
 <script src="social.js?v=20261229c"></script>
 <script>
+// この90分に、このページを開いた人の数（2026-12-29 本人「過去問演習サイト側にも、ここ90分で何人が見ているみたいなものを表示したい」）
+// 開いた人を数えるのは、混み合わない受け口（Cloudflare）が使えるときだけ。それまでは、時間を計って解き始められた回数を出す
 (function () {
   var SO = window.HSSocial, el = document.getElementById("kkNow90"), T = {exam: "kakomon-top"}, K = "e:kakomon-top"; if (!SO || !el || /[?&]kaijo=1/.test(location.search)) return;
   function show(n, tail) { el.hidden = !(n >= 2); el.innerHTML = "この90分に <b>" + n + "</b>" + tail; }
@@ -321,6 +335,7 @@
 <script src="pick-data.js?v=20261230c"></script>
 <script src="pick.js?v=20261230c"></script>
 <script>
+// 公開サイト用の host：記録はこの端末のブラウザに保存、仲間の偏差値と予想問題集の比べる相手は「点数集計」から
 (function () {
   const P = "kakomon.";
   const LINK = window.HoshitobuLink;
@@ -331,15 +346,21 @@
   };
   const read = id => { try { return JSON.parse(ls.get(id + ".history") || "[]"); } catch (e) { return []; } };
   const write = (id, h) => ls.set(id + ".history", JSON.stringify(h.slice(-100)));
+  // 学力帯（点数集計と同じ）
   const BANDS = [["lt50", "〜50"], ["50_55", "50〜55"], ["55_60", "55〜60"], ["60_65", "60〜65"], ["65_70", "65〜70"], ["70up", "70以上"], ["unknown", "わからない"]];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 
+  // 点数集計に送れるのは、点数集計にある問題集・科目（kakomon-data.js の survey に書いてある）
   const sendable = exam => !!(exam.survey && exam.survey.bookId && exam.survey.subjectId);
+  // 現役・浪人と解いた日の欄は、点数集計の決まり（config）にあるときだけ出す
   let KCFG = null;
   LINK.config().then(c => { KCFG = c; }, () => {});
   const rowsOf = (exam, rec) => LINK.rowsFromKakomon(exam, rec);
+  // 全国の数字がない試験（予想問題集・追試・正答率のない年度）は、送ってもらうと比べる相手が増えるので、はじめからチェックを入れる
   const wantsSend = exam => exam.kind === "workbook" || !exam.dist || (exam.items || []).some(it => it[3] === null);
 
+  // 受験スケジューラに送る：記録を URL の # の後ろに入れて、スケジューラを新しいタブで開く
+  // （# の後ろはサーバーに送られない。スケジューラ側で、ログインしたあとに確認してから記録する）
   function toB64(obj) {
     const bytes = new TextEncoder().encode(JSON.stringify(obj));
     let bin = "";
@@ -353,11 +374,13 @@
   }
   const SCHED_KEY = "sendScheduler";
 
+  // 類題演習のページを公開したら true にする（false の間は、点数を送ったあとの案内を「準備中」の文にする）
   const RUIDAI_PUBLISHED = false;
   const host = {
     kind: "public",
     peerLabel: "サイト内の偏差値（目安）",
     store: ls,
+    // この端末に保存した記録を全部（過去問も予想問題集も。点数の推移に使う）
     loadHistory() {
       const out = Object.fromEntries((window.KAKOMON_EXAMS || []).map(e => [e.id, read(e.id)]));
       try {
@@ -372,8 +395,9 @@
     historyFor: id => read(id),
     async saveRecord(exam, rec, extras) {
       ls.set(SCHED_KEY, extras.toScheduler ? "1" : "");
+      // ポップアップを止められないよう、ほかの待ち時間より先に（押した直後に）開く
       if (extras.toScheduler && LINK.schedulerUrl) openScheduler(exam, rec);
-      const h = read(exam.id).filter(r => r.at !== rec.replaces);
+      const h = read(exam.id).filter(r => r.at !== rec.replaces);   // 同じ回を記録し直したときは上書き
       const {replaces, ...clean} = rec;
       h.push(clean); write(exam.id, h);
       let message = "", ruidai = null;
@@ -388,7 +412,7 @@
           const rows = await LINK.fitRows(rowsOf(exam, rec));
           await LINK.send(rows);
           message = `点数集計にも送りました（回答者コード ${LINK.profile().code}）。`;
-          if (window.hsFx) window.hsFx.toast("点数を送りました", false, true);
+          if (window.hsFx) window.hsFx.toast("点数を送りました", false, true);   // いいね（ハートが弾む）で、送れたことを知らせる
           if (/^20(2[1-6])-honshi-/.test(exam.id)) ruidai = RUIDAI_PUBLISHED
             ? {before: "この年の共通テストの設問が、類題演習で開きました → ", link: "実践演習へ", href: "enshu/index.html#ruidai"}
             : {before: "類題演習（準備中）は", link: "実践演習のページ", after: "から", href: "enshu/index.html#ruidai"};
@@ -408,6 +432,7 @@
       if (!exam.survey) return {label, scores: null, empty: "この年度は集計の対象外です"};
       const r = await LINK.stats();
       const cell = (r.practice || []).find(c => c.subject === exam.survey.subject && c.book === exam.survey.book);
+      // 3人未満の欄は集計側で隠される（ranking が null）
       const scores = cell && cell.ranking ? cell.ranking.map(x => +x.score).filter(x => isFinite(x)) : [];
       return {label, scores, minN: 10, fewText: n => n === 0 ? "集計はまだ3人未満" : `集計 ${n}人`};
     },
@@ -446,6 +471,7 @@
         (exam.mean !== null && exam.mean !== undefined ? "全国偏差値は、センター公表の平均点・標準偏差から出しています。" : "全国平均は公表されていないので、偏差値は本番換算です。") + local;
     },
   };
+  // ---- 2つの使い方の切りかえ
   const LEAD_SOLVE = document.getElementById("kkLead").textContent;
   function showView(v) {
     const quick = v === "quick";
@@ -453,6 +479,7 @@
     document.getElementById("quickPanel").hidden = !quick;
     document.body.classList.toggle("is-quick", quick);
     document.getElementById("kkToAll").hidden = !quick;
+    // 「点数を入れる」から来たときは、題と説明も点数を入れる言い方にする（マス目が上のほうに出る）
     document.getElementById("kkHead").textContent = quick ? "点数を入れる" : "過去問演習";
     document.getElementById("kkLead").textContent = quick
       ? "解き終わった点数をマス目に入れて送ると、サイト内の平均点と、全国平均点・全国偏差値（2021年以降の本試験）が出ます。"
@@ -467,6 +494,7 @@
   document.getElementById("viewTabs").addEventListener("click", e => { const b = e.target.closest("[data-view]"); if (b) showView(b.dataset.view); });
   showView(new URLSearchParams(location.search).get("view") === "quick" ? "quick" : "solve");
   const want = new URLSearchParams(location.search).get("exam");
+  // ほかの機種の記録を取りこんだら、演習の記録を描き直す（sync.js の合図）。文字を打っている途中なら、打ち終わるまで待つ
   const typing = () => { const el = document.activeElement; return !!el && (el.tagName === "TEXTAREA" || el.tagName === "SELECT" || (el.tagName === "INPUT" && !/^(button|checkbox|radio|range)$/.test(el.type))); };
   let waiting = false;
   const redraw = () => { if (typing()) { waiting = true; return; } waiting = false; if (window.KAKOMON) window.KAKOMON.reload(); };
@@ -479,12 +507,14 @@
 </script>
 
 <script>
+// 1 年度と科目を選ぶ ⇄ 3 の解く過去問・問題集（kakomon-core.js）をつなぐ。時間を計る・採点・送信の動きには触れない（選ぶ欄の値を入れて change を送るだけ）
 (function () {
   var root = document.getElementById("kakomon"), pk = document.querySelector("#kkEntry .pk");
   if (!root || !pk || !window.KAKOMON) return;
   var EX = window.KAKOMON_EXAMS || [];
   function cur() { var id = window.KAKOMON.current && window.KAKOMON.current(); return EX.filter(function (x) { return x.id === id; })[0] || null; }
   function set(sel, v) { var el = root.querySelector(sel); if (!el) return; el.value = String(v); el.dispatchEvent(new Event("change", {bubbles: true})); }
+  // 「始める」：問題を画面に出せる回は、新しい画面へ直接飛ばす。出せない回（国語など）は、下の時計へ
   var goWhat = document.getElementById("goWhat"), goBtns = document.getElementById("goBtns");
   document.addEventListener("pk:change", function (ev) {
     var d = ev.detail, want = d && d.info && d.info.ex && EX.filter(function (x) { return x.id === d.info.ex; })[0];
@@ -513,6 +543,7 @@
     if (a && a.getAttribute("aria-pressed") !== "true") a.click();
   }
   root.addEventListener("change", function () { setTimeout(fromCore, 50); });
+  // 解説動画のお知らせは、動画の一覧（pick-data.js）から作る。動画が増えても、書き直さなくてよい
   var NM = {math1a: "数学IA", math2bc: "数学IIB・IIBC", phys: "物理", chem: "化学", bio: "生物", earth: "地学", phys_basic: "物理基礎", chem_basic: "化学基礎", bio_basic: "生物基礎", earth_basic: "地学基礎", geo: "地理", polieco: "政経", info1: "情報I"}, OYA = {chiri_b: "geo", seikei: "polieco"}, ys = {}, gr = {};
   Object.keys(window.PICK ? window.PICK.info : {}).forEach(function (k) { var v = window.PICK.info[k].v, s = k.slice(5); s = OYA[s] || s; if (v && v[1] === "z" && NM[s]) (ys[s] = ys[s] || []).push(+k.slice(0, 4)); });
   Object.keys(NM).forEach(function (s) { if (!ys[s]) return; var y = ys[s].sort(), n = y.length, t = n === 1 ? String(y[0]) : y[n - 1] - y[0] === n - 1 ? y[0] + "〜" + y[n - 1] : y.join("・"); (gr[t] = gr[t] || []).push(NM[s]); });
@@ -520,6 +551,7 @@
   var other = document.getElementById("kkOther");
   if (other) other.addEventListener("click", function (ev) { var wb = root.querySelector('#kk-tabs [data-tab="wb"]'); if (wb) { ev.preventDefault(); wb.click(); document.getElementById("kami").scrollIntoView({block: "start"}); } });
   setTimeout(fromCore, 0);
+  // 下の帯（狭い画面）：紙で解く欄が見えている間だけ出す（「始める」のボタンと並ばないように）（見た目だけ。時間を計る動きには触れない）
   var go = document.getElementById("go");
   if ("IntersectionObserver" in window) {
     var seen = new Set();
@@ -529,6 +561,7 @@
     });
     [root].forEach(function (el) { if (el) io.observe(el); });
   } else document.body.classList.add("kk-dock-on");
+  // 年度×科目のページの「時間を計って解く」（?exam=…）から来たときは、1・2 を飛ばして「3 始める」から見せる
   if (go && new URLSearchParams(location.search).get("exam") && !location.hash) setTimeout(function () { go.scrollIntoView({block: "start", behavior: "instant"}); }, 120);
 })();
 </script>

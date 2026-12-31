@@ -43,6 +43,7 @@ main{flex:1;min-height:0;display:flex;position:relative}
 footer{flex:none;font-size:11px;color:var(--sub);padding:2px 12px;border-top:1px solid #ddd3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #swap{display:none}
 
+/* せまい縦の画面：1つを大きく出し、下のボタンで入れかえる（隠した側の位置はそのまま） */
 @media (max-width:899px) and (orientation:portrait),(max-width:599px){
   #bar{display:none}
   .pane{position:absolute;inset:0}
@@ -58,6 +59,7 @@ footer{flex:none;font-size:11px;color:var(--sub);padding:2px 12px;border-top:1px
   .tools button{border:0}
   .tools button:not([aria-label]){border-left:1px solid var(--gold);order:-1}
 }
+/* 低い横の画面：上を詰める */
 @media (max-height:500px){
   body{font-size:13px}
   h1,footer{display:none}

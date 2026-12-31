@@ -1,3 +1,4 @@
+// 年度・科目ページの「偏差値を出す」。点数を入れるだけで、全国の平均点・標準偏差から偏差値を、得点分布から全国順位を出す（どこにも送らない）
 (function () {
   function fmtN(x) { return Math.round(x).toLocaleString("ja-JP"); }
   document.querySelectorAll("[data-dev]").forEach(function (box) {

@@ -1,8 +1,31 @@
-
+/* 過去問演習の本体（公開サイトとスケジューラで共通）。
+ *
+ *   Kakomon.mount(root, {exams, stages, host})
+ *
+ * host（置き場所ごとの違い）：
+ *   kind          "public" | "scheduler"
+ *   store         {get(key), set(key, value)}   … 途中経過と表示の設定（この端末だけ）
+ *   loadHistory() → Promise<{examId: [記録…]}>
+ *   saveRecord(exam, rec, extras) → Promise<{history: [記録…], message}>
+ *   deleteRecord(exam, at) → Promise<{history: [記録…]}>
+ *   peers(exam)   → Promise<{label, scores: number[] | null, minN, empty}>   … 「仲間の中での偏差値」
+ *   saveOptions(exam, minutes) → HTML（任意。記録ボタンの上に出す選択肢）
+ *   readSaveOptions(root) → extras（任意）
+ *   hostNote(exam) → HTML（任意。記録ボタンの下の説明）
+ * 問題文は扱わない（センターの公式ページへのリンクだけ）。
+ * 正解は、2025・2026 の本試験だけ、センターの許諾を得て置いた正解表（jikosaiten/answers/<試験id>.json）を自己採点の欄に出せる。
+ * それ以外の試験は、正解の PDF を欄の上に出す（2026-12-21 利用者の要望「正誤入力画面で、解答の確認も同時にできるように」）。
+ *
+ * 記録（rec）に足したキー（2026-12-21 利用者の要望）：
+ *   luck    {設問の番号: 1}  まぐれで当たった ○（選んだ大問の分だけ。無い記録もある）
+ *   groups  [{qs, ms, goal}] 大問をまとめて計ったとき（無い記録もある）
+ *   edited  直した時刻（あとから開いて直したとき。at は解いた日のまま）
+ */
 (function () {
   "use strict";
-  const VIEWV = "20261231a";
-  const SELF_SRC = (document.currentScript && document.currentScript.src) || "";
+  const VIEWV = "20261231a";   // 解く画面の部品（view.js・view.css・jiko-core.js）の版
+  const SELF_SRC = (document.currentScript && document.currentScript.src) || "";   // 正解表 JSON の場所を、このファイルの場所から決める
+  // 落とした理由の選択肢：科目ごとに変える（前は数学向けの4つだけだった）。自分で書いた理由は、科目のまとまりごとにこの端末に残す
   const WHY_SETS = {
     math: ["計算ミス", "読み落とし", "方針が立たない", "公式・定理を忘れた", "時間切れ"],
     sci: ["知識があいまい", "計算ミス", "図・グラフの読み取り", "読み落とし", "時間切れ"],
@@ -15,25 +38,34 @@
   const whyGroup = sid => /^math/.test(sid || "") ? "math" : /^(phys|chem|bio|earth)/.test(sid || "") ? "sci"
     : sid === "eng_r" || sid === "eng_l" || sid === "kokugo" ? sid : sid === "info1" ? "info" : "soc";
   const WHY_MAX_CUSTOM = 8, WHY_MAX_LEN = 16;
+  // 学校専売などの問題集（自分で一覧に足す）。この端末だけに記録し、点数集計には送らない（同じ本を解いた人と比べられないため）
   const OWN_ROUNDS = 20;
+  // 解説の冊子がある試験は、採点した後の画面から「問題と解説を並べて見る」ページ（narabete.html）へ送る（2026-12-26）。
+  // スケジューラからも開けるよう絶対 URL。冊子を足したら、この式にも足す（work/narabete/data にある試験と同じ）
   const NARABE = "https://hoshitobu.github.io/hoshitobu-survey/narabete.html?e=";
   const hasNarabe = id => /^202[1-6]-(IA|IIBC?|honshi-(bio|chem|phys|earth|eng_[lr]|geo|polieco|info1|chiri_b|seikei|(?:phys|chem|bio|earth)_basic))$|^202[4-6]-tsuishi-(math1a|math2bc|bio|chem|phys|earth|eng_[lr]|geo|polieco|info1|chiri_b|seikei)$/.test(id);
-  const REVIEW_MIN = 6;
+  const REVIEW_MIN = 6;   // 目安の初期値：見直しに残す分
+  // 1分に満たない大問は、その時間で解けたのではなく「たどり着けなかった」とみなす（目安や平均の計算に使わない）
   const REACH_MS = 60000;
-  const GOOD_RATE = 0.8;
+  const GOOD_RATE = 0.8;   // 想定時間は、その大問で8割以上取れた回の時間から作る
   const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  // 得点調整のあった試験か（kakomon-adjust.js の bookId・subjectId で、点数集計の本・科目と突き合わせる）
   const adjOf = e => { const A = window.KAKOMON_ADJUST || {}, sv = e && e.survey; return sv ? Object.keys(A).map(k => A[k]).find(a => a.bookId === sv.bookId && a.subjectId === sv.subjectId) || null : null; };
   const fmt = ms => { const t = Math.floor(ms / 1000); return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
+  // 大問の時間の表示：1分に満たなければ「たどり着けなかった？」（はかっていないときは —）
   const qTime = (ms, anyTime) => ms >= 60000 ? fmt(ms) : anyTime ? '<span class="kk-faint" title="1分に満たない大問は、目安や平均に使いません">1分未満</span>' : "—";
   const comma = n => Number(n).toLocaleString("ja-JP");
   const dev = (x, mean, sd) => 50 + 10 * (x - mean) / sd;
   const topTxt = t => t < 0.1 ? "0.1%未満" : t.toFixed(1) + "%";
+  // 大問をまとめて計るときの組：1つの大問だけの組は大問の番号そのもの、2つ以上は "g1_2"（2026-12-21 利用者の要望）
   const gKey = g => g.length === 1 ? g[0] : "g" + g.join("_");
   const gQs = k => String(k).slice(1).split("_").map(Number);
   const kOf = s => s === "rev" ? "rev" : /^g/.test(s) ? s : +s;
   const labelOf = k => k === "rev" ? "見直し" : /^g/.test(String(k)) ? `第${gQs(k).join("・")}問` : `第${k}問`;
   const gLabel = g => `第${g.join("・")}問`;
+  // 前の大問を多めにして、前半と後半に分ける
   const halves = ks => ks.length < 2 ? [ks.slice()] : [ks.slice(0, Math.ceil(ks.length / 2)), ks.slice(Math.ceil(ks.length / 2))];
+  // 保存した組を、いまの大問（ks）に合わせる：ks に無い大問は外し、どの組にも無い大問は1つずつの組にする
   function fitGroups(gs, ks) {
     if (!Array.isArray(gs) || !gs.length || !ks.length) return null;
     const ix = n => gs.findIndex(g => Array.isArray(g) && g.includes(n));
@@ -43,6 +75,7 @@
     if (cur.length) out.push(cur);
     return out;
   }
+  // 記録は、いつも解いた順（at の昇順）。同じ at が重なったら、直した時刻（edited）が新しいほうだけ残す（端末の間で記録をそろえると重なることがある）
   const normList = arr => {
     const by = new Map();
     (arr || []).forEach(r => { if (!r) return; const k = String(r.at || ""), o = by.get(k); if (!o || String(r.edited || "") > String(o.edited || "")) by.set(k, r); });
@@ -50,13 +83,18 @@
   };
   const normAll = o => Object.fromEntries(Object.entries(o || {}).map(([id, h]) => [id, normList(h)]));
   const md = iso => { const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()}`; };
+  // 画面に出す科目名：Ⅰ・Ⅱ・全角の英字を半角で組む（科目の選択肢の「数学IIBC」とそろえる。データの正式名は変えない）
   const disp = s => String(s).replace(/Ⅱ/g, "II").replace(/Ⅰ/g, "I").replace(/[Ａ-Ｚ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
 
+  // 成績表の下の「AI に質問」への入口。無料で開けているあいだだけ出す（有料にするとき・終わるときは false にする）
   const AI_ON = true;
 
+  // 予想問題集（点数集計の問題集・科目・配点の初期値と同じ。kakomon-data.js の KAKOMON_WB）。
+  // 設問ごとのデータはないので、大問ごとに点数を入れる。ID は wb-問題集-科目-回（数学は前からの IA／IIBC のまま）
   const WB_ID = /^wb-([a-z]+)-([A-Za-z0-9_]+)-(\d+)$/;
   const wbCode = s => s.part || s.sid;
-  const wbRounds = (WBD, b, sid) => b && b.own ? OWN_ROUNDS : b && b.nx && b.nx[sid] || b && b.n || WBD.rounds || 6;
+  // その問題集の回の数。パック（1回分の全科目セット）は1回で、回を出さない（one）
+  const wbRounds = (WBD, b, sid) => b && b.own ? OWN_ROUNDS : b && b.nx && b.nx[sid] || b && b.n || WBD.rounds || 6;   // nx＝科目で回の数が違うとき
   function workbookExam(WBD, book, code, round) {
     const b = (WBD.books || []).find(x => x.id === book), s = (WBD.subjects || []).find(x => wbCode(x) === code);
     if (!b || !s || (b.ex || []).includes(s.sid) || !(round >= 1 && round <= wbRounds(WBD, b, s.sid))) return null;
@@ -71,22 +109,27 @@
     const STAGES = opt.stages || {}, host = opt.host;
     const EXAMS = (opt.exams || []).map(e => Object.assign({mode: "items", full: 100}, e));
     const WBD = Object.assign({books: [], subjects: [], rounds: 6}, opt.wb || window.KAKOMON_WB || {});
-    const WB_ON = opt.workbooks !== false && WBD.books.length > 0;
+    const WB_ON = opt.workbooks !== false && WBD.books.length > 0;   // 予想問題集（点数集計の数字で比べる）を選べるようにするか
     const store = host.store;
+    // 自分で足した問題集（学校専売など）：id は "u" ＋小文字（WB_ID に合わせる）、{id, name}
     const BASE_BOOKS = WBD.books.slice();
     const readJSON = (k, d) => { try { const v = JSON.parse(store.get(k) || "null"); return v === null ? d : v; } catch (e) { return d; } };
+    // 外した問題集は hidden にして残す（同じ名前で足し直すと、前の記録がまた見られる）
     const ownAll = () => readJSON("ownBooks", []).filter(b => b && /^u[a-z]+$/.test(b.id) && b.name);
     const ownBooks = () => ownAll().filter(b => !b.hidden);
+    // パック（one が付いている）は、点数集計がそのパックを知っているときだけ一覧に出す（集計サーバーの貼りかえより先に公開しても、送れない物が出ないように）
     let PACK_OK = false;
     const syncBooks = () => { WBD.books = [...BASE_BOOKS.filter(b => PACK_OK || !("one" in b)), ...ownBooks().map(b => ({id: b.id, name: b.name, own: true}))]; };
     syncBooks();
+    // 自分で書いた落とした理由（科目のまとまりごと）
     const customWhys = g => readJSON("whyCustom", {})[g] || [];
     const setCustomWhys = (g, list) => { const all = readJSON("whyCustom", {}); all[g] = list; store.set("whyCustom", JSON.stringify(all)); };
     const whysOf = () => { const g = whyGroup(E.sid); return {g, base: WHY_SETS[g], custom: customWhys(g)}; };
+    // E＝いまの試験。WB＝予想問題集、SEC＝大問ごとに点数を入れる、NATR＝全国の成績分布がある（全国の順位を出せる）
     let E = null, QMAX = {}, S = null, H = {}, PEERS = null, tick = 0, WB = false, SEC = false, NATR = false, WBS = null;
-    let FIXNOTE = null, GEDIT = false, ANS = null, ANSPDF = null;
+    let FIXNOTE = null, GEDIT = false, ANS = null, ANSPDF = null;   // ?fix=1 で新しい回にしたときの知らせ／組の編集を開いているか／正解表／正解 PDF
     const q = sel => root.querySelector(sel);
-    const NAT = () => E.mean !== null && E.mean !== undefined && E.sd > 0;
+    const NAT = () => E.mean !== null && E.mean !== undefined && E.sd > 0;   // 全国の平均点・標準偏差がある
     const subjName = e => e.part === "IIB" ? "数学IIB" : e.subject;
 
     root.classList.add("kk");
@@ -335,15 +378,18 @@
 
 <div class="kk-dock" id="kk-dock"><div class="kk-clock" id="kk-dockclock">00:00</div><div class="kk-dock-now" id="kk-docknow"></div><div class="kk-dock-st"></div><button type="button" class="kk-btn kk-btn-primary" id="kk-dockbtn">開始</button><button type="button" class="kk-dock-menu" data-hs-menu aria-expanded="false" aria-label="サイトのメニュー"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg><span>メニュー</span></button></div>`;
 
+    // ------------------------------------------------ 過去問の切りかえ
     const hist = () => H[E.id] || [];
+    // 前回＝開いている回より前で、いちばん新しい記録（開いていなければ最後の記録）。2026-12-21 利用者の要望
     const lastRec = () => {
       const h = S.savedAt ? hist().filter(r => String(r.at) < String(S.savedAt)) : hist();
       return h.length ? h[h.length - 1] : null;
     };
-    const roundOf = at => hist().findIndex(r => r.at === at);
+    const roundOf = at => hist().findIndex(r => r.at === at);   // 0 から。-1 は無い
     const roundTxt = i => i <= 0 ? "1回目" : `${i + 1}回目（解き直し${i}）`;
     const evenGoal = () => Math.max(1, Math.round((E.minutes - REVIEW_MIN) / Math.max(1, E.required.length + E.pick)));
     const defaultGoal = n => QMAX[n] ? Math.max(1, Math.round(QMAX[n] * (E.minutes - REVIEW_MIN) / E.full)) : evenGoal();
+    // 自分で決めて保存した目安（試験ごと）。なければ同じ科目で保存した目安（大問の数が同じとき）、なければ配点から
     const GOALS_KEY = () => E.id + ".mygoals", SUBJ_GOALS_KEY = () => "subj." + (E.sid || E.id) + ".mygoals";
     function savedGoals() {
       for (const k of [GOALS_KEY(), SUBJ_GOALS_KEY()]) {
@@ -354,8 +400,10 @@
       }
       return null;
     }
+    // 大問のまとめ方は、科目ごとにこの端末に残す（次に同じ科目を開いたら使う）
     const GROUPS_KEY = () => "subj." + (E.sid || E.id) + ".groups";
     const fresh = () => {
+      // 旧課程の数学ⅡBは、数列とベクトルを選ぶ人が多いので、うしろの2問から始める（2026-12-29 利用者「ベクトルの入力できるスペースがありません」）
       const sel = E.part === "IIB" ? E.optional.slice(-E.pick) : E.optional.slice(0, E.pick), ks = [...E.required, ...sel.slice().sort((a, b) => a - b)];
       return {pv: 1, sel, marks: {}, why: {}, luck: {}, pick: {}, memo: {}, part: {}, auto: {}, wbScore: {}, wbMax: {}, acc: {}, cur: null, since: null, started: false, savedAt: null,
               groups: fitGroups(readJSON(GROUPS_KEY(), null), ks), gGoals: {}, pgoals: readJSON(E.id + ".mygoals.p", {}) || {}, sacc: {}, sec: null, fuku: null,
@@ -369,21 +417,24 @@
       if (m && WB_ON) { const w = workbookExam(WBD, m[1], m[2], +m[3]); if (w) return w; }
       return EXAMS.find(e => e.id === id) || null;
     }
-    let WB_FRESH = false;
-    function loadWB(tries) {
+    let WB_FRESH = false;   // 次に読むとき、集計サーバーから最新を読み直すか（記録・送信のあと）。はじめは stats.json（hoshitobu-link.js。この端末がそのあとに送っていれば最新を読む）
+    function loadWB(tries) {   // 予想問題集・追試などは、点数集計（Apps Script）の数字で比べる。過去問の「みんなの正答率」、目標点・目標時間も
       if (!window.HoshitobuLink || !E.survey) { WBS = {error: true}; return; }
       if (WBS && !WBS.error && tries === undefined) return;
       WBS = {loading: true};
       const asked = E.id, fresh = WB_FRESH || tries !== undefined;
       WB_FRESH = false;
       window.HoshitobuLink.stats(fresh).then(st => { WBS = {stats: st}; }, () => {
+        // 一時的に読めないことがあるので、少し間をおいて2回まで読み直す
         const n = (tries || 0) + 1;
         if (n <= 2) { setTimeout(() => { if (asked === E.id) loadWB(n); }, 2500 * n); return; }
         WBS = {error: true};
-      }).then(() => { if (asked === E.id && WBS && !WBS.loading) { if (!SEC) drawOX(); drawMini(); drawReport(); } });
+      }).then(() => { if (asked === E.id && WBS && !WBS.loading) { if (!SEC) drawOX(); drawMini(); drawReport(); } });   // 描くときのエラーを、読み込みの失敗と取り違えない
     }
+    // 点数集計のこの欄（科目×問題集×回）
     const siteCell = () => WBS && WBS.stats && E.survey ? (WBS.stats.practice || []).find(c => c.subject === E.survey.subject && c.book === E.survey.book &&
       (c.round === null ? !E.survey.round : c.round === E.survey.round)) || null : null;
+    // 設問の正答率：全国（センターの公表）、なければこのサイトの人の ○×
     function rateOf(i) {
       const it = E.items[i];
       if (it[3] !== null && it[3] !== undefined) return {v: it[3], src: "全国"};
@@ -391,6 +442,7 @@
       return x && x.rate !== null && x.rate !== undefined ? {v: x.rate, src: "みんな", n: x.n} : null;
     }
     const usesSite = () => WB || SEC || !NATR || E.items.some(it => it[3] === null);
+    // 2026-12-31：分数のある欄で、記号の並びが「コ・ケ」のように入れかわっていたのを直した。それより前に保存したマークは前の並びなので、読みかえる
     const PKNARABI = {"2022-IA":{10:[0,1,3,2,4]},"2022-tsuishi-math2bc":{34:[0,2,1]},"2023-IIB":{7:[0,2,1,3],21:[0,2,1],50:[0,2,1,3]},"2024-IIB":{18:[0,2,1],41:[1,0,3,2]}};
     function pkNarabi(id, o, pick) {
       const m = PKNARABI[id];
@@ -406,7 +458,7 @@
       S = fresh();
       try { const raw = store.get(E.id + ".session"); if (raw) { const o = JSON.parse(raw); if (o.pick) pkNarabi(E.id, o, o.pick); S = Object.assign(fresh(), o, {pv: 1}); } } catch (e) {}
       S.sel = S.sel.filter(n => E.optional.includes(n));
-      if (SEC) Object.entries(S.wbMax || {}).forEach(([n, mx]) => { if (n in QMAX && mx > 0) QMAX[n] = mx; });
+      if (SEC) Object.entries(S.wbMax || {}).forEach(([n, mx]) => { if (n in QMAX && mx > 0) QMAX[n] = mx; });   // 配点を直していたら、それを使う
       S.luck = S.luck || {}; S.gGoals = S.gGoals || {};
       S.pick = S.pick || {}; S.memo = S.memo || {}; S.part = S.part || {}; S.auto = S.auto || {};
       if (S.groups) S.groups = fitGroups(S.groups, chosen());
@@ -415,27 +467,30 @@
       store.set("lastExam", E.id);
       store.set({past: "lastPast", wb: "lastWB", pack: "lastPack"}[tabOf()], E.id);
       syncPick();
+      // 問題・正解の PDF：2024〜はセンターの PDF へ直接、消えた年度の数学・理科はこのサイトに置いたもの（kakomon-pdf.js）
       const PDF = WB ? null : (window.KAKOMON_PDF || {})[E.id] || null;
-      const NOQ = !WB && window.KAKOMON_NO_MONDAI && window.KAKOMON_NO_MONDAI.ids.indexOf(E.id) >= 0 ? window.KAKOMON_NO_MONDAI.text : "";
+      const NOQ = !WB && window.KAKOMON_NO_MONDAI && window.KAKOMON_NO_MONDAI.ids.indexOf(E.id) >= 0 ? window.KAKOMON_NO_MONDAI.text : "";   // 自主的に置かない問題（2021〜2023 の国語）
       const pdfUrl = u => !u ? "" : /^https?:/.test(u) ? u : "kakomon/" + u;
-      const MS = PDF && PDF.mself;
+      const MS = PDF && PDF.mself;   // 2024〜 のうち、第三者の出典が無い回は、問題だけこのサイトの中にも置いてある（2026-12-29）
       [["#kk-pdf-q", MS || PDF && PDF.mondai], ["#kk-pdf-a", PDF && PDF.seikai]].forEach(([sel, u]) => {
         const a = q(sel); a.hidden = !u; if (u) a.href = pdfUrl(u);
       });
-      const ARC = !!(PDF && PDF.host === "archive");
-      const DNC = !!(PDF && PDF.host === "dnc");
-      const SELF = !!(PDF && PDF.host === "self");
+      const ARC = !!(PDF && PDF.host === "archive");   // センターのサイトから消えた国語・英語は、Internet Archive に残る当時のファイル
+      const DNC = !!(PDF && PDF.host === "dnc");       // 2024〜 の英語リスニングの音声は、センターのサイトの mp3 へ直接
+      const SELF = !!(PDF && PDF.host === "self");     // センターのサイトから消えた年度（2021〜2023）は、このサイトに置いた当時のファイル（2026-12-19 から国語・英語も）
       [["#kk-pdf-au", PDF && PDF.audio, ARC || DNC || SELF], ["#kk-pdf-sc", PDF && PDF.script, ARC || SELF]].forEach(([sel, u, ok]) => {
         const a = q(sel); a.hidden = !(ok && u); if (ok && u) a.href = pdfUrl(u);
       });
-      const AUX = !!(PDF && /^https?:/.test(PDF.audio || ""));
+      const AUX = !!(PDF && /^https?:/.test(PDF.audio || ""));   // 音声がよそのサイトにあるか。2024〜 の音声も、途切れないように 2026-12-25 からこのサイトに置いた
       auSetup(PDF && PDF.audio && (DNC || SELF) ? pdfUrl(PDF.audio) : "", DNC && AUX);
+      // このサイトの音声は、戻るボタンのある oto.html で開く（mp3 をじかに開くと、ホーム画面のアプリでは戻れなくなる）
       if (PDF && PDF.audio) { const a = q("#kk-pdf-au"); if (AUX) { a.target = "_blank"; a.rel = "noopener"; } else { a.removeAttribute("target"); a.href = "oto.html?id=" + encodeURIComponent(E.id); } }
       q("#kk-pdf-au").textContent = DNC && AUX ? "音声（センター）↗" : DNC || SELF ? "音声だけを聞く" : "音声（Internet Archive）";
       q("#kk-pdf-sc").textContent = SELF ? "スクリプト（PDF）" : "スクリプト（Internet Archive）";
       q("#kk-pdf-q").textContent = PDF && PDF.host === "dnc" && !MS ? "問題（PDF・センター）↗" : ARC ? "問題PDF（Internet Archive）" : "問題（PDF）";
       q("#kk-pdf-a").textContent = PDF && PDF.host === "dnc" ? "正解（PDF・センター）↗" : ARC ? "正解PDF（Internet Archive）" : "正解（PDF）";
-      q("#kk-dnc").hidden = WB || !!NOQ || !!(PDF && PDF.mondai);
+      q("#kk-dnc").hidden = WB || !!NOQ || !!(PDF && PDF.mondai);   // 予想問題集は手元の問題集で解く。PDF があればそちらを出す
+      // 正解 PDF（自己採点の欄で見る用）。同じサイトの PDF とセンターの PDF は、frame に埋めこめることを確かめてある（X-Frame-Options・frame-ancestors なし）。Internet Archive などは、リンクだけ
       ANSPDF = PDF && PDF.seikai ? {url: pdfUrl(PDF.seikai), embed: PDF.host === "dnc" || PDF.host === "self"} : null;
       VPDF = PDF && PDF.mondai && (PDF.host === "self" || PDF.host === "dnc") && E.sid !== "kokugo" && !/kokugo/.test(E.id) ? MS ? {url: pdfUrl(MS), host: "self"} : {url: pdfUrl(PDF.mondai), host: PDF.host} : null;
       viewButtons();
@@ -498,6 +553,7 @@
         const T = window.KAKOMON_THANKS;
         q("#kk-thanks").hidden = !T;
         if (T) {
+          // 人数・今日と今週の回数は点数集計から（回答者コードの数、送り直しは1回）。取れないとき・3人未満のときは、手で書いた人数を出す
           const url = new URL("kakomon.html", (window.HoshitobuLink || {}).siteUrl || location.href).href;
           const msg = "共通テストの過去問を、時間を計って解いて、自己採点・偏差値まで出せるサイトがあったよ。ログイン不要で、2021〜2026年の過去問が解ける。一緒にやろう！\n" + url;
           const draw = (n, act) => {
@@ -518,21 +574,24 @@
             cp.onclick = () => (navigator.clipboard ? navigator.clipboard.writeText(msg) : Promise.reject()).then(
               () => { cp.textContent = "コピーしました"; }, () => { window.prompt("この文面をコピーしてください", msg); });
           };
-          draw(null, null);
+          draw(null, null);   // 人数は集計を読めてから出す（前は、読みこむまで仮の30人を出していた）
           const L = window.HoshitobuLink;
           if (L && L.stats) L.stats().then(st => draw(Number.isInteger(st.respondents) ? st.respondents : null, st.activity)).catch(() => {});
         }
       }
       {
+        // 全問解説の動画（1本に全大問が入っている年度）は、サムネイルからも開ける
         const urls = Object.values(E.videos || {}), ids = urls.map(u => (/[?&]v=([\w-]+)/.exec(u) || [])[1]);
         const one = ids.length > 1 && ids[0] && ids.every(x => x === ids[0]) ? ids[0] : null;
         q("#kk-examvid").hidden = !one;
+        // 数学は6年分を1本にした動画なので、その年度の最初の大問から開く（理科は 0:00 から）
         const t0 = Math.min(...Object.values(E.chapters || {}).map(c => c[0][0]), Infinity);
         if (one) q("#kk-examvid").innerHTML = `<a class="kk-vcard" href="https://www.youtube.com/watch?v=${esc(one)}${isFinite(t0) && t0 > 0 ? `&t=${t0}s` : ""}" target="_blank" rel="noopener">` +
           `<span class="kk-vthumb"><img src="https://i.ytimg.com/vi/${esc(one)}/mqdefault.jpg" alt="" loading="lazy"></span>` +
           `<span class="kk-vt"><small>解説動画</small>${(E.qs || []).length && ids.length >= E.qs.length ? "全問解説" : "解説"}（大問ごとにチャプターつき）</span></a>`;
       }
       {
+        // 数学IAには、図形シリーズの動画を並べる。公開時刻（日本時間）前は「Coming soon」
         const S = E.part === "IA" && (window.KAKOMON_SERIES || {}).ia;
         q("#kk-seriessec").hidden = !S;
         if (S) {
@@ -560,16 +619,18 @@
       if (NATR) loadPeers();
     }
     function loadPeers() {
-      const asked = E.id;
+      const asked = E.id;   // 読み込み中に別の過去問へ切りかえても、取り違えない
       if (host.peers) host.peers(E).then(p => { if (asked !== E.id) return; PEERS = Object.assign({}, p, {examId: asked}); drawPeer(); })
         .catch(() => { if (asked === E.id) { PEERS = {error: true, examId: asked}; drawPeer(); } });
     }
 
+    // ---- 選ぶところ：過去問は 年度 → 試験 → 科目、予想問題集は 問題集 → 科目 → 回
     const KINDS = ["本試験", "追試験"];
     const SUBJ_ORDER = [...new Set([...EXAMS.map(e => e.sid), ...WBD.subjects.map(s => s.sid)])];
     const years = [...new Set(EXAMS.map(e => e.year))].sort((a, b) => b - a);
     const opts = (list, cur) => list.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(cur) ? " selected" : ""}>${esc(t)}</option>`).join("");
     const pastOf = (y, k) => EXAMS.filter(e => e.year === y && e.kind === k).sort((a, b) => SUBJ_ORDER.indexOf(a.sid) - SUBJ_ORDER.indexOf(b.sid));
+    // 棚は3つ：過去問（試験 → 年度）・予想問題集（会社 → 回）・パック（パック → 種類 → 回）（2026-12-27 本人の案）
     const PACK_SETS = [
       ["青パック（駿台）", {psundai: "市販", psundaisch: "学校専売"}], ["緑パック（Z会）", {pzkai: "市販", pzkaisch: "学校専売"}], ["桃パック（河合）", {pkawai: "市販"}],
       ["K-パック（河合 学校専売）", {pkawaisch: "学校専売"}], ["プレパック（Benesse 学校専売）", {plearns: "学校専売"}]];
@@ -579,7 +640,7 @@
       const rank = b => mkOrder.includes(b.id) ? mkOrder.indexOf(b.id) : 99;
       return WBD.books.filter(b => !packSet(b.id)).map((b, i) => [b, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
     };
-    const packHas = p => Object.keys(p[1]).filter(id => WBD.books.some(b => b.id === id));
+    const packHas = p => Object.keys(p[1]).filter(id => WBD.books.some(b => b.id === id));   // 点数集計が知っているものだけ
     const tabOf = () => !WB ? "past" : packSet(E.book) ? "pack" : "wb";
     function syncPick() {
       const tab = tabOf(), packs = PACK_SETS.filter(p => packHas(p).length);
@@ -611,21 +672,23 @@
       if (host.kind === "public") history.replaceState(null, "", "?exam=" + id);
       loadExam(id);
     }
+    // 年度や試験を変えても、同じ科目があればその科目のまま
     function pickPast(y, k) {
       const list = pastOf(y, k).length ? pastOf(y, k) : pastOf(y, KINDS.find(x => pastOf(y, x).length));
       const same = list.find(e => e.sid === E.sid) || list.find(e => e.subject === E.subject) || list[0];
       if (same) go(same.id);
     }
     q("#kk-year").addEventListener("change", () => pickPast(+q("#kk-year").value, E.kind));
-    q("#kk-kind").addEventListener("change", () => {
+    q("#kk-kind").addEventListener("change", () => {   // いまの年度にその試験が無ければ、ある年度のうちいちばん新しい年度にする
       const k = q("#kk-kind").value;
       pickPast(pastOf(E.year, k).length ? E.year : years.find(y => pastOf(y, k).length), k);
     });
     q("#kk-subj").addEventListener("change", () => go(q("#kk-subj").value));
     const wbPick = ev => {
-      if (q("#kk-book").value === "__add") {
+      if (q("#kk-book").value === "__add") {   // 学校専売などを足す：名前を聞く（選んだ表示は元の問題集に戻しておく）
         q("#kk-book").value = E.book; q("#kk-ownadd").hidden = false; q("#kk-ownname").value = ""; q("#kk-ownname").focus(); return;
       }
+      // パックは「種類」（市販・学校専売）がどの冊子かを決める。パックを替えたら、同じ種類があればそれ、なければそのパックのはじめの種類
       let bid = q("#kk-book").value;
       const ps = packSet(bid);
       if (ps) {
@@ -633,6 +696,7 @@
         bid = ev && ev.target.id === "kk-book" ? has.find(id => ps[1][id] === was) || has[0] : has.includes(q("#kk-ptype").value) ? q("#kk-ptype").value : has[0];
       }
       const b = WBD.books.find(x => x.id === bid);
+      // その問題集に無い科目（地学など）を開いていたら、はじめの科目にする
       const c = q("#kk-wbsubj").value, sb = WBD.subjects.find(x => wbCode(x) === c), c2 = b && sb && (b.ex || []).includes(sb.sid) ? wbCode(WBD.subjects[0]) : c;
       const r = Math.min(+q("#kk-round").value || 1, wbRounds(WBD, b, (WBD.subjects.find(x => wbCode(x) === c2) || {}).sid));
       go(`wb-${bid}-${c2}-${r}`);
@@ -645,6 +709,7 @@
       let b = list.find(x => x.name === name) || BASE_BOOKS.find(x => x.name === name);
       if (b && b.hidden) { delete b.hidden; store.set("ownBooks", JSON.stringify(list)); syncBooks(); }
       if (!b) {
+        // id は u＋小文字。今の時刻から作り、重なったら文字を足す
         let id = "u" + Date.now().toString(36).replace(/[0-9]/g, d => "abcdefghij"[d]);
         while (WBD.books.some(x => x.id === id)) id += "a";
         b = {id, name}; list.push(b);
@@ -664,9 +729,11 @@
       const b = e.target.closest("[data-tab]"); if (!b || b.dataset.tab === tabOf()) return;
       if (b.dataset.tab === "wb") {
         const last = store.get("lastWB");
+        // 前に開いた予想問題集、なければ いま開いている科目の駿台の第1回
         const code = E.part || E.sid;
         go(last && examById(last) ? last : examById(`wb-sundai-${code}-1`) ? `wb-sundai-${code}-1` : `wb-${WBD.books[0].id}-${wbCode(WBD.subjects[0])}-1`);
       } else if (b.dataset.tab === "pack") {
+        // 前に開いたパック、なければ いま開いている科目のはじめのパック
         const last = store.get("lastPack"), ids = PACK_SETS.flatMap(packHas), code = E.part || E.sid;
         go(last && examById(last) ? last : (ids.map(id => `wb-${id}-${code}-1`).find(examById) || `wb-${ids[0]}-${wbCode(WBD.subjects[0])}-1`));
       } else {
@@ -675,13 +742,16 @@
       }
     });
 
+    // ------------------------------------------------ 時間
     const spent = k => (S.acc[k] || 0) + (S.cur === k && S.since ? Date.now() - S.since : 0);
     const totalMs = () => Object.values(S.acc).reduce((a, v) => a + v, 0) + (S.cur && S.since ? Date.now() - S.since : 0);
+    // 〔1〕〔2〕や A・B で分かれている大問は、分けた時間も持つ（S.sacc["1-0"]。大問の時間 S.acc[1] はそのまま合計。表 PARTS は解く画面が渡す。2026-12-28）
     let PARTS = {};
     const partsOf = k => !S.groups && PARTS[k] || null;
     function secNow() { const p = S.cur && partsOf(S.cur); if (!p) return null; if (!S.sec || S.sec.split("-")[0] !== String(S.cur)) S.sec = S.cur + "-0"; return S.sec; }
     const secSpent = s => ((S.sacc || {})[s] || 0) + (S.since && secNow() === s ? Date.now() - S.since : 0);
     function commit() { if (S.cur && S.since) { const d = Date.now() - S.since, s = secNow(); S.acc[S.cur] = (S.acc[S.cur] || 0) + d; if (s) { S.sacc = S.sacc || {}; S.sacc[s] = (S.sacc[s] || 0) + d; } S.since = Date.now(); } }
+    // 分けた大問の目安：自分で入れていなければ、大問の目安を配点で分ける（足すと大問の目安になる）
     function partGoals(k) {
       const p = partsOf(k)[1], own = (S.pgoals || {})[k]; if (own && own.length === p.length && own.reduce((a, v) => a + v, 0) === S.goals[k]) return own;
       const t = p.reduce((a, x) => a + x[3], 0) || 1, g = S.goals[k] || 0, r = p.map(x => Math.max(1, Math.floor(g * x[3] / t)));
@@ -690,19 +760,22 @@
     }
     const partName = (k, i) => partsOf(k)[0] === "n" ? `〔${i + 1}〕` : " " + "ABCDE"[i];
     function switchTo(k) { commit(); S.cur = k; S.since = Date.now(); S.started = true; save(); drawTimer(); }
+    // 時間を計る単位：大問ごと、または大問をまとめた組（S.groups があるとき）
     const timeKeys = () => S.groups ? S.groups.map(gKey) : chosen();
     const gOfKey = k => S.groups ? S.groups.find(g => gKey(g) === k) || null : null;
+    // 組の目安（分）：自分で入れていなければ、組の大問の目安の合計
     const gGoalOf = g => g.length === 1 ? S.goals[g[0]] : S.gGoals[gKey(g)] > 0 ? S.gGoals[gKey(g)] : g.reduce((a, n) => a + (S.goals[n] || 0), 0);
     const goalOfKey = k => /^g/.test(String(k)) ? gGoalOf(gQs(k)) : S.goals[k];
     const maxOfKey = k => /^g/.test(String(k)) ? gQs(k).reduce((a, n) => a + (QMAX[n] || 0), 0) : QMAX[k];
     function toggleRun() {
       if (S.since) { commit(); S.since = null; }
       else {
-        if (!S.started && store.get("showAns") === "1") { store.set("showAns", ""); drawAnsBox(); drawOX(); }
+        if (!S.started && store.get("showAns") === "1") { store.set("showAns", ""); drawAnsBox(); drawOX(); }   // 解き始めたら、正解は伏せる（解く前に見えないように）
         if (!S.cur) S.cur = timeKeys()[0]; S.since = Date.now(); S.started = true;
       }
       save(); drawTimer();
     }
+    // 組を作り直す（区切りを変えたとき・選んだ大問が変わったとき）。いままでの時間は、残る組に移す
     function regroup(gs) {
       commit();
       const nk = new Set(gs.map(gKey)), ks = gs.flat();
@@ -737,7 +810,9 @@
       save(); drawAll();
     }
     const regroupFresh = gs => { S.groups = null; regroup(gs); };
-    let AU = null;
+    // ---- リスニングの音声：時計と一緒に始まり、一緒に止まる（2026-12-25 本人「タイマーをはじめたら音声が流れる」）
+    // 音声はどの年度も29分前後で、30分の時計に収まる。play() は「開始」を押した流れの中で呼ぶ（スマホは、押した操作の中でしか鳴らせない）
+    let AU = null;   // {el, url, dnc, mine:自分で止めた, starting, played, held:開き直したので押すまで待つ, err, test:音量の確かめ中}
     const auOn = () => store.get("audioWithTimer") !== "0";
     function auSetup(url, dnc) {
       if (AU) { const o = AU; AU = null; o.mine = true; clearTimeout(o.tm); o.el.pause(); o.el.removeAttribute("src"); }
@@ -745,7 +820,8 @@
       const el = new Audio(); el.preload = "none"; el.src = url;
       const A = AU = {el, url, dnc, held: !!S.since, mine: false, seek: 0, pos: S.started && S.au > 0 ? S.au : 0, back: 0};
       const live = f => () => { if (AU === A) f(); };
-      const back = () => {
+      // 位置はこちらで覚えておく（A.pos）。iPhone は、止めている間に音声を読み直して、はじめに戻ることがある（2026-12-25 本人「再開したら最初になる」）
+      const back = () => {   // 流し始めた位置より前に戻っていたら、そこへ動かす。動かないときに繰り返さないよう、8回まで
         if (!(A.seek > 1.5) || el.currentTime >= A.seek - 1.5) return false;
         if (A.back++ < 8) { try { el.currentTime = A.seek; } catch (e) {} }
         return true;
@@ -755,12 +831,15 @@
       el.addEventListener("timeupdate", live(() => { if (A.test) { if (el.currentTime >= 6) auTestEnd(); } else if (!el.paused && !back()) A.pos = el.currentTime; auDraw(); }));
       el.addEventListener("ended", live(auDraw));
       el.addEventListener("error", live(() => auFail()));
+      // イヤホンが抜けた・電話が来たなどで音声だけが止まったら、時計も止める
       el.addEventListener("pause", live(() => {
         if (!el.paused || A.mine || A.test || el.ended || !S.since) return;
         commit(); S.since = null; A.cut = true; save(); drawTimer();
       }));
     }
+    // 本当に最後まで流れたか（iPhone は、読み直しに失敗したときも ended になることがある）
     const auDone = A => A.el.ended && A.pos > (A.el.duration > 60 ? A.el.duration : 1720) - 8;
+    // 流しているはずなのに7秒進まなければ、つなぎ直して、覚えている位置から。3回だめなら知らせる
     function auWatch() {
       const A = AU, el = A.el, now = Date.now();
       if (A.wt !== el.currentTime || !A.wa) { if (A.wt !== undefined && el.currentTime > A.wt && !el.paused) A.fix = 0; A.wt = el.currentTime; A.wa = now; return; }
@@ -774,7 +853,7 @@
       clearTimeout(A.tm); A.err = true; A.starting = false; A.test = false; A.mine = true; A.el.pause();
       if (S.since && auOn()) {
         commit(); S.since = null;
-        if (totalMs() < 30000) { S.acc = {}; S.sacc = {}; S.sec = null; S.cur = null; S.started = false; }
+        if (totalMs() < 30000) { S.acc = {}; S.sacc = {}; S.sec = null; S.cur = null; S.started = false; }   // 始まらなかったときは、時計を 0 に戻す
         save();
       }
       drawTimer();
@@ -797,7 +876,8 @@
       if (A.test && S.since) { A.test = false; A.mine = true; el.pause(); A.played = false; }
       if (want) {
         const t = totalMs() / 1000;
-        const more = A.played || A.pos > 0 ? !auDone(A) : t < (el.duration || 1750);
+        // 一度流していれば、止まった所の続きから。開き直したあとや、途中で音声を入れたときは、時計に合わせる
+        const more = A.played || A.pos > 0 ? !auDone(A) : t < (el.duration || 1750);   // 戻して聞いたときは、時計が29分をこえても続きを流す
         if (more && el.paused && !A.starting) { A.wa = 0; auPlay(A.played || A.pos > 0 ? null : t > 3 ? t - 2 : 0); }
         else if (more) auWatch();
       } else if (!A.test) {
@@ -807,6 +887,7 @@
       }
       auDraw();
     }
+    // 音声だけを動かす（時計はそのまま）。2026-12-25 本人「音声のところは元に戻るができないの困るかも」
     function auMove(to) {
       const A = AU; if (!A || A.err || !S.started) return;
       const el = A.el, dur = el.duration > 60 ? el.duration : 1746;
@@ -817,7 +898,7 @@
     function auTestEnd() { const A = AU; A.test = false; A.mine = true; A.starting = false; clearTimeout(A.tm); A.el.pause(); A.played = false; A.seek = A.pos = 0; A.el.currentTime = 0; auDraw(); }
     function auDraw() {
       const box = q("#kk-au"), A = AU; box.hidden = !A; if (!A) return;
-      if (S.started && !A.test && Math.abs((S.au || 0) - A.pos) >= 3 && A.pos > 0) { S.au = Math.floor(A.pos); save(); }
+      if (S.started && !A.test && Math.abs((S.au || 0) - A.pos) >= 3 && A.pos > 0) { S.au = Math.floor(A.pos); save(); }   // 開き直しても続きから流せるように、位置も残す
       const el = A.el, on = auOn(), mmss = x => fmt(Math.floor(x) * 1000), len = el.duration > 0 && isFinite(el.duration) ? ` / ${mmss(el.duration)}` : "";
       q("#kk-au-on").checked = on;
       const set = (id, t) => { if (id === "#kk-au-st" && A.drag) return; const e = q(id); if (e.textContent !== t) e.textContent = t; };
@@ -838,7 +919,7 @@
     }
     q("#kk-au-on").addEventListener("change", e => {
       store.set("audioWithTimer", e.target.checked ? "" : "0");
-      if (AU && e.target.checked && S.since) { AU.played = false; AU.pos = 0; AU.held = false; }
+      if (AU && e.target.checked && S.since) { AU.played = false; AU.pos = 0; AU.held = false; }   // 途中で入れたら、時計の位置から
       auSync(); drawTimer();
     });
     q("#kk-au-mv").addEventListener("click", e => { const b = e.target.closest("[data-aumv]"); if (b && AU) auMove(AU.pos + +b.dataset.aumv); });
@@ -861,6 +942,7 @@
       const label = S.since ? "一時停止" : (S.started ? "再開" : "開始");
       q("#kk-start").textContent = label;
       q("#kk-dockbtn").textContent = label;
+      // いまの大問の残り（目安まで）。上の時計のすぐ下と、狭い画面の下の帯に出す（2026-12-28 本人「大問ごとのタイマーも」）
       const cg = S.cur && S.cur !== "rev" ? goalOfKey(S.cur) * 60000 : 0, cs = cg ? spent(S.cur) : 0, cl = cg ? (cs > cg ? ` 目安 +${fmt(cs - cg)}` : ` 残り ${fmt(cg - cs)}`) : "";
       const now = S.started && S.cur ? (S.since ? `<span class="kk-live"></span>いま <b>${labelOf(S.cur)}</b>${cl}` : `一時停止中（${labelOf(S.cur)}${cl}）`)
         : `「開始」で${labelOf(S.cur || timeKeys()[0])}から計ります。${S.groups ? "組" : "大問"}を移るときは、その行を押してください。`;
@@ -868,6 +950,7 @@
       q("#kk-dockclock").textContent = fmt(total);
       q("#kk-docknow").innerHTML = S.started && S.cur ? (S.since ? `いま ${labelOf(S.cur)}${cl}` : `一時停止中`) : `${E.minutes}分${AU && auOn() ? "・音声が流れます" : ""}`;
       q("#kk-dock").classList.toggle("is-over", over);
+      // 解いている最中は、周りの説明を控えめにする（kakomon.css の .is-running）
       root.classList.toggle("is-running", !!S.since);
       document.documentElement.classList.toggle("kk-running", !!S.since);
       auSync();
@@ -900,6 +983,8 @@
         }
       }
     }
+    // ---- いま解いている人（social.js の window.HSSocial があるときだけ。2026-12-02 本人「人とのつながりが、こういうサービスには最も重要だと思っていて」）
+    // 時間を計り始めたら（kk-running が付いたら）その試験で1回だけ知らせ、「この90分で同じ問題を始めた人」を時計の下に出す
     let SOC_PINGED = "", SOC_SHOWN = "";
     function socialTick() {
       const SO = window.HSSocial; if (!SO || !E) return;
@@ -927,7 +1012,7 @@
       }
     }
     q("#kk-qlist").addEventListener("click", e => {
-      if (e.target.closest(".kk-goal")) return;
+      if (e.target.closest(".kk-goal")) return;   // 目安の入力欄は、大問の切りかえにしない
       const r = e.target.closest(".kk-qrow"); if (!r) return;
       switchTo(kOf(r.dataset.k));
     });
@@ -937,7 +1022,7 @@
     });
     q("#kk-qlist").addEventListener("change", e => {
       const n = e.target.dataset.goal; if (!n) return;
-      if (/^g/.test(n)) {
+      if (/^g/.test(n)) {   // 組の目安
         const qs = gQs(n), v = Math.max(1, Math.min(E.minutes, Math.round(+e.target.value) || qs.reduce((a, x) => a + (S.goals[x] || 0), 0)));
         S.gGoals[n] = v; e.target.value = v; save(); drawTimer(); drawReport(); drawGoalNote();
         return;
@@ -945,6 +1030,7 @@
       const v = Math.max(1, Math.min(E.minutes, Math.round(+e.target.value) || defaultGoal(+n)));
       S.goals[n] = v; e.target.value = v; save(); drawTimer(); drawReport(); drawGoalNote();
     });
+    // ---- 自分の想定時間：配点から／前回の自分の時間から／自分の平均から作って、保存できる
     function drawGoalNote(msg) {
       const sv = savedGoals();
       const sum = chosen().reduce((a, n) => a + (S.goals[n] || 0), 0);
@@ -952,6 +1038,7 @@
       q("#kk-goalnote").textContent = (msg ? msg + " " : "") + `${base}・合計 ${sum}分` +
         (sum > E.minutes ? `（制限を${sum - E.minutes}分こえています）。` : `（見直しに ${E.minutes - sum}分）。`);
     }
+    // 自分の記録から、大問ごとにかかった時間（分）。同じ試験の記録がなければ、同じ科目のほかの年度の記録
     function myTimes() {
       const own = (H[E.id] || []).filter(r => r.per && r.per.some(p => p.ms >= REACH_MS));
       if (own.length) return {recs: own, scope: "この試験"};
@@ -961,7 +1048,7 @@
     }
     root.querySelector(".kk-goalmake").addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return;
-      if (b.id === "kk-gfit") {
+      if (b.id === "kk-gfit") {   // 組の目安を、組の大問の目安の合計に戻す
         S.gGoals = {}; save(); drawTimer(); drawReport(); drawGoalNote("組の目安を、大問の目安の合計に合わせました。");
         return;
       }
@@ -973,7 +1060,7 @@
         return;
       }
       const from = b.dataset.goalfrom;
-      if (from === "fit") {
+      if (from === "fit") {   // 今の比率のまま、合計を（制限 − 見直し）分にそろえる
         const ks = chosen(), sum = ks.reduce((a, n) => a + (S.goals[n] || 0), 0), room = E.minutes - REVIEW_MIN;
         if (sum > 0) ks.forEach(n => { S.goals[n] = Math.max(1, Math.round(S.goals[n] * room / sum)); });
         save(); drawTimer(); drawReport(); drawGoalNote(`合計 ${room}分前後に縮めました。`);
@@ -987,6 +1074,8 @@
       const {recs, scope} = myTimes();
       const use = from === "last" ? recs.slice(-1) : recs;
       if (!use.length) { drawGoalNote("まだ時間を計った記録がありません。一度計って記録すると、自分の時間から作れます。"); return; }
+      // 1分に満たない大問（たどり着けなかった）は使わない。「自分の平均」は、その大問で8割以上取れた回の時間の平均
+      // （8割以上の回がない大問は、たどり着いた回の平均にして、そのことを書く）
       let n = 0;
       const rough = [], none = [];
       E.qs.forEach(x => {
@@ -1007,6 +1096,7 @@
         (rough.length ? `第${rough.join("・")}問は8割以上取れた回がないので、たどり着いた回の平均です。` : "") +
         (none.length ? `第${none.join("・")}問は、たどり着いた記録がないので、そのままです。` : ""));
     });
+    // 新しい回を始める：時間と ○× を消す。目安・選んだ大問・組のまとめ方は引き継ぐ
     function newRound() {
       const goals = S.goals, sel = S.sel, groups = S.groups, gGoals = S.gGoals, pgoals = S.pgoals;
       S = fresh(); S.goals = goals; S.sel = sel; S.groups = groups; S.gGoals = gGoals; S.pgoals = pgoals;
@@ -1021,6 +1111,7 @@
     });
     setInterval(() => { if (!S || !S.since) return; drawTimer(); if (++tick % 4 === 0) { drawMini(); drawReport(); } }, 250);
 
+    // ------------------------------------------------ 選ぶ大問
     function drawSel() {
       q("#kk-choices").innerHTML = E.optional.map(n => {
         const on = S.sel.includes(n);
@@ -1032,11 +1123,12 @@
     q("#kk-choices").addEventListener("change", e => {
       const n = +e.target.dataset.sel; if (!n) return;
       if (e.target.checked) { if (!S.sel.includes(n)) S.sel.push(n); } else S.sel = S.sel.filter(x => x !== n);
-      if (S.sel.length > E.pick) S.sel = S.sel.filter(x => x !== n).slice(-(E.pick - 1)).concat(n);
+      if (S.sel.length > E.pick) S.sel = S.sel.filter(x => x !== n).slice(-(E.pick - 1)).concat(n);   // 多く選んだら、いちばん前のを外す
       if (S.groups) regroup(fitGroups(S.groups, chosen()) || halves(chosen()));
       save(); drawAll();
     });
 
+    // ------------------------------------------------ 計り方：大問ごと／まとめる（2026-12-21 利用者の要望「大問1〜2で35分、大問3〜4で35分、といった設定」）
     function drawTmode() {
       const box = q("#kk-tmode"), ks = chosen();
       box.hidden = ks.length < 2;
@@ -1061,12 +1153,14 @@
       if (e.target.closest("[data-gtoggle]")) { GEDIT = !GEDIT; drawTmode(); return; }
       const c = e.target.closest("[data-gcut]"); if (!c || !S.groups) return;
       const i = +c.dataset.gcut, ks = chosen();
+      // i番目と次の大問のあいだを切りかえる：切れているとき＝つなぐ（前後の組を1つに）、つながっているとき＝そこで2つに分ける
       const gs = S.groups.map(g => g.slice()), a = gs.findIndex(g => g.includes(ks[i]));
       if (gs[a].includes(ks[i + 1])) { const at = gs[a].indexOf(ks[i]); gs.splice(a, 1, gs[a].slice(0, at + 1), gs[a].slice(at + 1)); }
       else gs.splice(a, 2, gs[a].concat(gs[a + 1]));
       regroup(gs); save(); drawAll();
     });
 
+    // ------------------------------------------------ ○×
     function qScore(n) {
       let got = 0, done = 0, all = 0;
       if (SEC) { const v = S.wbScore[n]; return {got: v === undefined ? 0 : v, done: v === undefined ? 0 : 1, all: 1}; }
@@ -1078,10 +1172,11 @@
       if (!r) return `<span class="kk-faint">${WBS && WBS.loading ? "読み込み中…" : "正答率は集まり中"}</span>`;
       return `<span class="kk-track"><i style="width:${r.v}%"></i></span>${r.v.toFixed(1)}%${r.src === "みんな" ? `<small class="kk-faint">（みんな${r.n ? " " + r.n + "人" : ""}）</small>` : ""}`;
     };
+    // × の欄の「理由」：科目ごとの選択肢＋自分で書いた理由（× で選択肢から消せる）＋「自分で書く」
     function whyRow(i) {
       const {base, custom} = whysOf(), cur = S.why[i];
       const list = [...base, ...custom.filter(w => !base.includes(w))];
-      if (cur && !list.includes(cur)) list.push(cur);
+      if (cur && !list.includes(cur)) list.push(cur);   // 消した自作の理由や、ほかの科目の理由を選んでいた記録も、選んだまま見せる
       const chip = w => `<button type="button" data-why="${i}" data-w="${esc(w)}" aria-pressed="${cur === w}">${esc(w)}</button>`;
       return `<div class="kk-why" data-whyrow="${i}"><span class="kk-whylab">理由</span>` +
         list.map(w => custom.includes(w)
@@ -1099,7 +1194,7 @@
       if (!base.includes(w) && !custom.includes(w)) setCustomWhys(g, [...custom, w].slice(-WHY_MAX_CUSTOM));
       S.why[i] = w;
       save();
-      root.querySelectorAll("[data-whyrow]").forEach(r => redrawWhy(+r.dataset.whyrow));
+      root.querySelectorAll("[data-whyrow]").forEach(r => redrawWhy(+r.dataset.whyrow));   // ほかの × の欄にも新しい理由を出す
       drawReport();
     }
     q("#kk-ox").addEventListener("keydown", e => {
@@ -1107,6 +1202,8 @@
       if (e.key === "Enter") { e.preventDefault(); addCustomWhy(+inp.nextElementSibling.dataset.whyok, inp.value); }
       else if (e.key === "Escape") { const f = inp.parentNode; f.hidden = true; f.previousElementSibling.hidden = false; f.previousElementSibling.focus(); }
     });
+    // ------------------------------------------------ マークして採点（2026-12-21 利用者の要望「選択肢を押して正誤判定。答えは見ない」）
+    // 正解表（jikosaiten/answers）が欄と合うときだけ。単位の解答記号が全部マークされたら、jiko-core.js の scoreAll と同じ決まりで ○ か × を付ける。正解は出さない
     const pickOn = () => store.get("pickOn") !== "0";
     const pickAvail = () => !SEC && !WB && ansUsable();
     let PKMAP = null, PKFOR = null;
@@ -1137,14 +1234,17 @@
         else (u.partial || []).forEach(p => { if (vals.length === 1 && p.v.indexOf(vals[0]) >= 0) got = Math.max(got, p.p); });
       }
       if (got && u.req && !u.req.every(pkKeyOk)) got = 0;
+      // 2つ以上の解答にまたがる部分点（「11が2、12が1なら3点」など）。高いほうを取る
       (u.alt || []).forEach(a => {
         if (Object.keys(a.if).every(k => { const t = pkMaps().keyItem[k]; return t && (S.pick[t[0]] || [])[t[1]] === a.if[k]; })) got = Math.max(got, a.p);
       });
       return got;
     }
+    // 答えは合っているのに、ほかの欄がまちがっているので点が入らないとき（センターの正解表の注の決まり）
     function reqMiss(u, vals) {
       return !!u.req && (u.ok || [u.ans]).some(c => c.every((x, i) => x === vals[i])) && !u.req.every(pkKeyOk);
     }
+    // 1つの欄を、いまのマークから判定する。全部マークされていないときは、マークで付けた ○× だけ外す（手で付けたものは残す）
     function applyJudge(i) {
       const u = ANS.data.units[i], p = S.pick[i] || [];
       if (!u.keys.every((k, j) => p[j])) {
@@ -1183,6 +1283,7 @@
       store.set("pickOn", e.target.checked ? "1" : "0");
       const y = window.scrollY; drawAnsBox(); drawOX(); window.scrollTo(0, y);
     });
+    // ------------------------------------------------ メモ（2026-12-21 利用者の要望「より詳しい理由も記録したい。一覧でも見たい」）
     const MEMO_MAX = 200;
     function memoRow(i) {
       const v = S.memo[i] || "";
@@ -1209,12 +1310,13 @@
         ? `<details class="kk-memodet" open><summary>メモの一覧（${rows.length}件）</summary><ul class="kk-memoul">${rows.reverse().join("")}</ul></details>`
         : `<p class="kk-faint">メモはまだありません。自己採点の各行の「メモ」に書いて記録すると、ここに並びます。</p>`;
     }
+    // 選んでいない大問も、見出しだけは採点の欄に出す。押すと、いちばん前に選んだ大問と入れかわる
     const offCard = n => { const out = S.sel.length >= E.pick ? S.sel[0] : null;
       return `<div class="kk-qcard is-off" data-qc="${n}"><div class="kk-qhead"><h4>第${n}問<span class="kk-qfield">${esc(E.qs[n - 1][1])}</span></h4>` +
         `<button type="button" class="kk-btn kk-btn-secondary" data-selon="${n}">${out ? `第${out}問と入れかえる` : "この大問を選ぶ"}</button></div></div>`; };
     const allQ = () => E.qs.map(x => x[0]);
     function drawOX() {
-      if (SEC) {
+      if (SEC) {   // 大問ごとに「点数 / 配点」
         q("#kk-onlyprev-wrap").hidden = true;
         q("#kk-ox").innerHTML = allQ().map(n => !chosen().includes(n) ? offCard(n) : `<div class="kk-qcard" data-qc="${n}"><div class="kk-qhead"><h4>第${n}問<span class="kk-qfield">${esc(E.qs[n - 1][1])}</span></h4>` +
           `<span class="kk-qscore" data-qs="${n}"></span></div><div class="kk-wbrow">` +
@@ -1226,6 +1328,7 @@
       }
       const prev = lastRec();
       const prevX = prev && prev.marks ? new Set(Object.keys(prev.marks).filter(i => prev.marks[i] === "x").map(Number)) : new Set();
+      // まぐれ（2026-12-21 利用者の要望）：前回 ○ にして「まぐれ」を付けた欄も、解き直しの対象にする
       const prevL = prev && prev.luck && prev.marks ? new Set(Object.keys(prev.luck).filter(i => prev.luck[i] && prev.marks[i] === "o").map(Number)) : new Set();
       const prevAll = new Set([...prevX, ...prevL]);
       q("#kk-onlyprev-wrap").hidden = prevAll.size === 0;
@@ -1233,10 +1336,11 @@
       const only = q("#kk-onlyprev").checked && prevAll.size > 0;
       const showAns = ansMode() === "json" && store.get("showAns") === "1";
       const pickShow = pickAvail() && pickOn();
-      const MATH = /^math/.test(E.sid || "");
+      const MATH = /^math/.test(E.sid || "");   // 数学は前の小問とつながって答えが出るので、中問のはじめから解き直す
       const html = allQ().map(n => {
         if (!chosen().includes(n)) return only ? "" : offCard(n);
         const all = E.items.map((it, i) => [it, i]).filter(([it]) => it[0] === n);
+        // 設問のデータに中問の区切りは無いので、数学は × かまぐれのある大問の欄を全部出す
         const shown = !only ? all : MATH ? (all.some(([, i]) => prevAll.has(i)) ? all : []) : all.filter(([, i]) => prevAll.has(i));
         const rows = shown.map(([it, i]) => {
           const m = S.marks[i], lk = m === "o" && !!S.luck[i];
@@ -1287,7 +1391,7 @@
         const n = +so.dataset.selon, c = q(`#kk-choices [data-sel="${n}"]`), y = so.getBoundingClientRect().top;
         if (c) c.click();
         const card = q(`#kk-ox [data-qc="${n}"]`);
-        if (card) scrollBy({top: card.getBoundingClientRect().top - y, behavior: "instant"});
+        if (card) scrollBy({top: card.getBoundingClientRect().top - y, behavior: "instant"});   // 押した大問が、押した場所に残るように
         return;
       }
       const pk = e.target.closest("button[data-pk]");
@@ -1314,7 +1418,7 @@
         return;
       }
       const lk = e.target.closest("button[data-luck]");
-      if (lk) {
+      if (lk) {   // まぐれ：○ の欄だけ。点数は ○ のまま数える
         const i = +lk.dataset.luck;
         if (S.marks[i] !== "o") return;
         if (S.luck[i]) delete S.luck[i]; else S.luck[i] = 1;
@@ -1326,18 +1430,19 @@
       }
       const b = e.target.closest("button[data-i]"); if (!b) return;
       const i = +b.dataset.i;
-      S.marks[i] = S.marks[i] === b.dataset.m ? undefined : b.dataset.m;
+      S.marks[i] = S.marks[i] === b.dataset.m ? undefined : b.dataset.m;   // もう一度押すと取り消し
       if (!S.marks[i]) delete S.marks[i];
       if (S.marks[i] !== "x") delete S.why[i];
       if (S.marks[i] !== "o") delete S.luck[i];
-      delete S.auto[i]; delete S.part[i];
+      delete S.auto[i]; delete S.part[i];   // 手で付け直した ○×
       save();
-      const keepScroll = window.scrollY;
+      const keepScroll = window.scrollY;   // 描き直しても、見ている位置を動かさない
       drawOX(); window.scrollTo(0, keepScroll);
       drawMini(); drawReport();
+      // チェックアニメ：つけた ○・× を短く弾ませて、押せたことを知らせる（取り消しのときは動かさない）
       if (S.marks[i] && window.hsFx) window.hsFx.pop(q(`#kk-ox button[data-i="${i}"][data-m="${S.marks[i]}"]`), "hs-check");
     });
-    q("#kk-ox").addEventListener("input", e => {
+    q("#kk-ox").addEventListener("input", e => {   // 大問ごとの点数・配点
       const n = +(e.target.dataset.wbs || e.target.dataset.wbm || 0); if (!n) return;
       const sv = q(`[data-wbs="${n}"]`).value.trim(), mv = q(`[data-wbm="${n}"]`).value.trim();
       const mx = /^\d+$/.test(mv) && +mv > 0 && +mv <= E.full ? +mv : (QMAX[n] || null);
@@ -1346,6 +1451,7 @@
       if (/^\d+$/.test(sv)) S.wbScore[n] = Math.min(+sv, mx || E.full); else delete S.wbScore[n];
       save(); drawQScores(); drawMini(); drawReport(); drawTimer();
     });
+    // 部分点を手で入れる（2026-12-21 利用者の要望「マルバツだけでなく、部分点も入れられるように」）
     q("#kk-ox").addEventListener("input", e => {
       const t = e.target.closest("input[data-part]"); if (!t) return;
       const i = +t.dataset.part, v = Math.min(Math.max(0, Math.floor(+t.value || 0)), E.items[i][2] - 1);
@@ -1355,8 +1461,11 @@
     });
     q("#kk-onlyprev").addEventListener("change", () => { drawOX(); drawReport(); });
 
+    // ------------------------------------------------ 正解を見る（2026-12-21 利用者の要望「正誤入力画面で、解答の確認も同時にできるように」）
+    // 2025・2026 の本試験は、センターの許諾を得て置いた正解表（jikosaiten/answers/<試験id>.json）を、欄ごとに出す。
+    // それ以外は、正解の PDF を欄の上に出す。正解表が読めないときも、黙って PDF にする
     const ANS_CACHE = {};
-    let VPDF = null;
+    let VPDF = null;   // 解く画面に出す問題の PDF {url, host}
     let ANS_INDEX = null;
     const ansUrl = name => { try { return new URL("../jikosaiten/answers/" + name, SELF_SRC || location.href).href; } catch (e) { return null; } };
     const fetchJson = u => u ? fetch(u, {cache: "no-cache"}).then(r => r.ok ? r.json() : Promise.reject(new Error("no"))) : Promise.reject(new Error("no"));
@@ -1370,6 +1479,7 @@
       if (!ANS_INDEX) ANS_INDEX = fetchJson(ansUrl("index.json")).catch(() => null);
       ANS_INDEX.then(idx => idx && (idx.exams || []).some(e => e.id === id) ? fetchJson(ansUrl(id + ".json")) : null).catch(() => null).then(done);
     }
+    // 欄と 1 対 1 に合うときだけ、欄ごとに出す
     function ansUsable() {
       const A = ANS && ANS.id === E.id ? ANS.data : null;
       return !!(A && A.itemsMatch === true && Array.isArray(A.units) && A.units.length === E.items.length && A.units.every((u, i) => u.q === E.items[i][0]));
@@ -1419,6 +1529,8 @@
       const y = window.scrollY; drawAnsBox(); drawOX(); window.scrollTo(0, y);
     });
 
+    // ------------------------------------------------ マークシートの写真から（手持ちのAIで ○× のコードを作ってもらう）
+    // 写真と正解表の照らし合わせは、AI に正解表と写真を渡してやってもらう（2025・2026 の本試験は、上の「正解を出す」でも見られる）。ここでは採点の単位の並びと、返ってきたコードの読み取りだけ
     const qsOf = () => [...new Set(E.items.map(it => it[0]))].sort((a, b) => a - b);
     function aiPrompt() {
       if (SEC) {
@@ -1460,10 +1572,11 @@
     }
     const OX = {"o": "o", "O": "o", "○": "o", "〇": "o", "◯": "o", "⭕": "o", "x": "x", "X": "x", "×": "x", "✕": "x", "✗": "x", "❌": "x",
                 "-": "-", "ー": "-", "－": "-", "—": "-", "_": "-", "?": "-"};
+    // 返ってきたコード → {q: 文字の並び}（大問の番号がないときは、全部を1つの並びとして "all"）
     function readCode(text) {
       let t = String(text || "").normalize("NFKC");
       const last = t.lastIndexOf("KAKOMON");
-      if (last >= 0) t = t.slice(last);
+      if (last >= 0) t = t.slice(last);   // AI が先に書き出した「読み取ったマーク」は読まない
       const m = /KAKOMON\s+(\S+)/.exec(t);
       const out = {id: m ? m[1] : null, rows: {}};
       t.split(/\r?\n/).forEach(line => {
@@ -1520,6 +1633,7 @@
           if (S.marks[i] !== "o") delete S.luck[i];
           delete S.auto[i]; delete S.part[i];
         });
+        // 選択問題：○× がついた大問を、選んだ大問にする
         if (E.optional.includes(qn) && byQ[qn].some(v => v !== "-") && !S.sel.includes(qn)) {
           S.sel.push(qn);
           if (S.sel.length > E.pick) S.sel = S.sel.slice(-E.pick);
@@ -1546,11 +1660,14 @@
       q("#kk-aimsg").textContent = "　" + msg;
     });
 
+    // ------------------------------------------------ 成績
     function result() {
       const per = chosen().map(n => ({q: n, ...qScore(n), max: QMAX[n], avg: E.qs[n - 1][3], name: E.qs[n - 1][1], ms: spent(n), goal: S.goals[n]}));
+      // groups：大問をまとめて計ったときだけ。まとめた大問の per の ms は 0 のまま（ほかのファイルが per.ms を読む）
       const groups = S.groups ? S.groups.map(g => ({qs: g.slice(), ms: Math.round(spent(gKey(g))), goal: gGoalOf(g)})) : null;
       return {per, groups, total: per.reduce((a, r) => a + r.got, 0), done: per.reduce((a, r) => a + r.done, 0), all: per.reduce((a, r) => a + r.all, 0)};
     }
+    // まとめて計った大問の、表に出す形（組の最初の行に時間、ほかの行は「上とまとめて」）。大問ごとに計った分があれば、そのまま大問ごとに出す
     function groupInfo() {
       const m = {};
       (S.groups || []).forEach(g => {
@@ -1565,13 +1682,16 @@
       const higher = E.dist.slice(Math.floor(x) + 1).reduce((a, v) => a + v, 0);
       return {rank: higher + 1, top: higher / E.n * 100, same: E.dist[Math.floor(x)] || 0};
     }
+    // 大問ごと（配点がわかっていて、全部採点した／入れた大問）
     const secsOf = R => R.per.filter(r => r.max && (SEC ? r.done : r.done === r.all)).map(r => ({q: r.q, score: r.got, max: r.max}));
+    // 点数集計（このサイトの利用者）の中での位置。全国の平均点がある試験は、偏差値だけ全国で出す
     function siteReport(R) {
       if (!WBS || !WBS.stats || !window.HoshitobuLink || !E.survey) return null;
       const rp = window.HoshitobuLink.report(WBS.stats, window.NATIONAL_STATS || {}, E.survey.subject, E.survey.book, E.survey.round || null, R.total, secsOf(R));
       if (NAT()) { rp.natDev = dev(R.total, E.mean, E.sd); rp.natMean = E.mean; rp.natKind = "全国"; }
       return rp;
     }
+    // 全国の中の位置。公表の無い回は予想（zenkoku-ichi.js）。出せない回は null
     const ichi = v => !NATR && E.survey && window.HSICHI ? window.HSICHI(E.survey.subject, E.survey.book, E.survey.round || null, v, E.full) : null;
     const siteTxt = rp => `このサイトでは ${rp.of || rp.n}人中 ${rp.rank}位。${rp.natMean !== null && rp.natMean !== undefined ? window.HSICHI ? window.HSICHI.sa(rp.siteMean, rp.natMean, E.full, !NAT()) : "" : ""}`;
     const devNow = (R, rp) => NAT() ? dev(R.total, E.mean, E.sd) : rp && rp.natDev !== null && rp.natDev !== undefined ? rp.natDev : null;
@@ -1599,13 +1719,14 @@
       const zi = on && ichi(R.total); q("#kk-minitop").textContent = zi ? zi.text : on && !ichi(0) && rp && rp.ok ? `${rp.rank}位` : "—";
     }
     function drawPeer() {
-      if (!NATR) return;
+      if (!NATR) return;   // 全国の順位がない試験は、drawReport で点数集計の数字を出す
       const v = q("#kk-peer"), sub = q("#kk-peersub");
       v.textContent = "—";
       if (!PEERS) { sub.textContent = "読み込み中…"; return; }
       if (PEERS.examId !== E.id) return;
       q("#kk-peerlabel").textContent = PEERS.label || "仲間の中での偏差値";
       if (PEERS.error) { sub.textContent = "読み込めませんでした"; return; }
+      // scores（一人ずつの点数）か stats（人数・平均・標準偏差だけ）のどちらかで受け取る
       if (!PEERS.scores && !PEERS.stats) { sub.textContent = PEERS.empty || "この年度は対象外です"; return; }
       const xs = PEERS.scores || [];
       const n = PEERS.stats ? PEERS.stats.n : xs.length, minN = Math.max(3, PEERS.minN || 3);
@@ -1622,10 +1743,12 @@
       return `<div class="kk-brow ${cls || ""}"><div class="kk-bname">${label}${sub ? `<small>${sub}</small>` : ""}</div>` +
         `<div class="kk-btrack">${seg}</div><div class="kk-bval">${val}</div></div>`;
     }
+    // 大問ごとの比べる相手：全国平均（センターの公表）、なければこのサイトの人の得点率
     const hasNatQ = () => E.qs.some(x => x[3] !== null && x[3] !== undefined);
     const siteRate = (rp, n) => rp && rp.cell && rp.cell.sections ? ((rp.cell.sections.find(c => c.q === n) || {}).rate ?? null) : null;
     const refPct = (rp, r) => r.avg !== null && r.avg !== undefined ? (r.max ? r.avg / r.max * 100 : null) : siteRate(rp, r.q);
-    let TARGET_BAND = null;
+    // ---- 目標点・目標時間：点数集計に集まった、目標の学力帯の人の大問ごとの平均点と平均時間（点数を送った人にだけ見せる）
+    let TARGET_BAND = null;   // 選んだ学力帯（ラベル）。null なら自動（自分の1つ上）
     function targetInfo() {
       const L = window.HoshitobuLink;
       if (!L || !E.survey) return {msg: E.own ? "自分で足した問題集は、同じ本を解いた人の数字がないので、目標点・目標時間は出ません。" : "点数集計の対象外の試験です。"};
@@ -1638,6 +1761,7 @@
       if (!bs) return {msg: "大問ごとの点数を送った人が3人以上になると出ます。"};
       const ready = bs.filter(b => b.band && b.sections);
       const labels = bs.map(b => b.band).filter(Boolean);
+      // 自分の学力帯の1つ上（「わからない」や未設定なら、全員の平均）
       const prof = L.profile(), BAND_IDS = ["lt50", "50_55", "55_60", "60_65", "65_70", "70up"];
       const mineIdx = BAND_IDS.indexOf(prof.band);
       const auto = mineIdx >= 0 ? labels[Math.min(mineIdx + 1, 5)] : null;
@@ -1645,6 +1769,7 @@
       const pick = bs.find(b => b.band === want && b.sections) || bs[0];
       return {bs, ready, pick, want, auto, labels};
     }
+    // 目標時間：8割以上取れた人の平均（min80）、なければ全員の平均（min、all: true）
     const targetMin = c => c && c.min80 !== null && c.min80 !== undefined ? {v: c.min80, all: false}
       : c && c.min !== null && c.min !== undefined ? {v: c.min, all: true} : null;
     function drawTarget() {
@@ -1682,6 +1807,7 @@
       drawGoalNote(n ? `目標の学力帯の人の時間から、${n}問分の目安を作りました。` : "目標時間の出ている大問がありませんでした。");
     });
 
+    // まぐれの欄（○ にして「まぐれ」を付けた、選んだ大問の設問）の番号
     const luckItems = () => SEC ? [] : E.items.map((it, i) => i).filter(i => S.marks[i] === "o" && S.luck[i] && chosen().includes(E.items[i][0]));
     function drawReport() {
       const R = result(), on = R.done > 0;
@@ -1717,6 +1843,8 @@
         drawPeer();
       }
       const natQ = hasNatQ();
+      // 解説動画：全問解説の動画のある試験（数学・理科の本試験）だけ、大問の名前の下に「解説（m:ssから）」を出す。
+      // 数学IAは中問（〔1〕〔2〕）ごと。得点率7割未満の大問は目立たせ、満点の大問は控えめに。表は横に動くので、右端の列にはしない
       const hms = s => s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
       const vidOf = r => {
         const url = (E.videos || {})[r.q];
@@ -1732,13 +1860,15 @@
       const weak = on ? R.per.filter(r => r.done && r.max && r.got / r.max < 0.7 && (E.videos || {})[r.q]) : [];
       const refTxt = r => natQ ? (r.avg === null || r.avg === undefined ? "—" : r.avg.toFixed(1)) : (siteRate(rp, r.q) === null ? "—" : siteRate(rp, r.q).toFixed(1) + "%");
 
+      // 前回
       const prev = lastRec(), pv = q("#kk-prev");
       pv.hidden = !prev;
       if (prev) {
         const px = Object.keys(prev.marks || {}).filter(i => prev.marks[i] === "x").map(Number);
-        const pl = Object.keys(prev.luck || {}).filter(i => prev.luck[i] && (prev.marks || {})[i] === "o").map(Number);
+        const pl = Object.keys(prev.luck || {}).filter(i => prev.luck[i] && (prev.marks || {})[i] === "o").map(Number);   // 前回のまぐれ
         const pa = [...px, ...pl];
         if (q("#kk-onlyprev").checked && pa.length) {
+          // 解き直しの集計：× とまぐれを合わせて数える。まぐれは、今回 ○ でまぐれを付けていなければ、取れた所に数える
           const fixed = pa.filter(i => S.marks[i] === "o" && !(pl.includes(i) && S.luck[i]));
           const gain = fixed.filter(i => px.includes(i)).reduce((a, i) => a + E.items[i][2], 0);
           pv.innerHTML = `解き直し：前回（${md(prev.at)}）${pl.length ? "× かまぐれだった" : "× だった"} <b>${pa.length}か所</b>のうち、<span class="kk-up">${fixed.length}か所が ○</span>` + (px.length ? `（+${gain}点ぶん）` : "");
@@ -1749,6 +1879,7 @@
         }
       }
 
+      // 大問ごと
       const GI = groupInfo();
       q("#kk-qtable").innerHTML = `<thead><tr><th>大問</th><th style="width:34%">点数</th><th class="r"></th><th class="r">${natQ ? "全国平均" : "みんなの得点率"}</th>` +
         (prev ? `<th class="r">前回</th>` : "") + `<th class="r">時間 / 目安</th></tr></thead><tbody>` +
@@ -1764,8 +1895,11 @@
         }).join("") +
         `<tr class="kk-total"><td>合計</td><td></td><td class="r">${on ? R.total : "—"} / ${E.full}</td><td class="r">${natQ || NAT() ? (E.mean ?? "—") : (rp && rp.ok ? rp.siteMean.toFixed(1) : "—")}</td>` +
         (prev ? `<td class="r">${prev.total}</td>` : "") + `<td class="r">${fmt(totalMs())} / ${E.minutes}分</td></tr></tbody>`;
+      // 7割に届かなかった大問は、表の上にも並べる（解説動画のその大問の始まりへ）
+      // 採点したら、この試験の問題と解説を並べて見るページを、成績表の上の帯で出す。× とまぐれの所へは、番号から直接とべる
       const nb = hasNarabe(E.id) ? NARABE + encodeURIComponent(E.id) : "", nbq = {};
       if (nb) E.items.forEach((it, i) => { if (chosen().includes(it[0]) && (S.marks[i] === "x" || (S.marks[i] === "o" && S.luck[i]))) (nbq[it[0]] = nbq[it[0]] || []).push(it[1]); });
+      // 国語（2024年からの本試験）は、問題冊子に重ねて見るページへ
       const ks = /^(202[4-6])-honshi-kokugo$/.exec(E.id);
       q("#kk-pdfbanner").hidden = !nb && !ks;
       q("#kk-pdfbanner").innerHTML = nb ? `<div class="kk-pb-txt"><b>問題と解説を並べて見る</b><span>${Object.keys(nbq).length ? "まちがえた所の番号を押すと、その小問の問題と解説が並んで開きます。" : "小問を押すと、問題と解説が並んで開きます。"}</span></div>` +
@@ -1776,6 +1910,7 @@
       q("#kk-qreview").innerHTML = weak.length ? `<span class="kk-faint">7割に届かなかった大問の解説：</span>` +
         weak.map(r => { const c = ((E.chapters || {})[r.q] || [])[0]; return `<a href="${esc(c && E.vid ? `https://www.youtube.com/watch?v=${E.vid}` + (c[0] ? `&t=${c[0]}s` : "") : E.videos[r.q])}" target="_blank" rel="noopener">第${r.q}問${c ? `（${hms(c[0])}から）` : ""}</a>`; }).join("") : "";
 
+      // 力の種類
       if (!q("#kk-stagesec").hidden) {
         const st = {};
         E.items.forEach((it, i) => {
@@ -1794,9 +1929,11 @@
         }).join("") + `<div class="kk-legend"><span><i style="background:var(--kk-bar-soft)"></i>取れた点</span><span><i style="background:var(--kk-warn)"></i>落とした点</span><span>右：落とした点 / 配点</span></div>`;
       }
 
+      // 落とした理由
       const now = {}, all = {};
       const add = (o, w, p) => { const k = w || "理由なし"; o[k] = (o[k] || 0) + p; };
       E.items.forEach((it, i) => { if (S.marks[i] === "x" && chosen().includes(it[0])) add(now, S.why[i], it[2] - (S.part[i] || 0)); });
+      // これまでの記録は、同じ教科のまとまり（数学・理科・英語R…）だけ数える（選択肢が教科ごとにちがうため）
       const wg = whysOf();
       EXAMS.forEach(ex => { if (whyGroup(ex.sid) !== wg.g) return; (H[ex.id] || []).forEach(r => {
         if (!r.marks || r.at === S.savedAt) return;
@@ -1811,6 +1948,7 @@
           [[all[k] || 0, "is-why"]], maxAll, `<b>−${all[k] || 0}</b>（${sumAll ? Math.round((all[k] || 0) / sumAll * 100) : 0}%）`)).join("")
         : `<p class="kk-muted">× をつけて理由を選ぶと、ここに出ます。</p>`;
 
+      // 大問ごとに入れる試験：復習すべき大問（このサイトの人の得点率と比べる）
       q("#kk-misstitle").textContent = SEC ? "復習すべき大問" : "落とした所";
       q("#kk-missnote").textContent = SEC
         ? `このサイトの人の得点率より ${window.HoshitobuLink ? window.HoshitobuLink.GAP : 15}ポイント以上低い大問を、差の大きい順に出しています。`
@@ -1823,6 +1961,7 @@
           `${r.ref >= 60 ? '<span class="kk-tag">みんなが取れている所</span>' : ""}<span class="kk-mrate">${r.refKind || "みんな"} ${r.ref.toFixed(1)}%</span></li>`).join("")
           : `<li class="kk-muted" style="background:none;border:0;padding:0">${!on ? "大問ごとの点数を入れると出ます。" : rp && rp.cell && rp.cell.sections ? "みんなと比べて大きく落とした大問はありません。" : "点数集計で、この回の大問ごとの点数を送った人が3人以上になると出ます。"}</li>`;
       } else {
+        // 落とした所（正答率の高い順）
         const miss = [];
         E.items.forEach((it, i) => { if (S.marks[i] === "x" && chosen().includes(it[0])) miss.push([it, S.why[i], rateOf(i)]); });
         miss.sort((a, b) => (b[2] ? b[2].v : -1) - (a[2] ? a[2].v : -1));
@@ -1832,12 +1971,14 @@
           : `<li class="kk-muted" style="background:none;border:0;padding:0">× をつけた欄は、まだありません。</li>`;
       }
 
+      // まぐれで取れた所（SEC にはまぐれは無い）
       const lucks = luckItems();
       q("#kk-lucksec").hidden = SEC || !lucks.length;
       q("#kk-lucklist").innerHTML = lucks.map(i => { const it = E.items[i], r = rateOf(i);
         return `<li><b>第${it[0]}問 ${esc(it[1])}</b><span class="kk-faint">${it[2]}点</span><span class="kk-mrate">${r ? `${r.src} ${r.v.toFixed(1)}%` : "正答率なし"}</span></li>`; }).join("");
 
       drawTarget();
+      // 記録ボタンの上の選択肢（スケジューラの学習時間など）
       const so = q("#kk-saveopts");
       const html = host.saveOptions ? host.saveOptions(E, Math.round(totalMs() / 60000)) : "";
       if (so.dataset.html !== html) {
@@ -1847,6 +1988,8 @@
       }
     }
 
+    // ------------------------------------------------ 記録
+    // 記録のあとの知らせ：同じ文でも出し直したことが分かるよう、毎回短く出し直す。注意（先に○×を…）はシェイク（sitemap-nav.js の hsFx）
     function flash(msg, warn) {
       const f = q("#kk-flash"); f.hidden = false; f.classList.toggle("is-warn", !!warn); f.textContent = msg;
       if (window.hsFx) window.hsFx[warn ? "shake" : "pop"](f);
@@ -1859,10 +2002,12 @@
       const marks = {}, why = {};
       const rp = NATR ? null : siteReport(R);
       E.items.forEach((it, i) => { if (chosen().includes(it[0]) && S.marks[i]) { marks[i] = S.marks[i]; if (S.why[i]) why[i] = S.why[i]; } });
+      // あとから開いた回（または記録した回）を直すときは、解いた日（at）を変えず、直した時刻を edited に入れる（2026-12-21 利用者の要望）
       const prevAt = S.savedAt && hist().some(r => r.at === S.savedAt) ? S.savedAt : null;
       const nowIso = new Date().toISOString(), at = prevAt || nowIso;
       const luck = {};
       if (!SEC) E.items.forEach((it, i) => { if (chosen().includes(it[0]) && S.marks[i] === "o" && S.luck[i]) luck[i] = 1; });
+      // マークした値と詳しい理由のメモ（分析のページが読む。pick={i:["2","8"]}、memo={i:"文"}、部分点があるときだけ part={i:点}）
       const pick = {}, memo = {}, part = {};
       E.items.forEach((it, i) => {
         if (!chosen().includes(it[0])) return;
@@ -1890,11 +2035,11 @@
         const planMsg = planAfterSave(rec);
         flash((prevAt ? `${md(at)} の記録を直しました（${R.total}点）。` : `記録しました（${R.total}点）。`) + (prev ? `前回より ${R.total - prev.total >= 0 ? "+" : ""}${R.total - prev.total}点。` : "") +
           (res.message || "") + planMsg);
-        if (planMsg) {
+        if (planMsg) {   // 次に：予定に入れたら、今日の残りへ（2026-12-03 ナビの組み直し「各ページの終わりの次に」）
           const a = document.createElement("a"); a.href = "yotei.html"; a.textContent = "今日の残りを見る →";
           q("#kk-flash").append(" ", a);
         }
-        if (res.ruidai) {
+        if (res.ruidai) {   // 点数集計に送れた年は、類題演習の案内を1行（host が文と行き先を持つ）
           const a = document.createElement("a"); a.href = res.ruidai.href; a.textContent = res.ruidai.link;
           const f = q("#kk-flash"); f.append(document.createElement("br"), res.ruidai.before, a, res.ruidai.after || "");
         }
@@ -1903,6 +2048,8 @@
         flash("記録できませんでした：" + (err && err.message ? err.message : err), true);
       } finally { btn.disabled = false; btn.textContent = "この結果を記録する"; }
     });
+    // ---- 予定とのつなぎ（plan-store.js の window.HSPlan があるときだけ動く。2026-12-02 本人「この過去問をいつやるとか、決められたら受験生凄く楽」）
+    // 記録したら：この試験の今日までの予定を「できた」にし、× の設問の解き直しを 1・3・7・14日後に入れる。失敗しても記録の保存は止めない
     function planAfterSave(rec) {
       if (!window.HSPlan) return "";
       try {
@@ -1912,6 +2059,7 @@
         return ` 第${r.reviews.join("・")}問の解き直しを、${r.days.map(k => P.md(P.addDays(t0, k))).join("・")}に入れました。`;
       } catch (e) { return ""; }
     }
+    // 試験を開いている画面の「予定に入れる」：日付を選んで、その日に過去問の予定を足す
     function planButton() {
       if (!window.HSPlan || q("#kk-plan")) return;
       const P = window.HSPlan, acts = q(".kk-hero-actions"); if (!acts) return;
@@ -1925,7 +2073,7 @@
         `<input type="date" class="kk-select" id="kk-plandate" style="width:100%;font-size:16px;font-weight:400"></label>` +
         `<button type="button" class="kk-btn kk-btn-primary" id="kk-planok">この日に入れる</button>` +
         `<a class="kk-btn kk-btn-ghost" href="yotei.html">予定を見る</a>`;
-      acts.insertBefore(row, btn.nextSibling);
+      acts.insertBefore(row, btn.nextSibling);   // 押したボタンのすぐ下に出す
       btn.addEventListener("click", () => {
         row.hidden = !row.hidden; if (row.hidden) return;
         q("#kk-planlab").textContent = `「${P.examTitle(E)}」をいつ解く？`;
@@ -1940,6 +2088,7 @@
         if (window.hsFx) window.hsFx.toast(`${P.md(v)}の予定に入れました`);
       });
     }
+    // ---- 点数の推移（この科目の、全部の年度・試験・予想問題集の記録を、解いた日の順に）
     let TREND = "dev";
     const trendRows = () => Object.entries(H).flatMap(([id, h]) => {
       const ex = examById(id);
@@ -1994,6 +2143,7 @@
             `<td class="r">${open ? '<span class="kk-faint">開いています</span>' : `<button type="button" class="kk-link" data-open="${esc(r.at)}">開く</button>`}　<button type="button" class="kk-link" data-del="${esc(r.at)}">消す</button></td></tr>`;
         }).join("") + "</tbody>" : "";
     }
+    // 記録を、自己採点の欄に読みこむ（2026-12-21 利用者の要望「当日正誤だけ付けて、翌日に細かい分析をしたい」）
     function openRec(at) {
       const r = hist().find(x => x.at === at); if (!r) return;
       if (!S.savedAt && Object.keys(S.marks).length && !confirm("いまの回には、まだ記録していない ○× があります。消して、この記録を開きますか？")) return;
@@ -2030,6 +2180,7 @@
       try { const res = await host.deleteRecord(E, at); H[E.id] = normList(res.history); if (S.savedAt === at) { S.savedAt = null; save(); } drawAll(); if (NATR) loadPeers(); }
       catch (err) { flash("消せませんでした：" + (err && err.message ? err.message : err), true); }
     });
+    // 自己採点の欄の上の帯：開いている回、または ?fix=1 で新しい回にしたときの知らせ
     function drawOpenBar() {
       const bar = q("#kk-openbar"), i = S.savedAt ? roundOf(S.savedAt) : -1;
       bar.hidden = !(i >= 0 || FIXNOTE);
@@ -2040,6 +2191,8 @@
     }
     q("#kk-openbar").addEventListener("click", e => { if (e.target.closest("#kk-newround")) newRound(); });
 
+    // ------------------------------------------------ 成績表を画像で保存（1200×675、動画・SNS向けの16:9）
+    // ------------------------------------------------ 成績表（A4・印刷／PDF保存）：今回の結果、大問ごとの「自分・全国（みんな）・目標」、時間、落とした所、推移
     function reportCardHtml() {
       const R = result(), rp = NATR ? null : siteReport(R), d = new Date(), dv = devNow(R, rp), GI = groupInfo();
       const t = targetInfo(), natQ = hasNatQ();
@@ -2167,7 +2320,7 @@
       if (!ks.length) { g.fillStyle = sub; g.font = `18px ${F}`; g.fillText(SEC ? "とくになし" : "× なし", rx, by + 42); }
       ks.slice(0, 6).forEach((w, i) => {
         const y = by + 44 + i * 40;
-        g.fillStyle = ink; g.font = `18px ${F}`; g.fillText(w.length > 11 ? w.slice(0, 10) + "…" : w, rx, y);
+        g.fillStyle = ink; g.font = `18px ${F}`; g.fillText(w.length > 11 ? w.slice(0, 10) + "…" : w, rx, y);   // 自分で書いた長い理由は右の点数と重ならないよう切る
         g.fillStyle = warn; g.font = `800 ${SEC ? 15 : 18}px ${F}`; g.textAlign = "right"; g.fillText(SEC ? now[w] : `−${now[w]}点`, W - 64, y); g.textAlign = "left";
         g.fillStyle = line; g.fillRect(rx, y + 12, W - 64 - rx, 1);
       });
@@ -2182,7 +2335,9 @@
       document.body.appendChild(a); a.click(); a.remove();
     });
 
+    // ------------------------------------------------ はじめに
     function drawAll() { drawMemos(); drawSel(); drawTmode(); drawTimer(); drawOpenBar(); drawAnsBox(); drawOX(); drawMini(); drawReport(); drawHist(); drawTrend(); drawGoalNote(); }
+    // 点数集計の数字を、ほかの場所（集計に送ったあとなど）から読み直す
     const refreshWB = () => { if (E && E.survey) { WBS = null; WB_FRESH = true; loadWB(); } };
     const want = (opt.initialExam) || store.get("lastExam") || (EXAMS[0] && EXAMS[0].id);
     const PACKS = BASE_BOOKS.filter(b => "one" in b).map(b => b.id), wantPack = PACKS.includes((WB_ID.exec(want || "") || [])[1]);
@@ -2192,10 +2347,13 @@
     Promise.all([Promise.resolve(host.loadHistory ? host.loadHistory() : {}).catch(() => ({})), wantPack ? packReady : null]).then(([h]) => {
       const startId = examById(want) ? want : EXAMS[0].id;
       H = normAll(h); loadExam(startId);
-      if (/[?&]open=1(&|$)/.test(location.search)) setTimeout(viewOpen, 0);
+      if (/[?&]open=1(&|$)/.test(location.search)) setTimeout(viewOpen, 0);   // 「問題を見ながら聞く」などから来たとき
+      // 予定の「解き直す」（?fix=1）から来たときは、前回 × だった所だけを出す（plan-store.js があるときだけ。2026-12-02）
       if (window.HSPlan) {
         planButton();
         if (/[?&]fix=1(&|$)/.test(location.search)) {
+          // 前の回をもう記録してあれば、「リセット」と同じく新しい回にする（そうしないと、記録した回の ○× が「前回」にならない）
+          // （記録した回は、下の「これまでの記録」の「開く」でいつでも見直せる。2026-12-21 利用者の要望）
           if (S && S.savedAt) {
             const was = hist().find(r => r.at === S.savedAt);
             newRound();
@@ -2206,6 +2364,8 @@
         }
       }
     });
+    // ------------------------------------------------ 過去問ごとのメモ（2026-12-28 本人「解いた過去問に対してメモ機能も作ろう」）
+    // 回とは別に、1つの過去問に1つ。書いたらすぐこの端末に残す：kakomon.<試験id>.memo = {all, q:{大問:文}, at}。記録の行ごとのメモ（S.memo）とは別
     const PMAX = 3000;
     const paperMemo = () => { const m = readJSON(E.id + ".memo", null) || {}; return {all: typeof m.all === "string" ? m.all : "", q: m.q && typeof m.q === "object" ? m.q : {}}; };
     function drawPaperMemo(el) {
@@ -2223,6 +2383,8 @@
       });
     }
 
+    // ------------------------------------------------ 解く画面（kakomon/view.js）。問題・時計・音声・解答欄を1つの画面に並べる（2026-12-28）
+    // 部品は、開いたときに初めて読みこむ。時計・音声・記録は、このファイルのものを使う
     let VIEW = null, VIEWMOD = null;
     function viewButtons() {
       const on = !!VPDF && "inert" in HTMLElement.prototype;
@@ -2247,11 +2409,12 @@
         running: () => !!S.since, toggle: () => q("#kk-start").click(),
         time: () => { const t = totalMs(), lim = E.minutes * 60000; return {clock: fmt(t), left: q("#kk-clocksub").textContent, label: q("#kk-start").textContent, running: !!S.since, over: t > lim}; },
         curQs: () => S.cur === null || S.cur === "rev" ? [] : /^g/.test(String(S.cur)) ? gQs(S.cur) : [+S.cur],
-        goQ(n) {
+        goQ(n) {   // 計っている途中で大問を移る
           if (!chosen().includes(n)) return "no";
           const g = S.groups && S.groups.find(x => x.includes(n)), k = g ? gKey(g) : n;
           B.goKey(k); return "ok";
         },
+        // 大問ごとのタイマー。止まっているときは、次に動かす大問だけを決める
         goKey(k) { if (String(S.cur) === String(k)) return; if (S.since) switchTo(k); else { S.cur = k; save(); drawTimer(); } },
         parts: t => { PARTS = t || {}; }, partName,
         goPart(n, i) { const s = n + "-" + i; if (S.groups || String(S.cur) !== String(n) || secNow() === s) return; commit(); S.sec = s; save(); drawTimer(); },
@@ -2262,9 +2425,12 @@
         goalFrom: w => { if (w === "save") store.set(E.id + ".mygoals.p", JSON.stringify(S.pgoals || {})); else S.pgoals = {}; q(w === "save" ? "#kk-goalsave" : `[data-goalfrom="${w}"]`).click(); }, goalNote: () => q("#kk-goalnote").textContent.trim(),
         setSel(n) { const c = q(`#kk-choices [data-sel="${n}"]`); if (c) c.click(); },
         newRound, hasAudio: () => !!AU,
+        // 単位ごとの正答率：全国（センター公表）が無い回は、このサイトの「みんな」の数字
         rates: us => { const m = unitItems(us); return us.map((u, k) => u.rate != null ? {v: u.rate, src: "全国"} : !SEC && m[k] && m[k].length === 1 ? rateOf(m[k][0]) : null); },
+        // 復習の時計（解いた時間とは分けて、その回の中に持つ）
         fuku: () => { const f = S.fuku || {ms: 0, since: null}; return {ms: f.ms + (f.since ? Date.now() - f.since : 0), on: !!f.since}; },
         fukuGo(on) { const f = S.fuku = S.fuku || {ms: 0, since: null}; if (!!f.since === on) return; if (on) f.since = Date.now(); else { f.ms += Date.now() - f.since; f.since = null; } save(); },
+        // 解く画面から記録する。集計へ送るのは、前に送る設定（学力帯・同意）をすませた人が、欄にチェックを入れたときだけ
         sendable: () => { const c = q("#kk-tosurvey"), b = q("#kk-band"), k = q("#kk-consent"); return c && b && b.value && k && k.checked ? {on: c.checked} : null; },
         async record(send) {
           const c = q("#kk-tosurvey"), t = q("#kk-tosched"), was = [c && c.checked, t && t.checked], b = q("#kk-save"); if (c) c.checked = !!send; if (t) t.checked = false;
@@ -2282,6 +2448,7 @@
       };
       return B;
     }
+    // 正解の表の単位（units）と、○× の欄（items）を1対1に合わせる。順不同の組が欄では1つずつに分かれている回もある
     function unitItems(units) {
       const its = E.items, map = []; let i = 0;
       if (units.length === its.length && units.every((u, k) => u.q === its[k][0] && u.pts === its[k][2])) return units.map((u, k) => [k]);
@@ -2296,6 +2463,7 @@
       }
       return map;
     }
+    // 解く画面で採点した結果を、自己採点の欄に入れる。戻り値＝入れられなかった単位の数
     function takeMarks(info) {
       const on = info.per.filter(p => p.on && p.answered).map(p => p.q); let miss = 0;
       if (E.optional.length) { const o = info.per.filter(p => p.on && E.optional.includes(p.q)).map(p => p.q); if (o.length === E.pick && o.some(n => !S.sel.includes(n))) { S.sel = o; if (S.groups) regroup(fitGroups(S.groups, chosen()) || halves(chosen())); } }
@@ -2308,7 +2476,7 @@
           const m = map[k]; if (!m) { miss++; return; }
           if (same) { if (r.vals.some(Boolean)) S.pick[m[0]] = r.vals.slice(); else delete S.pick[m[0]]; }
           if (m.length === 1) { mark(m[0], r.got >= r.u.pts, r.got); return; }
-          const need = r.u.ans.slice(); let rest = r.got;
+          const need = r.u.ans.slice(); let rest = r.got;   // 順不同の組：合っていた数だけ、前から ○ にする
           m.forEach((i, j) => { const x = need.indexOf(r.vals[j]), ok = x >= 0 && r.vals[j] && rest >= E.items[i][2]; if (ok) { need.splice(x, 1); rest -= E.items[i][2]; } mark(i, !!ok, 0); });
         });
       }
@@ -2316,7 +2484,9 @@
       return miss;
     }
     ["#kk-view", "#kk-view2", "#kk-view3"].forEach(s => q(s).addEventListener("click", viewOpen));
+    // 開いた直後（まだ最初の試験を読み込んでいないとき）に呼ばれても、描き直しは読み込みのあとにまかせる
     return {reload: () => Promise.resolve(host.loadHistory()).then(h => { H = normAll(h); if (E) drawAll(); }), current: () => E && E.id, refreshWB,
+      // 「始める」から、その回の問題を見ながら解く画面を開く。開けない回は false（呼んだ側が、下の時計へ送る）
       canView: id => { const p = (window.KAKOMON_PDF || {})[id]; return !!(p && (p.mself || p.mondai && (p.host === "self" || p.host === "dnc"))) && !/kokugo/.test(id) && "inert" in HTMLElement.prototype; },
       start: async id => { if (!E || E.id !== id) loadExam(id); if (!VPDF) return false; await viewOpen(); return !!VIEW; }};
   }

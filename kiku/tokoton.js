@@ -1,3 +1,4 @@
+// 1問をとことん。会話はこの機種の中にだけ残し、中継役には会話の全部を毎回送る（中継役は印だけを持ち、同じ会話かを確かめる）
 (function () {
   "use strict";
   var $ = function (i) { return document.getElementById(i); }, API = window.KIKU_API || "", busy = false, IMG = ["", ""], R = null, MAX = 15, NE = false, ZA = false, MO = false;
@@ -8,6 +9,7 @@
   function text(box, s) {
     box.textContent = "";
     var parts = String(s).split(/(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\begin\{(align\*?|aligned|cases|gather\*?)\}[\s\S]+?\\end\{\2\})/), p = null;
+    // split は2つの組を返すので、2つ目（環境の名前）は飛ばす
     for (var i = 0; i < parts.length; i++) {
       if (i % 3 === 2 || parts[i] == null || parts[i] === "") continue;
       if (i % 3 === 1) { box.appendChild(el("div", "", parts[i])); continue; }
@@ -26,7 +28,7 @@
       {left: "\\begin{gather*}", right: "\\end{gather*}", display: true}]});
   }
   var MAN = {used: 1, today: 1, end: 1, man: 1, net: 1};
-  function kyou() { return new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10); }
+  function kyou() { return new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10); }   // 朝7時で変わる日付（中継役と同じ）
   function annai(w) { $("tk-man").hidden = !MAN[w]; $("tk-mo").hidden = !(MO && w === "used" && ls.get("kiku:mo", "") !== kyou()); $("tk-mo2").hidden = true; }
   Array.prototype.forEach.call(document.querySelectorAll("[data-mo]"), function (b) {
     b.onclick = function () {
@@ -76,6 +78,7 @@
   function hitotsu(q, a, n) {
     var d = el("div", "tk-one"), m = el("div", "tk-me"), x = el("div", "tk-ai");
     m.appendChild(el("span", "tk-who", "自分" + (n ? "（" + n + "）" : ""))); var t = el("div", "tk-b"); text(t, q);
+    // 長い問題文はたたむ。返事まで、すぐに届くようにする
     if (q.length > 220) { var de = el("details", "tk-tata"), su = el("summary", "", "送った文を見る（" + q.length + "字）"); de.appendChild(su); de.appendChild(t); m.appendChild(de); } else m.appendChild(t);
     x.appendChild(el("span", "tk-who", "AI")); var b = el("div", "tk-b"); if (a) text(b, a); x.appendChild(b);
     d.appendChild(m); d.appendChild(x); $("tk-list").appendChild(d); return b;
@@ -110,6 +113,7 @@
       } else e.appendChild(el("p", "note", "教えてくれて、ありがとうございます。"));
     }
     if (R.st === 1 || R.st === 3) zairyo(e);
+    // 解き終わった人だけに、X で知らせるリンクを出す。問題や会話の中身は入れない
     if (R.st === 1) {
       var xp = el("p", "tk-x"), xa = el("a", "", "X に投稿する");
       xa.href = "https://x.com/intent/post?text=" + encodeURIComponent((R.id === "saku" ? "AI との作戦会議で、試験の作戦が決まりました。" : "分からなかった1問を、" + R.n + "往復で解き終わりました。") + "\n1問を、解けるまで｜星飛ぶの勉強部屋\n") + "&url=" + encodeURIComponent("https://hoshitobu.github.io/hoshitobu-survey/tokoton.html");
@@ -123,6 +127,7 @@
     s.onclick = function () { if (confirm("この会話は、この機種から消えます。よいですか？")) { R = null; ls.del("kiku:toko"); IMG = ["", ""]; pic(0); pic(1); draw(); jokyo(); window.scrollTo(0, 0); } };
     e.appendChild(s);
   }
+  // この会話で出てきた疑問を、冊子の材料にしてよいか。「使ってよい」を押したときだけ、まとめを作ってもらう
   function zairyo(e) {
     if (!ZA) return;
     if (R.za) { e.appendChild(el("p", "note", R.za === "yes" ? "ありがとうございます。解説冊子づくりの材料にします。" : "分かりました。材料にはしません。")); return; }
@@ -138,6 +143,7 @@
     };
     e.appendChild(d);
   }
+  // 値段の声。1台で1回だけ聞く
   function nedan(e) {
     if (!NE || ls.get("kiku:ne", 0)) return;
     var L = [["100円で", [1, 2, 3, 5, 10]], ["500円で", [5, 10, 15, 20, 30, 50]], ["2,000円で", [20, 40, 60, 80, 100, 200]]], f = el("form", "tk-ne"), S = [];
@@ -158,6 +164,7 @@
     };
     e.appendChild(f);
   }
+  // 終わりになったあとでも、分からなければ上限までの残りで続けられる
   function ake() {
     post({a: "tokoake", h: R.h}).then(function (r) { return r.json(); }).then(function (z) {
       if (!z.ok) { msg(WHY.toji, true); owari(); return; }
@@ -198,6 +205,7 @@
       msg(z.error === "kire" ? "途中でつながらなくなりました。書いた文は残っています。" + (hj ? "もう一度送ってください。" : "3分ほど待ってから、もう一度送ってください。") : WHY[z.error] || WHY.busy, true); annai(z.error);
     });
   }
+  // 中継役が受けとれる物。古い中継役のときは、受けとれない質問を画面に出さない
   function hata(z) { NE = !!z.ne; ZA = !!z.za; MO = !!z.mo; Array.prototype.forEach.call(document.querySelectorAll(".tk-nk"), function (x) { x.hidden = !ZA; }); }
   function jokyo() {
     if (!API) { msg(WHY.off); return; }
@@ -221,7 +229,7 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function (b) { b.setAttribute("aria-pressed", String(Number(b.dataset.tab) === n)); });
   }
   Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function (b) { b.onclick = function () { tab(Number(b.dataset.tab)); }; });
-  if (/[?&]de=2\b/.test(location.search)) tab(2);
+  if (/[?&]de=2\b/.test(location.search)) tab(2);   // 過去問演習の成績表から「作戦会議」で来たとき
   if (kirokuari()) {
     $("tk-kiroku").hidden = false;
     $("tk-kiroku").onclick = function () { var b = this, t = $("tk-s2"); b.disabled = true; kiroku().then(function (s) { t.value = ((t.value.trim() ? t.value.trim() + "\n" : "") + s).slice(0, 1800); t.rows = 8; msg("新しい順に、8回分までを入れました。目標の点も書いてください。見せたくない行は、送る前に消せます。"); }).catch(function () { msg("記録を読みこめませんでした。手で書いてください。", true); }).then(function () { b.disabled = false; }); };
@@ -243,6 +251,7 @@
     okuru({id: R.id, h: R.h, hist: R.hist, img0: R.img0, k1: 1, h1: R.h1 || "", p1: R.p1 || 0, img1: IMG[1] ? "" : R.img1 || "", q: s, img: IMG[1]}, s, function () { $("tk-t").value = ""; IMG[1] = ""; pic(1); });
   };
   $("tk-ks").onchange = function () { $("tk-kt2").hidden = this.selectedIndex !== 1; };
+  // 直してほしい所。サイトへの連絡と同じ所へ送る（report.js と同じ形）。会話の文は入れない
   $("tk-kform").onsubmit = function (e) {
     e.preventDefault();
     var t = $("tk-kt").value.trim(), o = $("tk-id"), b = $("tk-ksend"), m = function (s, ng) { $("tk-kmsg").textContent = s; $("tk-kmsg").className = "note" + (ng ? " kk-err" : ""); };
@@ -258,6 +267,7 @@
   function koe() { $("tk-koe").open = true; $("tk-koe").scrollIntoView({block: "start", behavior: "smooth"}); }
   $("tk-kohe").onclick = koe;
   $("tk-kt").oninput = function () { $("tk-kmsg").textContent = ""; };
+  // 「例えば」の問題。押すと問題の欄に入るだけで、送るのは本人が書き足してから
   var REI = {"26-3": ["2026年 第3問", "座標空間内の原点を中心とする半径5の球面をSとする。S上の相異なる3点P，Q，Rが次の条件を満たすように動く。\n条件：P，Qはxy平面上にあり，三角形PQRの重心はG(2，0，1)である。\n以下の問いに答えよ。\n(1) 線分PQの中点Mの軌跡をxy平面上に図示せよ。\n(2) 線分PQが通過する範囲をxy平面上に図示せよ。"], "25-5": ["2025年 第5問", "nを2以上の整数とする。1からnまでの数字が書かれた札が各1枚ずつ合計n枚あり，横一列におかれている。1以上(n-1)以下の整数iに対して，次の操作(T_i)を考える。\n(T_i) 左からi番目の札の数字が，左から(i+1)番目の札の数字よりも大きければ，これら2枚の札の位置を入れかえる。そうでなければ，札の位置をかえない。\n最初の状態において札の数字は左からA_1，A_2，…，A_nであったとする。この状態から(n-1)回の操作(T_1)，(T_2)，…，(T_{n-1})を順に行った後，続けて(n-1)回の操作(T_{n-1})，…，(T_2)，(T_1)を順に行ったところ，札の数字は左から1，2，…，nと小さい順に並んだ。以下の問いに答えよ。\n(1) A_1とA_2のうち少なくとも一方は2以下であることを示せ。\n(2) 最初の状態としてありうる札の数字の並び方A_1，A_2，…，A_nの総数をc_nとする。nが4以上の整数であるとき，c_nをc_{n-1}とc_{n-2}を用いて表せ。"], "26-6": ["2026年 第6問", "nを正の整数とする。nの正の約数のうち，3で割って1余るものの個数をf(n)，3で割って2余るものの個数をg(n)とする。\n(1) f(2800)，g(2800) を求めよ。\n(2) f(n)≧g(n) を示せ。\n(3) g(n)=15 であるとき，f(n) がとりうる値を求めよ。"]};
   Array.prototype.forEach.call(document.querySelectorAll("[data-rei]"), function (b) { b.onclick = function () {
     var r = REI[b.getAttribute("data-rei")], q = $("tk-q"), now = q.value.trim();

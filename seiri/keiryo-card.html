@@ -194,14 +194,15 @@
   var KEY_MISS = DATA.key + "_miss_v1", KEY_LAST = DATA.key + "_last_v1";
   var app = document.getElementById("app");
 
+  /* ---------- 端末の中の記録（使えなくても動く） ---------- */
   function load(key, def){
     try{ var s = window.localStorage.getItem(key); return s ? JSON.parse(s) : def; }catch(e){ return def; }
   }
   function save(key, val){
     try{ window.localStorage.setItem(key, JSON.stringify(val)); }catch(e){}
   }
-  var miss = load(KEY_MISS, []);
-  var last = load(KEY_LAST, {});
+  var miss = load(KEY_MISS, []);          // まちがえた札の id（古い順）
+  var last = load(KEY_LAST, {});          // 組ごとの前回の結果 {set1:{n:7,t:10}}
   if(!Array.isArray(miss)) miss = [];
   miss = miss.filter(function(id){ return !!CARDS[id]; });
   if(typeof last !== "object" || !last) last = {};
@@ -210,7 +211,8 @@
   function setById(id){ for(var i = 0; i < SETS.length; i++) if(SETS[i].id === id) return SETS[i]; return null; }
   function setHash(h){ try{ history.replaceState(null, "", h ? "#" + h : location.pathname + location.search); }catch(e){} }
 
-  var st = null;
+  /* ---------- 状態 ---------- */
+  var st = null;      // {set, queue:[{id, ret}], i, shown, marks:[]}
 
   function buildQueue(set){
     var q = set.cards.map(function(id){ return {id:id, ret:false}; });
@@ -228,6 +230,7 @@
     renderCard();
   }
 
+  /* ---------- セット一覧 ---------- */
   function home(){
     st = null; setHash("");
     var h = '<p class="lead">' + DATA.lead + '</p>' + (DATA.pre || '');
@@ -249,6 +252,7 @@
     app.innerHTML = h;
   }
 
+  /* ---------- カード ---------- */
   function okAt(i){ return st.marks[i] === 1 && !st.slow[i]; }
   function dotsHTML(){
     var h = '<div class="dots" aria-hidden="true">';
@@ -332,6 +336,7 @@
     if(b) start(b.getAttribute("data-set"));
   });
 
+  /* ---------- 入口：#set3（第3組の1問目）、#set3-2（2問目）、#set3-1a（1問目の答えを開いた所） ---------- */
   function fromHash(){
     var h = (location.hash || "").replace("#", ""), m;
     if((m = /^set-?([1-8])(?:-(\d+)(a?))?$/.exec(h))){

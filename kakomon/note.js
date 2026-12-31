@@ -1,10 +1,18 @@
-
+/* 手書きのノート（解く画面の右上と、note.html で使う。2026-12-28 本人「タブレット限定でノートもつければいい」「パソコンにも置く。気づかれないのが困るから」）
+ * - ペン・指・マウスで書ける。ペンで書いたことがある端末では、指は紙を動かす役にする（手のひらで線が入らないように）
+ * - 2本指で動かす・拡大。Ctrl＋ホイールと＋／−でも拡大（0.5〜4倍）
+ * - 書いた線と、取りこんだ PDF・画像は、この端末の中（IndexedDB）だけに残す。送らない。端末どうしの同期にも入れない（大きくなるため）
+ * - ノートの形：{v:1, bg:"line|grid|none", pages:[[線…]…], back:{"紙の番号":{id,p}}, info:{title,score,full,at}, at:最後に書いた時刻}
+ *   線 = {c:色の番号, w:太さ, p:[x,y,筆圧, …]}（紙は横1000×縦1320。整数。拡大して書いた点は小数1けた）。back は背景がある紙だけ（古い版で開いても壊れないように、pages とは別）
+ * - キー：試験id（いまのノート）／試験id@時刻（前の回）／free:時刻（自由なノート）／pdf:乱数（取りこんだファイルの中身）
+ */
 const W = 1000, H = 1320, COLORS = ["#17191f", "#c8283c", "#1f56c4"], NAMES = ["黒", "赤", "青"], WIDTHS = [2.4, 4.2, 14];
 const MAXPX = 12e6, BACKPX = 8e6, ZMIN = .5, ZMAX = 4, MAXIN = 60;
 const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const ls = {get: k => { try { return localStorage.getItem("hoshitobu-note." + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem("hoshitobu-note." + k, v); } catch (e) {} }};
 const at = p => new URL(p, import.meta.url).href;
 
+/* ---------- 箱（IndexedDB）。版は上げない ---------- */
 const open = () => new Promise((ok, ng) => { const q = indexedDB.open("hoshitobu-note", 1); q.onupgradeneeded = () => q.result.createObjectStore("note"); q.onsuccess = () => ok(q.result); q.onerror = () => ng(q.error); });
 const tx = (mode, f) => open().then(db => new Promise((ok, ng) => {
   let out; const t = db.transaction("note", mode);
@@ -18,6 +26,7 @@ const hasContent = D => hasLines(D) || Object.keys(D.back || {}).length > 0;
 const stays = (D, key) => hasContent(D) || key.includes("@") || key.startsWith("free:");
 const valid = d => !!d && Array.isArray(d.pages) && d.pages.length > 0;
 const allNotes = (s, f) => { const k = s.getAllKeys(), v = s.getAll(); v.onsuccess = () => f(k.result.map((key, i) => ({key: String(key), D: v.result[i]})).filter(x => !x.key.startsWith("pdf:") && valid(x.D))); };
+// どのノートも使っていない、取りこんだファイルを消す（ids に挙げたものだけ）
 function sweep(s, ids) {
   if (!ids.length) return;
   allNotes(s, list => { const used = new Set(list.flatMap(x => Object.values(x.D.back || {}).map(b => b.id))); ids.filter(id => !used.has(id)).forEach(id => s.delete("pdf:" + id)); });
@@ -26,19 +35,21 @@ const backIds = D => [...new Set(Object.values(D && D.back || {}).map(b => b.id)
 
 export const listNotes = () => tx("readonly", (s, done) => allNotes(s, done));
 export const deleteNote = key => tx("readwrite", s => { const q = s.get(key); q.onsuccess = () => { s.delete(key); sweep(s, backIds(q.result)); }; });
+// ノートを開いていないときの「前の回へ写す」「点を入れる」
 export const archiveNote = (key, info) => tx("readwrite", (s, done) => {
   done(null); const q = s.get(key);
   q.onsuccess = () => { const D = q.result; if (!valid(D) || !hasContent(D)) return; if (info) D.info = {...D.info, ...info}; const to = key + "@" + Date.now(); s.put(D, to); s.delete(key); done(to); };
 });
 export const setNoteInfo = (key, info) => tx("readwrite", s => { const q = s.get(key); q.onsuccess = () => { const D = q.result; if (!valid(D)) return; D.info = {...D.info, ...info}; s.put(D, key); }; });
 
+/* ---------- 取りこんだ PDF・画像（背景） ---------- */
 let PDFJS = null;
 const pdfjs = () => PDFJS || (PDFJS = import("../narabete/pdfjs/pdf.min.mjs").then(m => { m.GlobalWorkerOptions.workerSrc = at("../narabete/pdfjs/pdf.worker.min.mjs"); return m; }, e => { PDFJS = null; throw e; }));
 const N = "../narabete/pdfjs/";
 const openPdf = async data => (await pdfjs()).getDocument({data: new Uint8Array(data), cMapUrl: at(N + "cmaps/"), cMapPacked: true, standardFontDataUrl: at(N + "standard_fonts/"), wasmUrl: at(N + "wasm/"), iccUrl: at(N + "iccs/")}).promise;
 const isPdf = u => u[0] === 0x25 && u[1] === 0x50 && u[2] === 0x44 && u[3] === 0x46;
 const isImg = u => (u[0] === 0xff && u[1] === 0xd8) || (u[0] === 0x89 && u[1] === 0x50 && u[2] === 0x4e && u[3] === 0x47);
-function backs() {
+function backs() {                    // 開いたファイルは使い回す
   const map = new Map();
   const load = id => {
     if (!map.has(id)) map.set(id, get("pdf:" + id).then(async data => {
@@ -47,6 +58,7 @@ function backs() {
     }).catch(e => { map.delete(id); throw e; }));
     return map.get(id);
   };
+  // full = 紙の横幅ぶんの画素数。紙の中に全体が入るように置く
   async function render(ref, full) {
     const src = await load(ref.id), page = src.doc ? await src.doc.getPage(ref.p) : null;
     const v = page ? page.getViewport({scale: 1}) : src.img, k = Math.min(W / v.width, H / v.height);
@@ -60,13 +72,14 @@ function backs() {
   return {render, destroy() { map.forEach(p => p.then(s => s.doc ? s.doc.destroy() : s.img.close && s.img.close(), () => {})); map.clear(); }};
 }
 
-function rules(bg) {
+/* ---------- 紙を描く ---------- */
+function rules(bg) {                  // 罫線・方眼の線の位置
   const out = [];
   if (bg !== "none") for (let y = 60; y < H; y += bg === "grid" ? 40 : 60) out.push([0, y, W, y]);
   if (bg === "grid") for (let x = 40; x < W; x += 40) out.push([x, 0, x, H]);
   return out;
 }
-function line(g, l, from) {
+function line(g, l, from) {           // from 番目の点から描き足す
   const p = l.p, n = p.length / 3; g.strokeStyle = g.fillStyle = COLORS[l.c] || COLORS[0]; g.lineCap = g.lineJoin = "round";
   if (n === 1) { g.beginPath(); g.arc(p[0], p[1], l.w * .6, 0, 7); g.fill(); return; }
   for (let i = Math.max(1, from); i < n; i++) {
@@ -78,22 +91,23 @@ function line(g, l, from) {
     g.stroke();
   }
 }
-function paper(g, D, i, bmp) {
+function paper(g, D, i, bmp) {        // 紙の座標に合わせた g に、1枚ぶんを描く
   g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
   if (D.back && D.back[i]) { if (bmp) g.drawImage(bmp.c, bmp.x, bmp.y, bmp.w, bmp.h); }
   else { g.strokeStyle = "#d5dbe6"; g.lineWidth = 1; g.beginPath(); rules(D.bg).forEach(([a, b, c, d]) => { g.moveTo(a, b); g.lineTo(c, d); }); g.stroke(); }
   for (const l of D.pages[i] || []) line(g, l, 0);
 }
 let thumbBacks = null;
-export async function drawThumb(cv, D, width) {
+export async function drawThumb(cv, D, width) {    // 1枚目の小さな絵
   const px = Math.round(width * Math.min(2, window.devicePixelRatio || 1)), ref = D.back && D.back[0];
   let bmp = null;
   if (ref) { thumbBacks = thumbBacks || backs(); try { bmp = await thumbBacks.render(ref, px); } catch (e) {} }
   cv.width = px; cv.height = Math.round(px * H / W);
   const g = cv.getContext("2d"); g.setTransform(px / W, 0, 0, px / W, 0, 0);
-  paper(g, {...D, pages: [(D.pages[0] || []).map(l => ({...l, w: l.w * 2.5}))]}, 0, bmp);
+  paper(g, {...D, pages: [(D.pages[0] || []).map(l => ({...l, w: l.w * 2.5}))]}, 0, bmp);   // 小さい絵でも線が見えるように太くする
 }
 
+/* ---------- PDF にする（線はベクターのまま） ---------- */
 const enc = new TextEncoder();
 async function deflate(bytes) {
   if (!window.CompressionStream) return null;
@@ -101,7 +115,7 @@ async function deflate(bytes) {
 }
 const f = v => +v.toFixed(2);
 const rgb = c => [1, 3, 5].map(i => +(parseInt(c.slice(i, i + 2), 16) / 255).toFixed(3)).join(" ");
-function strokeOps(l) {
+function strokeOps(l) {               // 画面と同じ曲線。太さが同じ区間は、まとめて1本の道にする
   const p = l.p, n = p.length / 3, c = rgb(COLORS[l.c] || COLORS[0]);
   if (n === 1) return `${c} RG ${f(l.w * 1.2)} w ${p[0]} ${p[1]} m ${p[0]} ${p[1]} l S\n`;
   let out = c + " RG\n", last = -1;
@@ -116,7 +130,7 @@ function strokeOps(l) {
 }
 async function makePDF(D, title) {
   const PW = 595.28, k = PW / W, PH = H * k, objs = [null, null, null], images = new Map(), src = backs();
-  const add = o => objs.push(o);
+  const add = o => objs.push(o);      // 番号を返す（1から）
   const stream = (dict, bytes) => [enc.encode(`<< ${dict}/Length ${bytes.length} >>\nstream\n`), bytes, enc.encode("\nendstream")];
   const kids = [];
   try {
@@ -125,7 +139,7 @@ async function makePDF(D, title) {
       const ref = D.back && D.back[i];
       if (ref) {
         const key = ref.id + ":" + ref.p;
-        if (!images.has(key)) {
+        if (!images.has(key)) {       // 読めない背景があるときは、書き出しを止める（抜けた PDF を「保存できた」にしない）
           const b = await src.render(ref, 1654);
           const jpg = await new Promise((ok, ng) => b.c.toBlob(x => x ? x.arrayBuffer().then(ok, ng) : ng(new Error("jpeg")), "image/jpeg", .85));
           const no = add(stream(`/Type /XObject /Subtype /Image /Width ${b.c.width} /Height ${b.c.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode `, new Uint8Array(jpg)));
@@ -134,7 +148,7 @@ async function makePDF(D, title) {
         const m = images.get(key);
         ops += `q ${f(m.w * k)} 0 0 ${f(m.h * k)} ${f(m.x * k)} ${f(PH - (m.y + m.h) * k)} cm /Im Do Q\n`; res = `/XObject << /Im ${m.no} 0 R >> `;
       }
-      ops += `q ${k.toFixed(6)} 0 0 ${(-k).toFixed(6)} 0 ${f(PH)} cm 1 J 1 j\n`;
+      ops += `q ${k.toFixed(6)} 0 0 ${(-k).toFixed(6)} 0 ${f(PH)} cm 1 J 1 j\n`;    // ここから紙の座標（左上が原点）
       if (!ref && D.bg !== "none") ops += `${rgb("#d5dbe6")} RG 1 w\n` + rules(D.bg).map(([a, b, c, d]) => `${a} ${b} m ${c} ${d} l`).join("\n") + "\nS\n";
       ops += D.pages[i].map(strokeOps).join("") + "Q\n";
       const raw = enc.encode(ops), z = await deflate(raw);
@@ -164,13 +178,14 @@ function download(blob, name) {
   const a = h("a", {href: URL.createObjectURL(blob), download: name}); document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
-async function deliver(blob, name, host) {
+async function deliver(blob, name, host) {     // iPhone・iPad は共有の画面へ。それ以外は保存
   const file = window.File ? new File([blob], name, {type: "application/pdf"}) : null;
   if (!(IOS() && file && navigator.canShare && navigator.canShare({files: [file]}))) { download(blob, name); return "PDFを保存しました"; }
   try { await navigator.share({files: [file]}); return ""; }
   catch (e) {
     if (e.name === "AbortError") return "";
     if (e.name !== "NotAllowedError") { download(blob, name); return "PDFを保存しました"; }
+    // 作るのに時間がかかると、もう一度押してもらう必要がある
     const box = h("div", {className: "kkn-offer"});
     box.append(h("p", {textContent: "PDFができました。"}),
       h("button", {type: "button", textContent: "保存する", onclick: () => navigator.share({files: [file]}).then(() => box.remove(), x => { if (x.name !== "AbortError") { download(blob, name); box.remove(); } })}),
@@ -193,6 +208,7 @@ function style() {
   document.head.append(h("link", {rel: "stylesheet", href: at("note.css?v=20261228d")}));
 }
 
+/* ---------- 書く画面 ---------- */
 export function mountNote(root, key, opts = {}) {
   style();
   let D = {v: 1, bg: ls.get("bg") || "line", pages: [[]]}, tool = 0, wide = 0, erase = false, alive = true, dirty = false, tm = 0;
@@ -246,6 +262,7 @@ export function mountNote(root, key, opts = {}) {
     zr.textContent = Math.round(zoom * 100) + "%"; zm.disabled = zoom <= ZMIN + .001; zp.disabled = zoom >= ZMAX - .001;
     if (more) more.disabled = !loaded;
   }
+  // ---- 保存
   function touch() { D.at = Date.now(); dirty = true; say(""); clearTimeout(tm); tm = setTimeout(save, 700); }
   function save() {
     clearTimeout(tm); if (!dirty || noStore) return Promise.resolve(); dirty = false;
@@ -257,6 +274,7 @@ export function mountNote(root, key, opts = {}) {
   function adopt(d) { D = d; D.bg = D.bg || "line"; }
   const vis = () => {
     if (document.visibilityState === "hidden") { save(); return; }
+    // ほかのタブで書いた・消したノートを、古い中身で上書きしないように読み直す
     if (!loaded || dirty || noStore || cur) return;
     get(key).then(d => {
       if (!alive || !loaded || dirty || cur) return;
@@ -265,12 +283,13 @@ export function mountNote(root, key, opts = {}) {
   };
   document.addEventListener("visibilitychange", vis); window.addEventListener("pagehide", save);
 
+  // ---- 紙
   const visible = s => { const w = wrap.getBoundingClientRect(), r = s.el.getBoundingClientRect(); return {x0: w.left - r.left, y0: w.top - r.top, x1: w.right - r.left, y1: w.bottom - r.top, w: r.width, h: r.height, mx: w.width * .3, my: w.height * .3}; };
   function paint(s) {
     const w = s.el.clientWidth, ht = s.el.clientHeight; if (!w || !ht || !s.on) return;
     let r = Math.min(2.5, window.devicePixelRatio || 1), x = 0, y = 0, rw = w, rh = ht;
     s.tile = null;
-    if (w * ht * r * r > MAXPX) {
+    if (w * ht * r * r > MAXPX) {      // 大きく拡大したときは、見えている所の周りだけを、細かく描く
       const v = visible(s);
       x = Math.max(0, Math.floor(v.x0 - v.mx)); y = Math.max(0, Math.floor(v.y0 - v.my));
       rw = Math.max(1, Math.min(w, Math.ceil(v.x1 + v.mx)) - x); rh = Math.max(1, Math.min(ht, Math.ceil(v.y1 + v.my)) - y);
@@ -291,7 +310,7 @@ export function mountNote(root, key, opts = {}) {
     }
   }
   const paintAll = () => sheets.forEach(paint);
-  const io = new IntersectionObserver(es => es.forEach(e => {
+  const io = new IntersectionObserver(es => es.forEach(e => {      // 見えている紙だけ描く（iPad は、大きな絵をたくさん持てない）
     const s = sheets.find(x => x.el === e.target); if (!s) return;
     s.on = e.isIntersecting; if (s.on) paint(s); else { s.cv.width = s.cv.height = 1; s.g = null; s.bmp = null; s.bad = false; }
   }), {root: wrap, rootMargin: "300px 0px"});
@@ -314,6 +333,7 @@ export function mountNote(root, key, opts = {}) {
       if (Math.max(0, v.x0) < t.x0 - 1 || Math.max(0, v.y0) < t.y0 - 1 || Math.min(v.w, v.x1) > t.x1 + 1 || Math.min(v.h, v.y1) > t.y1 + 1) paint(s);
     } });
   });
+  // ---- 拡大：画面の (cx,cy) にある紙の点が、動かないようにする
   function anchor(cx, cy) {
     let best = null, d = Infinity;
     for (const s of sheets) { const r = s.el.getBoundingClientRect(), dd = cy < r.top ? r.top - cy : cy > r.bottom ? cy - r.bottom : 0; if (dd < d) { d = dd; best = {s, fx: (cx - r.left) / r.width, fy: (cy - r.top) / r.height}; } }
@@ -332,8 +352,9 @@ export function mountNote(root, key, opts = {}) {
   }
   wrap.addEventListener("wheel", e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); setZoom(zoom * Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * .004), e.clientX, e.clientY); }, {passive: false});
 
+  // ---- 書く・消す・動かす
   const fingers = new Map(); let cur = null, pan = null;
-  const pt = (s, e) => { const r = s.el.getBoundingClientRect(); const q = zoom > 1 ? 10 : 1; return [Math.round((e.clientX - r.left) / r.width * W * q) / q, Math.round((e.clientY - r.top) / r.height * H * q) / q]; };
+  const pt = (s, e) => { const r = s.el.getBoundingClientRect(); const q = zoom > 1 ? 10 : 1; return [Math.round((e.clientX - r.left) / r.width * W * q) / q, Math.round((e.clientY - r.top) / r.height * H * q) / q]; };   // 拡大して書くときは、小数1けたまで残す
   const press = e => e.pointerType === "pen" ? Math.round(Math.min(1, Math.max(.05, e.pressure || .5)) * 100) : 50;
   function cut(s, x, y) {
     const L = D.pages[s.i], R = 14, gone = [];
@@ -356,7 +377,7 @@ export function mountNote(root, key, opts = {}) {
     else if (back) [...o.gone].reverse().forEach(([i, l]) => L.splice(i, 0, l)); else o.gone.forEach(([i]) => L.splice(i, 1));
     to.push(o); touch(); draw(); const s = sheets[o.i]; if (s) { paint(s); if (!s.on) s.el.scrollIntoView({block: "nearest"}); }
   }
-  function grab() {
+  function grab() {                    // 指の数が変わるたびに、基準を取り直す
     const v = [...fingers.values()]; if (!v.length) { pan = null; return; }
     const x = v.reduce((a, p) => a + p.x, 0) / v.length, y = v.reduce((a, p) => a + p.y, 0) / v.length;
     pan = {a: anchor(x, y), z: zoom, d: v.length > 1 ? Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y) : 0};
@@ -365,7 +386,7 @@ export function mountNote(root, key, opts = {}) {
     const v = [...fingers.values()], x = v.reduce((a, p) => a + p.x, 0) / v.length, y = v.reduce((a, p) => a + p.y, 0) / v.length;
     move(pan.a, pan.d > 20 && v.length > 1 ? pan.z * Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y) / pan.d : zoom, x, y);
   }
-  function drop() {
+  function drop() {                    // 書きかけの線を取り消す（2本目の指が来たとき）
     if (cur && cur.l) { const L = D.pages[cur.s.i], i = L.indexOf(cur.l); if (i >= 0) L.splice(i, 1); paint(cur.s); }
     cur = null;
   }
@@ -373,7 +394,7 @@ export function mountNote(root, key, opts = {}) {
     if (e.target.closest("button")) return;
     const s = sheets.find(x => x.el.contains(e.target));
     if (e.pointerType === "touch") {
-      if (cur && !cur.touch) return;
+      if (cur && !cur.touch) return;   // ペンで書いている間の手のひらは、何もしない
       if (e.isPrimary) { fingers.clear(); pan = null; }
       fingers.set(e.pointerId, {x: e.clientX, y: e.clientY});
       if ((pen && !finger) || fingers.size > 1 || !s) {
@@ -412,9 +433,11 @@ export function mountNote(root, key, opts = {}) {
     if (cur && cur.id === e.pointerId) finish();
   };
   wrap.addEventListener("pointerup", up); wrap.addEventListener("pointercancel", up);
+  // iPad：書いている間に、画面の拡大・文字の選択が始まらないように
   ["touchstart", "touchmove"].forEach(n => wrap.addEventListener(n, e => { if (e.touches.length > 1 || e.target.closest(".kkn-page")) e.preventDefault(); }, {passive: false}));
   ["gesturestart", "gesturechange"].forEach(n => wrap.addEventListener(n, e => e.preventDefault()));
 
+  // ---- PDF の保存と取りこみ
   async function exportPDF() {
     await ready; finish(); say("PDFを作っています", true);
     try { say(await exportNote(D, D.info && D.info.title, root)); } catch (e) { console.warn(e); say("PDFを作れませんでした。もう一度試してください", true); }
@@ -446,7 +469,7 @@ export function mountNote(root, key, opts = {}) {
   const exam = (window.KAKOMON_EXAMS || []).find(x => x.id === key.split("@")[0]);
   const titled = () => { const t = opts.title || (D.info && D.info.title) || (exam && exam.title); if (t) D.info = {...D.info, title: t}; };
   const ready = get(key).then(d => {
-    if (d !== undefined && !valid(d)) throw new Error("bad note");
+    if (d !== undefined && !valid(d)) throw new Error("bad note");     // 知らない形は、上書きしない
     if (d) { adopt(d); onDisk = true; }
     titled(); loaded = true; if (alive) { build(); draw(); }
   }).catch(() => { noStore = true; titled(); loaded = true; say("ノートを読みこめませんでした。いま書いた線は残りません", true); if (alive) draw(); });

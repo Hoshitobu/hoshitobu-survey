@@ -1,4 +1,10 @@
-
+/* 本番の点数を入れる（2026-12-29 持ち主の仕様）
+ * 1. 1/16 の夜から、科目ごとの合計点を入れる（大問ごとは任意）。点は localStorage "honban2027" にだけ置く。
+ *    端末の同期（sync.js）の対象に入れない名前にしてある。集計へは、本人が選んで「送る」を押したときだけ送る。
+ * 2. 1/17 18:10 まで、本人の点（「2日目が終わるまで、自分の点を隠す」がオンのとき）と、本番の集計を出さない。
+ * 3. 自分の位置は honban/ichi.json があるときだけ。作り方は _横断/予想平均点/v3/honban/tsukuru.py（1/20 と 1/22 に差しかえる）。
+ *    1/18 の仮の分布は、2026年の試験で上位10%の所が平均4.5ポイントずれ、出す条件（3ポイント以内）を満たさなかったので作らない。
+ * 出さない物：採点、平均点の予想、合否の判定、合計の順位、ランキング、「あと何点」。点数で色や文を変えない。 */
 (function () {
   "use strict";
   var CFG = window.JIKOSAITEN, HON = CFG.honban, L = window.HoshitobuLink, KEY = "honban2027";
@@ -7,7 +13,7 @@
   var $ = function (id) { return document.getElementById(id); };
   function h(tag, at) { var e = document.createElement(tag); for (var k in at || {}) { if (k === "text") e.textContent = at[k]; else if (at[k] !== null && at[k] !== undefined && at[k] !== false) e.setAttribute(k, at[k] === true ? "" : at[k]); } for (var i = 2; i < arguments.length; i++) { [].concat(arguments[i]).forEach(function (c) { if (c) e.append(c); }); } return e; }
   function read(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
-  function clean(o) {
+  function clean(o) {   // こわれた控えでも止まらない
     var s = {ten: {}, okuru: !!(o && o.okuru), sent: {}};
     HON.exams.forEach(function (e) {
       var t = o && o.ten && o.ten[e.sid], n = o && o.sent && o.sent[e.sid];
@@ -25,6 +31,7 @@
   function name(sid) { return CFG.names[sid] || sid; }
   function num(v) { v = String(v).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).trim(); return /^\d{1,3}$/.test(v) ? +v : v === "" ? null : NaN; }
 
+  // ------------------------------------------------ 1. 点数を入れる
   function drawIn() {
     var box = $("hbIn"); box.textContent = "";
     [1, 2].forEach(function (d) {
@@ -78,6 +85,7 @@
     return el;
   }
 
+  // ------------------------------------------------ 集計にも送る
   function pend() { return HON.exams.filter(function (e) { var t = S.ten[e.sid]; return t && (!S.sent[e.sid] || S.sent[e.sid].k !== finger(t)); }); }
   function gone() { return HON.exams.filter(function (e) { return S.sent[e.sid] && !S.ten[e.sid]; }); }
   function drawSend() {
@@ -117,9 +125,10 @@
     b.disabled = false; drawSend();
   });
 
+  // ------------------------------------------------ 3. 自分の位置
   function haba(k, p) { var t = k.haba || ICHI.haba; for (var i = 0; i < t.length; i++) if (p <= t[i][0]) return t[i][1]; return t[t.length - 1][1]; }
   function ichiText(k, p) { if (p <= 10) return "上位10%以内"; var w = haba(k, p), a = Math.max(10, Math.round(p - w)), b = Math.min(100, Math.round(p + w)); return "上位" + a + "〜" + b + "%くらい"; }
-  function graph(k, p, nm) {
+  function graph(k, p, nm) {   // 棒は25本。どの点の人にも同じ形・同じ色で出す
     var N = 25, w = k.f / N, H = [], i, W = 320, T = 112, NS = "http://www.w3.org/2000/svg";
     var up = function (x) { x = Math.max(0, Math.min(k.f + 1, x)); return x > k.f ? 0 : k.up[x]; };
     for (i = 0; i < N; i++) { var a = Math.round(i * w), b = i === N - 1 ? k.f + 1 : Math.round((i + 1) * w); H.push(Math.max(0, up(a) - up(b))); }
@@ -155,6 +164,7 @@
     }).catch(function () {});
   }
 
+  // ------------------------------------------------ はじめ
   var st = -1;
   function stage() { var n = Date.now(); return n < OPEN ? 0 : n < SHOW ? 1 : 2; }
   function tick() {

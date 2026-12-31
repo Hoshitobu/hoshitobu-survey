@@ -20,6 +20,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="sitemap-nav.js?v=20261222b" defer></script>
 <style>
+/* 印刷用マークシートのページだけの見た目（ほかは style.css の .card・.note・button.primary/secondary・.okbox/.warnbox） */
 .ms-steps { margin: 0; padding-left: 1.3em; }
 .ms-steps li { font-size: 16px; line-height: 1.8; }
 .ms-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
@@ -46,7 +47,7 @@ a.ms-btn:hover { border-color: var(--ink); }
 .ms-sheets { display: grid; gap: 24px; margin: 8px 0 0; }
 .ms-page { background: #fff; border: 1px solid var(--line-strong); max-width: 1040px; width: 100%; margin: 0 auto; line-height: 0; }
 .ms-page svg { display: block; width: 100%; height: auto; }
-.ms-dup { display: none; }
+.ms-dup { display: none; }   /* 2部目からは画面に出さず、印刷にだけ出す */
 .ms-cap { font-size: 14px; color: var(--sub); text-align: center; margin: 6px 0 0; line-height: 1.5; }
 .ms-credit { font-size: 14px; color: var(--sub); margin: 12px 0 0; line-height: 1.7; }
 @page { size: A4 landscape; margin: 0; }
@@ -143,6 +144,7 @@ a.ms-btn:hover { border-color: var(--ink); }
   var f1 = function (x) { return Math.round(x * 100) / 100; };
   var FONT = "'Noto Sans JP','Hiragino Sans','Yu Gothic UI','Meiryo',sans-serif";
 
+  // 作図は jikosaiten/sheet-layout.js の表（HSSheet.build）の部品をそのまま SVG にするだけ（読み取りと同じ表）
   function prim(o) {
     if (o.t === "rect") return '<rect x="' + f1(o.x) + '" y="' + f1(o.y) + '" width="' + f1(o.w) + '" height="' + f1(o.h) + '"' + (o.rx ? ' rx="' + o.rx + '"' : "") + ' fill="' + o.fill + '" stroke="' + o.stroke + '" stroke-width="' + o.sw + '"/>';
     if (o.t === "line") return '<line x1="' + f1(o.x1) + '" y1="' + f1(o.y1) + '" x2="' + f1(o.x2) + '" y2="' + f1(o.y2) + '" stroke="' + o.stroke + '" stroke-width="' + o.sw + '"/>';
@@ -158,7 +160,7 @@ a.ms-btn:hover { border-color: var(--ink); }
   }
 
   var LIST = [], CACHE = {}, SEL = {}, TURN = 0, BAD = [];
-  var MAX_PAGES = 300;
+  var MAX_PAGES = 300;   // 一度に作る枚数の上限（多すぎるとスマホが固まる）
   function short(x) { return x.title.replace(/^\d+ [本追]試験　/, ""); }
   function years() { return LIST.map(function (x) { return x.year; }).filter(function (y, i, a) { return a.indexOf(y) === i; }).sort().reverse(); }
   function picked() { return LIST.filter(function (x) { return SEL[x.id]; }); }
@@ -179,6 +181,7 @@ a.ms-btn:hover { border-color: var(--ink); }
     var first = picked()[0];
     if (first) { $("msList").querySelector('details[data-y="' + first.year + '"]').open = true; $("msYear").value = first.year; $("msKind").value = first.kind; $("msSubject").value = first.sid; }
   }
+  // 1回ぶんの用紙。解答番号や記号がそろわない回は作らない
   function load(id) {
     if (CACHE[id]) return Promise.resolve(CACHE[id]);
     return fetch("jikosaiten/answers/" + encodeURIComponent(id) + ".json").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -203,7 +206,7 @@ a.ms-btn:hover { border-color: var(--ink); }
     $("msCount").textContent = ids.length + "回・…枚";
     $("msStatus").textContent = "用紙を作っています…";
     Promise.all(ids.map(load)).then(function (got) {
-      if (turn !== TURN) return;
+      if (turn !== TURN) return;   // あとから選び直したら、古い方は捨てる
       var ok = got.filter(Boolean), sheets = ok.reduce(function (a, g) { return a + g.svgs.length; }, 0), total = sheets * n;
       $("msCount").textContent = ok.length + "回・" + total + "枚";
       if (total > MAX_PAGES) { $("msSheets").innerHTML = ""; $("msStatus").textContent = "一度に印刷できるのは " + MAX_PAGES + " 枚までです。回か部数を減らしてください。"; return; }
@@ -238,7 +241,7 @@ a.ms-btn:hover { border-color: var(--ink); }
   });
   $("msAddSubject").addEventListener("click", function () {
     var s = $("msSubject").value;
-    add(function (x) { return x.sid === s; });
+    add(function (x) { return x.sid === s; });   // 本試験と追試験の両方
   });
   $("msClear").addEventListener("click", function () {
     SEL = {};
@@ -257,6 +260,7 @@ a.ms-btn:hover { border-color: var(--ink); }
     render();
     if (want.length && !picked().length) $("msStatus").textContent = "この回の用紙は、まだ作れません。上の一覧から選んでください。";
   });
+  // 読み取りの試し（omr.js の確かめ）にも使えるよう、用紙の SVG を返す関数を出しておく
   window.HSMarksheet = {svg: function (J2, p) { return pageSvg(J2, S.build(J2), p || 0); }};
 })();
 </script>

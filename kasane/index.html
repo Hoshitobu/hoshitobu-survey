@@ -148,15 +148,18 @@ main.kasane #satsu li a{display:inline-flex;align-items:center;min-height:44px;m
 <script type="module">
 import * as pdfjs from "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
 pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+// 設問の一覧（サイトへ置く.py が data/ から作る）
 const TOI = [["2026_1_2", "2026年 第1問 問2", "2026年 第1問 論理的文章"], ["2026_1_3", "2026年 第1問 問3", "2026年 第1問 論理的文章"], ["2026_1_4", "2026年 第1問 問4", "2026年 第1問 論理的文章"], ["2026_1_5", "2026年 第1問 問5", "2026年 第1問 論理的文章"], ["2026_1_6", "2026年 第1問 問6", "2026年 第1問 論理的文章"], ["2026_2_1", "2026年 第2問 問1", "2026年 第2問 小説"], ["2026_2_2", "2026年 第2問 問2", "2026年 第2問 小説"], ["2026_2_3", "2026年 第2問 問3", "2026年 第2問 小説"], ["2026_2_4", "2026年 第2問 問4", "2026年 第2問 小説"], ["2026_2_5", "2026年 第2問 問5", "2026年 第2問 小説"], ["2026_2_6_1", "2026年 第2問 問6(i)", "2026年 第2問 小説"], ["2026_2_6_2", "2026年 第2問 問6(ii)", "2026年 第2問 小説"], ["2025_1_2", "2025年 第1問 問2", "2025年 第1問 論理的文章"], ["2025_1_3", "2025年 第1問 問3", "2025年 第1問 論理的文章"], ["2025_1_4", "2025年 第1問 問4", "2025年 第1問 論理的文章"], ["2025_1_5", "2025年 第1問 問5", "2025年 第1問 論理的文章"], ["2025_1_6", "2025年 第1問 問6", "2025年 第1問 論理的文章"], ["2025_2_1", "2025年 第2問 問1", "2025年 第2問 小説"], ["2025_2_2", "2025年 第2問 問2", "2025年 第2問 小説"], ["2025_2_3", "2025年 第2問 問3", "2025年 第2問 小説"], ["2025_2_4", "2025年 第2問 問4", "2025年 第2問 小説"], ["2025_2_5", "2025年 第2問 問5", "2025年 第2問 小説"], ["2025_2_6", "2025年 第2問 問6", "2025年 第2問 小説"], ["2025_2_7", "2025年 第2問 問7", "2025年 第2問 小説"], ["2024_1_2", "2024年 第1問 問2", "2024年 第1問 論理的文章"], ["2024_1_3", "2024年 第1問 問3", "2024年 第1問 論理的文章"], ["2024_1_4", "2024年 第1問 問4", "2024年 第1問 論理的文章"], ["2024_1_5", "2024年 第1問 問5", "2024年 第1問 論理的文章"], ["2024_1_6_1", "2024年 第1問 問6(i)", "2024年 第1問 論理的文章"], ["2024_1_6_2", "2024年 第1問 問6(ii)", "2024年 第1問 論理的文章"], ["2024_1_6_3", "2024年 第1問 問6(iii)", "2024年 第1問 論理的文章"], ["2024_2_2", "2024年 第2問 問2", "2024年 第2問 小説"], ["2024_2_3", "2024年 第2問 問3", "2024年 第2問 小説"], ["2024_2_4", "2024年 第2問 問4", "2024年 第2問 小説"], ["2024_2_5", "2024年 第2問 問5", "2024年 第2問 小説"], ["2024_2_7_1", "2024年 第2問 問7(i)", "2024年 第2問 小説"], ["2024_2_7_2", "2024年 第2問 問7(ii)", "2024年 第2問 小説"]];
 const MOTO = {"令和6年度 本試験 国語 問題": "https://www.dnc.ac.jp/albums/abm.php?d=666&f=abm00004691.pdf&n=2024_or_01_kokugo.pdf", "令和7年度 本試験 国語 問題": "https://www.dnc.ac.jp/albums/abm.php?d=771&f=abm00005949.pdf&n=2025_op_01_kokugo.pdf", "令和8年度 本試験 国語 問題": "https://www.dnc.ac.jp/albums/abm.php?d=2144&f=abm00017565.pdf&n=2026_ol_01_kokugo.pdf"};
 const HON = {"2026_1_2": 16, "2026_1_3": 20, "2026_1_4": 23, "2026_1_5": 26, "2026_1_6": 29, "2026_2_1": 35, "2026_2_2": 38, "2026_2_3": 40, "2026_2_4": 43, "2026_2_5": 45, "2026_2_6_1": 48, "2026_2_6_2": 51, "2025_1_2": 16, "2025_1_3": 18, "2025_1_4": 21, "2025_1_5": 25, "2025_1_6": 28, "2025_2_1": 32, "2025_2_2": 34, "2025_2_3": 37, "2025_2_4": 39, "2025_2_5": 42, "2025_2_6": 44, "2025_2_7": 46, "2024_1_2": 15, "2024_1_3": 17, "2024_1_4": 20, "2024_1_5": 23, "2024_1_6_1": 26, "2024_1_6_2": 28, "2024_1_6_3": 30, "2024_2_2": 36, "2024_2_3": 38, "2024_2_4": 41, "2024_2_5": 43, "2024_2_7_1": 48, "2024_2_7_2": 50};
-let K, doc = null, mieru = false;
+let K, doc = null, mieru = false;   // 今の設問、開いている PDF、重ね終わったか
 const $ = i => document.getElementById(i);
 const COL = {黄:"#f7dc6f", 橙:"#f6b583", 赤:"#f598a2", 緑:"#a9e3b5", 青:"#93bef2", 紫:"#d3a6f2", 灰:"#cfcac2"};
 const NS = "http://www.w3.org/2000/svg";
+// 矢印の形は、つながりの種類で決める。根拠になる言葉は、矢印の上の〈〉に書く
 const KATA = {同: "同じ中身", 似: "似た例を重ねる", 反: "反対", 因: "だから（原因と結果）", 後: "そのあと（順番だけ）", 指: "指す", 逆: "しかし（認めて、別の話へ）", 加: "さらに（足す）", 広: "広げる", 説: "説明を足す"};
 const MIJIKA = {同: "同じ中身", 似: "似た例", 反: "反対", 因: "だから", 後: "そのあと", 指: "指す", 逆: "しかし", 加: "さらに", 広: "広げる", 説: "説明を足す"};
+// 横向きの矢印（説明の札と、形の一覧で使う）
 function yaji(k, back) {
   const T = '<svg x="100%" y="8" overflow="visible"><path d="M0 0l-9 -5v10z" stroke="none"/></svg>', H = '<svg x="0" y="8" overflow="visible"><path d="M0 0l9 -5v10z" stroke="none"/></svg>';
   const ln = (y, x = "") => `<line x1="${back || k === "反" ? 5 : 0}" x2="${back || k === "同" || k === "似" || k === "説" ? 100 : 97}%" y1="${y}" y2="${y}" stroke-width="2" ${x}/>`, e = back ? H : T;
@@ -166,8 +169,9 @@ function yaji(k, back) {
     逆: ln(8) + naka('<path d="M-5 6L-1 -6M1 6L5 -6" fill="none" stroke-width="2"/>') + e, 加: ln(8) + naka('<circle r="7" fill="#fff" stroke-width="1.5"/><path d="M-4 0H4M0 -4V4" stroke-width="2"/>') + e,
     広: '<svg viewBox="0 0 100 16" preserveAspectRatio="none" width="100%" height="16"><path d="M0 7.4L100 1V15L0 8.6z" stroke="none"/></svg>', 説: ln(8, 'style="stroke-width:1.2"') + `<svg x="${back ? 0 : "100%"}" y="8" overflow="visible"><circle r="3.5" stroke="none"/></svg>`}[k] || ln(8, 'style="stroke-width:1.2"') + e) + "</svg>";
 }
-const S = innerWidth > 900 ? 1.3 : 1.05;
+const S = innerWidth > 900 ? 1.3 : 1.05;   // 画面での倍率（1 = 72dpi）
 let step = 1, sel = null, kami = {};
+// 入れた PDF を、この端末の中に覚える（IndexedDB。外へは送らない）
 const hako = (m, f) => new Promise((ok, ng) => { const q = indexedDB.open("kasane", 1); q.onupgradeneeded = () => q.result.createObjectStore("pdf"); q.onsuccess = () => ok(q.result); q.onerror = () => ng(q.error); })
   .then(db => new Promise((ok, ng) => { const q = f(db.transaction("pdf", m).objectStore("pdf")); q.onsuccess = () => ok(q.result); q.onerror = () => ng(q.error); }));
 const yomu = id => new Promise((ok, ng) => { const s = document.createElement("script"); s.src = "data/" + id + ".js"; s.onload = () => { s.remove(); ok(window.KASANE); }; s.onerror = ng; document.head.append(s); });
@@ -178,6 +182,7 @@ async function kaeru(id) {
     const k = await yomu(id), onaji = K && K.pdf名 === k.pdf名;
     mieru = false; K = k; step = 1; sel = null; $("toi").value = id; $("ti").textContent = K.題; $("nm").textContent = K.pdf名; $("moto").href = MOTO[K.pdf名]; $("hon").href = `https://hoshitobu.github.io/kaisetsu-pdf/${id.slice(0, 4)}/kokugo_kaisetsu.pdf#page=${HON[id]}`; $("msg").textContent = "";
     try { history.replaceState(null, "", "#q" + id.replaceAll("_", "-")); } catch {}
+    // 同じ PDF を使う設問なら、選び直さずに重ねる
     if (doc && onaji) await kasaneru(doc);
     else { doc = null; $("view").hidden = true; $("open").hidden = false; const b = await hako("readonly", s => s.get(K.pdf名)).catch(() => null); if (b) await open(b.slice(0)); }
     $("hazusu").hidden = !mieru;
@@ -200,6 +205,7 @@ const DAME = {
   位置: "字の位置が、センターの PDF と合いません。ほかの年度か、写真やスキャンから作った PDF のようです。"};
 const dame = k => Object.assign(new Error(k), {dame: k});
 
+// 字の対応表。外から読みこめない場所でも動くように、data/cmap_aj1.js に入れてある
 class Taiou {
   async fetch({name}) {
     if (name !== "Adobe-Japan1-UCS2") throw new Error("対応表が無い: " + name);
@@ -220,6 +226,7 @@ async function open(buf) {
 async function kasaneru(d) {
   mieru = false;
   try {
+    // 調べ終わるまで、解説は重ねない
     for (const n of Object.keys(K.墨)) {
       if (+n > d.numPages) throw dame("頁数");
       const v = (await d.getPage(+n)).getViewport({scale: 1});
@@ -240,6 +247,7 @@ function komaru(err) {
   return $("msg").textContent;
 }
 
+// 紙面の墨の並びが、センターの PDF と同じか。ずれが無いときだけ合格にする
 async function onaji(pg, [X, Y]) {
   const v = pg.getViewport({scale: 2}), c = document.createElement("canvas"); c.width = Math.round(v.width); c.height = Math.round(v.height);
   const g = c.getContext("2d", {willReadFrequently: true}); await pg.render({canvasContext: g, viewport: v}).promise;
@@ -289,6 +297,7 @@ const color = id => { const b = K.帯.find(x => x.id === id); return COL[b ? b.�
 function paint() {
   [...$("steps").children].forEach((b, i) => b.setAttribute("aria-pressed", i + 1 === step));
   $("ans").classList.toggle("on", step >= 3);
+  // 正解の選択肢は、❹まで見せない
   document.querySelectorAll(".men").forEach((m, i) => { m.style.visibility = K.面[i].題.startsWith("❹") && step < 4 ? "hidden" : ""; });
   const o = $("ov"), ex = $("ex"); o.innerHTML = ""; ex.innerHTML = "";
   const L = K.線.map((l, i) => ({...l, i})).filter(l => l.段 <= step);
@@ -309,6 +318,7 @@ function paint() {
     sen(g, h, d, l, color(l.から));
     if (l.番) tags.push([l, h.getPointAtLength(h.getTotalLength() / 2), g]);
   }
+  // 番号どうしが重ならないように、下へずらす
   const put = [];
   for (const [l, p, g] of tags.sort((a, b) => a[1].y - b[1].y)) {
     let y = p.y; for (const r of put) if (Math.hypot(r.x - p.x, r.y - y) < 22) y = r.y + 22;
@@ -319,6 +329,7 @@ function paint() {
   $("kata").innerHTML = step === 2 ? Object.keys(KATA).filter(k => L.some(l => l.段 === 2 && l.種 === k)).map(k => `<li>${yaji(k)}${KATA[k]}</li>`).join("") : "";
   for (const l of L) if (l.段 === step && l.説明) {
     const li = document.createElement("li"); li.style.setProperty("--c", color(l.から)); li.className = sel === l.i ? "sel" : "";
+    // 化学反応式の矢印の形：上に根拠になる言葉、下に関係
     const y = document.createElement("div"); y.className = "yn";
     const sp = (c, t, tag = "span") => { const e = document.createElement(tag); e.className = c; e.textContent = t; return e; };
     const a = document.createElement("span"); a.className = "ya"; a.append(l.上); a.insertAdjacentHTML("beforeend", yaji(l.種, l.戻る)); a.append(sp("", MIJIKA[l.種] && l.段 === 2 ? MIJIKA[l.種] : l.下, "small"));
@@ -326,6 +337,7 @@ function paint() {
     li.onclick = () => pick(l.i); ex.append(li);
   }
 }
+// 紙面に重ねる線。形の決まりは yaji と同じ
 function sen(g, h, d, l, c) {
   const k = l.種, n = h.getTotalLength(), at = t => h.getPointAtLength(Math.max(0, Math.min(n, t))), ps = (w, x) => el("path", {d, fill: "none", stroke: c, "stroke-width": w, class: "mk", ...x}, g);
   const yaj = (t, u) => { const p = at(t), q = at(u), a = Math.atan2(p.y - q.y, p.x - q.x) * 180 / Math.PI; el("path", {d: "M1 0l-10 -5.5v11z", fill: c, stroke: "#2b2a28", "stroke-width": 1, transform: `translate(${p.x} ${p.y})rotate(${a})`}, g); };

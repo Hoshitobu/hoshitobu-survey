@@ -24,14 +24,16 @@
   "use strict";
   var PAGE = {w: 297, h: 210};
   var MK = 4.5;
-  var MARKERS = [{x: 7.5, y: 7.5}, {x: 290.3, y: 15}, {x: 290.3, y: 202.3}, {x: 7.5, y: 202.3}];
-  var ID = {x0: 13.4, y0: 191.2, pitch: 3.0, size: 2.2, cols: 10, n: 20};
+  var MARKERS = [{x: 7.5, y: 7.5}, {x: 290.3, y: 15}, {x: 290.3, y: 202.3}, {x: 7.5, y: 202.3}];   // 左上・右上・右下・左下
+  var ID = {x0: 13.4, y0: 191.2, pitch: 3.0, size: 2.2, cols: 10, n: 20};   // 科目の印（2段×10）
   var WHITE_Y = 197.7;
   var VERSION = 1;
   var SIDS = ["math1a", "math2bc", "kokugo", "eng_r", "eng_l", "phys", "chem", "bio", "earth", "phys_basic", "chem_basic",
               "bio_basic", "earth_basic", "info1", "geo", "jhist", "whist", "ethics", "polieco",
+              // 2021〜2024 の旧課程の地歴公民（印の番号は並び順なので、ここより前は動かさず、末尾に足す）
               "chiri_a", "chiri_b", "nihonshi_a", "nihonshi_b", "sekaishi_a", "sekaishi_b", "gensha", "rinri", "seikei", "rinsei"];
   var KANA30 = "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホ".split("");
+  // インクの色（見本の画像の画素から取った）。line＝線と見出し、soft＝丸の中の文字・矢印、strong＝題・大きな面の番号
   var INKS = {
     brown: {line: "#9c8f7b", soft: "#b9ab94", strong: "#8a7c66"},
     green: {line: "#9cc94e", soft: "#bcd98a", strong: "#8cc63f"},
@@ -42,6 +44,7 @@
     for (var i = 0; i < ID.n; i++) out.push({x: ID.x0 + ID.pitch * (i % ID.cols) + ID.size / 2, y: ID.y0 + (i >= ID.cols ? 3.4 : 0) + ID.size / 2});
     return out;
   }
+  // データ 12 ビット＝年度-2020（4）・科目（5）・本試/追試（1）・面（2）、確かめ 5 ビット。先頭と最後は黒、最後から2つめは白
   function check(d) { return (d * 37 + 11 + VERSION * 3) % 31; }
   function encode(J, page) {
     var s = SIDS.indexOf(J.sid);
@@ -65,6 +68,7 @@
   }
   function glyph(v) { return v === "-" ? "−" : v; }
 
+  // ------------------------------------------------ 作図の部品
   function Pen(ink) {
     var d = [];
     var p = {
@@ -75,7 +79,9 @@
       ell: function (cx, cy, rx, ry, o) { o = o || {}; d.push({t: "ell", cx: cx, cy: cy, rx: rx, ry: ry, fill: o.fill || "#fff", stroke: o.stroke || ink.line, sw: o.sw || 0.2}); },
       path: function (s, o) { o = o || {}; d.push({t: "path", d: s, fill: o.fill || "none", stroke: o.stroke || "none", sw: o.sw || 0.25}); },
     };
+    // 丸の中に記号（縦長の楕円）
     p.bubble = function (cx, cy, v, B) { p.ell(cx, cy, B.rx, B.ry, {sw: 0.18}); p.text(cx, cy + 0.75, glyph(v), {size: 2.0, fill: ink.soft, anchor: "middle"}); };
+    // 番号つきの吹き出し（①②③）
     p.callout = function (num, x, y, w, h, lines) {
       p.text(x - 1.2, y + h / 2 + 1.7, num, {size: 4.6, fill: "#222", anchor: "end"});
       p.rect(x, y, w, h, {rx: 1.6, sw: 0.3});
@@ -89,6 +95,7 @@
       var w = 2.4, hw = 5, hh = 3;
       p.path("M" + x + " " + (cy - w / 2) + "h" + (len - hh) + "v" + (-(hw - w) / 2) + "l" + hh + " " + hw / 2 + "l" + (-hh) + " " + hw / 2 + "v" + (-(hw - w) / 2) + "h" + (-(len - hh)) + "z", {fill: ink.soft});
     };
+    // 小さな四角の印（本物の用紙にある、チェック欄の小さな四角）
     p.check = function (x, y, label) {
       p.rect(x, y, 7, 7, {stroke: "#111", sw: 0.45});
       p.text(x + 3.5, y + 1.9, label || "チェック欄", {size: 1.0, fill: ink.line, anchor: "middle"});
@@ -97,6 +104,7 @@
     return p;
   }
 
+  // 左の列：マーク例・①・受験番号欄・②・氏名欄（数学②の第1面の寸法を基準に、全科目で同じ）
   function leftColumn(P) {
     P.text(13.7, 9.6, "マーク例", {size: 2.3});
     P.rect(13.7, 11, 25, 8.2, {sw: 0.3});
@@ -112,6 +120,7 @@
     });
     P.callout("①", 16.5, 22.8, 39.5, 10.4, ["受験番号を記入し、その下", "のマーク欄にマークしなさ", "い。"]);
     P.arrowDown(33.8, 34.3, 7.2);
+    // 受験番号欄
     var x0 = 11.3, y0 = 44.1, cw = 9, heads = ["千位", "百位", "十位", "一位", "英字"], H = 6.85 + 3.65 + 8.9 + 5.48 * 11 + 1.5;
     P.rect(x0, y0, 45, H, {stroke: "#111", sw: 0.6});
     P.text(x0 + 22.5, y0 + 4.6, "受 験 番 号 欄", {size: 2.8, anchor: "middle", ls: 0.4});
@@ -137,6 +146,7 @@
     P.check(49.3, 126.3, "受験番号チェック欄");
     P.callout("②", 16.5, 136.3, 39.5, 7.2, ["氏名・フリガナ，試験場コード", "を記入しなさい。"]);
     P.arrowDown(33.8, 144.6, 7.2);
+    // 氏名欄
     var nx = 8.6, ny = 156.1;
     P.rect(nx, ny, 45, 32.3, {stroke: "#111", sw: 0.6});
     P.rect(nx + 1, ny + 1, 43, 6.5, {sw: 0.2}); P.text(nx + 2, ny + 5.4, "フリガナ", {size: 2.2}); P.line(nx + 11, ny + 1, nx + 11, ny + 7.5);
@@ -156,11 +166,14 @@
     notes.forEach(function (n, i) { P.text(nx, ny + 3.6 + i * 3.4, (i + 1) + "　" + n, {size: 2.3}); });
   }
   function frame(P) {
+    // 外枠：右上の角を斜めに切る
     P.path("M3 3H284L294 13V207H3Z", {stroke: P.ink.line, sw: 0.35});
+    // 左端の帯（本物のタイミングマークに似せた飾り。読み取りには使わない）
     [[41, 81], [100, 103.5], [161, 201]].forEach(function (b) { P.rect(3, b[0], 1.5, b[1] - b[0], {fill: "#111", stroke: "none"}); });
   }
   function bigFace(P, s) { P.text(272.5, 41, s, {size: 38, fill: P.ink.strong, bold: true, anchor: "middle"}); }
 
+  // 番号の列（理科・地歴公民・国語・英語）：解答番号の欄＋記号の並び
   function numColumn(P, x, y, o, rowsOut, keyset, col) {
     var hH = 9.2, w = o.lw + o.pitch * o.choices.length + 1.2, n = o.nums.length;
     P.rect(x, y, w, hH + o.rh * n, {sw: 0.3});
@@ -180,6 +193,7 @@
         bubbles: o.choices.map(function (v, i) { var cx = bx + o.pitch * (i + 0.5); P.bubble(cx, cy, v, o.B); return {v: v, i: i, cx: cx, cy: cy}; })});
     });
   }
+  // 数学・情報の大問の欄：大きな番号の枠＋ア〜ホの30行
   function kanaPanel(P, x, y, q, o, rowsOut, keyset) {
     var w = o.lw + o.pitch * o.choices.length + 1.2, hH = 10, n = 30;
     P.rect(x, y, w, hH + o.rh * n, {sw: 0.3});
@@ -212,6 +226,7 @@
     });
   }
 
+  // ------------------------------------------------ 科目ごとの用紙
   var SCI = {phys: 1, chem: 1, bio: 1, earth: 1}, BASIC = {phys_basic: 1, chem_basic: 1, bio_basic: 1, earth_basic: 1};
   var SOC = {geo: 1, jhist: 1, whist: 1, ethics: 1, polieco: 1};
   var SOC_OLD = {chiri_a: 1, chiri_b: 1, nihonshi_a: 1, nihonshi_b: 1, sekaishi_a: 1, sekaishi_b: 1, gensha: 1, rinri: 1, seikei: 1, rinsei: 1};
@@ -232,7 +247,7 @@
       var info = sid === "info1", m2 = sid === "math2bc";
       var o = {lw: 5.2, pitch: info ? 4.65 : 4.8, rh: 5.05, B: B, choices: (info ? "0123456789abcdef" : "-0123456789").split("")};
       var name = info ? "情報" : m2 ? "数学②" : "数学①";
-      var old = !info && J.year <= 2024;
+      var old = !info && J.year <= 2024;   // 旧課程の数学①②は大問5つ
       var faces = old ? [[1, 2], [3, 4, 5]] : m2 ? [[1, 2, 3], [4, 5, 6, 7]] : [[1, 2], [3, 4]];
       var qs = J.qs.map(function (x) { return x.q; });
       var pw = o.lw + o.pitch * o.choices.length + 1.2;
@@ -244,11 +259,11 @@
         titleBlock(P, name + "解答用紙・第" + (fi + 1) + "面", 282, 11.5, notes, fi === 0 ? 189 : 20, 15.5, "end");
         var xs;
         if (fi === 0) xs = (qq.length === 3 ? [134.05, 209.55, 284.75] : [133.6, 241.1]).map(function (r) { return r - pw; });
-        else {
+        else {   // 第2面：左の欄が無いので、大問の欄を横に並べる
           var gap = qq.length === 4 ? 7.5 : 30, tot = qq.length * pw + (qq.length - 1) * gap, x0 = Math.min(284.75 - tot, 20 + (264.75 - tot) / 2);
           xs = qq.map(function (_, i) { return x0 + i * (pw + gap); });
         }
-        if (fi === 0 && sid === "math1a") {
+        if (fi === 0 && sid === "math1a") {   // 数学① の解答科目欄
           P.callout("③", 72.4, 9.2, 30.5, 26.8, ["・1科目だけマーク", "　しなさい。", "・解答科目欄が無", "　マーク又は複数", "　マークの場合は，", "　0点となります。"]);
           P.arrowRight(103.6, 22.6, 6.4);
           P.rect(111.3, 7.4, 22.3, 31, {stroke: "#111", sw: 0.6});
@@ -288,6 +303,7 @@
         ["1　『物理基礎／化学基礎／生物基礎／地学基礎』を解答する場合は，第1面にある第1解答科目欄と，", "　　第2面にある2つの出題範囲欄の両方にマークしなさい。", "2　左右の解答欄で同一の出題範囲を解答してはいけません。", "3　" + NOTE_FIX[0]].forEach(function (s, i) {
           P2.text(14, 22.6 + i * 3.3, s, {size: 2.3});
         });
+        // 旧課程（2021〜2024）の理科基礎は解答番号が 1 から。新課程は 101 から
         var from = J.keys.some(function (k) { return +k.k >= 101; }) ? 101 : 1;
         P2.text(20, 40.6, "下の解答欄は，両方とも『物理基礎／化学基礎／生物基礎／地学基礎』の解答欄です。", {size: 2.8, fill: "#222", bold: true});
         [{x: 21.3, n: "④"}, {x: 155.3, n: "⑤"}].forEach(function (pn, i) {
@@ -311,7 +327,7 @@
         ? ["世界史Ａ", "世界史Ｂ", "日本史Ａ", "日本史Ｂ", "地理Ａ", "地理Ｂ", "現代社会", "倫　理", "政治・経済", "倫理，政治・経済"]
         : ["地理総合／歴史総合／公共", "地理総合，地理探究", "歴史総合，日本史探究", "歴史総合，世界史探究", "公　共，倫　理", "公　共，政治・経済"]);
       P3.check(117.6, 121.4, "解答科目チェック欄");
-      if (!oldSoc) {
+      if (!oldSoc) {   // 第2面への案内は新課程だけ
       P3.arrowRight(127, 52, 37);
       P3.rect(165.4, 46.6, 119.5, 10.6, {rx: 1.6, sw: 0.3});
       P3.text(167, 50.6, "・『地理総合／歴史総合／公共』の解答欄は，この用紙の第2面にあります。", {size: 2.3, fill: "#333"});
@@ -356,6 +372,7 @@
       P6.rect(170, 184, 89, 7.2, {sw: 0.3}); P6.text(214.6, 189, "以後は，問題音声の進行に従って，解答しなさい。", {size: 2.6, anchor: "middle", fill: "#333"});
     } else throw new Error("この科目の用紙はまだありません: " + sid);
 
+    // どの面にも：四隅の目印・科目の印・「練習用」の表示
     pages.forEach(function (pg, p) {
       MARKERS.forEach(function (m) { pg.draw.push({t: "rect", x: m.x - MK / 2, y: m.y - MK / 2, w: MK, h: MK, fill: "#000", stroke: "none", sw: 0, rx: 0}); });
       var bits = encode(J, p);

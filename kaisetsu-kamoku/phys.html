@@ -30,6 +30,7 @@
 <link rel="stylesheet" href="../kyotsu/kyotsu.css?v=20261222b">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "トップ", "item": "https://hoshitobu.github.io/hoshitobu-survey/"}, {"@type": "ListItem", "position": 2, "name": "解説", "item": "https://hoshitobu.github.io/hoshitobu-survey/kaisetsu.html"}, {"@type": "ListItem", "position": 3, "name": "物理", "item": "https://hoshitobu.github.io/hoshitobu-survey/kaisetsu-kamoku/phys.html"}]}</script>
 <style>
+/* 一覧：科目×年度の表（行＝科目、列＝年度） → 年度ごとの欄（押すと開く） */
 .kn-title{padding:16px 0 20px}
 .kn-title h1{margin:0 0 8px}
 .kn-title p{margin:0}
@@ -87,7 +88,7 @@ p.kn-f{margin:10px 0}
 .kn-up{position:absolute;right:0;top:16px;margin:0!important}
 .kn-up a{display:inline-flex;align-items:center;min-height:44px;font-size:14px}
 .crumbs{padding-top:12px}
-@media (max-width:1199px){.toc{display:none}}
+@media (max-width:1199px){.toc{display:none}}   /* 狭い画面では、上の表が目次を兼ねる */
 @media (max-width:359px){.kn-t{font-size:11px}.kn-t th{font-size:12px;width:66px}.kn-t small{font-size:11px}}
 @media (min-width:761px){
   .kn-title{padding:20px 0 28px}
@@ -104,6 +105,7 @@ p.kn-f{margin:10px 0}
 .kn-who a{padding:14px 0}
 @media (min-width:1000px){.kn-p{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:0 40px}}
 
+/* 表紙の棚：表紙＝6年分、右の数字＝その年 */
 .tn-l{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:26px}
 .hn{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 18px;align-items:start}
 .hn-c{display:block;text-align:center;font-size:13px;line-height:1.4;text-decoration:none}
@@ -151,6 +153,7 @@ p.kn-f{margin:10px 0}
   .hn-r h3{font-size:20px;margin:6px 0}
   .tn-k{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* 英語リスニングは列が多いので、行を表紙の下いっぱいに広げる */
 .hn-w .hn-r{display:contents}
 .hn-w .hn-r h3{align-self:center}
 .hn-w .hn-y{grid-column:1/-1}
@@ -236,6 +239,7 @@ p.kn-f{margin:10px 0}
   名前やメールアドレスは聞きません。<a href="../kakomon.html?view=quick">送る内容について</a></p>
 </div></footer>
 <script>
+/* 表から来たとき、その年度の欄を開く（新しいブラウザは script が無くても開く。古いブラウザのため） */
 (function(){function o(){var t=location.hash.length>1&&document.getElementById(decodeURIComponent(location.hash.slice(1)));
 var d=t&&t.closest("details");if(d&&!d.open){d.open=true;t.scrollIntoView();}}
 addEventListener("hashchange",o);o();})();

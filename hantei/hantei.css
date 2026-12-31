@@ -1,3 +1,4 @@
+/* 志望校の判定。色は、緑がいちばん安全。A 濃い緑 → B 薄い緑 → C 黄 → D 橙 → E 赤（2026-12-29 持ち主「判定は紫を使わない。緑をいちばん安全に」） */
 .hn { --lA: #247563; --lB: #a9dcb6; --lC: #fbe99c; --lD: #f6c08c; --lE: #ec9486; --lt: #15171c; }
 @media (prefers-color-scheme: dark) { .hn { --lA: #2f9a7c; --lB: #1d4c36; --lC: #6d5c1c; --lD: #80481c; --lE: #7e2c29; --lt: #ffffff; } }
 .hn select, .hn input { margin: 0; } .hn p { margin: 0; }

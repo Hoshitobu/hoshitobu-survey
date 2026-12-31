@@ -1,3 +1,8 @@
+// 「年度と科目を選ぶ」の部品（Home と過去問演習）。選ぶと、その場で4択（解く／点数を入れる／平均点・正答率／解説）が開く。
+// 科目のボタンは HTML に書いてある（JS がなくても、最新の年度は各年度・科目のページへのリンクとして使える）。年度ごとの数字は pick-data.js（window.PICK。build_pages.py が作る）。
+// 4択の行き先は、各年度・科目のページの4つのタブ（kyotsu/年/科目.html#solve など）。過去問演習のページでは、「解く」だけは3（始める）へ進む。
+// 「解説を見る」は、本試験の解説 PDF を新しいタブで開く（i.k）。自分の PDF が無くて、よその解説へのリンクがある科目（i.t）は、年度・科目のページの解説の欄へ。
+// 過去問演習のページへのお知らせ：選んだら document に "pk:change"（detail: {y, s, todo}）を送る。
 (function () {
   var P = window.PICK;
   if (!P) return;
@@ -74,6 +79,7 @@
     if (p.get("y") && P.years.indexOf(+p.get("y")) >= 0) st.y = +p.get("y");
     if (p.get("s") && P.info[st.y + "-" + p.get("s")]) st.s = p.get("s");
     if (p.get("do") === "solve" && st.s) st.todo = "solve";
+    // 年度×科目のページの「時間を計って解く」（kakomon.html?exam=2025-honshi-chem）から来たときは、その年度・科目で「解く」を選んだ形にする
     var ex = (p.get("exam") || "").match(/^(\d{4})-[a-z0-9]+-(.+)$/);
     if (ex && pk.dataset.solve === "step" && P.info[ex[1] + "-" + ex[2]]) { st.y = +ex[1]; st.s = ex[2]; st.todo = "solve"; }
     $$(".pk-subj a", pk).forEach(function (a) { a.setAttribute("role", "button"); });

@@ -1,4 +1,5 @@
-
+/* 運営の回答者コードが入っている機種では、点数を入れていなくても、パックの平均点・分布を出す（2026-12-29 本人）。
+ * コードは書かず、もとに戻せない印だけを置く。使い方：HSZENBU().then(v => …)。v が true なら全部出す */
 window.HSZENBU = window.HSZENBU || (function () {
   "use strict";
   var SALT = "72492488aa16fa2e6eeaed795ce1848e", MARK = ["e58df8454fbed9621756e49a431e1ca3096b69202d61bef46fb3e911fff8541b", "d91d5ea4eb51be6ba42d29fb5fe4c326c99becf02b02c7a70beaa1b6786029d7"], N = 300000, KEY = "hoshitobu-zenbu2", run = null;

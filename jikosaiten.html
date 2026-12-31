@@ -51,6 +51,7 @@
 
 <div id="jsHost"></div>
 
+<!-- ページの終わりの「次に」：1つだけ大きく、ほかは小さなリンク（2026-12-03 ナビの組み直し、本人「この形で入れる」）。採点したら「みんなの集計」 -->
 <section class="hs-next" id="jsNext" aria-label="次に"></section>
 
 </main>
@@ -59,7 +60,13 @@
 <script src="jikosaiten/jikosaiten-config.js?v=20261229a"></script>
 <script src="jikosaiten/jiko-core.js?v=20261231a"></script>
 <script>
-
+/* 共通テストの自己採点（本人の要望 2026-12-02「本番当日の自己採点」）。
+ * - このページは「科目を選ぶ」と「設定」だけ。入力・紙の読み取り・採点は jikosaiten/jiko-core.js の部品（HSJiko.mount）。
+ *   同じ部品を、会場ページ（kaijo.html）からも使う。
+ * - 紙のマークシート（本人の言葉 2026-12-02「紙に書き込むのも、画面に入力するのも、両方ともできるようにしておいた方がいい」）：
+ *   練習の年度だけ「用紙を印刷する」（marksheet.html）と「塗った用紙を撮って読み取る」（omr.js）を出す。本番はマークシートが回収されるので出さない。
+ * - 予想平均点・合否の判定は出さない。サイト内の集計を出すときは、人数・時刻・かたよりの注意を必ず添える。
+ */
 (function () {
   "use strict";
   var CFG = window.JIKOSAITEN, HON = CFG.honban;
@@ -99,7 +106,7 @@
     if (b) openExam(b.dataset.id);
   });
   function openExam(id, noScroll) {
-    var isHon = false;
+    var isHon = false;   // 2027 本番は採点しない（honban.html で合計点を入れる）
     var inIdx = INDEX && INDEX.exams.some(function (x) { return x.id === id; });
     if (!isHon && !inIdx) return;
     if (CTRL) CTRL.destroy();
@@ -110,6 +117,7 @@
     drawNext();
   }
 
+  // ------------------------------------------------ 次に（採点したら「みんなの集計」。本番の点数を出さない間は、集計をすすめない）
   var SCORED = false;
   function drawNext() {
     var wait = false;
@@ -121,6 +129,7 @@
   }
   drawNext();
 
+  // ------------------------------------------------ はじめ
   drawPick();
   fetch("jikosaiten/answers/index.json", {cache: "no-cache"}).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (idx) {
     INDEX = idx || {exams: []};

@@ -1,21 +1,34 @@
-
+/* 週の表（yotei.html の「週」）。2026-12-03
+ * 本人「毎日過去問やっても、二次試験とかがきつくなったりするし、生活時間の問題もある。どうせなら、塾の時間や、学校の時間、通学時間も含めて、Google calendar みたいにやるべき」
+ * 本人が自分のカレンダーの週の画面を見せて「こんな感じにしたらしっかりと見やすくなるよね」
+ *   → 縦に時刻（6:00〜24:00）・横に7日（月曜はじまり）。予定は時間の長さの色の帯。時刻のない予定は上の「終日」の段。
+ *     PC は左に小さな月の表・色の一覧（チェックで表示・非表示）・手がかり。スマホ（760px 以下）は3日分を左右にずらす。
+ * 本人「冬休みの講習とかをまとめて入れられるようにしてもいいかもね」→ 期間の予定（hoshitobu-plan:periods）。
+ * 予定は受験生が自分で組む（自動で埋めない）。ここは見せる・入れる・動かすだけ。データの読み書きは plan-store.js（window.HSPlan）。
+ * Google カレンダーとはログインなしで行き来する（本人「1段目がいい」）：予定ごとのリンクと、.ics ファイルの書き出し・読みこみ。
+ *
+ * 予定を入れる・直す画面は yotei.html の1つだけ（2026-12-03 本人「同じ機能なのに別れてるから」）。帯・空いている時間・「＋毎週の予定」などは api.openFlow を呼ぶ。
+ * 使い方：yotei.html が window.YTWeek(api) を呼ぶ。api = {P, esc, toast, openFlow, closeFlow, drawAll, itemHtml, hintsCompact, view}
+ *   戻り値 {draw, goto(日)}。 */
 (function () {
   "use strict";
   window.YTWeek = function (api) {
     const {P, esc, toast} = api;
     const $ = id => document.getElementById(id);
-    const DAY0 = 6 * 60, DAY1 = 24 * 60, H = 44;
-    const WEEK = [1, 2, 3, 4, 5, 6, 0];
+    const DAY0 = 6 * 60, DAY1 = 24 * 60, H = 44;      // 表の始まり・終わり（分）と、1時間の高さ（px。yotei.html の --H と同じ）
+    const WEEK = [1, 2, 3, 4, 5, 6, 0];                 // 月曜はじまり
     const KINDS = ["school", "juku", "commute", "club", "other"];
     const CAT = {}; P.CATS.forEach(([k, n]) => { CAT[k] = n; });
     const mq = window.matchMedia("(max-width: 760px)");
     const S = {anchor: P.today(), mini: null, occ: {}, imp: null, today: P.today()};
 
+    // ================= 小さな道具 =================
     const pad = n => (n < 10 ? "0" : "") + n;
     const shortMd = d => { const D = P.parse(d); return (D.getMonth() + 1) + "/" + D.getDate(); };
     const tText = n => n >= DAY1 ? "24:00" : Math.floor(n / 60) + ":" + pad(n % 60);
     const timeText = (s, e) => P.hm(s) ? tText(P.mins(s)) + "〜" + tText(P.endMins(s, e)) : "終日";
     function dur(m) { if (!m) return "0時間"; const h = Math.floor(m / 60), r = m % 60; return (h ? h + "時間" : "") + (r ? r + "分" : ""); }
+    // 曜日の並び（3日以上続くところは「月〜金」）
     function daysLabel(ds) {
       const idx = WEEK.map((w, i) => ds.indexOf(w) >= 0 ? i : -1).filter(i => i >= 0);
       if (idx.length === 7) return "毎日";
@@ -45,10 +58,12 @@
         (B.getMonth() !== A.getMonth() ? (B.getMonth() + 1) + "月" : "") + B.getDate() + "日";
     }
 
+    // ================= 週の表 =================
+    // 重なる帯は横に並べる（重なりの組ごとに列の数をそろえる）
     function lay(list) {
       const ev = list.map(o => {
         let s = P.mins(o.start), e = P.endMins(o.start, o.end);
-        if (e <= DAY0) { s = DAY0; e = DAY0 + 30; }
+        if (e <= DAY0) { s = DAY0; e = DAY0 + 30; }          // 6:00 より前の予定は、いちばん上に小さく
         s = Math.max(s, DAY0); e = Math.min(e, DAY1);
         return {o, s, e, ve: Math.max(e, s + 30)};
       }).sort((a, b) => a.s - b.s || b.e - a.e);
@@ -63,6 +78,7 @@
       flush();
       return ev;
     }
+    // 解き直しの解き始め（2026-12-21 利用者の要望）。狭い表なので title だけに出す
     function hintOf(o) { const r = o.item && P.restartHint ? P.restartHint(o.item) : ""; return r ? "\n" + r : ""; }
     function evHtml(x) {
       const o = x.o, top = (x.s - DAY0) / 60 * H, h = Math.max((x.e - x.s) / 60 * H - 2, 20);
@@ -102,9 +118,11 @@
     function sumHtml(ds) {
       const mon = P.mondayOf(ds[0]), r = P.weekMinutes(mon), t = P.today();
       const label = t >= mon && t <= P.addDays(mon, 6) ? "今週" : `${shortMd(mon)}からの週`;
+      // 数字だけ（足りない・多すぎるは出さない）。共テと二次のつり合いは自分で見て決める
       return `${label}：共テ <b>${dur(r.kakomon)}</b>・二次 <b>${dur(r.nijii)}</b>・復習 <b>${dur(r.review)}</b><span class="hs-sr" style="position:absolute;left:-9999px">（時刻を入れた予定から数えています）</span>`;
     }
 
+    // ---- 左：小さな月の表と色の一覧
     function miniHtml(ds) {
       const m = S.mini || S.anchor.slice(0, 7), [y, mo] = m.split("-").map(Number), t = P.today();
       const first = P.ymd(new Date(y, mo - 1, 1)), start = P.addDays(first, -((P.wday(first) + 6) % 7));
@@ -143,7 +161,9 @@
     function shift(n) { S.anchor = P.addDays(S.anchor, n); S.mini = null; draw(); }
     function goto(d) { if (P.parse(d)) { S.anchor = d; S.mini = null; } }
 
+    // 帯を押したとき：yotei.html の「予定を入れる・直す画面」（1つにまとめた。2026-12-03）を、中身が入った状態で開く
 
+    // ================= 毎週の予定・期間の予定 =================
     function repRow(x, which) {
       const ex = x.ex || {}, offs = Object.keys(ex).filter(d => ex[d].off).sort(), moved = Object.keys(ex).filter(d => ex[d].date).length;
       const more = (offs.length ? `・外す日 ${offs.slice(0, 6).map(shortMd).join("・")}${offs.length > 6 ? ` ほか${offs.length - 6}日` : ""}` : "") + (moved ? `・この日だけ変えた日 ${moved}日` : "");
@@ -152,6 +172,7 @@
         `<div class="wk-ra"><button type="button" class="secondary" data-wk="repedit" data-which="${which}" data-id="${esc(x.id)}">直す</button>` +
         `<button type="button" class="secondary yt-del" data-wk="repdel" data-which="${which}" data-id="${esc(x.id)}">消す</button></div></li>`;
     }
+    // ＋毎週の予定・＋期間の予定・直す は、どれも同じ「予定を入れる・直す画面」を開く（本人 2026-12-03「同じ機能なのに別れてるから」）
     function fixHtml() {
       const F = P.fixed(), Pd = P.periods();
       return `<p class="yt-hnote" style="margin:0 0 4px">学校・塾・通学・部活は、「＋入れる」で種類を選び、くり返しを「毎週」にすると毎週出ます。冬期講習のような期間の予定は「期間」にします。その日だけ消す・ずらすは、表の帯を押します。</p>` +
@@ -161,6 +182,7 @@
         `<button type="button" class="secondary" data-wk="newrep" data-which="period" aria-haspopup="dialog" style="width:auto;margin-top:4px">＋期間の予定</button>`;
     }
 
+    // ================= Google カレンダーから読みこむ（.ics） =================
     function kindOpts(sel, blank) {
       return (blank ? `<option value="">選ぶ</option>` : "") + KINDS.map(k => `<option value="${k}"${k === sel ? " selected" : ""}>${esc(P.KIND_NAME[k])}</option>`).join("");
     }
@@ -208,8 +230,10 @@
       rd.readAsText(f);
     });
 
+    // ================= 押したとき =================
     document.addEventListener("click", e => {
       const t = e.target;
+      // 小窓の外（暗いところ）を押したら閉じる（小窓の中の余白を押しても閉じない。入れかけの中身を落とさないように）
       if (t.tagName === "DIALOG" && t.classList.contains("wk-dlg")) {
         const r = t.getBoundingClientRect();
         if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) t.close();
@@ -264,6 +288,7 @@
       else if (t.dataset.wkik != null) S.imp.rows[+t.dataset.wkik].kind = t.value;
       else if (t.dataset.wkiall && t.value) { S.imp.rows.forEach(x => { x.kind = t.value; }); drawImp(); }
     });
+    // スマホ：左右にすべらせて3日ずつ動かす
     let tx = null, ty = 0;
     $("wkGrid").addEventListener("touchstart", e => { if (e.touches.length === 1) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; } }, {passive: true});
     $("wkGrid").addEventListener("touchend", e => {
@@ -273,6 +298,7 @@
       if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) shift(dx < 0 ? 3 : -3);
     }, {passive: true});
     mq.addEventListener("change", () => { if (api.view() === "week") draw(); });
+    // 今の時刻の線を1分ごとに動かす（日が変わったら描き直す）
     setInterval(() => {
       if (api.view() !== "week") return;
       if (P.today() !== S.today) { draw(); return; }

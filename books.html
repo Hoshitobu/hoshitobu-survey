@@ -106,10 +106,12 @@
 <script src="books-data.js?v=7095476b"></script>
 <script src="books.js?v=20261229b"></script>
 <script>HoshitobuBooks.list(document.querySelector("main"));
+// 本の一覧が後から伸びるので、#enpitsu などで来たときは、読み込みが終わってからもう一度合わせる
 addEventListener("load", function () { var e = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (e) requestAnimationFrame(function () { e.scrollIntoView({ block: "start", behavior: "instant" }); }); });</script>
 <script src="app-config.js?v=20261123a"></script>
 <script src="social.js?v=20261229c"></script>
 <script>
+// この90分に、このページを開いた人の数。混み合わない受け口（Cloudflare）が使えるときだけ数えて、出す
 (function () {
   var SO = window.HSSocial, el = document.getElementById("bkNow90"), T = {exam: "books-top"}; if (!SO || !el) return;
   function show(n) { el.hidden = !(n >= 2); el.innerHTML = "この90分に <b>" + n + "人</b>が、このページを開きました。"; }

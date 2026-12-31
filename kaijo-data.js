@@ -1,6 +1,16 @@
+/* 「みんなで解こう 共通テスト」の会場（kaijo.html）の回の表。2026-12-22（YouTube の時計の動画をやめ、ページの中の時計にした）
+ * 正本は 共通テスト過去問解説\_横断\企画_みんなで解く_日程.md。日程を変えたら、ここも直す。
+ *
+ * 1回＝1日。時計は、この表の時間割と日本時間の今の時刻から、ページが出す（動画はない）。
+ *   id      … 回の id（kaijo.html?r=<id>。集計サーバーの回の id にもなるので、一度決めたら変えない）
+ *   date    … 日付（日本の日付）
+ *   year・kind … 過去問演習（kakomon-data.js の KAKOMON_EXAMS）の年度と試験。パックの回は kind:"pack"、逃した回は kind:"free"
+ *   course  … 時程（下の KAIJO_TIMES の new か old）。part 1＝1日目の科目、part 2＝2日目の科目
+ */
 
-
-
+/* 時程（分の単位。sids はその枠で解く科目の、過去問演習の sid）
+ * new：新課程（2025・2026、パック）。日程のメモの「1日の時間割」のとおり
+ * old：旧課程（2021〜2024）。国語 80分・数学ⅡB 60分・情報Ⅰなし */
 window.KAIJO_TIMES = {
   "new": {
     1: [
@@ -35,6 +45,7 @@ window.KAIJO_TIMES = {
   }
 };
 
+// パックの回で点数を入れられる科目（新課程。満点は本番と同じ）
 window.KAIJO_PACK_SUBJECTS = [
   {sid: "geo", name: "地理総合・地理探究", full: 100}, {sid: "jhist", name: "歴史総合・日本史探究", full: 100},
   {sid: "whist", name: "歴史総合・世界史探究", full: 100}, {sid: "ethics", name: "公共・倫理", full: 100},

@@ -1,3 +1,4 @@
+// _横断/サイト_紹介リンク/build_books.py が links.json・packs.json から作る。手で直さない。
 window.HOSHITOBU_BOOKS = {
  "eng_r": {
   "sundai": {

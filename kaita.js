@@ -1,11 +1,17 @@
-
+/* 解いた日をまとめて入れる（2026-12-29 持ち主「過去問を解いた日付をあとから編集して送信できるように」）。
+ * kakomon.html?view=quick のマス目の下の <div data-kaita></div> に出す。#kaita で直接開く。
+ * 点数集計の config に solvedDate があるときだけ出す（grades があれば現役・浪人も直せる）。
+ * 並べるのは、この端末の「送った記録」（hoshitobu-survey:mine と hoshitobu-link:mine）。
+ * 送る形：{action:"solved", code, grade?, rows:[{subject, book, round?, date}]}。date は "YYYY-MM-DD"、消すときは ""。
+ * 送れた日付は、記録に solved として残す。
+ */
 (function () {
   "use strict";
   var host = document.querySelector("[data-kaita]");
   if (!host || !window.HoshitobuLink) return;
   var L = window.HoshitobuLink;
   var SV = "hoshitobu-survey:", LK = "hoshitobu-link:";
-  var CHUNK = 100, GAP = 5000;
+  var CHUNK = 100, GAP = 5000;   // 1回に送る行の上限と、続けて送るときの間隔
   var get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var set = function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 保存できなくても送れる */ } };
   var list = function (k) { try { var a = JSON.parse(get(k) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
@@ -14,9 +20,9 @@
 
   var CFG = null, ui = {}, items = [], lastPost = 0, busy = false, stale = false;
   var mode = get("hoshitobu-survey:kaitaView") === "subject" ? "subject" : "year";
-  var drafts = {};
-  var bulkVal = {};
-  var fromBulk = {};
+  var drafts = {};     // 記録の key → 手で入れた（まとめて入れた）日付。送れるまで消さない
+  var bulkVal = {};    // まとまりの id → 「まとめて入れる」の欄の値
+  var fromBulk = {};   // 記録の key → その値を入れた まとまりの id
 
   function h(tag, attrs) {
     var el = document.createElement(tag);
@@ -38,11 +44,13 @@
   function dayOk(d) { return /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= minDay() && d <= jstDay(Date.now()); }
   function rangeText() { return slash(minDay()) + "から今日までの日付を入れてください"; }
 
+  // ---- この端末の「送った記録」
   function codes() {
     var sv = get(SV + "code") || get(LK + "code") || "", lk = get(LK + "code") || get(SV + "code") || "";
     return {sv: sv, lk: lk};
   }
   var sig = function (r) { return [r.subject, r.book, r.round || "", r.at].join("|"); };
+  // 2つの控えを読み、記録ごとのコードを決める（code が無い記録は、送った側の控えのコード）
   function readBoth() {
     var c = codes(), sv = list(SV + "mine"), lk = list(LK + "mine");
     var linkSig = {};
@@ -65,7 +73,7 @@
       if (!x || !L.CODE_RE.test(code)) return;
       var key = keyOf(code, x), t = Date.parse(r.at) || 0;
       var it = map[key] || (map[key] = {key: key, code: code, s: x.s, b: x.b, round: x.round, score: r.score, at: t, solved: undefined, solvedAt: -1});
-      if (t && (!it.at || t < it.at)) { it.at = t; it.score = r.score; }
+      if (t && (!it.at || t < it.at)) { it.at = t; it.score = r.score; }   // 集計に数えるのは、最初に送った点
       if (typeof r.solved === "string" && t >= it.solvedAt) { it.solved = r.solved; it.solvedAt = t; }
     }
     d.sv.forEach(function (r) { if (r) add(r, d.svCode(r)); });
@@ -73,6 +81,7 @@
     items = Object.keys(map).map(function (k) { return map[k]; });
     items.forEach(function (it) { it.hist = it.solved === undefined ? historyDay(it) : ""; });
   }
+  // ---- 演習の記録の日：点数が同じで、送る前に記録した回のうち、いちばん新しいもの
   function examId(it) {
     var round = it.round || (it.b.group === "予想問題パック" ? 1 : null);
     if (round) {
@@ -98,11 +107,13 @@
   var valOf = function (it) { return drafts[it.key] !== undefined ? drafts[it.key] : it.solved !== undefined ? it.solved : it.hist; };
   var changed = function () { return items.filter(function (it) { return valOf(it) !== baseOf(it); }); };
 
+  // ---- 現役・浪人
   function gradeNow() {
     var v = get(SV + "grade"); if (v === null) v = get(LK + "grade") || "";
     return (CFG.grades || []).some(function (g) { return g.id === v; }) ? v : "";
   }
   function gradeSentMap() { try { return JSON.parse(get(SV + "gradeSent") || "{}") || {}; } catch (e) { return {}; } }
+  // そのコードで最後に送った現役・浪人（点と一緒に送った分と、この欄から送った分の新しいほう）
   function gradeSent(code) {
     var d = readBoth(), last = gradeSentMap()[code] || {g: "", t: 0};
     [[d.sv, d.svCode], [d.lk, d.lkCode]].forEach(function (p) {
@@ -119,6 +130,7 @@
     return g ? allCodes().filter(function (c) { return gradeSent(c) !== g; }) : [];
   }
 
+  // ---- まとまり
   function groups() {
     var bo = function (b) { return CFG.books.indexOf(b); }, so = function (s) { return CFG.subjects.indexOf(s); };
     var sorted = items.slice().sort(function (a, b) {
@@ -137,6 +149,7 @@
     return out;
   }
 
+  // ---- 画面
   function render() {
     if (busy) { stale = true; return; }
     stale = false;
@@ -151,6 +164,7 @@
       sel.value = gradeNow();
       sel.addEventListener("change", function () {
         set(SV + "grade", sel.value); set(LK + "grade", sel.value);
+        // 「送る人の情報」の欄と、詳しい入力の欄にも同じ値を入れる
         document.querySelectorAll('.sg-prof select[aria-label="現役・浪人"], #grade').forEach(function (x) { x.value = sel.value; });
         count();
       });
@@ -175,12 +189,12 @@
       var onBulk = function () {
         var v = bulk.value;
         if (bulk.validity && bulk.validity.badInput) return;
-        if (v && v < "1000") return;
+        if (v && v < "1000") return;   // 年を打っている途中
         if (v && !dayOk(v)) { bulkErr.textContent = rangeText(); return; }
         bulkErr.textContent = ""; bulkVal[g.id] = v;
         g.rows.forEach(function (r) {
           var k = r.it.key;
-          if (fromBulk[k] !== g.id && valOf(r.it) !== "") return;
+          if (fromBulk[k] !== g.id && valOf(r.it) !== "") return;   // 空いている行と、この欄で入れた行だけ
           if (v) { drafts[k] = v; fromBulk[k] = g.id; }
           else if (fromBulk[k] === g.id) { drafts[k] = ""; delete fromBulk[k]; }
           paint(r.it);
@@ -224,6 +238,7 @@
     body.append(h("div", {class: "kt-send"}, h("div", {class: "sg-actions"}, ui.go, ui.status), ui.msg));
     count();
   }
+  // 1行の表示を、いまの値に合わせる（keep：打っている途中の欄は書きかえない）
   function paint(it, keep) {
     var r = ui.rows[it.key]; if (!r) return;
     var v = valOf(it), base = baseOf(it);
@@ -241,6 +256,7 @@
     ui.go.textContent = n && g ? "日付（" + n + "件）と現役・浪人を送る" : g ? "現役・浪人を送る" : "日付を送る（" + n + "件）";
   }
 
+  // ---- 送る
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   function countdown(ms) {
     var end = Date.now() + ms;
@@ -252,11 +268,13 @@
     };
     return tick();
   }
+  // 送れた分を、両方の控えに残す
   function remember(code, rows) {
     var want = {}; rows.forEach(function (it) { want[it.key] = drafts[it.key] !== undefined ? drafts[it.key] : valOf(it); });
     var d = readBoth();
     [[SV + "mine", d.sv, d.svCode], [LK + "mine", d.lk, d.lkCode]].forEach(function (p) {
       var hit = false;
+      // コードは書きかえる前にまとめて決める（控えどうしの照らし合わせを崩さないため）
       p[1].forEach(function (r) {
         var x = idsOf(r); if (!x) return;
         var c = p[2](r); if (c !== code) return;
@@ -310,6 +328,8 @@
           break;
         }
         if (!res || !res.ok) { error = (res && res.error) || "送れませんでした"; break; }
+        // 日付を入れた行があるのに1行も直らないときは、そのコードの点が集計に無い
+        // その分は未送信のまま残し、ほかのコードの分は続けて送る
         if (res.n === 0 && job.rows.some(function (it) { return valOf(it) !== ""; })) { if (missing.indexOf(job.code) < 0) missing.push(job.code); continue; }
         done += job.rows.length;
         remember(job.code, job.rows);
@@ -330,11 +350,13 @@
     }
   }
 
+  // ---- 開く
   function openHash() {
     if (location.hash !== "#kaita" || !ui.box) return;
     var panel = document.getElementById("quickPanel");
     if (panel && panel.hidden) { var tab = document.querySelector('#viewTabs [data-view="quick"]'); if (tab) tab.click(); }
     ui.box.open = true; render();
+    // 上のマス目ができてから動かす（先に動かすと、位置がずれる）
     var n = 0, t = setInterval(function () {
       if (!document.querySelector("#quickPanel .sg-table") && ++n < 40) return;
       clearInterval(t);
@@ -344,7 +366,7 @@
   function refresh() {
     if (!ui.box || !ui.box.open) return;
     var a = document.activeElement;
-    if (a && a.tagName === "INPUT" && ui.body.contains(a)) { stale = true; return; }
+    if (a && a.tagName === "INPUT" && ui.body.contains(a)) { stale = true; return; }   // 打っている途中は描き直さない
     render();
   }
   L.config().then(function (cfg) {
@@ -358,10 +380,11 @@
     window.addEventListener("hoshitobu-mine", refresh);
     window.addEventListener("hoshitobu-sync", refresh);
     window.addEventListener("hashchange", openHash);
+    // 同じ #kaita のリンクをもう一度押したとき
     document.addEventListener("click", function (ev) {
       var a = ev.target.closest && ev.target.closest('a[href$="#kaita"]');
       if (a && location.hash === "#kaita") setTimeout(openHash, 0);
     });
     openHash();
-  }, function () {   });
+  }, function () { /* つながらないときは、マス目の側で知らせる */ });
 })();

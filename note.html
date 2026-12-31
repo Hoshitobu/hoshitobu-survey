@@ -101,6 +101,7 @@ const time = v => { const t = typeof v === "number" ? v : Date.parse(v || ""); r
 const day = v => { const t = time(v); if (!t) return ""; const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
 const num = v => typeof v === "number" && isFinite(v);
 
+/* 試験の題：過去問は kakomon-data.js、予想問題集は「問題集-科目-回」の id から組み立てる */
 function examOf(id) {
   const e = (window.KAKOMON_EXAMS || []).find(x => x.id === id);
   if (e) return {title: e.title.replace(/　/g, " "), subject: e.subject, full: e.full || 100};
@@ -113,6 +114,7 @@ function examOf(id) {
   return {title: id, subject: "その他", full: 100};
 }
 
+/* 端末の中のものを、過去問ごとにまとめる */
 function gather(notes) {
   const G = new Map();
   const group = (id, make) => { if (!G.has(id)) G.set(id, {id, notes: [], recs: [], memo: null, latest: 0, ...make()}); return G.get(id); };
@@ -139,6 +141,7 @@ function gather(notes) {
   return [...G.values()].sort((a, b) => b.latest - a.latest);
 }
 
+/* ノートの点：ノートに書いてあればそれ、なければ、その回のあいだの記録 */
 function scoreOf(g, n) {
   const i = n.D.info || {};
   if (num(i.score)) return `${i.score} / ${num(i.full) ? i.full : g.full}点`;
@@ -224,7 +227,7 @@ function edit(g, key, fresh) {
 window.addEventListener("popstate", async () => {
   if (!ed) return;
   const {root, others, note} = ed; ed = null;
-  if (document.activeElement) document.activeElement.blur();
+  if (document.activeElement) document.activeElement.blur();     // 題の書きかえを確定する
   const done = note.destroy(); root.remove(); others.forEach(x => { x.inert = false; }); document.documentElement.classList.remove("nt-open");
   await done; render();
 });

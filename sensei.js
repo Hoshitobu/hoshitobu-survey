@@ -1,4 +1,7 @@
-
+/* クラスの点数を全国とくらべる（sensei.html）。2026-12-28
+ * 貼りつけた点数は、この画面の中だけで計算する。どこにも送らず、保存もしない。
+ * 平均点は honban-yosou（本試は公表値、それ以外は本番換算の予想で [平均, ±]）。
+ * 標準偏差は national-stats（本試の公表値）。本試でない回は、同じ科目の本試の平均を使う（目安）。 */
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
@@ -42,12 +45,13 @@
     if (!KAI.value) KAI.selectedIndex = 0;
     TA.placeholder = "例\n1\t" + Math.round(maxOf(KA.value) * .67) + "\n2\t" + Math.round(maxOf(KA.value) * .58) + "\n3\t" + Math.round(maxOf(KA.value) * .81);
   }
+  /* 1行に1人。行の最後の数が点数で、その前は番号や名前として、そのまま表に出す。1行に点数だけを並べた形も読む */
   function yomu(text, max) {
     var ls = text.replace(/[０-９．]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
     var ok = [], dame = [], num = /^\d+(\.\d+)?$/;
     var yoko = ls.length === 1 && ls[0].split(/[\s,、]+/);
     if (yoko && yoko.length > 2 && yoko.every(function (x) { return num.test(x); })) ls = yoko;
-    if (ls.length > 1 && !/\d/.test(ls[0])) ls.shift();
+    if (ls.length > 1 && !/\d/.test(ls[0])) ls.shift();   // 見出しの行
     ls.forEach(function (s) {
       var m = s.match(/^(?:(.*?)[\s,、]+)?(\d+(?:\.\d+)?)\s*点?$/), v = m && Number(m[2]);
       if (!m || v > max) { dame.push(s.replace(/\s+/g, " ")); return; }
@@ -83,7 +87,7 @@
     last = [["番号・名前", "点数", "校内の偏差値", z.hon ? "全国の偏差値" : "全国の偏差値（目安）"]].concat(rows);
     $("snCopy").textContent = "表をコピー"; OUT.hidden = false;
   }
-  function mihon() {
+  function mihon() {   // 作った点数（実在のクラスではない）
     var max = maxOf(KA.value), l = [71, 58, 83, 46, 64, 77, 52, 69, 61, 90, 38, 66, 74, 55, 62, 80, 49, 68, 57, 72, 43, 65, 86, 60, 53, 70, 63, 78, 34, 67];
     TA.value = l.map(function (v, i) { return (i + 1) + "\t" + Math.round(v * max / 100); }).join("\n"); keisan(); MSG.textContent = "見本の点数です。実在のクラスの点数ではありません。" + MSG.textContent;
   }
@@ -94,11 +98,12 @@
     if (!last) return; var b = this, t = last.map(function (r) { return r.join("\t"); }).join("\n");
     navigator.clipboard.writeText(t).then(function () { b.textContent = "コピーしました"; }, function () { b.textContent = "コピーできませんでした"; });
   });
-  $("snDom").addEventListener("click", function () {
+  $("snDom").addEventListener("click", function () {   // 許可するドメインを、使う機能の名前つきで写す
     var b = this, t = Array.prototype.map.call(document.querySelectorAll(".sn-dom tbody tr"), function (r) { return r.cells[0].textContent + "\n" + Array.prototype.map.call(r.querySelectorAll("code"), function (c) { return c.textContent; }).join("\n"); }).join("\n\n");
     navigator.clipboard.writeText(t).then(function () { b.textContent = "コピーしました"; }, function () { b.textContent = "コピーできませんでした"; });
   });
   function hajime() { KA.textContent = ""; fillKa(); fillKai(); }
   hajime();
+  // 新しい予想があれば入れかえる（入力を始める前だけ）
   fetch("honban-yosou.json", {cache: "no-cache"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.cells && !TA.value) { var a = KA.value, b = KAI.value; CELLS = j.cells; hajime(); KA.value = a; fillKai(); KAI.value = b; if (!KAI.value) KAI.selectedIndex = 0; } }).catch(function () {});
 })();

@@ -1,20 +1,34 @@
-
+/* 早押しのエンジン（公開サイト用・手元の版）。科目を知らない。
+ * 問題データ（window.HAYAOSHI_PACKS[名前]）を差しかえれば、どの科目でも動く。形は 設計_早押しの問題データ.md。
+ * ページ側の指定（window.HAYAOSHI_PAGE）：{ packs: ['muki'], root: 'hy-root', online: true }　online は入口のページだけ（ほかの人との対戦の欄を出す）
+ *
+ * 端末の記録（localStorage、どれも送らない）：
+ *   hoshitobu-hayaoshi:wrong   まちがえた問い  { <問題id>: { due: 次に混ぜる回, n: まちがえた回数, guess: 勘だったか, last: 'YYYY-MM-DD' } }
+ *   hoshitobu-hayaoshi:rounds  これまでに終えた組の数（due の基準）
+ *   hoshitobu-hayaoshi:best    { <組id>: 最高点 }
+ *   hoshitobu-hayaoshi:nick    ニックネーム
+ * 入口：
+ *   ?today=1&f=muki|zukei|mix   今日の10分（前にまちがえた問い → 早押し10問 → 類題2問）
+ *   #<組id>                     その組を始める（辞書から「この内容の早押し」で来る）
+ */
 (function () {
 'use strict';
 window.onerror = function (m, u, l) {
   var b = document.getElementById('hy-errbox'); if (!b) return; b.hidden = false; b.textContent += 'エラー: ' + m + ' (' + l + ')\n';
 };
 
-var FIREBASE_CONFIG = (window.HOSHITOBU_FIREBASE && window.HOSHITOBU_FIREBASE.apiKey) ? window.HOSHITOBU_FIREBASE : null;
-var GHOSTS_ON = false;
+/* ============================================================ 設定（ここだけ書きかえる） */
+var FIREBASE_CONFIG = (window.HOSHITOBU_FIREBASE && window.HOSHITOBU_FIREBASE.apiKey) ? window.HOSHITOBU_FIREBASE : null;   // apiKey が空（または設定ファイルが無い）あいだは null：Firebase にはつながず、練習相手だけで動く
+var GHOSTS_ON = false;               // ゴースト（段階1）。送る文の決定を待っているため、false のあいだは読まない・送らない・結果の「記録を送る」欄と「ランキングに名前が…」も出さない
 var DISCORD_URL = '';
 var PHRASES = ['よろしく', 'ナイス！', 'おしい', 'またやろう', 'ありがとう'];
 var BASE = 100, BONUS_MAX = 100, BONUS_ZERO_MS = 8000, WRONG_WAIT = 2500, LIMIT = 15000;
 var T_LIMIT = 60000, T_AFTER_ME = 3000, FIRST_BONUS = 30, NAME_MIN_RATE = 0.8;
-var WRONG_MAX_TODAY = 5;
-var RUIDAI_DIR = '../ruidai/';
+var WRONG_MAX_TODAY = 5;             // 今日の10分の1段目に出す、前にまちがえた問いの数の上限
+var RUIDAI_DIR = '../ruidai/';       // 類題演習のページの置き場所
 var GROUP_LABEL = { muki: '無機化学', zukei: '図形' };
 
+/* ============================================================ 道具 */
 var PAGE = window.HAYAOSHI_PAGE || {};
 var PACKS = (PAGE.packs || []).map(function (n) { return window.HAYAOSHI_PACKS[n]; }).filter(Boolean);
 var ITEMS = [], BYID = {}, SETS = {}, PACKOF = {};
@@ -29,7 +43,7 @@ var HASH = (location.hash || '').replace(/^#/, '');
 
 function $(id) { return document.getElementById(id); }
 function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
-function elh(q, t, c, x) { var e = el(t, c); if (x != null) { if (q && q.html) e.innerHTML = x; else e.textContent = x; } return e; }
+function elh(q, t, c, x) { var e = el(t, c); if (x != null) { if (q && q.html) e.innerHTML = x; else e.textContent = x; } return e; }   // html:true の問いは、式を MathML にした HTML で持つ（書き出しのとき tex_math.py で変換）
 function plain(q, s) { if (!(q && q.html)) return s; var d = document.createElement('div'); d.innerHTML = s; return d.textContent; }
 function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
 function LSget(k, d) { try { var v = localStorage.getItem(KEY + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
@@ -57,13 +71,14 @@ function jstDate() { return new Date(Date.now() + 9 * 3600 * 1000).toISOString()
 function shuffleSeed(a, seed) { var r = mulberry(hash(seed)); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function groupOfItem(id) { var p = PACKOF[id]; return p ? p.group : null; }
 
+/* ============================================================ マークシート */
 function mediaEl(m, small) {
   var w = el('span', 'media' + (small ? ' small' : ''));
   if (m.type === 'swatch') {
     var s = el('span', 'sw' + (m.color ? '' : ' none')); if (m.color) s.style.background = m.color;
     w.appendChild(s); if (!small) w.appendChild(el('span', 'swl', m.label));
   } else if (m.type === 'svg' && m.html) {
-    w.className += ' fig'; w.innerHTML = m.html;
+    w.className += ' fig'; w.innerHTML = m.html;               // 自作の図（このサイトの生成器が書いた SVG）
   } else if (m.type === 'svg' || m.type === 'photo') {
     var im = document.createElement('img'); im.src = m.src; im.alt = m.label || ''; w.appendChild(im);
     if (m.credit) w.appendChild(el('small', 'credit', m.credit));
@@ -123,6 +138,7 @@ function feedback(q, st) {
     }).join('／');
     f.appendChild(sp);
   }
+  // 答えのあとの手段：粒で見る（対応する1枚がある問いだけ）／勘だった（正解のときの、ひとり練習だけ）
   var pk = PACKOF[q.id], links = pk && pk.links;
   var showLink = q.basho && links && links.basho && !st.noLink, showGuess = st.ok && typeof st.onGuess === 'function';
   if (showLink || showGuess) {
@@ -148,10 +164,14 @@ function discordEl() {
   return a;
 }
 
+/* ============================================================ 端末の記録（送らない） */
 function getWrong() { return LSget('wrong', {}); }
 function getRounds() { return LSget('rounds', 0); }
 function dueCount() { var w = getWrong(), r = getRounds(); return Object.keys(w).filter(function (id) { return BYID[id] && w[id].due <= r; }).length; }
 
+/* ============================================================ 類題演習から2問（今日の10分の3段目） */
+// 類題演習の記録（読むだけ）：
+//   ruidai.<テーマid>.<問題> = "ok" | "ok+t" | "again"　／　ruidai.<テーマid>.@log.<問題id> = [{ok: true|false, …}]（最後が最新）
 function ruidaiState(page, id) {
   var cur = rawGet('ruidai.' + page + '.' + id), lg = null;
   try { lg = JSON.parse(rawGet('ruidai.' + page + '.@log.' + id) || 'null'); } catch (e) {}
@@ -184,6 +204,7 @@ function ruidaiPicks(groups, n) {
   });
 }
 
+/* ============================================================ 1人で解く */
 var S = null, solTick = null, FLOW = null;
 function soloHome() {
   var host = $('solo'); clear(host); S = null; FLOW = null;
@@ -276,7 +297,7 @@ function soloPick(i) {
   S.clockEl.textContent = fmtS(ms) + ' 秒';
   S.next.hidden = false;
   if (!ok) {
-    var left = pen.wait_ms, nx = S.next; nx.disabled = true;
+    var left = pen.wait_ms, nx = S.next; nx.disabled = true;   // 待ちのあいだに「中断する」で S が消えても止まるよう、ボタンを手元に持つ
     var lab = S.i + 1 < S.list.length ? '次の問題へ' : '結果を見る';
     var t = setInterval(function () { if (!nx.isConnected) { clearInterval(t); return; } left -= 100; nx.textContent = left > 0 ? 'あと ' + (left / 1000).toFixed(1) + ' 秒' : lab; if (left <= 0) { nx.disabled = false; clearInterval(t); } }, 100);
     nx.textContent = 'あと ' + (left / 1000).toFixed(1) + ' 秒';
@@ -341,6 +362,8 @@ function resultView(host, d) {
   var dc = discordEl(); if (dc) host.appendChild(dc);
 }
 
+/* ============================================================ 今日の10分 */
+// 1 前にまちがえた問い（端末の記録から、最大 WRONG_MAX_TODAY 問）→ 2 早押し10問（日付で決まる）→ 3 類題2問（リンク）
 function pickDaily(groups, n, seed, exclude) {
   var lists = [];
   groups.forEach(function (g) {
@@ -421,7 +444,8 @@ function flowEnd() {
   host.appendChild(box); FLOW = null;
 }
 
-var NG_WORDS = [];
+/* ============================================================ ニックネーム（出してよいか） */
+var NG_WORDS = [];                      // 不適切な語の一覧は、公開サイトの側から渡される（ここでは空）
 function normNick(s) {
   s = (s || '').normalize('NFKC').toLowerCase();
   s = s.replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); });
@@ -436,6 +460,7 @@ function nickShown(raw) {
   return n;
 }
 function sendBox(d) {
+  // GHOSTS_ON が true のときだけ出る。ニックネームは送らない（規則の形に nick は入れない）
   var w = el('div', 'nick');
   var b = el('button', 'big', '記録を送る'); b.type = 'button'; b.style.marginTop = '0'; b.style.width = 'auto'; b.style.padding = '0 16px';
   b.addEventListener('click', function () {
@@ -446,6 +471,11 @@ function sendBox(d) {
   w.appendChild(b); return w;
 }
 
+/* ============================================================ つなぐ部分（Firebase Realtime Database） */
+// 設定は window.HOSHITOBU_FIREBASE（survey/public/firebase-config.js）。apiKey が空のあいだは FIREBASE_CONFIG が null で、Firebase にはつながない。
+// 読みこむのは、入口のページを開いたときと、オンラインの欄を使うときだけ。匿名ログイン（タブごとに別の人）で、部屋の道は rooms/<部屋の番号>。
+// 時刻は、書くときはすべて ServerValue.TIMESTAMP（規則が now との一致を見ている）。読むときは Net.now()（端末の時計＋サーバーとのずれ）。
+// ゴースト（ghosts/<組>/<uid>）は GHOSTS_ON が false のあいだ、呼ばない。
 var Net = {
   ready: false, db: null, fb: null, offset: 0, uid: null, _init: null,
   loadScript: function (url) {
@@ -479,6 +509,7 @@ var Net = {
   now: function () { return Date.now() + Net.offset; },
   ts: function () { return Net.fb.database.ServerValue.TIMESTAMP; },
   roomRef: function (id, sub) { return Net.db.ref('rooms/' + id + (sub ? '/' + sub : '')); },
+  // ---- ゴースト（段階1）。GHOSTS_ON が true のときだけ使う。規則：ghosts/{set}/{uid} に1回だけ。nick は入れない
   ghostCode: function () {
     var A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', re = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/, c = rawGet('hoshitobu-survey:code');
     if (!c || !re.test(c)) {
@@ -502,7 +533,7 @@ var Net = {
       s.forEach(function (c) {
         var v = c.val();
         if (!v || !v.per || !(v.avg_ms >= 300) || c.key === Net.uid) return;
-        if (!best[v.code] || v.at < best[v.code].at) best[v.code] = v;
+        if (!best[v.code] || v.at < best[v.code].at) best[v.code] = v;           // 同じ回答者コードは、いちばん早い1件だけ
       });
       var a = Object.keys(best).map(function (k) {
         var v = best[k], per = [];
@@ -515,7 +546,14 @@ var Net = {
   }
 };
 
-
+/* ============================================================ 相手の口（opponent source） */
+/* 答えるまでの時間＝読む時間＋考える時間（2026-11-25 本人「AIが速すぎます」で作り直し。前は最低 0.9 秒で、問題文を読む時間に届いていなかった）。
+ *   読む時間：問いの文と選択肢を、1秒に cps 文字で読む。選択肢は 0.75 倍（正解が見えたら残りは流し読み）。図があれば +1.5 秒、色見本の選択肢は +0.8 秒、見て構える 0.5 秒。
+ *             「つよい」の 12 文字/秒は、よくできる受験生が問題文をふつうに読む速さ。読む時間の 0.85 倍より速くは答えない。
+ *   考える時間：think × 問いの重さ（図形は bonus_ms で長い）× 難しさ（正答率の低い問いほど長い）。
+ *   ばらつき：合計に exp(sd × 正規乱数) をかける。
+ *   目安（本人 2026-11-25「合わせて20秒ぐらいあってもいい」「やさしいは40秒±20秒ぐらい」）：図形の問いの中央が やさしい 約40〜45秒・ふつう 約20〜23秒・つよい 約10〜12秒。
+ *   無機は文が短いので、やさしい 約20秒・ふつう 約11秒・つよい 約7秒。対戦の制限時間 T_LIMIT も、遅い相手が答えられるよう 60 秒（図形と同じ）にした。 */
 var LV = { easy: { label: 'やさしい', k: 1.4, cps: 5, think: 9000, sd: 0.4 }, normal: { label: 'ふつう', k: 1.0, cps: 8, think: 4000, sd: 0.3 }, strong: { label: 'つよい', k: 0.55, cps: 12, think: 1500, sd: 0.2 } };
 function textLen(q, s) {
   if (s == null) return 0;
@@ -557,6 +595,7 @@ function cpuSource(seat, lv, seedBase) {
   return srcBase({ seat: seat, name: '練習相手', sub: LV[lv].label, kind: 'cpu', plan: function (qi, q) { return cpuPlan(q, lv, seedBase + ':' + qi); } });
 }
 function ghostSource(seat, label, per, name) {
+  // per：{ <問題id>: [正解か, ms] }。出す順をまぜても、問いごとに同じ記録を使う
   return srcBase({ seat: seat, name: name || 'ゴースト', sub: label, kind: 'ghost', plan: function (qi, q) { var p = per[q.id] || [0, tlimit(q) - 2500]; return { ms: p[1], ok: !!p[0], choice: null }; } });
 }
 function perById(items, per) { var m = {}; items.forEach(function (id, i) { if (per[i]) m[id] = per[i]; }); return m; }
@@ -564,14 +603,17 @@ function fakeGhost(items, seedKey) {
   var r = mulberry(hash('ghost:' + seedKey));
   return items.map(function (id) {
     var q = BYID[id], ok = r() < Math.min(0.95, q.difficulty + 0.12);
-    var ms = answerMs(q, LV.normal, r);
+    var ms = answerMs(q, LV.normal, r);         // 記録の無い組の代わり：「ふつう」と同じ読み方・考え方
     return [ok ? 1 : 0, Math.round(Math.max(1500, Math.min(tlimit(q) - 2500, ms)) / 100) * 100];
   });
 }
 function makeOpponents(seedKey, lv2, lv3, per, real) {
+  // real：Firebase から取ってきた、ほかの人の本物の記録のときだけ。作り物（fakeGhost）は練習相手として出す
   return [real ? ghostSource(1, 'ほかの人の記録', per) : ghostSource(1, LV.normal.label, per, '練習相手'), cpuSource(2, lv2, 'cpu2:' + seedKey), cpuSource(3, lv3, 'cpu3:' + seedKey)];
 }
-
+/* おまかせ（2026-11-25 本人「同じ問題しか出なくね？せっかく問題セットたくさんあるのに」）：
+ * そのページの全部の問題から、毎回ちがう10問。ページに分野が2つ以上あれば、分野を順にまわして選ぶ。前の対戦に出た問いは、できるだけ避ける。
+ * 組を指定したときも、出す順を毎回まぜる。 */
 var RANDOM_SET = '*おまかせ*', RANDOM_N = 10, TB_GAME = 0, TB_LAST = {};
 function pickMix(rng, avoid) {
   var pools = PACKS.map(function (pk) {
@@ -588,6 +630,7 @@ function randomSet() {
 }
 function mixOrder(ids) { var a = ids.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
+/* ============================================================ 対戦（4人で同時に解く） */
 var T = null, tbTick = null;
 function scoreQ(pr, q) {
   var first = -1, best = 1e9;
@@ -637,6 +680,7 @@ function tableStart(setId, lv2, lv3) {
   var seedKey = setId + ':' + NONCE + ':' + (++TB_GAME);
   TB_LAST = {}; order.forEach(function (id) { TB_LAST[id] = 1; });
   var fake = function () { return { per: perById(set.items, fakeGhost(set.items, seedKey)), real: false }; };
+  // ほかの人の記録は組ごと（その組の元の順の per）。おまかせには記録が無いので、練習相手が入る
   var load = GHOSTS_ON && Net.ready && !random ? Net.fetchGhosts(setId, 1).then(function (a) { return a.length ? { per: perById(set.items, a[0].per), real: true } : fake(); }).catch(fake) : Promise.resolve(fake());
   load.then(function (g) {
     var opp = makeOpponents(seedKey, lv2, lv3, g.per, g.real);
@@ -680,7 +724,7 @@ function tableShow() {
   T.sheet = buildSheet(T.q, T.qi + 1); T.sheet._pick = T.online ? orSelf : tbSelf; n.appendChild(T.sheet);
   T.fbHost = el('div'); n.appendChild(T.fbHost);
   if (T.online) {
-    T.cdEl = el('p', 'stat orcd', ''); n.appendChild(T.cdEl);
+    T.cdEl = el('p', 'stat orcd', ''); n.appendChild(T.cdEl);                 // 「次の問題へ」ボタンは出さない（進めるのは host）
     n.appendChild(orChatRow()); T.sayEl = el('p', 'say', ''); n.appendChild(T.sayEl);
     var oq = el('button', 'quit', '対戦を抜ける'); oq.type = 'button'; oq.addEventListener('click', function () { orBack(false); }); n.appendChild(oq);
   } else {
@@ -808,10 +852,15 @@ function tableResult() {
   var dc = discordEl(); if (dc) n.appendChild(dc);
 }
 
+/* ============================================================ 人どうしの対戦（部屋） */
+// 設計：_横断/サイト_対戦/設計_人どうしの対戦.md。規則：_横断/サイト_対戦/database.rules.json（変えない）。
+// 部屋は pub-1〜pub-12 だけ。部屋の一覧は読めないので、12個の meta と seats を見て並べる。
+// 全員が同じ部屋のデータ（meta・seats・qAt・presses・words）を見て描く。進めるのは host だけ（qAt を書く・練習相手の答えを書く・done にする）。
+// ※ rooms/<部屋> 全体には読む権限がないので、5つの道に分けて読む（席に座ってから）。
 var STAR_NAMES = ['シリウス', 'ベガ', 'アルタイル', 'デネブ', 'スピカ', 'リゲル', 'カペラ', 'プロキオン', 'ポラリス', 'アンタレス', 'レグルス', 'ミラ', 'カストル', 'ポルックス', 'アルデバラン', 'ベテルギウス'];
 var ROOM_IDS = []; for (var ri = 1; ri <= 12; ri++) ROOM_IDS.push('pub-' + ri);
 var ROOM_GAP_MS = 4000, ROOM_START_MS = 3000, ROOM_STALL_MS = 20000, ROOM_LIST_MS = 30 * 60000, ROOM_OLD_MS = 2 * 3600000, ROOM_DONE_MS = 30000;
-var ONLINE_TL_MAX = 58000;
+var ONLINE_TL_MAX = 58000;               // 規則は「出題から60秒以内」。通信のおくれを見て、1問の制限は 58 秒までにする
 var OR = null, orTimer = null, LOBBY = null, lobbyTok = 0;
 
 function myName() {
@@ -830,6 +879,7 @@ function rand6() { var s = '', c = 'abcdefghijklmnopqrstuvwxyz0123456789'; for (
 function setTitleOf(id) {
   if (/^mix-/.test(id)) return 'おまかせの10問';
   var st = SETS[id]; if (!st) return id;
+  // 無機の組は「第1回」だけなので、分野と種類を前につける（例：無機化学 物質と色 第1回）。図形の組は題に分野が入っている
   var pk = st._pack, k = pk && (pk.kinds || []).filter(function (x) { return x.kind === st.kind; })[0];
   if (!k || st.title.indexOf(k.title) === 0) return st.title;
   return (PACKS.length > 1 ? pk.title + ' ' : '') + k.title + ' ' + st.title;
@@ -851,6 +901,7 @@ function netErr(e, what) {
 function lvOfName(nm) { var l = (nm || '').split('・')[1]; for (var k in LV) if (LV[k].label === l) return k; return 'normal'; }
 function noop() {}
 
+/* ---------------- 募集中の部屋（入口のページ） */
 function lobbyStop() {
   lobbyTok++;
   if (LOBBY) { LOBBY.offs.forEach(function (f) { try { f(); } catch (e) {} }); clearInterval(LOBBY.timer); LOBBY = null; }
@@ -883,7 +934,7 @@ function onlineSection(n) {
 function lobbyStart(msgEl, listEl, stEl, tok) {
   var L = LOBBY = { offs: [], data: {}, timer: null, busy: false, msgEl: msgEl, listEl: listEl, stEl: stEl };
   var mk = $('ormake'); if (mk) mk.disabled = false;
-  ROOM_IDS.forEach(function (id) { L.data[id] = {}; });
+  ROOM_IDS.forEach(function (id) { L.data[id] = {}; });     // 先に全部用意する（手元の控えがあると .on はすぐ呼ばれ、まだ無い部屋を描こうとして落ちていた）
   ROOM_IDS.forEach(function (id) {
     ['meta', 'seats'].forEach(function (k) {
       var ref = Net.roomRef(id, k);
@@ -947,7 +998,7 @@ function orCreate(selEl, st) {
     ROOM_IDS.forEach(function (id, i) {
       var m = metas[i];
       if (!m) cands.push({ id: id, stale: false });
-      else if (typeof m.created === 'number' && now - m.created > ROOM_OLD_MS) cands.push({ id: id, stale: true });
+      else if (typeof m.created === 'number' && now - m.created > ROOM_OLD_MS) cands.push({ id: id, stale: true });   // 2時間より古い部屋は、消してから使ってよい
     });
     var attempt = function (k) {
       if (k >= cands.length) return full();
@@ -971,6 +1022,7 @@ function orCreate(selEl, st) {
   }).catch(function (e) { lobbyBusy(false); st.textContent = netErr(e, '部屋を作ること'); });
 }
 
+/* ---------------- 部屋に入ったあと */
 function orEnter(id, host, seat) {
   lobbyStop();
   var o = OR = { id: id, host: host, seat: seat, got: {}, offs: [], timers: [], dead: false, adv: {}, wordAt: 0, state: null };
@@ -983,8 +1035,10 @@ function orEnter(id, host, seat) {
     o.offs.push(function () { ref.off('value', cb); });
   });
 }
+// 読み出しが断られたとき：部屋が消えた（host が閉じた・切れた）なら席も消えて読めなくなるので、meta を見て言い分ける
 function orDenied(o) {
   if (o.denied) return; o.denied = true;
+  // 拒否が meta の変化より先に届くことがある。手元の控えの古い meta を読まないよう、少し待ってからサーバーに聞き直す（meta が消えていれば、その前に orUpdate が「閉じられました」を出している）
   setTimeout(function () {
   if (OR !== o || o.dead || o.leaving || o.result) return;
   Net.roomRef(o.id, 'meta').get().then(function (s) {
@@ -1037,6 +1091,7 @@ function orUpdate() {
   if (m.state === 'done' && !o.result) orFinish();
 }
 
+/* ---------------- 待合 */
 function orChatRow() {
   var chat = el('div', 'chat');
   PHRASES.forEach(function (p, i) {
@@ -1046,7 +1101,7 @@ function orChatRow() {
   return chat;
 }
 function orWord(i) {
-  var o = OR; if (!o || o.dead || Net.now() - o.wordAt < 1200) return;
+  var o = OR; if (!o || o.dead || Net.now() - o.wordAt < 1200) return;      // 規則は、同じ席が1秒あけて次を書ける
   o.wordAt = Net.now();
   Net.roomRef(o.id, 'words/' + o.seat).set({ w: i, t: Net.ts() }).catch(noop);
 }
@@ -1102,13 +1157,14 @@ function orStart() {
   [0, 1, 2, 3].forEach(function (s) {
     if (idx(o.seats, s)) return;
     var lv = lvs[Math.min(k++, 2)];
-    chain = chain.then(function () { return Net.roomRef(o.id, 'seats/' + s).set({ kind: 'cpu', name: '練習相手・' + LV[lv].label }).catch(noop); });
+    chain = chain.then(function () { return Net.roomRef(o.id, 'seats/' + s).set({ kind: 'cpu', name: '練習相手・' + LV[lv].label }).catch(noop); });   // 同時に誰かが座った席は、断られてよい
   });
   chain.then(function () { return Net.roomRef(o.id, 'meta/state').set('playing'); })
     .then(function () { return Net.roomRef(o.id, 'meta/startAt').set(Net.ts()); })
     .catch(function (e) { orEnd(netErr(e, '対戦を始めること')); });
 }
 
+/* ---------------- 対戦 */
 function orSeatInfo(s, st) {
   if (!st) return { seat: s, name: '空き', sub: '', kind: 'none', gone: true };
   var nm = st.name || '';
@@ -1132,6 +1188,7 @@ function orPlayInit() {
   T.preEl = el('p', 'lead', 'まもなく始まります'); n.appendChild(T.preEl);
   clearInterval(orTimer); orTimer = setInterval(orTick, 50);
 }
+// 問い qi の、締めの時刻と点。全員が同じ式で、同じデータから出す
 function orInfo(qi) {
   var q = T.qs[qi], tl = otl(q), qa = idx(OR.qAt, qi), after = q.after_ms || T_AFTER_ME, raw = [null, null, null, null], s;
   for (s = 0; s < 4; s++) {
@@ -1141,8 +1198,8 @@ function orInfo(qi) {
   }
   var first = Infinity, close = tl, all = true, last = 0, cnt = 0;
   raw.forEach(function (p) { if (p && p.ms < tl && p.ok && p.ms < first) first = p.ms; });
-  if (first < Infinity) close = Math.min(close, first + after);
-  for (s = 0; s < 4; s++) {
+  if (first < Infinity) close = Math.min(close, first + after);                        // 最初の正解のあと after(q) まで
+  for (s = 0; s < 4; s++) {                                                            // 席が全部押した時刻（退出した席は数えない。押していれば数える）
     if (!(idx(OR.seats, s) || raw[s])) continue;
     cnt++; if (!raw[s]) all = false; else last = Math.max(last, raw[s].ms);
   }
@@ -1166,14 +1223,14 @@ function orQuestion(qi) {
   T.cpuT.forEach(clearTimeout); T.cpuT = [];
   tableShow();
   if (!o.host) return;
-  for (var s = 0; s < 4; s++) (function (s) {
+  for (var s = 0; s < 4; s++) (function (s) {                                          // 練習相手の答えは host が書く（種は 組・問い・席）
     var st = idx(o.seats, s); if (!st || st.kind !== 'cpu') return;
     var plan = cpuPlan(T.q, lvOfName(st.name), o.meta.set + ':' + qi + ':' + s);
     if (plan.ms >= otl(T.q)) return;
     var wait = plan.ms - Math.max(0, Net.now() - idx(o.qAt, qi));
     T.cpuT.push(setTimeout(function () {
       if (OR !== o || o.dead || !T || T.qi !== qi || T.closed) return;
-      if (Net.now() >= orInfo(qi).closeAt) return;
+      if (Net.now() >= orInfo(qi).closeAt) return;                                     // 締めを過ぎていたら書かない
       Net.roomRef(o.id, 'presses/' + qi + '/' + s).set({ t: Net.ts(), ok: plan.ok }).catch(function (e) { orEnd(netErr(e, '練習相手の答えを送ること')); });
     }, Math.max(0, wait)));
   })(s);
@@ -1189,7 +1246,7 @@ function orSelf(i) {
   var qi = T.qi, qa = idx(o.qAt, qi); if (typeof qa !== 'number') return;
   var ms = Math.max(0, Net.now() - qa); if (ms >= otl(T.q)) return;
   var ok = i === T.q.answer;
-  T.mine[qi] = { ms: ms, ok: ok }; T.myChoice[qi] = i;
+  T.mine[qi] = { ms: ms, ok: ok }; T.myChoice[qi] = i;                                   // 選んだ番号は端末だけに置く（送るのは 時刻と正誤）
   markSheet(T.sheet, i, T.q.answer, false);
   Net.roomRef(o.id, 'presses/' + qi + '/' + T.me).set({ t: Net.ts(), ok: ok }).catch(function (e) { orEnd(netErr(e, '答えを送ること')); });
   orTick();
@@ -1225,7 +1282,7 @@ function orTick() {
   var o = OR; if (!o || o.dead || !T || !T.online || o.result) return;
   var now = Net.now(), N = T.qs.length, cur = -1, i, m = o.meta || {};
   for (i = N - 1; i >= 0; i--) if (typeof idx(o.qAt, i) === 'number') { cur = i; break; }
-  if (cur < 0) {
+  if (cur < 0) {                                                                         // 最初の問いの前
     var sa = m.startAt, ready = typeof sa === 'number';
     if (T.preEl) T.preEl.textContent = ready ? 'まもなく始まります（あと ' + Math.max(0, Math.ceil((sa + ROOM_START_MS - now) / 1000)) + ' 秒）' : 'まもなく始まります';
     if (ready && now >= sa + ROOM_START_MS) {
@@ -1265,7 +1322,7 @@ function orFinish() {
   tableResult();
   o.offs.forEach(function (f) { try { f(); } catch (e) {} }); o.offs = [];
   o.timers.forEach(function (t) { clearInterval(t); clearTimeout(t); }); o.timers = [];
-  if (o.host) {
+  if (o.host) {                                                                          // host は done の30秒後に部屋を消す（同じ番号の別の部屋を消さないよう、created を見る）
     var created = o.meta.created;
     o.doneTimer = setTimeout(function () {
       Net.roomRef(o.id, 'meta/created').once('value').then(function (s) { if (s.val() === created) return Net.roomRef(o.id).remove(); }).catch(noop);
@@ -1273,6 +1330,7 @@ function orFinish() {
   }
 }
 
+/* ============================================================ 画面の切りかえ */
 function showTab(name) {
   $('tab-solo').setAttribute('aria-selected', name === 'solo'); $('tab-table').setAttribute('aria-selected', name === 'table');
   $('solo').hidden = name !== 'solo'; $('table').hidden = name !== 'table';
@@ -1280,8 +1338,9 @@ function showTab(name) {
 $('tab-solo').addEventListener('click', function () { showTab('solo'); });
 $('tab-table').addEventListener('click', function () { showTab('table'); if (!T && !OR) tableHome(); });
 
+/* ============================================================ はじまり */
 soloHome();
-if (PAGE.online && FIREBASE_CONFIG) Net.init().catch(function () {});
+if (PAGE.online && FIREBASE_CONFIG) Net.init().catch(function () {});   // 入口のページだけ。分野のページでは Firebase を読みこまない
 if (QS.today === '1') {
   var avail = []; PACKS.forEach(function (p) { if (avail.indexOf(p.group) < 0) avail.push(p.group); });
   var f = QS.f || (avail.length === 1 ? avail[0] : 'mix');
@@ -1289,5 +1348,5 @@ if (QS.today === '1') {
 } else if (HASH && SETS[HASH]) {
   soloStart(HASH);
 }
-window.__hy = { todayEnd: function (f) { var av = []; PACKS.forEach(function (p) { if (av.indexOf(p.group) < 0) av.push(p.group); }); FLOW = { f: f, groups: f === 'mix' ? av : [f], rounds: [], stage: 0, hadWrong: false }; showTab('solo'); flowEnd(); }, SETS: SETS, BYID: BYID, ITEMS: ITEMS, ruidaiPicks: ruidaiPicks, pickDaily: pickDaily };
+window.__hy = { todayEnd: function (f) { var av = []; PACKS.forEach(function (p) { if (av.indexOf(p.group) < 0) av.push(p.group); }); FLOW = { f: f, groups: f === 'mix' ? av : [f], rounds: [], stage: 0, hadWrong: false }; showTab('solo'); flowEnd(); }, SETS: SETS, BYID: BYID, ITEMS: ITEMS, ruidaiPicks: ruidaiPicks, pickDaily: pickDaily };   // 確かめ用
 })();

@@ -345,7 +345,7 @@ var DATA = {"steps": [{"grp": "(1)", "name": "角の二等分線の比", "hint":
   for(var i = 0; i < N; i++){ st.first.push(null); st.cur.push(null); st.perm.push(null); st.val.push({}); st.chk.push(false); }
 
   function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
-  function hx(s){return String(s);}
+  function hx(s){return String(s);}       // 式は書き出しのときに MathML 入りの HTML にしてある（tex_math.py）。そのまま出す
   function inRange(spec, n){
     var m = /^(\d)-(\d)$/.exec(spec); if(!m) return true;
     return n >= +m[1] && n <= +m[2];
@@ -357,6 +357,7 @@ var DATA = {"steps": [{"grp": "(1)", "name": "角の二等分線の比", "hint":
     return -1;
   }
 
+  /* ---------- 地図 ---------- */
   function renderMap(){
     var h = "", lastG = "";
     for(var i = 0; i < N; i++){
@@ -391,6 +392,7 @@ var DATA = {"steps": [{"grp": "(1)", "name": "角の二等分線の比", "hint":
     svg.setAttribute("viewBox","0 0 "+W+" "+H); svg.setAttribute("height",H);
     var active = [];
     for(var e = 0; e < EDGES.length; e++){ if(st.chk[EDGES[e].a]) active.push(EDGES[e]); }
+    // 縦の線の位置（レーン）：長い矢印ほど外側。範囲が重なる矢印は別のレーンへ
     var lanes = [];
     active.sort(function(p,q){ return (Math.abs(q.b-q.a)) - (Math.abs(p.b-p.a)); });
     for(var a = 0; a < active.length; a++){
@@ -402,6 +404,8 @@ var DATA = {"steps": [{"grp": "(1)", "name": "角の二等分線の比", "hint":
       }
       lanes.push({ln:ln, lo:lo, hi:hi}); E._ln = ln;
     }
+    // 同じ小問に出入りする矢印は、高さを少しずつずらす（重ならないように）。
+    // 相手が上にある矢印ほど上、外側のレーンほど外（上か下）に置くと、線が交わらない。
     var ends = {};
     for(var a2 = 0; a2 < active.length; a2++){
       var E2 = active[a2];
@@ -412,8 +416,8 @@ var DATA = {"steps": [{"grp": "(1)", "name": "角の二等分線の比", "hint":
       var L = ends[n], me = +n;
       L.sort(function(p,q){
         var pu = p.other < me, qu = q.other < me;
-        if(pu !== qu) return pu ? -1 : 1;
-        return pu ? (q.e._ln - p.e._ln) : (p.e._ln - q.e._ln);
+        if(pu !== qu) return pu ? -1 : 1;                      // 上の相手へ向かう線を上に
+        return pu ? (q.e._ln - p.e._ln) : (p.e._ln - q.e._ln);  // 上側は外のレーンほど上、下側は外のレーンほど下
       });
       var P = pos[n]; if(!P) return;
       var gap = Math.min(9, (P.h - 12) / Math.max(1, L.length - 1));
@@ -433,6 +437,7 @@ var DATA = {"steps": [{"grp": "(1)", "name": "角の二等分線の比", "hint":
     svg.innerHTML = out;
   }
 
+  /* ---------- 図 ---------- */
   function renderFigs(){
     var k = st.step, boxes = document.querySelectorAll(".figbox");
     for(var b = 0; b < boxes.length; b++){
@@ -455,7 +460,9 @@ var DATA = {"steps": [{"grp": "(1)", "name": "角の二等分線の比", "hint":
     $("figcap").innerHTML = CAPS[k];
   }
 
+  /* ---------- 小問 ---------- */
   function rng(k){
+    // 画面確認用（#ハッシュ付き）のときだけ、毎回同じ並びにする。ふだんは毎回ばらばら。
     if(window.__noscroll){ var s = (k * 977 + 13) >>> 0; return function(){ s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
     return Math.random;
   }
@@ -481,6 +488,7 @@ var DATA = {"steps": [{"grp": "(1)", "name": "角の二等分線の比", "hint":
     var shown = (v === undefined) ? '<span class="lb">'+B.id+'</span>' : (B.kind==="choice" ? MARKS.charAt(+v) : v);
     return '<span class="'+cls+'" aria-hidden="true">'+shown+res+'</span>';
   }
+  /* ---------- 中央：問題文（紙面と同じく、全部の小問を上から並べる。いまの小問に枠） ---------- */
   function renderPaper(){
     var k = st.step, live = (st.first[k] !== null), h = "", lastG = "";
     for(var j = 0; j < N; j++){
@@ -489,6 +497,7 @@ var DATA = {"steps": [{"grp": "(1)", "name": "角の二等分線の比", "hint":
       var can = (j !== k && j <= st.maxStep);
       h += '<div class="pq'+(j===k?' cur':'')+(can?' can':'')+'" data-pn="'+j+'"'+(j===k?' id="curq"':'')+'>';
       h += '<p class="an">小問'+(j+1)+(j===k?'　いま解いている小問':'')+'</p>';
+      // 前置きの頭の見出し（(1)、(2)(i)、(ii) など）は、見出しの行（T.grp）と重なるときだけ外す。文中の「(1) の結果」は外さない
       var pre = T.pre || '', lm = /^\s*((?:[（(][0-9ivx]+[）)])+)\s*/.exec(pre);
       if(lm && (T.grp === lm[1] || T.grp.slice(-lm[1].length) === lm[1])) pre = pre.slice(lm[0].length);
       if(pre) h += '<p class="pre">'+hx(pre)+'</p>';
@@ -511,6 +520,7 @@ var DATA = {"steps": [{"grp": "(1)", "name": "角の二等分線の比", "hint":
     }
     $("paper").innerHTML = h;
   }
+  /* ---------- 右：マークシート（何のための小問か → 空欄の入力 → 答え合わせ → 解き方） ---------- */
   function placeSheet(){
     var box = $("stepbox"), cur = $("curq"), sc = document.querySelector(".sheetcol");
     if(window.innerWidth < 760 && cur){ if(box.previousSibling !== cur) cur.parentNode.insertBefore(box, cur.nextSibling); }
@@ -518,11 +528,12 @@ var DATA = {"steps": [{"grp": "(1)", "name": "角の二等分線の比", "hint":
   }
   function renderStep(){
     var sc0 = document.querySelector(".sheetcol"), bx0 = $("stepbox");
-    if(bx0.parentNode !== sc0) sc0.appendChild(bx0);
+    if(bx0.parentNode !== sc0) sc0.appendChild(bx0);          // 紙面を書き直す前に、マークシートを右の列へ戻す
     renderPaper();
     var k = st.step, S = STEPS[k], box = $("stepbox"), h = "", live = (st.first[k] !== null);
     h += '<p class="n"><span>マークシート　'+S.grp+'　小問'+(k+1)+' / '+N+'</span><span class="chip lv'+S.hintlv+'">ヒント：'+hx(S.hint)+'</span></p>';
     h += '<h3>'+hx(S.name)+'</h3>';
+    // 1. 問題文を先まで読んでから「何のため？」を選ぶ（並びは毎回ばらばら。最初に選んだものを結果に出す）
     h += '<p class="q">'+hx(S.why.q)+(live ? '' : '　（先に選ぶと、空欄に入力できます）')+'</p><div class="opts" id="opts">';
     var pm = permOf(k), pf = st.first[k], pc = st.cur[k];
     for(var i = 0; i < pm.length; i++){
@@ -539,6 +550,7 @@ var DATA = {"steps": [{"grp": "(1)", "name": "角の二等分線の比", "hint":
       if(pc !== pf) h += '<p class="fb"><b>選び直し</b>　結果に反映されるのは、最初に選んだ答えです。</p>';
     }
     h += '</div>';
+    // 2. 空欄の入力（中央の四角を押しても、ここを押しても選べる）
     if(live){
       h += '<div class="solve">';
       h += '<div class="mrow"><span class="ml">この小問の空欄</span>';
@@ -638,7 +650,7 @@ var DATA = {"steps": [{"grp": "(1)", "name": "角の二等分線の比", "hint":
     var b = ev.target.closest("button[data-n]"); if(!b || b.disabled) return; go(+b.getAttribute("data-n"));
   });
   document.addEventListener("keydown", function(ev){
-    if(ev.target && /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;
+    if(ev.target && /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;   // サイトの検索の箱に打った数字を拾わない
     if(ev.ctrlKey || ev.metaKey || ev.altKey) return;
     var k = st.step; if(st.first[k] === null || st.chk[k]) return;
     var B = STEPS[k].blanks[st.sel]; if(!B) return;
@@ -647,6 +659,7 @@ var DATA = {"steps": [{"grp": "(1)", "name": "角の二等分線の比", "hint":
     else if(ev.key === "Backspace" || ev.key === "Delete") setVal(null);
   });
 
+  /* ---------- 正答率 ---------- */
   function renderRates(){
     var T = DATA.rates[st.rateTab], h = '<h2>本番の正答率の推移</h2><p class="srct" style="margin:0 0 6px">下の数値は、本番（'+T.title+'）で同じ位置にある小問の正答率です。この自作問題の正答率ではありません。</p><div class="rtabs" role="tablist">';
     ["2026","2025","2024"].forEach(function(y){ h += '<button type="button" role="tab" data-y="'+y+'" aria-selected="'+(y===st.rateTab)+'">'+DATA.rates[y].title+'</button>'; });
@@ -670,6 +683,7 @@ var DATA = {"steps": [{"grp": "(1)", "name": "角の二等分線の比", "hint":
     for(var j = 0; j < tabs.length; j++) tabs[j].addEventListener("click", function(ev){ st.rateTab = ev.currentTarget.getAttribute("data-y"); renderRates(); });
   }
 
+  /* ---------- 熟考 ---------- */
   function renderJukko(){
     var h = "";
     DATA.quotes.forEach(function(q){
@@ -681,6 +695,7 @@ var DATA = {"steps": [{"grp": "(1)", "name": "角の二等分線の比", "hint":
 
   function renderAll(){ renderMap(); renderFigs(); renderStep(); renderRates(); }
 
+  /* ---------- 見た目の確認用：#s0、#s1-why、#linked、#s6-done ---------- */
   function fill(k, wrongId){
     var bs = STEPS[k].blanks;
     for(var i = 0; i < bs.length; i++) st.val[k][bs[i].id] = bs[i].ans;

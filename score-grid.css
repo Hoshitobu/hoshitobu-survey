@@ -1,3 +1,5 @@
+/* 点数のマス目（score-grid.js）。すべて .sg の中だけに効かせる。
+ * 色はページ側の変数（--ink など）があればそれを使い、なければ冷たい無彩色＋インディゴ1色で描く。明暗どちらにも対応。 */
 .sg {
   --sg-bg: var(--bg, #ffffff); --sg-field: var(--field, #ffffff);
   --sg-ink: var(--ink, #15171c); --sg-sub: var(--sub, #555a65); --sg-faint: var(--faint, #868b96);
@@ -46,10 +48,12 @@
 .sg .sg-custom-h { flex: 0 0 100%; margin-top: 8px; font-size: 13px; color: var(--sg-sub); }
 .sg .sg-custom { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 0 0; }
 
+/* ニックネームとランキング：マス目のすぐ上、たたまない */
 .sg .sg-nick { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: flex-end; margin-top: 20px; }
 .sg .sg-nick > .sg-f { flex: 0 1 16em; }
 .sg .sg-nick > .sg-chk { padding-bottom: 9px; }
 
+/* マス目：枠の中で横にスクロールする。ページ自体は横に動かない。左の列（試験）は固定 */
 .sg .sg-scroll { margin-top: 16px; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .sg .sg-table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; margin: 0; font-size: 16px; }
 .sg .sg-table th, .sg .sg-table td { padding: 6px 4px; border-bottom: 1px solid var(--sg-line); text-align: center; vertical-align: top; }
@@ -90,6 +94,7 @@
   text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .sg .sg-link:hover { color: var(--sg-accent); }
 
+/* 送る人の情報：登録ずみのときはたたむ */
 .sg .sg-prof { margin-top: 24px; border-top: 1px solid var(--sg-line); padding-top: 12px; }
 .sg .sg-prof > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; gap: 0 16px; align-items: baseline; font-size: 16px; font-weight: 700; padding: 4px 22px 4px 0; position: relative; }
 .sg .sg-prof > summary::-webkit-details-marker { display: none; }
@@ -112,6 +117,7 @@
 .sg .sg-codein input { width: 9em; }
 .sg .sg-hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
 
+/* 解いた日（config に solvedDate があるときだけ） */
 .sg .sg-date { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 16px; margin-top: 16px; }
 .sg .sg-date > .sg-f { flex: 0 0 auto; width: auto; }
 .sg .sg-date > .sg-note { flex: 1 1 16em; margin: 0; }
@@ -141,6 +147,7 @@
   .sg .sg-btn { width: 100%; }
 }
 
+/* 全国偏差値60以上をお祝いする（サイトの藍青1色で。60以上は濃い縁、70以上は塗りつぶし） */
 .sg .sg-in.is-sent.is-great { border: 2px solid var(--sg-accent); }
 .sg .sg-in.is-sent.is-super { background: var(--accent-fill, #4251de); border-color: var(--accent-fill, #4251de); color: var(--on-accent, #fff); }
 .sg .sg-rt tr.is-great td.sg-you, .sg .sg-rt tr.is-great td:last-child,
@@ -152,6 +159,7 @@
 @keyframes sg-pop { from { transform: translateY(4px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .sg .sg-congrats { animation: none; } }
 
+/* いまの実力：進み具合の円グラフと本番予想得点（罫線だけで区切る） */
 .sg .sg-power { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--sg-line); }
 .sg .sg-pw-t { margin: 0 0 12px; font-size: 16px; font-weight: 700; line-height: 1.5; }
 .sg .sg-pw-t2 { margin: 0 0 4px; font-size: 14px; color: var(--sg-faint); line-height: 1.5; }
@@ -184,6 +192,7 @@
   .sg .sg-pw-list { flex-basis: auto; }
 }
 
+/* 目標の得点率・全国偏差値の色・合計列・解くリンク */
 .sg .sg-ctl > .sg-chk ~ .sg-chk, .sg .sg-ctl > .sg-goal ~ .sg-chk { margin-left: 0; }
 .sg .sg-goal { display: inline-flex; align-items: center; gap: 6px; padding-bottom: 8px; font-size: 14px; color: var(--sg-sub); margin: 0; }
 .sg .sg-goal-in { width: 4.5em; height: 34px; font: inherit; font-size: 16px; text-align: center; color: var(--sg-ink); background: var(--sg-field);
@@ -213,16 +222,19 @@
 .sg .sg-lg-i > .sg-dv4 { background: var(--sg-fill); border-color: var(--sg-fill); }
 .sg .sg-pw-next { flex: 1 1 100%; margin: 4px 0 0; padding-top: 10px; border-top: 1px solid var(--sg-line); font-size: 16px; }
 .sg .sg-pw-next .sg-solve { margin-left: 10px; font-size: 14px; }
+/* 押したボタンの手ごたえ（動きを減らす設定では止める） */
 .sg .sg-btn { transition: background-color .15s, transform .08s; }
 .sg .sg-btn:active:not(:disabled) { transform: scale(.97); }
 @media (prefers-reduced-motion: reduce) { .sg .sg-btn:active:not(:disabled) { transform: none; } }
 
+/* 2026-12-21 利用者の要望：演習で記録した点数をあらかじめ入れたマス（まだ送っていない下書き） */
 .sg .sg-in.is-auto { background: var(--sg-accent-soft); border-style: dashed; border-color: var(--sg-accent); color: var(--sg-sub); opacity: .85; }
 .sg .sg-auto-tag { display: inline-block; margin-top: 1px; margin-right: 6px; font-size: 12px; line-height: 1.4; color: var(--sg-accent-ink); cursor: help; }
 .sg .sg-auto-tag[hidden] { display: none; }
 .sg .sg-auto-note { margin: 0 0 8px; }
 .sg .sg-auto-note[hidden] { display: none; }
 
+/* 2026-12-28 利用者の要望：大問ごとの点数。閉じている間は画面の下に残る帯、開くと表の下の欄 */
 .sg .sg-sec { position: sticky; bottom: 8px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
   margin-top: 12px; padding: 10px 12px; background: var(--sg-bg); border: 1px solid var(--sg-line-strong); border-radius: 6px; }
 .sg .sg-sec.is-open { position: static; display: block; }
@@ -241,7 +253,8 @@
 .sg .sg-sec-pair input:last-child { color: var(--sg-sub); }
 .sg .sg-sec-sum { margin: 10px 0 0; font-size: 16px; font-weight: 700; }
 .sg .sg-sec-sum.is-bad { color: var(--sg-warn); font-weight: 400; }
-@media (max-width: 760px) { .sg .sg-sec { bottom: 128px; } }
+@media (max-width: 760px) { .sg .sg-sec { bottom: 128px; } }   /* 画面の下のタブと「今日 ○分」の上に出す */
+/* 本番予想点数：2026・2025・2024年を並べる（2026-12-29） */
 .sg .sg-pw-3y { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .sg .sg-pw-3y th, .sg .sg-pw-3y td { padding: 5px 0 5px 8px; border: 0; border-bottom: 1px solid var(--sg-line); background: none; text-align: right; vertical-align: top; line-height: 1.5; }
 .sg .sg-pw-3y th:first-child { text-align: left; padding-left: 0; font-weight: 400; color: var(--sg-ink); }
@@ -251,6 +264,7 @@
 .sg .sg-pw-3y small { display: block; font-size: 12px; font-weight: 400; color: var(--sg-faint); }
 .sg .sg-pw-3y tfoot th, .sg .sg-pw-3y tfoot td { border-top: 2px solid var(--sg-line); border-bottom: 0; font-weight: 700; }
 
+/* 点数を入れるページ：左のあいている所まで表を広げ、横に動かさなくても合計まで見えるようにする（2026-12-31） */
 @media (min-width: 761px) {
   .qk-grid .sg .sg-scroll { margin-left: calc(-1 * (var(--label, 0px) + var(--gap, 0px))); max-width: none; }
   .qk-grid .sg .sg-table:not(.sg-rt) { width: 100%; }

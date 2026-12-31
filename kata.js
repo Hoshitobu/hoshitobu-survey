@@ -1,3 +1,5 @@
+// 全科目の形（多角形）。2026-12-24 持ち主「すべての科目を入れて多角形を。偏差値と点数をどちらも。5〜9割の人の平均的な点を、多角形として囲んでおく」
+// 比べる値は kata-data.js（window.KATA）。seiseki.js が KATA_UI.draw(科目の一覧) を呼ぶ。
 (function () {
   "use strict";
   var K = window.KATA; if (!K) return;
@@ -12,13 +14,13 @@
   function f1(x) { return (Math.round(x * 10) / 10).toFixed(1); }
   function mean(a) { return a.reduce(function (x, y) { return x + y; }, 0) / a.length; }
 
-  function axes(subs) {
+  function axes(subs) {   // 記録のある科目＋共通の6科目。並びは K.subs の順
     var by = {};
     subs.forEach(function (s) {
       var n = MAP[s.name] || s.name, i = K.subs.indexOf(n); if (i < 0) return;
       var last = s.recs[s.recs.length - 1], v;
       var dev = s.pred ? s.pred.dev : 50 + 10 * (last.score / last.max * K.max[i] - K.nen["普"].mean[i]) / K.nen["普"].sd[i], y = K.nen[st.nen];
-      v = {dev: dev, aim: !s.pred, score: Math.round(Math.max(0, Math.min(K.max[i], y.mean[i] + y.sd[i] * (dev - 50) / 10)))};
+      v = {dev: dev, aim: !s.pred, score: Math.round(Math.max(0, Math.min(K.max[i], y.mean[i] + y.sd[i] * (dev - 50) / 10)))};   // 偏差値はそのまま、点だけを選んだ年の難しさに直す
       by[n] = v;
     });
     return K.subs.map(function (n, i) { return {name: n, i: i, v: by[n] || null}; }).filter(function (a) { return a.v || BASE.indexOf(a.name) >= 0; });
@@ -28,7 +30,7 @@
     if (h(/^(物理|化学|生物|地学)$/)) return "理";
     return h(/基礎$/) || h(/^(地理|日本史|世界史|政経|公共・倫理)$/) > 1 ? "文" : "理";
   }
-  function level(ax, side) {
+  function level(ax, side) {   // 記録のある科目の合計が、何割の人の平均と同じか（5割より下・9割より上は、端で止める）
     var A = ax.filter(function (a) { return a.v; }), P = K.P[st.nen][side]["平均"], me = 0;
     A.forEach(function (a) { me += a.v.score; });
     var sum = P.map(function (row) { return A.reduce(function (t, a) { return t + row[a.i][0]; }, 0); }), n = sum.length;
@@ -37,7 +39,7 @@
     return {t: K.bands[n - 1], edge: 1, me: me, sum: sum};
   }
   function devAt(side, t, i) { var P = K.P[st.nen][side]["平均"], x = Math.min(3.9999, Math.max(0, (t - 50) / 10)), j = Math.floor(x); return P[j][i][1] * (1 - x + j) + P[j + 1][i][1] * (x - j); }
-  function types(ax, side, lv) {
+  function types(ax, side, lv) {   // 1つに決めつけず、当てはまる型を強い順に
     var g = K.groups[side], R = {}, all = {"国": ["国語"], "英": ["英語R", "英語L"], "数": ["数学IA", "数学IIBC"], "理": /^(物理|化学|生物|地学)/, "社": /^(地理|日本史|世界史|政経|公共・倫理)$/, "情": ["情報I"]};
     Object.keys(g).forEach(function (k) {
       var L = ax.filter(function (a) { return a.v && (all[k].test ? all[k].test(a.name) : all[k].indexOf(a.name) >= 0); });
@@ -50,11 +52,11 @@
   }
 
   var MQ = window.matchMedia("(max-width: 760px)");
-  function near(lv) {
+  function near(lv) {   // 出す線：いまの自分をはさむ2本と、9割の1本（12/24 持ち主「全部入れなくていい」）
     var e = K.bands.length - 1, j = lv.edge < 0 ? 0 : lv.edge > 0 ? e : Math.min(e - 1, Math.floor((lv.t - K.bands[0]) / 10));
     return lv.edge ? (j === e ? [e] : [j, e]) : j + 1 === e ? [j, e] : [j, j + 1, e];
   }
-  function radar(ax, side, show) {
+  function radar(ax, side, show) {   // 目盛り：点数は1割ごと、偏差値は5ごと。灰の線が目盛り、橙の線がくらべる人
     var sm = MQ.matches, n = ax.length, dev = st.mode === "dev", lo = dev ? 30 : 0, hi = dev ? 80 : 100, step = dev ? 5 : 10, P = K.P[st.nen][side][st.kata];
     var W = 640, R = sm ? 196 : 216, lh = sm ? 25 : 19, H = 2 * R + (sm ? 202 : 124), cx = W / 2, cy = H / 2 + (sm ? 10 : 6);
     var rr = function (x) { return R * Math.max(.015, Math.min(1, (x - lo) / (hi - lo))); };
@@ -71,7 +73,7 @@
     for (g = lo + (dev ? 10 : step); g <= hi; g += dev ? 10 : step) svg.appendChild(sv("text", {x: cx - 6, y: cy - rr(g) + (sm ? 6 : 4), "text-anchor": "end", "class": "kt-tk"}, g));
     show.forEach(function (b) { var row = P[b], p = pt(1, rr(val(ax[1], row[ax[1].i]))); svg.appendChild(sv("text", {x: p[0] + 5, y: p[1] + (sm ? 16 : 13), "class": "kt-bl"}, K.bands[b] / 10 + "割")); });
     on.forEach(function (k) { svg.appendChild(sv("circle", {cx: me[k][0], cy: me[k][1], r: 5, "class": "kt-dot" + (ax[k].v.aim ? " is-aim" : "")})); });
-    ax.forEach(function (a, k) {
+    ax.forEach(function (a, k) {   // スマホでは、点数と偏差値を2行に分ける
       var p = pt(k, R + (k ? 13 : sm ? 24 : 20)), c = (p[0] - cx) / R, s = (p[1] - cy) / R, an = Math.abs(c) < .15 ? "middle" : c > 0 ? "start" : "end";
       var v = !a.v ? ["記録なし"] : sm ? [a.v.score + "点", "偏差値" + f1(a.v.dev) + (a.v.aim ? "*" : "")] : [a.v.score + "点・" + f1(a.v.dev) + (a.v.aim ? "*" : "")], L = [a.name].concat(v), h = L.length - 1;
       var y = p[1] + 5 - h * lh / 2 + s * h * lh / 2, x = sm && an !== "middle" ? (c > 0 ? Math.min(p[0], W - 104) : Math.max(p[0], 104)) : p[0];

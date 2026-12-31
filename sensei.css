@@ -1,3 +1,4 @@
+/* 先生方へ（sensei.html） */
 .sn .card > p, .sn .card > ul { max-width: 44em; margin: 0 0 14px; line-height: 1.9; }
 .sn-top { padding: 40px 0 20px; } .sn-top h1 { margin: 0; font-size: clamp(24px, 4.2vw, 40px); line-height: 1.4; } .sn-top h1 span { display: inline-block; }
 .sn-top p { max-width: 40em; margin: 14px 0 0; font-size: 17px; line-height: 1.9; text-wrap: balance; }
@@ -23,7 +24,7 @@
 .sn-top .sn-tell { margin-top: 10px; font-size: 16px; }
 #renraku h2 span, #kifu h2 span { display: inline-block; }
 .sn-go a { display: inline-flex; align-items: center; min-height: 46px; padding: 0 20px; border: 1px solid var(--line-strong); border-radius: 6px; color: var(--ink); font-weight: 700; text-decoration: none; } .sn-go a:hover { border-color: var(--ink); }
-.ft .ft-ofuse { display: none; }
+.ft .ft-ofuse { display: none; } /* 寄付のお願いは、このページでは #kifu の1か所だけ */
 .sn .card > .sn-dot { padding-left: 1.3em; } .sn-dot li { margin: 6px 0; line-height: 1.85; }
 .sn-rp { max-width: 640px; margin: 0 0 18px; } .sn-rp h2, .sn-rp .rp-words, .sn-rp .rp-target { display: none; } .sn-rp input, .sn-rp textarea { width: 100%; box-sizing: border-box; }
 .sn #mae h3 { margin: 26px 0 8px; font-size: 17px; }

@@ -1,3 +1,9 @@
+// 星飛ぶが自分で作った広告の枠。外の広告は入れない。books-data.js（HOSHITOBU_PACKS）を先に読み込む。
+// 置く所：<div data-jisaku></div>。解いている画面・会場・先生方へ・本番のページには置かない。
+// PC で右の余白が 268px 以上あれば、そこに縦長で置く（本文には重ねない）。足りない幅とスマホは <div data-jisaku> の所に置く。data-jisaku="naka" ならいつも本文の中。
+// data-jisaku="kaisetsu"（解説ページ）は、パック1つだけをランダムに出す。写真も商品ページへ飛ぶ。
+// Amazon の決まり：画面に重なる帯（レイヤー広告）の中に紹介リンクを置かない → ページの中か、重ならない右の余白にだけ置く。
+// 1回に1枚。ページを開くたびに順番に替わる。閉じるとその日は出ない。1/17 からは出さない。
 (function () {
   "use strict";
   var UNTIL = new Date("2027-01-17T00:00:00+09:00"), now = new Date();
@@ -8,6 +14,7 @@
   var ADS = [
     { k: "kawai", c: "#a8405f", until: "2027-01-07", h: "桃パックは、|各自で|お持ちください。",
       t: "1月6日（水）、「みんなで解こう 共通テスト」で桃パックを解きます。参加は無料です。冊子だけは、こちらで用意できませんでした。" },
+    // 鉛筆の決まり：大学入試センター「令和9年度 受験上の注意」。写真は保存せず、Amazon の画像URLを指す（切らない・加工しない）。出ないときは自分で描いた絵に替わる
     { k: "enpitsu", c: "#27408b", until: "2027-01-15", h: "シャーペンは、|マークには|使えません。",
       t: "使えるのは、黒鉛筆のH・F・HBだけです。格言の入った鉛筆も使えません。これは、無地です。",
       name: "トンボ鉛筆「無地鉛筆セット」",
@@ -19,6 +26,7 @@
     { k: "zkai", c: "#247563", h: "平均点は、|解いた人にしか|見せません。",
       t: "緑パックの平均点の予想は、点数を入れた人にだけ出しています。気になる人は、解いてからどうぞ。" }
   ].filter(function (a) { return (!a.k || P[a.k]) && (!a.until || DAY < a.until); });
+  // 解説ページ：1つだけ。文はどれも同じにして、本だけ替える
   var NAMES = { kawai: ["桃パック（河合塾）", "#a8405f"], sundai: ["青パック（駿台）", "#2c5a9c"], zkai: ["緑パック（Z会）", "#247563"] };
   var ONE = Object.keys(NAMES).filter(function (k) { return P[k]; }).map(function (k) {
     return { k: k, c: NAMES[k][1], h: "過去問が終わった人へ。", t: "パックはいかがでしょう。", name: NAMES[k][0] + "。全科目1回分が入っています。", one: 1 }; });
@@ -39,10 +47,11 @@
     + ".js-rail .js-h{font-size:20px}.js-rail p{font-size:14.5px;line-height:1.75}.js-rail .js-no{font-size:13px}.js-rail .js-go{padding:0 14px;font-size:14.5px}.js-rail .js-ft{font-size:11.5px}"
     + "@media print{.js-k,.js-rail{display:none}}"
     + "@media(max-width:560px){.js-k .js-in{padding:16px 14px;gap:14px;align-items:flex-start}.js-k .js-cv img,.js-k .js-e{height:118px}.js-k .js-go{padding:0 14px}}";
+  // 無地の鉛筆3本（自分で描いた絵。商品のロゴ・しま模様は入れない）
   var ENP = '<svg class="js-e" viewBox="0 0 108 168" role="img" aria-hidden="true"><rect x=".5" y=".5" width="107" height="167" fill="#f4f1ea" stroke="#cfcabd"/>' + [18, 45, 72].map(function (x) {
     return '<g transform="translate(' + x + ' 16)"><path d="M9 0 0 27h18z" fill="#e8c79a"/><path d="M9 0 6 9h6z" fill="#2a2a2e"/><path d="M0 27q3-4 6 0q3-4 6 0q3-4 6 0v109H0z" fill="#23283a"/><path d="M6 27v109M12 27v109" stroke="#3a415a" stroke-width="1"/></g>'; }).join("") + "</svg>";
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; }
-  function link(c, x, h, out) { var a = el("a", c, x); a.href = h; if (out) { a.target = "_blank"; a.rel = "sponsored noopener"; a.referrerPolicy = "origin";     } return a; }
+  function link(c, x, h, out) { var a = el("a", c, x); a.href = h; if (out) { a.target = "_blank"; a.rel = "sponsored noopener"; a.referrerPolicy = "origin";   /* Amazon の決まり：どのサイトから来たかを隠さない。伝えるのはサイトの名前だけ（ページは伝えない） */ } return a; }
   function make(a) {
     var s = el("aside", "js-k"), top = el("div", "js-top"), x = el("button", "js-x", "閉じる ×"), inn = el("div", "js-in"), tx = el("div"), b = a.k && P[a.k];
     s.setAttribute("aria-label", "星飛ぶが作った広告"); if (a.one) s.classList.add("js-one"); if (a.c) s.style.setProperty("--js-c", a.c);

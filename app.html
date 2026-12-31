@@ -114,6 +114,8 @@
 
 </main>
 <script>
+// 電波がなくても使う：まとめて取りこむ（2026-12-02 本人「一度開いたことが無ければ、結構きついのでは」）。
+// 取りこむものの一覧は、公開リポジトリのファイル一覧（GitHub の API、ログイン不要）から、そのときの最新を作る。取りこんだものは sw.js の hoshitobu-pack の箱に入る
 (function () {
   "use strict";
   var PACK = "hoshitobu-pack";
@@ -185,7 +187,7 @@
   }
 
   function get(k, btn, sub) {
-    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});   // 取りこんだものを、ブラウザが勝手に消さないように頼む
     var todo = k.files.filter(function (f) { return !have[BASE + f.path]; }), i = 0, ok = 0, ng = 0, total = todo.length;
     btn.disabled = true;
     return caches.open(PACK).then(function (c) {
@@ -221,6 +223,7 @@
 })();
 </script>
 <script>
+// ホーム画面に置く案内（2026-12-02 本人「PWAだな」）。Android・パソコンの Chrome では、置ける状態ならボタンを出す
 (function () {
   "use strict";
   var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
@@ -230,7 +233,7 @@
   var android = /Android/.test(ua);
   var order = ios ? ["apIos", "apAndroid", "apPc"] : android ? ["apAndroid", "apIos", "apPc"] : ["apPc", "apIos", "apAndroid"];
   var main = document.querySelector("main");
-  order.forEach(function (id) { main.appendChild(document.getElementById(id)); });
+  order.forEach(function (id) { main.appendChild(document.getElementById(id)); });   // 使っている機種の案内を先に
   var ev = null;
   window.addEventListener("beforeinstallprompt", function (e) {
     e.preventDefault(); ev = e;
