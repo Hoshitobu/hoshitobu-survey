@@ -73,7 +73,6 @@
   var P = window.KAKOMON_PDF || {}, $ = function (i) { return document.getElementById(i); }, id = new URLSearchParams(location.search).get("id") || "";
   function has(i) { return Object.prototype.hasOwnProperty.call(P, i) && P[i].audio; }
   function kind(i) { var y = +i.slice(0, 4), h = i.indexOf("honshi") > 0; return y === 2021 ? (h ? "第1日程" : "第2日程") : h ? "本試験" : "追試験"; }
-  // 戻る：前のページがあればそこへ。新しいタブで開いたときなど、無ければ過去問演習のその回へ
   $("otBack").href = $("otGo").href = "kakomon.html" + (has(id) ? "?exam=" + id : "");
   $("otView").hidden = !has(id); if (has(id)) $("otView").href = "kakomon.html?exam=" + id + "&open=1";
   if (window.history.length > 1) $("otBack").addEventListener("click", function (e) { e.preventDefault(); history.back(); });
@@ -84,7 +83,6 @@
       return has(i) ? '<a href="oto.html?id=' + i + '"' + (i === id ? ' aria-current="page"' : "") + ">" + kind(i) + "</a>" : "";
     }).join("") + "</li>";
   }).join("");
-  // ほかの回へは、履歴を足さずに移る（「戻る」1回で、元のページに帰れるように）
   $("otL").addEventListener("click", function (e) { var a = e.target.closest("a"); if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); location.replace(a.href); } });
   if (!has(id)) return;
   var y = +id.slice(0, 4), A = $("otA"), t = y + "年 " + kind(id) + " 英語リスニングの音声", u = P[id].audio, KEY = "oto." + id, at = 0, last = 0;

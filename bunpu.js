@@ -1,4 +1,3 @@
-/* 全国の得点分布の見積もり（公表された分布の無い回に使う）。HS_BUNPU(科目名, 平均の得点率 0〜1, 満点) → 点ごとの割合（合計1）の配列。計算できない科目は null */
 (function () {
   "use strict";
   var KATA = {
@@ -31,7 +30,6 @@
   function hyou(g) {
     return memo[g] || (memo[g] = KATA[g].split(";").map(function (r) { return r.split(",").map(function (x) { return x / 100; }); }));
   }
-  /** 表から：平均の得点率が rate のときの「k 点以上の割合」を、となりの2行のあいだで求める。表の外は null */
   function ueKara(g, rate, max) {
     if (!KATA[g] || rate < .25 || rate > .85) return null;
     var t = hyou(g), p = Math.min(11, Math.floor((rate - .25) / .05 + 1e-9)), w = (rate - .25) / .05 - p, out = [1];

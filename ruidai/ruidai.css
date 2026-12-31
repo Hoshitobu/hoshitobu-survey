@@ -1,7 +1,4 @@
-/* 類題演習（ruidai/）の見た目。色・書体・段組みは ../style.css と ../kyotsu/kyotsu.css の変数を使う。
- * 化学式・式の帯・札・たたむ部品は無機化学（muki.css）と同じ形。 */
 
-/* ---------- 化学式・数式 ---------- */
 .ruidai sub, .ruidai sup { font-size: .72em; line-height: 0; position: relative; vertical-align: baseline; }
 .ruidai sub { top: .28em; }
 .ruidai sup { top: -.5em; }
@@ -11,7 +8,6 @@
 .ruidai math { font-size: 1.02em; font-family: "Hoshitobu Math", "STIX Two Math", "Cambria Math", "Latin Modern Math", "Noto Sans Math", "Noto Serif", serif; }
 .ruidai i { font-style: italic; }
 
-/* ---------- 式の帯 ---------- */
 .eqs { margin: 6px 0 14px; padding: 10px 16px; background: var(--accent-soft); border-radius: 6px; }
 .eq { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 16px; padding: 3px 0; }
 .eqf { min-width: 0; overflow-x: auto; overflow-y: hidden; }
@@ -22,7 +18,6 @@
 .fml .eqf { font-size: 19px; }
 .eqs + p, .eqs + .eqs { margin-top: 6px; }
 
-/* ---------- 札 ---------- */
 .tag { display: inline-block; font-size: 13px; font-weight: 700; line-height: 1; padding: 6px 10px; border-radius: 4px; border: 1.5px solid;
        white-space: nowrap; letter-spacing: .02em; vertical-align: baseline; margin: 0 6px 4px 0; }
 .t-kizuku { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
@@ -36,7 +31,6 @@
 .legend li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 6px 0; font-size: 16px; }
 .legend .tag { margin: 0; flex: none; min-width: 6.2em; text-align: center; }
 
-/* ---------- 全体 ---------- */
 .ruidai .toc1 { margin: 0 0 4px; font-size: 15px; line-height: 1.9; color: var(--faint); }
 .ruidai .toc1 a { color: var(--sub); text-decoration: none; border-bottom: 1px solid var(--line-strong); }
 .ruidai .toc1 a:hover { color: var(--accent); border-bottom-color: var(--accent); }
@@ -45,14 +39,12 @@
 .card > div { min-width: 0; }
 .ruidai .note { margin: 0 0 12px; }
 
-/* ---------- 道具カード ---------- */
 .thcards { display: grid; gap: 18px; }
 .thcard { border: 1px solid var(--line-strong); border-radius: 8px; padding: 16px 18px 14px; min-width: 0; }
 .thcard header { display: flex; align-items: baseline; gap: 12px; }
 .thcard h3 { margin: 0; font-size: 19px; }
 .c-id { font-size: 13px; font-weight: 700; color: var(--accent); letter-spacing: .06em; }
-.c-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 0 28px; }   /* カードが狭いときは1列（1行に十数字の細切れにしない） */
-/* 式の帯：1項目1行。「名前：中身」は名前を左の列にそろえる */
+.c-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 0 28px; }
 .fml-rows { display: grid; gap: 6px; font-size: 18px; color: var(--ink); }
 .fml-lab { grid-template-columns: max-content minmax(0, 1fr); gap: 8px 14px; align-items: baseline; }
 .fml-lab .fr { display: contents; }
@@ -65,8 +57,7 @@
 .cgif { margin: 4px 0 10px; }
 .cgif img { display: block; width: 100%; max-width: 720px; height: auto; border-radius: 6px; border: 1px solid var(--line-strong); }
 .cgif figcaption { margin-top: 4px; font-size: 14px; color: var(--sub); }
-/* 酸化数：化学式の上に小さく */
-.ox { position: relative; display: inline-block; padding-top: 1.15em; }      /* 化学式の基準線を、→ と同じ高さにそろえる */
+.ox { position: relative; display: inline-block; padding-top: 1.15em; }
 .ox-n { position: absolute; top: 0; left: 50%; transform: translateX(-50%); font-size: 12px; line-height: 1.2; font-weight: 700; color: var(--accent); letter-spacing: .02em; white-space: nowrap; }
 .ox-k { display: block; font-size: 12px; color: var(--sub); margin-top: 2px; }
 .c-k { margin: 10px 0 4px !important; font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--accent); }
@@ -76,7 +67,6 @@
 .thcard p { margin: 0 0 6px; }
 .c-link { margin-top: 10px !important; font-size: 15px; }
 
-/* ---------- 問題 ---------- */
 .qlist { list-style: none; margin: 8px 0 0; padding: 0; }
 .qitem { padding: 22px 0 20px; border-top: 1px solid var(--line); }
 .qitem.is-ok { background: linear-gradient(90deg, var(--accent-soft), transparent 40%); }
@@ -102,7 +92,6 @@ details.fold[open] > summary::before { content: "－ "; }
 .mk[aria-pressed="true"]::before { content: "✓ "; }
 .prog { color: var(--faint); font-size: 15px; }
 
-/* ---------- 組み合わせ ---------- */
 ol.flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px 30px; }
 ol.flow li { position: relative; border: 1.5px solid var(--accent); border-radius: 6px; padding: 8px 12px; font-size: 15px; line-height: 1.6; background: var(--accent-soft); min-width: 0; }
 ol.flow li + li::before { content: "→"; position: absolute; left: -24px; top: 50%; transform: translateY(-50%); color: var(--accent); font-weight: 700; font-size: 18px; }
@@ -112,7 +101,6 @@ ol.steps > li::before { content: counter(st); position: absolute; left: 0; top: 
 ol.steps p { margin: 0 0 4px; }
 .s-k { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--accent); margin-right: 10px; min-width: 3.6em; }
 
-/* ---------- 熟考・引用 ---------- */
 .j-title { font-weight: 700; font-size: 18px; margin: 0 0 8px !important; }
 .jukko p { margin: 0 0 10px; }
 blockquote.kimete { margin: 10px 0; padding: 8px 14px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: 0 6px 6px 0; }
@@ -124,7 +112,6 @@ blockquote.kimete p { margin: 0; }
 .jquotes { margin-top: 14px; }
 .pg-q .pg-lock { border-style: dotted; padding: 6px 12px; margin: 6px 0; font-size: 15px; }
 
-/* ---------- 過去問 ---------- */
 .pg { margin: 10px 0 14px; }
 .pg-lock { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0; padding: 10px 14px; border: 1px dashed var(--line-strong); border-radius: 8px; color: var(--sub); }
 .pg-y { font-size: 17px; }
@@ -138,7 +125,6 @@ blockquote.kimete p { margin: 0; }
 .r-pdf { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 8px; font-size: 14px; font-weight: 700; text-decoration: none; margin-left: auto; }
 .r-sum { margin: 4px 0 0; line-height: 1.7; }
 
-/* ---------- 入口 ---------- */
 .themes { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .theme-a { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border: 1px solid var(--line-strong); border-radius: 8px; color: var(--ink); text-decoration: none; }
 .theme-a:hover { border-color: var(--accent); }
@@ -170,7 +156,6 @@ blockquote.kimete p { margin: 0; }
 .fold-b, .q-body, .thcard, .r-sum { overflow-x: auto; overflow-y: hidden; } .qitem, .card > div { max-width: 100%; }
 .drill-lead { margin: 0 0 12px; } .jk-more { margin: 8px 0 0 !important; padding: 6px 12px; border: 1px dotted var(--line-strong); border-radius: 8px; font-size: 15px; color: var(--sub); } .jk-group { margin-bottom: 8px; }
 
-/* ---------- 同じ形でもう1問・解いた数 ---------- */
 .mark { flex-wrap: wrap; align-items: center; }
 .tb.t-more { border-color: var(--accent); color: var(--accent); margin-left: 8px; }
 .tb.t-more:hover { background: var(--accent-soft); border-color: var(--accent); }
@@ -185,13 +170,10 @@ blockquote.kimete p { margin: 0; }
 .th-n { margin: 6px 0 0; font-size: 14px; }
 @media (max-width: 760px) { .tb.t-more { margin-left: 0; } }
 
-/* 図形の性質の図（seishitsu_geom.py の SVG） */
 .fig { display: block; margin: 12px 0 2px; }
 .fig svg.zfig { max-width: 100%; height: auto; }
 .q-body .fig svg:not(.card-fig) text { font-size: 14px; }
 
-/* 早押しから移した A の問いの図（反射カードの SVG。2026-11-25）：線と文字の色は class で付いている。
-   黒＝ink、点線＝faint、円＝sub、印（角・「？」）＝accent・琥珀・緑。文字はふちどり（背景の色）で線の上でも読める。 */
 .fig-card svg.card-fig { display: block; width: 100%; max-width: 340px; height: auto;
   --cf-amb: #a85a00; --cf-grn: #0a7a52; }
 @media (prefers-color-scheme: dark) { .fig-card svg.card-fig { --cf-amb: #ffb454; --cf-grn: #5fd0a0; } }
@@ -208,7 +190,6 @@ blockquote.kimete p { margin: 0; }
 .card-fig text.up { font-style: normal; }
 .card-fig text.lbl { paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
 
-/* ---------- 共通テストの紙面：空欄の四角・分数・解答群（2026-11-24） ---------- */
 .ruidai .bx { display: inline-flex; align-items: center; vertical-align: middle; margin: 0 .12em; padding: 0 .35em; min-width: 2.1em; height: 1.55em; box-sizing: border-box;
   border: 1.6px solid var(--ink); background: var(--bg, transparent); font-weight: 700; font-size: .94em; line-height: 1; letter-spacing: .1em; justify-content: center; white-space: nowrap; }
 .ruidai .bx i { font-style: normal; display: inline-block; min-width: 1.05em; text-align: center; }
@@ -235,7 +216,6 @@ blockquote.kimete p { margin: 0; }
 .ruidai .t-lvB { opacity: .82; }
 .ruidai .t-lvC { border-color: var(--accent); background: var(--accent-fill); color: var(--on-accent); }
 
-/* ---------- 解答欄（マーク式） ---------- */
 .apanel { margin: 14px 0 10px; padding: 12px 14px 14px; border: 1.6px solid var(--ink); border-radius: 6px; background: var(--accent-soft); }
 .ap-h { margin: 0 0 2px !important; font-weight: 800; font-size: 15px; letter-spacing: .08em; }
 .ap-s { margin: 0 0 10px !important; font-size: 13px; color: var(--sub); }
@@ -260,7 +240,6 @@ blockquote.kimete p { margin: 0; }
   .ruidai .kg-o li > span { min-width: 0; overflow-x: auto; }
 }
 
-/* 道具カードの図（式の帯の下・落とし穴のそば）。2026-11-24 */
 .cfigs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin: 4px 0 12px; }
 .cfig { margin: 0; flex: 0 1 300px; min-width: 0; text-align: center; }
 .cfig .fig { margin: 0; display: block; }
@@ -271,30 +250,25 @@ blockquote.kimete p { margin: 0; }
 .cfigs-trap svg.zfig { max-width: 240px; }
 .cdia { color: var(--ink, currentColor); }
 
-/* 共通テストの「仮定1」「仮定2」：枠線つきの箱 */
 .kbox { display: block; margin: 6px 0 6px 1.2em; padding: 6px 14px; border: 1.5px solid var(--ink, currentColor); border-radius: 2px; width: fit-content; max-width: calc(100% - 1.4em); }
 .kbox .kb-t { margin-right: 1em; }
 
 .nw { white-space: nowrap; }
 
-/* 真偽の組合せの解答群：紙面と同じ表（列＝⓪〜、行＝ⓐⓑⓒ）。2026-11-24 */
 .ruidai .kg-tf { border-collapse: collapse; table-layout: fixed; width: 100%; max-width: 440px; border: 1px solid var(--ink, currentColor); font-size: 16px; text-align: center; }
 .ruidai .kg-tf th, .ruidai .kg-tf td { border: 1px solid var(--ink, currentColor); padding: 5px 0; font-weight: 400; }
 .ruidai .kg-tf thead th { padding: 6px 0; }
 .ruidai .kg-tf tbody th { width: 2.4em; }
 .ruidai .kg-tf .kg-n { vertical-align: middle; }
 @media (max-width: 480px) { .ruidai .kg-tf { font-size: 15px; } .ruidai .kg-tf tbody th { width: 1.9em; } }
-/* 小さい図を並べる（追試の参考図のように複数） */
 .ruidai .sxfigs { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 6px 0 10px; }
 .ruidai .sxfigs .fig { display: block; }
 .ruidai .sxfigs svg { max-width: 100%; height: auto; }
 .ruidai .sxfigs figure { margin: 0; flex: 0 1 auto; text-align: center; min-width: 0; }
 .ruidai .sxfigs figcaption { font-size: 13px; color: var(--sub); }
-/* 同じ空欄の2回目（細い一重の枠）。証明の穴埋め */
 .ruidai .bxr { display: inline-flex; align-items: center; vertical-align: middle; margin: 0 .12em; padding: 0 .35em; min-width: 2.1em; height: 1.45em; box-sizing: border-box; border: 1px solid var(--ink, currentColor); font-size: .95em; }
 .ruidai .bxr i { font-style: normal; display: inline-block; min-width: 1.05em; text-align: center; }
 
-/* 図形と計量：会話の点線の枠・式の行（右端に番号）・参考図（2026-11-25） */
 .ktalk { margin: 8px 0 8px 1.2em; padding: 6px 14px; border: 1.5px dashed var(--ink, currentColor); border-radius: 2px; max-width: calc(100% - 1.4em); }
 .ktalk p { margin: 2px 0; }
 .keq { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: .5em; margin: 8px 0; }
@@ -303,13 +277,11 @@ blockquote.kimete p { margin: 0; }
 .keq .keq-n::before { content: "…… "; opacity: .6; }
 .fig2 { display: block; margin: 6px 0; }
 
-/* 化学の表の解答群（「◆見出し│見出し」で始まるもの：理論化学の知識問題の組合せ表。riron_page.py） */
 .ruidai .kg-tbl { table-layout: auto; max-width: 100%; font-size: 15px; line-height: 1.45; }
 .ruidai .kg-tbl th, .ruidai .kg-tbl td { padding: 6px 5px; overflow-wrap: anywhere; word-break: break-all; }
 .ruidai .kg-tbl thead th { font-weight: 700; color: inherit; }
 .ruidai .kg-tbl tbody th { width: 2em; padding: 6px 2px; }
 
-/* 式の中の空欄（MathML の中の四角）。紙面と同じく式の中でも □ウ。 */
 .ruidai math .mbx { display: math; height: auto; min-width: 0; margin: 0 .1em; padding: .12em .35em; border: 1px solid var(--ink, currentColor); }
 .ruidai math .mbx.bx-c { border: 4.5px double var(--ink, currentColor); outline: none; padding: .12em .45em; }
 .ruidai math .mbk { font-family: inherit; font-style: normal; font-weight: 700; }
@@ -317,11 +289,9 @@ blockquote.kimete p { margin: 0; }
 .ruidai math .mbk.is-ok { color: var(--ok, #1a7f45); }
 .ruidai math .mbk.is-ng { color: var(--warn, #b4405a); text-decoration: line-through; }
 
-/* まだ公開しないテーマ（入口の一覧で Coming soon。リンクにしない） */
 .ruidai .theme-soon { opacity: .55; cursor: default; }
 .ruidai .theme-soon .th-l { font-style: normal; }
 
-/* 入口：科目ごとの大きな見出しの中の小見出しと、まだ公開しないテーマの短い一覧 */
 .th-sub { margin: 22px 0 10px; font-size: 15px; font-weight: 700; color: var(--ink); }
 .th-sub:first-child { margin-top: 0; }
 .themes-soon { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; color: var(--muted, #8a8f98); }
@@ -329,7 +299,6 @@ blockquote.kimete p { margin: 0; }
 .themes-soon .th-s { color: var(--muted, #8a8f98); min-width: 9.5em; flex: none; }
 .soon-tag { font-size: 12px; font-weight: 400; color: var(--muted, #8a8f98); margin-left: 6px; letter-spacing: .02em; }
 
-/* 入口：小見出しの下の共通の説明と、テーマの小さいバッジ */
 .th-lead { margin: 0 0 12px; font-size: 15px; line-height: 1.8; color: var(--ink-2, var(--ink)); }
 .tbadges { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .tbadge { display: inline-flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 8px; color: var(--ink); text-decoration: none; max-width: 100%; }
@@ -340,13 +309,11 @@ a.tbadge:hover { border-color: var(--accent); }
 .tb-n:empty { display: none; }
 .tb-soon { opacity: .55; cursor: default; }
 
-/* 入口：小見出しの下のカードへのリンク（小さい札） */
 .tb-cards { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 10px 0 4px; font-size: 13px; }
 .tb-cards > span { color: var(--muted, #8a8f98); font-weight: 700; margin-right: 2px; }
 .tb-cards a { display: inline-block; padding: 3px 10px; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink); text-decoration: none; }
 .tb-cards a:hover { border-color: var(--accent); color: var(--accent); }
 
-/* 問題のトグル：1問ずつ開く（開くと、同じ一覧のほかの問題は閉じる） */
 .ruidai .qfold > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 40px 10px 0; position: relative; min-height: 48px; }
 .ruidai .qfold > summary::-webkit-details-marker { display: none; }
 .ruidai .qfold > summary::after { content: ""; position: absolute; right: 12px; top: 22px; width: 9px; height: 9px; border-right: 2px solid var(--muted, #8a8f98); border-bottom: 2px solid var(--muted, #8a8f98); transform: rotate(45deg); transition: transform .15s; }
@@ -357,8 +324,6 @@ a.tbadge:hover { border-color: var(--accent); }
 .ruidai .qfold > summary .mini { font-size: 13px; color: var(--muted, #8a8f98); }
 
 
-/* ================= 解く画面（2026-11-25）：いつも見える時計・記録・道具カード ================= */
-/* 左に時計の板（広い画面）。節は右の列に、見出しを上に置く */
 .ruidai .rd-wrap { display: grid; grid-template-columns: 196px minmax(0, 1fr); column-gap: 32px; align-items: start; }
 .ruidai .rd-secs { min-width: 0; }
 .ruidai .rd-secs .card { grid-template-columns: minmax(0, 1fr); }
@@ -374,7 +339,7 @@ body:has(> .sub) .ruidai .rd-side { top: calc(var(--hdr-h, 56px) + 64px); }
 .ruidai .rd-side.is-over .rd-clock, .ruidai .rd-dock.is-over .rd-clock { color: var(--accent); font-weight: 600; }
 .ruidai .rd-side.is-run .rd-clock::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 8px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
 .ruidai .rd-btns { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 10px 0 12px; }
-.ruidai .rd-btns .tb { white-space: nowrap; }      /* 狭い板で「はじめ／る」と折れない */
+.ruidai .rd-btns .tb { white-space: nowrap; }
 @media (max-width: 1000px) { .ruidai .rd-btns { grid-template-columns: minmax(0, 1fr); } }
 .ruidai .rd-btns .rd-start { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); padding: 0 12px; }
 .ruidai .rd-btns .rd-start:disabled, .ruidai .rd-btns .rd-reset:disabled { opacity: .45; cursor: default; }
@@ -382,7 +347,6 @@ body:has(> .sub) .ruidai .rd-side { top: calc(var(--hdr-h, 56px) + 64px); }
 .ruidai .rd-help { margin: 0; font-size: 13px; line-height: 1.7; color: var(--faint); }
 .ruidai .rd-dock { display: none; }
 
-/* 問題の横の記録：1回目 1:12 ×　2回目 0:48 ○ */
 .ruidai .q-log { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 14px; font-size: 13px; color: var(--faint); font-variant-numeric: tabular-nums; }
 .ruidai .q-log:empty { display: none; }
 .ruidai .lg { white-space: nowrap; }
@@ -393,14 +357,12 @@ body:has(> .sub) .ruidai .rd-side { top: calc(var(--hdr-h, 56px) + 64px); }
 .ruidai .lg-ng { color: var(--warn); }
 .ruidai .is-pool .q-log { display: none; }
 
-/* 分からないときは：道具カード */
 .ruidai .folds-help { margin: 0 0 6px; }
 .ruidai .folds-help:empty { display: none; }
 .ruidai .fold-cards .thcard { margin: 0 0 12px; }
 .ruidai .cp-h { margin: 8px 0 6px !important; font-size: 13px; font-weight: 700; letter-spacing: .04em; color: var(--accent); }
 .ruidai .qitem.is-locked .folds:not(.folds-help) { display: none; }
 
-/* 結果の欄：自分で ○／× をつけるのは、答えを開いたあとだけ */
 .ruidai .mark .mk, .ruidai .mark .t-retry, .ruidai .mark .mk-h { display: none; }
 .ruidai .qitem.self-judge.is-ans-open .mark .mk, .ruidai .qitem.self-judge.is-done .mark .mk { display: inline-block; }
 .ruidai .qitem.self-judge.is-wrote:not(.is-ans-open):not(.is-done) .mark .mk-h { display: inline; }
@@ -410,7 +372,6 @@ body:has(> .sub) .ruidai .rd-side { top: calc(var(--hdr-h, 56px) + 64px); }
 .ruidai .ap-self .ap-act { margin-top: 4px; }
 .ruidai .t-retry { color: var(--sub); font-weight: 400; }
 
-/* 道具カードの一覧（ページの最後） */
 .ruidai .cl-list { display: grid; gap: 8px; }
 .ruidai details.cl-item { border: 1px solid var(--line-strong); border-radius: 8px; scroll-margin-top: calc(var(--hdr-h, 56px) + 16px); }
 .ruidai details.cl-item > summary { cursor: pointer; list-style: none; padding: 12px 16px; font-weight: 700; font-size: 16px; }
@@ -428,7 +389,6 @@ body:has(> .sub) .ruidai .rd-side { top: calc(var(--hdr-h, 56px) + 64px); }
   .ruidai .rd-wrap { grid-template-columns: 164px minmax(0, 1fr); column-gap: 22px; }
   .ruidai .rd-clock { font-size: 38px; }
 }
-/* スマホ：板は出さず、画面の下に固定の帯 */
 @media (max-width: 760px) {
   .ruidai .rd-wrap { display: block; }
   .ruidai .rd-side { display: none; }
@@ -444,11 +404,9 @@ body:has(> .sub) .ruidai .rd-side { top: calc(var(--hdr-h, 56px) + 64px); }
   .ruidai .q-log { margin-left: 0; justify-content: flex-start; flex-basis: 100%; }
 }
 
-/* 熟考：考え直す3つを箇条書きに（見出しは太字） */
 .jk3 { margin: 4px 0 10px; padding-left: 1.3em; }
 .jk3 li { margin: 4px 0; }
 .jk3 b { color: var(--ink); }
-/* 解説の書き方（2026-11-24）：見出しの下に「ラベル：文」の箇条書き、計算は番号つきの手順 */
 .xsteps .xs { margin: 0 0 14px; }
 .xsteps .xs + .xs { padding-top: 10px; border-top: 1px dotted var(--line-strong); }
 .fold-b .xh { margin: 8px 0 4px; font-size: 15px; font-weight: 700; color: var(--accent); letter-spacing: .02em; }
@@ -463,7 +421,6 @@ ol.xc > li { counter-increment: xc; position: relative; margin: 0 0 6px; padding
 ol.xc > li::before { content: counter(xc) "."; position: absolute; left: .2em; top: 0; font-weight: 700; color: var(--accent); }
 .xe { overflow-wrap: anywhere; }
 ol.flow li .xk { color: var(--accent); }
-/* 段送りの図（電気透析の解説。2026-11-24） */
 .stepfig { margin: 12px 0 4px; }
 .stepfig .stepbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 4px; }
 .stepfig .stepbar .mini { min-height: 36px; padding: 0 14px; font-size: 14px; font-weight: 700; cursor: pointer; background: transparent; }

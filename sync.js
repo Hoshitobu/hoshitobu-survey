@@ -1,29 +1,18 @@
-// 記録の自動の引き継ぎ（2026-12-19、視聴者「違う機種でも連動するようになったら最高」→ 本人「引継ぎは常に行われるように」）。
-// 合言葉（key）を知っている機種どうしで、記録をいつも同じにする。手動の引き継ぎ（hikitsugi.html）の続き。
-// 仕組み：記録（localStorage）を端末の中で暗号化（AES-GCM）→ Firebase Realtime Database の /sync/{id} に置く。サーバーは中身を読めない。
-//   id = base64url(SHA-256("hoshitobu-sync:id:" + key))、暗号の鍵 = SHA-256("hoshitobu-sync:enc:" + key)。SDK は使わず fetch だけ。
-// 合わせ方は3者（前回そろえた内容 base ・この機種・クラウド）。消した記録が別の機種から戻ってこない。base は IndexedDB に置く。
-// 失敗しても画面は壊さない。結果は localStorage の hoshitobu-sync:status に最後の1件だけ残す。
-// テスト用：window.HOSHITOBU_SYNC_URL（あれば、databaseURL の代わりに使う。末尾の / なし）。
 (function () {
   "use strict";
   if (window.HoshitobuSync) return;
   var PREFIXES = ["kakomon.", "ruidai.", "hoshitobu-survey:", "hoshitobu-link:", "hoshitobu-hayaoshi:", "hoshitobu-study:", "hoshitobu-plan:", "hoshitobu-jikosaiten:", "hansha_zukei_", "keiryo_card_"];
   var EXACT = ["hoshitobu-books-pub", "sendScheduler"];
   var KEY = "hoshitobu-sync:key", STATUS = "hoshitobu-sync:status";
-  // TICK ごとに「変わったか」を手元で見るだけ。送るのは、前に送ってから SYNC_GAP たったときと、ページを隠したとき（通信の量を減らす。2026-12-19）
   var MAX_C = 900000, KEEPALIVE_MAX = 60000, TICK = 10000, SYNC_GAP = 600000;
-  // 点数の記録が変わったときは SYNC_GAP を待たずに送る。何も変えていない画面も PULL_GAP ごとに版の印だけを見る（2026-12-28 利用者「点数が反映されていない」）
   var PULL_GAP = 120000, RETRY_GAP = 60000;
   var isScore = function (k) { return k === "hoshitobu-survey:mine" || k === "hoshitobu-link:mine" || /^kakomon\..+\.history$/.test(k); };
-  // 運ぶ鍵（hikitsugi.html の ours() と同じ。機種に固有のもの：動いている時計・引き継ぎの控え・このつながりの設定は運ばない）
   var ours = function (k) {
     return !!k && k !== "hoshitobu-hikitsugi:backup" && k !== "hoshitobu-study:run" && k.indexOf("hoshitobu-sync:") !== 0 &&
       (EXACT.indexOf(k) >= 0 || PREFIXES.some(function (p) { return k.indexOf(p) === 0; }));
   };
   var enc = new TextEncoder(), dec = new TextDecoder();
 
-  /* ---------- 文字・バイト ---------- */
   function b64(bytes) { var s = ""; for (var i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
   function unb64(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var bin = atob(s), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
   function pipe(bytes, stream) { return new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer().then(function (b) { return new Uint8Array(b); }); }
@@ -31,7 +20,6 @@
   function parse(v) { try { return JSON.parse(v); } catch (e) { return undefined; } }
   function randomKey() { var u = new Uint8Array(16); crypto.getRandomValues(u); return b64(u); }
 
-  /* ---------- 暗号 ---------- */
   function ids(key) {
     return Promise.all([sha256("hoshitobu-sync:id:" + key), sha256("hoshitobu-sync:enc:" + key)]).then(function (r) {
       return crypto.subtle.importKey("raw", r[1], {name: "AES-GCM"}, false, ["encrypt", "decrypt"]).then(function (k) { return {id: b64(r[0]), cryptoKey: k}; });
@@ -63,10 +51,8 @@
     });
   }
 
-  /* ---------- 合わせ方 ---------- */
   var tOf = function (x) { return x && typeof x === "object" ? (Date.parse(x.at || x.date || x.savedAt || x.finishedAt || "") || null) : null; };
   function sortByTime(out) { if (out.length && out.every(function (x) { return tOf(x) !== null; })) out.sort(function (p, q) { return tOf(p) - tOf(q); }); return out; }
-  // 2者の和（手動の引き継ぎ hikitsugi.html の mergeAny と同じ）。base が無いときに使う
   function mergeAny(a, b) {
     if (a === undefined || a === null) return b;
     if (b === undefined || b === null) return a;
@@ -86,13 +72,12 @@
   }
   function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
   function isObj(x) { return x && typeof x === "object" && !Array.isArray(x); }
-  // 3者：b＝前回そろえた内容、m＝この機種、c＝クラウド（どれも解析ずみの値。無いものは undefined）
   function merge3Any(b, m, c) {
     if (same(m, c)) return m;
     if (b === undefined) return mergeAny(m, c);
     if (same(m, b)) return c;
     if (same(c, b)) return m;
-    if (m === undefined) return c;   // 片方が消し、もう片方が変えた → 変えたほうを残す
+    if (m === undefined) return c;
     if (c === undefined) return m;
     if (Array.isArray(m) && Array.isArray(c)) {
       var bs = {}, ms = {}, cs = {}, out = [], done = {};
@@ -102,7 +87,7 @@
       m.concat(c).forEach(function (x) {
         var s = JSON.stringify(x); if (done[s]) return; done[s] = 1;
         if (ms[s] && cs[s]) out.push(x);
-        else if (ms[s]) { if (!bs[s]) out.push(x); }   // この機種だけにある：前回に無ければ足されたもの、あれば相手が消したもの
+        else if (ms[s]) { if (!bs[s]) out.push(x); }
         else if (!bs[s]) out.push(x);
       });
       return sortByTime(out);
@@ -115,13 +100,12 @@
       });
       return o;
     }
-    if (typeof m === "string" && typeof c === "string") {   // 類題の "ok+t" を "ok" で下げない
+    if (typeof m === "string" && typeof c === "string") {
       if (m.length > c.length && m.indexOf(c) === 0) return m;
       if (c.length > m.length && c.indexOf(m) === 0) return c;
     }
-    return same(m, b) ? c : m;   // 数・文字：この機種が前回から変わっていればこの機種、そうでなければクラウド
+    return same(m, b) ? c : m;
   }
-  // 記録1つ（localStorage の文字）を3者で合わせる。無ければ undefined
   function merge3Raw(b, m, c) {
     if (m === c) return m;
     if (b !== undefined && m === b) return c;
@@ -129,7 +113,7 @@
     if (m === undefined) return c;
     if (c === undefined) return m;
     var pm = parse(m), pc = parse(c), pb = b === undefined ? undefined : parse(b);
-    if (pm === undefined || pc === undefined) {   // JSON でない文字
+    if (pm === undefined || pc === undefined) {
       if (m.length > c.length && m.indexOf(c) === 0) return m;
       if (c.length > m.length && c.indexOf(m) === 0) return c;
       return b !== undefined && m !== b ? m : c;
@@ -151,7 +135,6 @@
     return ka.every(function (k) { return a[k] === b[k]; });
   }
 
-  /* ---------- この機種の記録・前回の内容（IndexedDB） ---------- */
   function collect() {
     var d = {};
     try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (ours(k)) d[k] = localStorage.getItem(k); } } catch (e) {}
@@ -178,7 +161,6 @@
   function baseSet(id, d) { return idb("readwrite", function (s) { return s.put(d, id); }); }
   function baseDel(id) { return idb("readwrite", function (s) { return s.delete(id); }); }
 
-  /* ---------- 通信 ---------- */
   function dbUrl() {
     var u = window.HOSHITOBU_SYNC_URL || (window.HOSHITOBU_FIREBASE && window.HOSHITOBU_FIREBASE.databaseURL) || "";
     return String(u).replace(/\/+$/, "");
@@ -196,7 +178,6 @@
       return r.json().then(function (j) { return {etag: etag, doc: j && typeof j.c === "string" ? j : null}; });
     });
   }
-  // v は版の印（書くたびに新しい乱数）。開いたときは v だけを読み、前にそろえた版と同じなら記録の本体を読まない（通信の量を減らす。2026-12-19）
   function newVer() { var u = new Uint8Array(9); crypto.getRandomValues(u); return b64(u); }
   function readVer(url) {
     return http("GET", url.replace(/\.json$/, "/v.json"), {}).then(function (r) {
@@ -215,7 +196,6 @@
     });
   }
 
-  /* ---------- 状態 ---------- */
   function setStatus(ok, msg, code) {
     try { localStorage.setItem(STATUS, JSON.stringify({at: Date.now(), ok: !!ok, msg: msg, code: code || ""})); } catch (e) {}
     try { window.dispatchEvent(new CustomEvent("hoshitobu-sync-status", {detail: {ok: !!ok, msg: msg}})); } catch (e) {}
@@ -236,22 +216,20 @@
     }).then(function (baseRec) {
       var base = baseRec && baseRec.d ? baseRec.d : null;
       if (base && baseRec.v && mapSame(collect(), base)) {
-        // この機種は前にそろえたときのまま：クラウドの版の印だけを見て、同じなら何もしない
         return readVer(url).then(function (v) {
           if (v && v === baseRec.v) { lastSyncAt = Date.now(); setStatus(true, "そろっています"); return {ok: true, changed: []}; }
           return attempt(1);
         });
       }
-      var knownEtag = baseRec && baseRec.etag || lastEtag;   // 前にそろえた版の ETag（IndexedDB に残す。ページを移っても使える）
+      var knownEtag = baseRec && baseRec.etag || lastEtag;
       if (base && baseRec.v && knownEtag) {
-        // この機種だけが変わった：クラウドの版の印が前と同じなら、記録の本体を読まずにこの機種の記録をそのまま送る
         return readVer(url).then(function (v) {
           if (!v || v !== baseRec.v) return attempt(1);
           var mine = collect(), ver = newVer();
           return seal({v: 1, at: new Date().toISOString(), d: mine}, me.cryptoKey).then(function (c) {
             if (c.length > MAX_C) return attempt(1);
             return writeDoc(url, c, knownEtag, false, ver).then(function (res) {
-              if (res === "conflict") return attempt(1);   // 間にほかの機種が書いた：ふつうの合わせ方に戻る
+              if (res === "conflict") return attempt(1);
               lastEtag = res || "";
               return baseSet(me.id, {d: mine, at: Date.now(), v: ver, etag: lastEtag}).then(function () {
                 lastSyncAt = Date.now(); setStatus(true, "そろえました"); return {ok: true, changed: []};
@@ -278,7 +256,6 @@
             return step.then(function (res) {
               if (res === "conflict") { if (n >= 3) throw fail("busy", "ほかの機種と同時になり、そろえられませんでした"); return attempt(n + 1); }
               if (typeof res === "string") lastEtag = res; else lastEtag = r.etag || "";
-              // この機種に反映する（読んでから変わっていた記録は触らず、次の回に回す）
               var changed = [];
               Object.keys(merged).forEach(function (k) {
                 if (localStorage.getItem(k) === (k in mine ? mine[k] : null) && merged[k] !== mine[k]) { try { localStorage.setItem(k, merged[k]); changed.push(k); } catch (e) {} }
@@ -303,12 +280,11 @@
       return {ok: false, code: e && e.code};
     });
   }
-  // 取りこんだ記録を、開いている画面にも出す。同じタブの書きこみでは storage の合図が来ないので、ここで出す
   function redraw(changed) {
     try { window.dispatchEvent(new CustomEvent("hoshitobu-sync", {detail: {changed: changed}})); } catch (e) {}
     try { window.dispatchEvent(new StorageEvent("storage", {key: null})); } catch (e) {}
     try {
-      var el = document.activeElement;   // 点数を打っている途中は描き直さない
+      var el = document.activeElement;
       if (window.ScoreGrid && !(el && el.classList && el.classList.contains("sg-in") && !el.readOnly) && changed.some(isScore)) window.ScoreGrid.refresh();
     } catch (e) {}
   }
@@ -318,9 +294,7 @@
     return running;
   }
 
-  /* ---------- 前回から変わったか／ページを隠すとき ---------- */
   var cachedBase = null, cachedId = "";
-  // 変わったもの：0＝なし、1＝ほかの記録、2＝点数の記録
   function dirtyLevel() {
     var key = getKey(); if (!key) return Promise.resolve(0);
     return ids(key).then(function (me) {
@@ -346,13 +320,12 @@
       return baseGet(me.id).then(function (rec) {
         var base = rec && rec.d, mine = collect();
         var et = rec && rec.etag || lastEtag;
-        if (!base || mapSame(mine, base) || !et) return;   // 前に読んだ版を知っているときだけ（古ければ 412 で断られ、次に開いたとき合わせる）
+        if (!base || mapSame(mine, base) || !et) return;
         return seal({v: 1, at: new Date().toISOString(), d: mine}, me.cryptoKey).then(function (c) {
           if (c.length > KEEPALIVE_MAX) return;
           var u = docUrl(me.id); if (!u) return;
           var ver = newVer();
           return writeDoc(u, c, et, true, ver).then(function (res) {
-            // ページが残っていれば、送った版を覚えておく（次に開いたとき、本体を読まずにすむ）
             if (typeof res === "string" && res !== "conflict") { lastEtag = res; return baseSet(me.id, {d: mine, at: Date.now(), v: ver, etag: res}); }
           }).catch(function () {});
         });
@@ -367,7 +340,7 @@
     if (typeof requestIdleCallback === "function") requestIdleCallback(function () { setTimeout(first, 300); }, {timeout: 1500}); else setTimeout(first, 1500);
     setInterval(tick, TICK);
     var back = function () { if (getKey() && Date.now() - lastSyncAt > 30000) syncNow(); };
-    window.addEventListener("pageshow", function (e) { if (e.persisted) back(); });   // 戻るで開いた画面（iPhone・iPad の Safari）
+    window.addEventListener("pageshow", function (e) { if (e.persisted) back(); });
     window.addEventListener("focus", back);
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "hidden") pushOnHide();
@@ -375,7 +348,6 @@
     });
   }
 
-  /* ---------- ページから使う入口 ---------- */
   function connect(key) {
     if (!/^[A-Za-z0-9_-]{22}$/.test(key || "")) return false;
     try { localStorage.setItem(KEY, key); } catch (e) { return false; }

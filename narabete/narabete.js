@@ -16,12 +16,12 @@ const VER = new URL(import.meta.url).search;
 const params = new URLSearchParams(location.search);
 const eid = INDEX[params.get("e")] ? params.get("e") : "2026-IA";
 const me = INDEX[eid];
-const kaiOf = i => INDEX[i].year * 10 + (INDEX[i].tsui ? 0 : 1);        // 年度と本試験・追試験
+const kaiOf = i => INDEX[i].year * 10 + (INDEX[i].tsui ? 0 : 1);
 const examsOf = key => Object.keys(INDEX).filter(i => INDEX[i].key === key).sort((a, b) => kaiOf(b) - kaiOf(a));
 for (const [k, name] of SUBJECTS) if (examsOf(k).length) $("subj").append(h("option", {value: k, textContent: name, selected: k === me.key}));
-$("subj").append(h("option", {value: "kokugo", textContent: "国語（問題に重ねて見る）"}));      // 国語は、別のページ（kasane/）へ送る
+$("subj").append(h("option", {value: "kokugo", textContent: "国語（問題に重ねて見る）"}));
 for (const i of examsOf(me.key)) $("year").append(h("option", {value: i, textContent: INDEX[i].year + (INDEX[i].tsui ? " 追試験" : " 本試験"), selected: i === eid}));
-const goExam = i => location.replace("?e=" + encodeURIComponent(i));      // 1回の「戻る」で、来たページに戻れるように
+const goExam = i => location.replace("?e=" + encodeURIComponent(i));
 $("subj").onchange = () => {
   if ($("subj").value === "kokugo") { $("subj").value = me.key; return location.assign(at("../kasane/") + "#q" + (!me.tsui && me.year >= 2024 ? me.year : 2026) + "-1-2"); }
   const l = examsOf($("subj").value); goExam(l.find(i => kaiOf(i) === kaiOf(eid)) || l.find(i => INDEX[i].year === me.year) || l[0]); };
@@ -34,7 +34,6 @@ D.kaisetsu.file = place(CONF.kaisetsu, D.kaisetsu.file);
 D.mondai.file = D.mondai.self ? place(CONF.mondaiSelf, D.mondai.self) : null;
 const seikai = !D.seikai ? null : D.seikai.startsWith("http") ? D.seikai : at(place(CONF.seikaiSelf, D.seikai));
 
-/* 本人が入れた問題のPDF（この機種の中だけに置く。送らない） */
 const idb = () => new Promise((ok, ng) => { const q = indexedDB.open("narabete", 1); q.onupgradeneeded = () => q.result.createObjectStore("pdf"); q.onsuccess = () => ok(q.result); q.onerror = () => ng(q.error); });
 const box = (mode, f) => idb().then(db => new Promise((ok, ng) => { const q = f(db.transaction("pdf", mode).objectStore("pdf")); q.onsuccess = () => ok(q.result); q.onerror = () => ng(q.error); }));
 if (D.mondai.url) D.mondai.data = await box("readonly", s => s.get(eid)).catch(() => null);
@@ -46,18 +45,15 @@ D.secs.forEach((s, si) => s.subs.forEach(u => {
     short: /^[A-C]?問/.test(u.label) ? u.label : (u.label === "まとめ" || !u.label ? "" : u.label + " ") +
       (u.syms.length > 2 ? u.syms[0] + "〜" + u.syms.at(-1) : u.syms.join("・")), nums}));
 }));
-// ?q=大問-解答番号（記号）。小問の途中の番号でも、大問だけでも開ける
 const want = (params.get("q") || "").split("-"), inQ = u => u.id.split("-")[0] === want[0];
 let cur = subs.findIndex(u => u.id === params.get("q"));
 if (cur < 0 && want[1]) cur = subs.findIndex(u => inQ(u) && u.syms.includes(want[1]));
 if (cur < 0) cur = Math.max(0, subs.findIndex(inQ));
-let qAt = cur;                       // 問題の側を最後に合わせた小問
+let qAt = cur;
 const revealed = new Set();
 
-/* ---------- PDF の面 ---------- */
 class Pane {
   constructor(key, root, name, info, onScroll) {
-    // せまい画面では、始めは余白の分だけ大きくして字を読みやすくする
     const narrow = matchMedia("(max-width:599px)").matches;
     this.key = key + (narrow ? ".s" : ""); this.info = info; this.pages = [];
     this.zoom = +store.get("zoom." + this.key) || (narrow ? (key === "m" ? 1.22 : 1.12) : 1);
@@ -81,7 +77,7 @@ class Pane {
     new ResizeObserver(() => { if (this.scroll.clientWidth !== this.width) this.layout(); }).observe(this.scroll);
     this.load();
   }
-  away() {                             // ここでは表示できないとき：別の窓で開く
+  away() {
     this.scroll.replaceChildren(h("div", {className: "msg"}, h("div", {textContent: "読みこめませんでした。PDFを直接開いてください。"}),
       h("a", {href: this.info.url || at(this.info.file), target: "_blank", rel: "noopener", textContent: "PDFを開く"})));
     this.pages = [];
@@ -100,7 +96,7 @@ class Pane {
       this.away();
     }
   }
-  anchor() {                          // 今読んでいる頁と、その中の位置
+  anchor() {
     const top = this.scroll.scrollTop;
     const p = this.pages.findLast(p => p.el.offsetTop <= top + 1) || this.pages[0];
     return p && {p, f: (top - p.el.offsetTop) / (p.el.offsetHeight || 1)};
@@ -133,13 +129,13 @@ class Pane {
     const p = this.pages[n - 1];
     if (p) { this.center(); this.to(p.el.offsetTop); this.draw(); }
   }
-  get page() {                        // 面の上のほうに見えている頁
+  get page() {
     const s = this.scroll, first = this.pages[0];
     if (!first) return this.want;
     const y = s.scrollTop + Math.min(s.clientHeight * .3, first.el.offsetHeight * .5);
     return (this.pages.findLast(p => p.el.offsetTop <= y) || first).n;
   }
-  draw() {                            // 見えている頁の前後だけ描き、離れた頁は捨てる
+  draw() {
     const s = this.scroll, top = s.scrollTop, bottom = top + s.clientHeight;
     for (const p of this.pages) {
       const y = p.el.offsetTop, z = y + p.el.offsetHeight;
@@ -171,11 +167,9 @@ class Pane {
   }
 }
 
-/* 2024年から：センターのサイトのPDFを、枠の中にそのまま出す（写しは置かない） */
 class FramePane {
   constructor(root, info, onPick) {
     this.info = info; this.now = 0;
-    // 枠の中にPDFを出せない機種（スマホ・タブレット）では、開くボタンと、入れるボタンを出す
     this.can = navigator.pdfViewerEnabled && !(navigator.maxTouchPoints > 1 && /iPhone|iPad|Mac|Android/.test(navigator.userAgent));
     this.at = h("span", {className: "at"});
     this.input = h("input", {type: "file", accept: "application/pdf,.pdf", hidden: true, onchange: () => this.input.files[0] && onPick(this.input.files[0])});
@@ -202,7 +196,6 @@ class FramePane {
   draw() {}
 }
 
-/* ---------- 画面 ---------- */
 $("title").textContent = D.title;
 document.title = D.title + "｜問題と解説を並べて見る — 星飛ぶの勉強部屋";
 $("src").textContent = "出典：大学入試センター　" + me.year + "年度" + (me.tsui ? "追試験" : "本試験") + "の問題・正解";
@@ -215,7 +208,7 @@ if (me.key === "eng_l" && D.audio) {
 const PM = $("pm");
 let pm = D.mondai.file || D.mondai.data ? new Pane("m", PM, "問題", D.mondai) : new FramePane(PM, D.mondai, pickPdf);
 if (D.mondai.data) dropButton();
-async function pickPdf(file) {           // 入れたPDFが、この回の問題かを確かめてから使う
+async function pickPdf(file) {
   const data = await file.arrayBuffer();
   const err = t => { pm.note.textContent = t; pm.note.hidden = false; };
   try {
@@ -242,7 +235,7 @@ D.secs.forEach((s, i) => $("secs").append(h("button", {type: "button",
   textContent: "第" + s.q + "問" + (s.sub ? "〔" + s.sub + "〕" : ""), title: s.name,
   onclick: () => select(subs.findIndex(u => u.si === i), true, true)})));
 
-function follow() {                   // 解説を読み進めたら、札だけ合わせる
+function follow() {
   const n = pk.page;
   let i = -1;
   subs.forEach((u, j) => { if (u.kp <= n) i = j; });
@@ -278,7 +271,7 @@ function paint() {
   mark("secs", u.si);
   mark("subs", cur - subs.findIndex(v => v.si === u.si));
   $("now").textContent = "第" + u.sec.q + "問" + (u.sec.sub ? "〔" + u.sec.sub + "〕" : "") + " " + u.short;
-  const none = !u.ans.length;          // 正解表が無い試験・小問
+  const none = !u.ans.length;
   const open = !none && ($("all").checked || revealed.has(u.id));
   $("answer").hidden = !open;
   $("show").hidden = none || $("all").checked;
@@ -323,4 +316,4 @@ $("bar").onkeydown = e => {
 window.visualViewport?.addEventListener("resize", () => { pm.draw(); pk.draw(); });
 
 select(cur, true);
-window.narabete = {subs, pm, pk, select};   // 確かめ用
+window.narabete = {subs, pm, pk, select};

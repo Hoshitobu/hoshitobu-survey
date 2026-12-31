@@ -1,11 +1,4 @@
-/* 解説の誤りの連絡（年度ページの「解説」タブの一番下の窓口）。2026-12-09
- * 本人「足そうか」「サイトの集計に足す（点数を送るのと同じ Apps Script）…これだな」
- * 送り先は app-config.js の SURVEY_API_URL（本番は Apps Script、手元は /api）。受け取りは Code.gs の reportPost_。
- * 送るもの：{action: "report", dev, year, sid, where, text, hp}。名前・メールの欄は作らない。
- * dev は端末ごとのランダムな文字列（social.js と同じ hoshitobu-social:dev）。サーバーは連打の守りに使うだけで、シートには残さない。
- * 上限（60字・5〜800字・リンク2つ）は Code.gs の REPORT とそろえる。
- * サイト全般への連絡（2026-12-19）：data-report-sid="site"（data-sid="site" でもよい）の箱は、年度なし・科目の代わりに「サイト全般」で送る。
- * 箱の中身が空なら、ここで組み立てる（<section class="card" data-report data-report-sid="site"></section> を置くだけでよい）。 */
+
 (function () {
   "use strict";
   var WHERE_MAX = 60, TEXT_MIN = 5, TEXT_MAX = 800;
@@ -36,7 +29,6 @@
     if (text) e.textContent = text;
     return e;
   }
-  // サイト全般の箱の言葉（見出し・対象・「どこか」の見本）。中身がすでにある箱にも、組み立てた箱にも同じに効かせる
   function applySite(box) {
     var h = box.querySelector("h2"); if (h) h.textContent = "サイトへの連絡";
     var tg = box.querySelector(".rp-target"); if (tg) tg.textContent = "対象：サイト全般（自動で入ります）";
@@ -116,7 +108,7 @@
       say("送っています…");
       var sid = sidOf(box);
       var body = {action: "report", dev: dev(), sid: sid, where: w, text: t};
-      if (sid !== "site") body.year = Number(box.getAttribute("data-year"));   // サイト全般は年度を送らない
+      if (sid !== "site") body.year = Number(box.getAttribute("data-year"));
       if (hp.value) body.hp = hp.value;
       fetch(api, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body)})
         .then(function (r) { return r.json(); })

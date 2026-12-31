@@ -1,33 +1,4 @@
-/* 自己採点の部品（入力・紙の読み取り・採点）。jikosaiten.html と、ほかのページ（会場 kaijo.html など）から呼べる形にしたもの。
- * 本人の言葉（2026-12-02）：「マークシートは、紙に書き込むのも、画面に入力するのも、両方ともできるようにしておいた方がいい」
- *
- * ■ 読みこみ（ページのはじめの方で。jikosaiten-config.js が無ければ、この部品が自分で読みこむ）
- *     <script src="jikosaiten/jikosaiten-config.js"></script>   … 本番の科目・日程
- *     <script src="kakomon/hoshitobu-link.js"></script>          … 「みんなの集計に送る」を使うときだけ
- *     <script src="jikosaiten/jiko-core.js"></script>
- *   紙の読み取り（sheet-layout.js・omr.js）は、ボタンを押したときに自分で読みこむ。
- *
- * ■ 使い方
- *   var ctrl = HSJiko.mount(要素, 試験id, opts)
- *     試験id … jikosaiten/answers/index.json の id（例 "2026-honshi-chem"・"2026-IA"）か、本番の id（例 "2027-honshi-chem"）
- *     opts.cards    … true（既定）：入力と結果を .card で囲む。false：囲まない（すでに .card の中に置くとき）
- *     opts.send     … true（既定）：結果に「みんなの集計に送る」「このサイトの集計と比べる」を出す
- *     opts.omr      … "auto"（既定）：練習の年度だけ「用紙を印刷する」「塗った用紙を撮って読み取る」を出す。true / false で決め打ち
- *     opts.noScroll … true なら開いたときにスクロールしない
- *     opts.onChange(id, 入力の数) … 答えが変わったとき
- *     opts.onScore({id, sid, title, total, full, per, sections}) … 「採点する」を押して点が出たとき
- *         sections は大問ごとの点の配列（J.qs の順。入れていない大問・数えない選択問題は null）
- *   ctrl.refresh() … 設定（1日目の夜は点数を見ない など）を変えたあとに描き直す
- *   ctrl.destroy() … 片づける
- *   HSJiko.inputCount(試験id) … この機種に保存した答えの数
- *
- * ■ 会場ページ（kaijo.html）の約束の関数
- *   window.KaijoSheet.mount(el, {round, exams}) … exams（kakomon-data.js の行）から科目を選んで、上の部品を入れる。
- *   採点したら window.HSKaijo.setScore(sid, total, sections) を呼ぶ（送るのは本人が確かめてから）。
- *
- * 保存：localStorage「hoshitobu-jikosaiten:<試験id>」= {a: {解答のキー: 記号}, omr: {解答のキー: 読み取りの印}, n, nq, scored, at}
- *       設定「hoshitobu-jikosaiten:settings」= {hide: 1日目の夜は点数を見ない, pad: キーパッドで入れる}
- */
+
 (function () {
   "use strict";
   if (window.HSJiko) return;
@@ -46,7 +17,6 @@
   var disp = function (v) { return v === "-" ? "−" : v === "" || v === undefined || v === null ? "・" : v; };
   var OPENED = Date.now();
 
-  // ------------------------------------------------ 読みこみの道具
   var CACHE = {};
   function fetchJson(path, fresh) {
     if (!fresh && CACHE[path]) return CACHE[path];
@@ -72,7 +42,6 @@
   var answersPath = function (id) { return "jikosaiten/answers/" + encodeURIComponent(id) + ".json"; };
   function inputCount(id) { var r = ls.get(id); return r && r.a ? Object.keys(r.a).filter(function (k) { return r.a[k] !== ""; }).length : 0; }
 
-  // ------------------------------------------------ 見た目（このページだけで完結するように、部品が自分で入れる）
   var CSS = [
     ".js-days{margin:0 0 4px}.js-days h3{font-size:15px;font-weight:700;color:var(--sub);margin:16px 0 8px}.js-days h3:first-child{margin-top:4px}",
     ".js-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}",
@@ -125,7 +94,6 @@
     var s = document.createElement("style"); s.id = "hs-jiko-css"; s.textContent = CSS; document.head.appendChild(s);
   }
 
-  // ------------------------------------------------ 部品の本体
   function mount(root, id, opts) {
     opts = opts || {};
     injectCss();
@@ -158,13 +126,12 @@
       var $ = function (k) { return root.querySelector('[data-r="' + k + '"]'); };
 
       var CUR = null, J = null, TPL = null, REC = null, LAST = null, CURROW = 0, PAGES_READ = {};
-      var SLOT = opts.slot || id;   // 解く画面は、自己採点のページと別の場所に答えを残す（前に採点した答えが、解く前に見えないように）
+      var SLOT = opts.slot || id;
       function record(x) { var r = ls.get(x) || {}; r.a = r.a || {}; r.omr = r.omr || {}; return r; }
       function saveRec() { REC.at = new Date().toISOString(); ls.set(SLOT, REC); if (opts.onChange) try { opts.onChange(CUR.id, inputCount(SLOT)); } catch (e) {} }
       function isHidden() { return !!(CUR && CUR.honban && settings().hide && Date.now() < HIDE_UNTIL); }
       function useOmr() { return opts.omr === true || (opts.omr !== false && CUR && !CUR.honban); }
 
-      // ---------------- 開く
       var hon = HON.exams.filter(function (e) { return e.id === id; })[0];
       if (hon) { CUR = {id: id, honban: true, sid: hon.sid, full: hon.full, day: hon.day, template: hon.template, title: HON.label + "　" + CFG.names[hon.sid]}; start(); }
       else {
@@ -191,7 +158,6 @@
       function drawAll() { drawOmrBox(); drawPadOpt(); drawSheet(); }
       ctrl.refresh = function () { if (CUR && (J || TPL)) drawSheet(); };
 
-      // ---------------- 解答の並び：正解があればその解答番号、まだなら見本（前の年）の並び＋足した数
       function layout() {
         if (J) return {kind: J.input, choices: J.choices, groups: J.qs.map(function (x) { return {q: x.q, max: x.max, keys: J.keys.filter(function (k) { return k.q === x.q; })}; })};
         if (!TPL) return null;
@@ -259,7 +225,6 @@
         return nv;
       }
 
-      // ---------------- 続けて入れる：キーパッド（本番は、問題冊子の答えを見ながら速く入れるために既定でオン）
       function padOn() { if (opts.solve) return false; var s = settings().pad; return s === undefined ? !!CUR.honban : !!s; }
       function drawPadOpt() {
         $("padopt").innerHTML = '<label class="js-opt"><input type="checkbox" data-r="padOn"' + (padOn() ? " checked" : "") + '><span>下のキーパッドで続けて入れる<br><span class="note">記号を押すと、次の解答番号へ進みます。行の番号を押すと、そこから入れられます。</span></span></label>';
@@ -287,14 +252,13 @@
           $("pad").querySelectorAll("[data-pv]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.pv === v)); });
         }
       }
-      // 次の行が画面の下に隠れそうなら、少しだけ送る（キーパッドの上に見えるように）
       function focusRow(i, center) {
         var rs = rows();
         if (!rs.length) return;
         CURROW = Math.max(0, Math.min(rs.length - 1, i));
         markCur();
         var r = rs[CURROW], rect = r.getBoundingClientRect(), padH = padOn() ? $("pad").offsetHeight : 0;
-        if (opts.box) {   // 解く画面：窓でなく、解答欄の枠の中だけを動かす
+        if (opts.box) {
           var bx = opts.box.getBoundingClientRect(), low = bx.bottom - 90;
           if (center || rect.bottom > low) opts.box.scrollTop += rect.bottom - low + (center ? 0 : rect.height); else if (rect.top < bx.top + 8) opts.box.scrollTop += rect.top - bx.top - 40;
           return;
@@ -317,7 +281,6 @@
         var b = e.target.closest(".js-bub button"), row = e.target.closest(".js-row");
         if (b) {
           var nv = setMark(row, b.dataset.v), i = rows().indexOf(row);
-          // 押したら次の解答番号へ（消したときは、その行にとどまる）
           if (nv && i < rows().length - 1) focusRow(i + 1); else { CURROW = i; markCur(); }
           return;
         }
@@ -332,7 +295,6 @@
           saveRec(); drawSheet();
         }
       });
-      // パソコンでは、行を選んで数字のキーで入れられる（入れたら次の行へ）
       $("sheet").addEventListener("keydown", function (e) {
         var row = e.target.closest(".js-row");
         if (!row || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -353,7 +315,6 @@
         toast("入力を消しました");
       });
 
-      // ---------------- 紙のマークシート：印刷と、撮った写真の読み取り（練習の年度だけ。本番はマークシートが回収される）
       function drawOmrBox() {
         if (!useOmr() || !J) { $("omr").innerHTML = ""; return; }
         $("omr").innerHTML = '<div class="js-omr"><h3>紙のマークシートで解いたとき</h3>' +
@@ -387,7 +348,6 @@
       }
       function applyOmr(res) {
         var lay = window.HSSheet.build(J), keys = lay.pages[res.page].rows.map(function (r) { return r.key; }).filter(Boolean);
-        // 選択問題で、大問ごと空いているものは「解かなかった大問」とみなして、空きの印を付けない
         J.optional.forEach(function (q) {
           var ks = keys.filter(function (k) { return lay.pages[res.page].rows.some(function (r) { return r.key === k && r.q === q; }); });
           if (ks.length && ks.every(function (k) { return res.flags[k] === "blank"; })) ks.forEach(function (k) { delete res.flags[k]; });
@@ -421,7 +381,6 @@
         if (first) setTimeout(function () { first.scrollIntoView({behavior: "smooth", block: "center"}); }, 300);
       }
 
-      // ---------------- 採点（この機種の中だけ）
       function scoreAll() {
         var unitOf = {};
         J.units.forEach(function (u) { u.keys.forEach(function (k, i) { unitOf[k] = {u: u, i: i}; }); });
@@ -437,7 +396,7 @@
             if (cands.some(function (c) { return c.every(function (x, i) { return x === vals[i]; }); })) got = u.pts;
             else (u.partial || []).forEach(function (p) { if (vals.length === 1 && p.v.indexOf(vals[0]) >= 0) got = Math.max(got, p.p); });
           }
-          var miss = !!(got && u.req && !u.req.every(keyOk));   // 答えは合っているが、ほかの欄がまちがっているので点が入らない
+          var miss = !!(got && u.req && !u.req.every(keyOk));
           if (miss) got = 0;
           (u.alt || []).forEach(function (a) { if (Object.keys(a["if"]).every(function (k) { return REC.a[k] === a["if"][k]; })) got = Math.max(got, a.p); });
           return {u: u, vals: vals, got: got, miss: miss && !got, answered: vals.some(Boolean)};
@@ -446,7 +405,6 @@
           var rs = res.filter(function (r) { return r.u.q === x.q; });
           return {q: x.q, max: x.max, avg: x.avg, got: rs.reduce(function (a, r) { return a + r.got; }, 0), answered: rs.some(function (r) { return r.answered; })};
         });
-        // 選択問題：入れた大問を数える。決められた数より多く入れていたら、点の高い順に選んだものとして数える
         var chosen = J.required.slice(), note = "";
         if (J.optional.length) {
           var opt = per.filter(function (p) { return J.optional.indexOf(p.q) >= 0; });
@@ -519,7 +477,6 @@
         }
       }
 
-      // ---------------- みんなの集計に送る（点数を入れると同じ集計。送る前に確認する）
       function surveyRow() {
         var R = LAST;
         if (CUR.honban) return {mode: "honban", row: {subject: J.survey.subjectId, score: R.total}};
@@ -549,7 +506,6 @@
           bx.innerHTML = '<p class="warnbox">' + esc(err && err.message && !/fetch|network|JSON/i.test(err.message) ? err.message : "送れませんでした。電波の良いところで、もう一度送ってください。") + "</p>";
         }).then(function () { btn.disabled = false; btn.textContent = "みんなの集計に送る"; });
       }
-      // 本番の自己採点：点数集計の「本番の自己採点」と同じ形（回答者コード・科目・点数だけ）
       function sendHonban(row) {
         return L.config().then(function (cfg) {
           if (!cfg.honbanEnabled) throw new Error("本番の点数の受け付けは、まだ始まっていません。始まったら送れるようになります。");
@@ -594,7 +550,6 @@
           });
         }, function () { bx.innerHTML = '<p class="warnbox">集計につながりませんでした。時間をおいて、もう一度押してください。</p>'; });
       }
-      // ---------------- このサイトの集計と比べる（押したときだけ読む。人数・時刻・かたよりを必ず添える）
       function compare() {
         var bx = $("cmpBox");
         L = window.HoshitobuLink;
@@ -619,11 +574,9 @@
     }
   }
 
-  injectCss();   // 科目を選ぶボタン（.js-pick）も同じ見た目にするので、読みこんだ時点で入れる
+  injectCss();
   window.HSJiko = {mount: mount, inputCount: inputCount, base: BASE, ready: ready};
 
-  // ------------------------------------------------ 会場ページ（kaijo.html）の約束の関数
-  // 本人の企画「みんなで解こう」の会場で、その回の科目を選んで入れる。採点したら HSKaijo.setScore に点を渡す（送るのは本人が確かめてから）。
   if (!window.KaijoSheet) window.KaijoSheet = {
     mount: function (el, ctx) {
       var exams = ((ctx && ctx.exams) || []).filter(function (e) { return e && e.id; });

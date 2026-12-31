@@ -1,6 +1,4 @@
-// 「点数だけ入れる」（点数集計の回答フォーム）。もとは index.html にあったスクリプトをそのまま移したもの。
-// 画面は kakomon.html の #quickPanel にある（予想問題集・過去問・センター試験の点数をまとめて送る／本番の自己採点）。
-const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";  // 0/O/1/I を除外（サーバーと同じ）
+const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const CODE_RE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 const OPENED_AT = performance.now();
 let CFG = null;
@@ -31,7 +29,7 @@ function option(value, text) {
 }
 
 function monthOptions() {
-  const now = new Date(Date.now() + 9 * 3600 * 1000);  // 日本時間の今月まで
+  const now = new Date(Date.now() + 9 * 3600 * 1000);
   let y = now.getUTCFullYear(), m = now.getUTCMonth() + 1;
   const [minY, minM] = CFG.limits.minMonth.split("-").map(Number);
   const out = [];
@@ -42,7 +40,6 @@ function monthOptions() {
   return out;
 }
 
-// 年度ごとの違い（Code.gs と同じ）: センター英語は筆記200・リスニング50、存在しない科目は選べない
 function maxOf(subject, book) {
   return book && book.max && book.max[subject.id] !== undefined ? book.max[subject.id] : subject.max;
 }
@@ -62,7 +59,7 @@ function updateRow(el) {
   if (subject && excluded(subject, book)) { select.value = ""; subject = null; }
   const roundWrap = el.querySelector("[data-round]");
   roundWrap.hidden = mode !== "practice" || (book && book.rounds === "none");
-  const rs = roundWrap.querySelector("select"), top = book && (book.roundsBy || book.group === "予想問題パック") && (book.roundsBy && subject && book.roundsBy[subject.id] || book.roundCount) || CFG.roundMax;   // その問題集にある回だけ選べる
+  const rs = roundWrap.querySelector("select"), top = book && (book.roundsBy || book.group === "予想問題パック") && (book.roundsBy && subject && book.roundsBy[subject.id] || book.roundCount) || CFG.roundMax;
   for (const o of rs.options) o.hidden = o.disabled = Number(o.value) > top;
   if (Number(rs.value) > top) rs.value = "";
   roundWrap.querySelector("label").textContent = book && book.rounds === "optional" ? "回（任意）" : "回";
@@ -71,8 +68,7 @@ function updateRow(el) {
   buildSections(el, subject, book);
 }
 
-// ---- 大問ごとの点数（任意）。予想問題集だけ。配点の初期値は本番（2026本試）の配点で、問題集に合わせて直せる ----
-function sectionTpl(subject, book) {  // 過去問はその年の配点、予想問題集は本番の配点（Code.gs の sectionTpl_ と同じ）
+function sectionTpl(subject, book) {
   if (mode !== "practice" || !subject || !book || !CFG.sections) return null;
   if (book.sections) return book.sections[subject.id] || null;
   if (!(CFG.sectionGroups || []).includes(book.group)) return null;
@@ -90,8 +86,8 @@ function updateSectionSum(el, auto) {
   const list = readSections(el);
   if (!list.length || !subject) { box.textContent = ""; box.classList.remove("bad"); return; }
   const sumS = list.reduce((a, x) => a + (+x.score || 0), 0), sumM = list.reduce((a, x) => a + (+x.max || 0), 0);
-  if (auto) el.querySelector('[data-f="score"]').value = sumS;   // 合計点は大問の合計から自動で入れる
-  const full = Math.min(maxOf(subject, book), sumM);              // この記録の満点 = min(科目の満点, 入れた大問の配点の合計)
+  if (auto) el.querySelector('[data-f="score"]').value = sumS;
+  const full = Math.min(maxOf(subject, book), sumM);
   const ok = sumS <= full;
   box.textContent = `合計 ${sumS} / ${full}点` + (sumM < maxOf(subject, book) ? `（入れた大問だけ。科目の満点は${maxOf(subject, book)}点）` : "") +
     (ok ? "" : " … 点数の合計が満点を超えています");
@@ -107,7 +103,7 @@ function buildSections(el, subject, book) {
   const grid = el.querySelector("[data-secgrid]");
   grid.innerHTML = "";
   if (!tpl) return;
-  const ask = tpl.some(x => x === null);   // 大問ごとの配点が年度で変わる科目（地学・理科基礎・社会）は、配点も本人が入れる
+  const ask = tpl.some(x => x === null);
   el.querySelector("[data-secnote]").textContent = ask
     ? "この科目は大問ごとの配点が年度で変わるので、問題集に書いてある配点も入れてください。"
     : book.sections
@@ -126,13 +122,12 @@ function buildSections(el, subject, book) {
   updateSectionSum(el, false);
 }
 
-// 棚：過去問（本試験・追試験）・センター試験・予想問題集・パック・模試。先に棚を選ぶと、問題集の欄がその棚の物だけになる
 const SHELVES = ["過去問（本試験）", "過去問（追試験）", "センター試験", "予想問題集", "パック", "模試", "その他"];
 function shelfOf(b) {
   if (b.group === "共通テスト過去問") return /追試|第2日程/.test(b.name) ? SHELVES[1] : SHELVES[0];
   return {"センター試験過去問": "センター試験", "予想問題集": "予想問題集", "予想問題パック": "パック", "模試": "模試"}[b.group] || "その他";
 }
-function fillBooks(el, value) {  // 棚の欄に合わせて、問題集の選択肢を作り直す
+function fillBooks(el, value) {
   const sel = el.querySelector('[data-f="book"]'), shelf = el.querySelector("[data-shelf]").value;
   const list = CFG.books.filter(b => shelfOf(b) === shelf);
   sel.replaceChildren(option("", shelf ? "選んでください" : "先に種類を選んでください"), ...list.map(b => option(b.id, b.name)));
@@ -171,7 +166,7 @@ function addRow(carry) {
   subject.append(option("", "選んでください"), ...CFG.subjects.map(s => option(s.id, `${s.name}（${s.max}点）`)));
   const month = el.querySelector('[data-f="month"]');
   month.append(option("", "—"), ...monthOptions().map(([v, t]) => option(v, t)));
-  if (carry) {  // 同じ問題集・回で科目だけ変えて続けて入力しやすいように引き継ぐ
+  if (carry) {
     for (const f of ["round", "month"]) el.querySelector(`[data-f="${f}"]`).value = carry[f];
   }
   el.querySelectorAll("[data-practice-only]").forEach(x => { x.hidden = mode !== "practice"; });
@@ -237,7 +232,6 @@ function collect() {
   return ok ? rows : null;
 }
 
-// 現役・浪人（任意）。config に grades があるときだけ、学力帯のとなりに足す（2026-12-29 持ち主）
 function setupGrade() {
   if (CFG.solvedDate || (CFG.grades && CFG.grades.length)) {
     const note = document.createElement("div");
@@ -267,7 +261,6 @@ function setupGrade() {
   $("band").closest(".inline").append(wrap);
 }
 
-// 送信した自分の点数をこの端末に保存する（集計ページで順位・分布上の位置を表示するため）
 function saveMine(rows, code, grade) {
   let mine = [];
   try { mine = JSON.parse(store.get("mine") || "[]"); } catch (e) { mine = []; }
@@ -278,7 +271,7 @@ function saveMine(rows, code, grade) {
     mine.push({
       kind: mode, subject: subject.name, book: book ? book.name : "",
       round: r.round === undefined ? null : r.round, score: r.score, at,
-      sections: r.sections || null,   // 集計ページの「成績表」で、大問ごとの復習の提案に使う
+      sections: r.sections || null,
       code: code || undefined, grade: grade || undefined,
     });
   }
@@ -323,7 +316,7 @@ async function submit(ev) {
     if (CFG.passphraseRequired) store.set("passphrase", $("passphrase").value);
     saveMine(rows, body.code, body.grade);
     store.set("consent", "1");
-    if (window.ScoreGrid) window.ScoreGrid.refresh();   // 送った点数をマス目にも反映する
+    if (window.ScoreGrid) window.ScoreGrid.refresh();
     $("done").innerHTML = "";
     $("done").append(`${rows.length}件の記録を送信しました。 `);
     const a = document.createElement("a"); a.href = "results.html#mine"; a.textContent = "自分の順位と分布を見る →";
@@ -339,7 +332,7 @@ async function submit(ev) {
   }
 }
 
-function setupDetailToggle() {   // 詳しい入力（大問ごと・所要時間・本番の自己採点）は、マス目の下にたたんである
+function setupDetailToggle() {
   const btn = $("detailToggle");
   if (!btn) return;
   btn.addEventListener("click", () => {
@@ -353,10 +346,9 @@ function setupDetailToggle() {   // 詳しい入力（大問ごと・所要時�
 async function init() {
   setupDetailToggle();
   try {
-    // 先に config.json（10分ごとに書き出している。速い）、無い・読めないときは集計サーバー
     const cj = await fetch("config.json", {cache: "no-cache"}).then(r => r.ok ? r.json() : null).catch(() => null);
     CFG = cj && cj.ok ? cj : await window.surveyApi.get("config");
-    if (CFG && CFG.books) CFG.books.forEach(function (b) { if (b.id === "plearnsc" || b.id === "psundaiv") { b.group = "予想問題集"; b.roundsBy = b.roundsBy || {}; } });   // 直前演習とパックVは、何回分も解く本なので「予想問題集」の棚（roundsBy があると、回の数を roundCount で決める）
+    if (CFG && CFG.books) CFG.books.forEach(function (b) { if (b.id === "plearnsc" || b.id === "psundaiv") { b.group = "予想問題集"; b.roundsBy = b.roundsBy || {}; } });
     if (!CFG.ok) throw new Error(CFG.error);
   } catch (e) {
     $("loadError").textContent = "集計サーバーにつながりませんでした。時間をおいて再読み込みしてください。";
@@ -370,7 +362,7 @@ async function init() {
   $("nickname").maxLength = CFG.nickname.maxLength;
   $("nickname").value = store.get("nickname") || "";
   $("ranking").checked = store.get("ranking") === "1";
-  $("consent").checked = store.get("consent") === "1";   // マス目（score-grid.js）と同じ保存を使う
+  $("consent").checked = store.get("consent") === "1";
   $("consent").addEventListener("change", () => store.set("consent", $("consent").checked ? "1" : ""));
   $("nickMax").textContent = CFG.nickname.maxLength;
   $("nickReq").textContent = CFG.nickname.required ? "必須" : "任意";
@@ -378,7 +370,7 @@ async function init() {
   setupGrade();
   $("passWrap").hidden = !CFG.passphraseRequired;
   $("passphrase").value = CFG.passphraseRequired ? (store.get("passphrase") || "") : "";
-  $("modeCard").hidden = true;   // 本番の点数は honban.html で入れる（2026-12-29）
+  $("modeCard").hidden = true;
   document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
   $("copyCode").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText($("codeView").textContent); $("copyCode").textContent = "コピーしました"; }

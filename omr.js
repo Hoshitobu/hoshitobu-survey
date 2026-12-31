@@ -1,29 +1,8 @@
-/* 塗ったマークシートの写真から答えを読み取る（window.HSOmr）。
- * 本人の言葉（2026-12-02）：「紙に書き込んだものを認識する機能を作ればいいのか？PDF にして、ここに一致したからこのマークだってスキャンしていくもの」
- *   「（AI に写真を読ませる方式は）結構精度的にきついから、僕が作ったほうがいい」
- * 写真はどこにも送らず、このページの中（canvas）だけで読む。外部のライブラリは使わない。
- *
- * 使い方：
- *   HSOmr.read(file, J).then(function (res) { … })
- *     file … <input type="file"> の File（Blob・img・canvas・URL でもよい）
- *     J    … jikosaiten/answers/<試験id>.json の中身（用紙の並びは HSSheet.build(J) で決まる。sheet-layout.js が先に要る）
- *   res.ok が true のとき：
- *     res.page / res.pages … 何枚目か（0 から）／この科目の用紙の枚数
- *     res.answers … {解答のキー: 記号}（空きは入れない）
- *     res.flags   … {解答のキー: "double"（2つ以上塗られている）| "faint"（薄い・消し残り）| "blank"（空き）}
- *     res.overlay … 読んだ位置を写真に重ねた canvas（確かめ用）
- *   res.ok が false のとき：res.reason = "markers"（四隅が見つからない）| "id"（科目の点が読めない）| "other"（別の科目の用紙）| "load"、
- *     res.message に受験生向けの文、"other" なら res.code = {year, sid, kind, page}
- *
- * 手順：縮小 → 灰色 → 四隅の黒い四角（連結成分の大きさと四角らしさ）→ 4点から射影変換 → 科目の点を読む →
- *   行ごとに丸の枠に合わせて位置を少し直す → 丸の中の暗さを、その行のまわりの紙の白さと目印の黒さで 0〜1 にそろえる →
- *   記号ごとの「塗っていない丸」の暗さを引く → 行ごとに一番暗いものを答えにし、2つ塗り・薄い・空きに印を付ける。
- */
+
 (function () {
   "use strict";
   var WORK = 2000, DET = 1000;
 
-  // ------------------------------------------------ 画像を読む
   function loadImage(src) {
     return new Promise(function (resolve, reject) {
       if (src instanceof HTMLCanvasElement || (window.ImageBitmap && src instanceof ImageBitmap)) { resolve(src); return; }
@@ -46,8 +25,6 @@
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
     x.drawImage(img, 0, 0, w, h);
     var px = x.getImageData(0, 0, w, h).data, n = w * h;
-    // V＝色の成分のいちばん明るいもの（色のインクは明るく、鉛筆の黒は暗いまま＝印刷を薄くして鉛筆だけを測る）
-    // M＝いちばん暗いもの（色のインクの線がよく見える＝丸の枠に位置を合わせるのに使う）
     var L = new Float32Array(n), V = new Float32Array(n), M = new Float32Array(n);
     for (var i = 0, j = 0; i < n; i++, j += 4) {
       V[i] = Math.max(px[j], px[j + 1], px[j + 2]); M[i] = Math.min(px[j], px[j + 1], px[j + 2]);
@@ -56,10 +33,8 @@
     return {w: w, h: h, L: L, V: V, M: M, canvas: c, k: k};
   }
 
-  // ------------------------------------------------ 四隅の目印を探す
   function components(D) {
     var w = D.w, h = D.h, L = D.L, n = w * h;
-    // 局所の平均より十分暗い所を「黒」にする（明るさのむら・影に強くする）
     var I = new Float64Array((w + 1) * (h + 1));
     for (var y = 0; y < h; y++) {
       var row = 0;
@@ -96,13 +71,11 @@
       var l1 = tr + dd, l2 = tr - dd;
       if (l2 <= 0) continue;
       var ratio = l2 / l1, solid = cnt / (12 * Math.sqrt(l1 * l2)), fill = cnt / ((mxx - mnx + 1) * (mxy - mny + 1));
-      // 黒い四角：縦横の広がりが近い・中まで詰まっている
       if (ratio < 0.4 || solid < 0.78 || solid > 1.2 || fill < 0.45) continue;
       out.push({x: mx + 0.5, y: my + 0.5, a: cnt});
     }
     return out;
   }
-  // 四隅の目印が作る四角形の広さ（mm²）
   function PAPER_A() { return Math.abs(quadArea(window.HSSheet.markers)); }
   function quadArea(p) {
     var s = 0;
@@ -118,7 +91,6 @@
     }
     return true;
   }
-  // 候補から「四隅らしい4つ」の組を、四角形の広い順に並べる
   function markerSets(cands) {
     var cs = cands.slice().sort(function (a, b) { return b.a - a.a; }).slice(0, 18), sets = [];
     for (var i = 0; i < cs.length; i++) for (var j = i + 1; j < cs.length; j++) for (var k = j + 1; k < cs.length; k++) for (var l = k + 1; l < cs.length; l++) {
@@ -126,10 +98,9 @@
       var amax = cs[i].a, amin = cs[l].a;
       if (amax > amin * 3.2) continue;
       var cx = (g[0].x + g[1].x + g[2].x + g[3].x) / 4, cy = (g[0].y + g[1].y + g[2].y + g[3].y) / 4;
-      g.sort(function (a, b) { return Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx); });   // 画面の上で時計回り
+      g.sort(function (a, b) { return Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx); });
       if (!convex(g)) continue;
       var A = Math.abs(quadArea(g));
-      // 目印の大きさと四角形の広さのつり合い（目印は一辺 8mm、四角形は 182×269mm）
       var side = Math.sqrt(A / PAPER_A()) * window.HSSheet.MK;
       if ((amax + amin) / 2 < side * side * 0.25 || (amax + amin) / 2 > side * side * 3) continue;
       sets.push({pts: g, A: A});
@@ -138,7 +109,6 @@
     return sets.slice(0, 40);
   }
 
-  // ------------------------------------------------ 射影変換（用紙の mm → 写真の画素）
   function homography(src, dst) {
     var A = [], i;
     for (i = 0; i < 4; i++) {
@@ -182,10 +152,7 @@
     return s / n;
   }
 
-  // 紙の白さの地図：明るさの「最大→最小」（閉じる処理）で、丸より小さい暗いもの（鉛筆の塗り・文字）だけを消す。
-  // 影のふちのような大きな明暗はそのまま残るので、影の中の丸も、影の外の丸と同じものさしで測れる。
   function run1d(src, dst, n, stride, off, w, isMax) {
-    // van Herk / Gil-Werman：窓の幅 w の最大（最小）を 1 画素あたり定数回で
     var g = new Float32Array(n), h = new Float32Array(n), r = w >> 1, i, k;
     for (i = 0; i < n; i++) {
       var v = src[off + i * stride];
@@ -198,7 +165,7 @@
     for (i = 0; i < n; i++) {
       var a = Math.max(0, i - r), b = Math.min(n - 1, i + r);
       k = isMax ? Math.max(h[a], g[b]) : Math.min(h[a], g[b]);
-      if (b - a + 1 < w || Math.floor(a / w) === Math.floor(b / w)) {   // 窓が区切りをまたがないとき・端：そのまま数える
+      if (b - a + 1 < w || Math.floor(a / w) === Math.floor(b / w)) {
         k = src[off + a * stride];
         for (var j = a + 1; j <= b; j++) { var z = src[off + j * stride]; k = isMax ? Math.max(k, z) : Math.min(k, z); }
       }
@@ -213,7 +180,6 @@
   }
   function closing(ch, w, h, win) { return filt(filt(ch, w, h, win, true), w, h, win, false); }
 
-  // 科目・年度の点を読む
   function readId(img, H) {
     var S = window.HSSheet, I = S.ID;
     var whites = [];
@@ -227,7 +193,6 @@
     return code ? {code: code, white: white, black: black} : null;
   }
 
-  // ------------------------------------------------ 丸を読む
   function ringPts(bw, bh) {
     var ring = [], out = [];
     for (var k = 0; k < 16; k++) {
@@ -242,7 +207,6 @@
     for (var y = -ry; y <= ry + 1e-9; y += st) for (var x = -rx; x <= rx + 1e-9; x += st) if ((x * x) / (rx * rx) + (y * y) / (ry * ry) <= 1) pts.push({x: x, y: y});
     return pts;
   }
-  // 行ごとに、丸の枠（印刷の線）にいちばん合うずれを探す（紙の反り・レンズのゆがみの分）
   function rowShift(img, H, row, RP) {
     var best = {dx: 0, dy: 0, s: -1e9}, base = 0;
     function score(dx, dy) {
@@ -271,7 +235,6 @@
 
   function readSheet(img, H, lay, page) {
     var S = window.HSSheet, P = lay.pages[page], RP = ringPts(lay.bw, lay.bh), IP = innerPts(lay.bw, lay.bh);
-    // 位置の直し：行ごとに求め、同じ列の前後2行と合わせた中央値を使う（1行だけ外れた値に引っぱられない）
     var sh = P.rows.map(function (r) { return rowShift(img, H, r, RP); });
     var adj = P.rows.map(function (r, i) {
       var xs = [], ys = [];
@@ -281,14 +244,12 @@
       }
       return xs.length ? {dx: median(xs), dy: median(ys)} : {dx: 0, dy: 0};
     });
-    // 目印の黒さ（まわりの白との比）
     var blk = median(S.markers.map(function (m) {
       var ring = [];
       for (var t = -4.6; t <= 4.6; t += 0.7) { ring.push(at(img, img.V, H, m.x + t, m.y - 4.6), at(img, img.V, H, m.x + t, m.y + 4.6), at(img, img.V, H, m.x - 4.6, m.y + t), at(img, img.V, H, m.x + 4.6, m.y + t)); }
       var wv = pct(ring, 0.7), bv = boxMean(img, img.V, H, m.x, m.y, 1.4, 1.4, 0.35);
       return Math.max(0, 1 - bv / Math.max(1, wv));
     }));
-    // 丸の中の暗さ（白さの地図との比。影やむらがあっても、その場所の紙の白さを 0 とする）
     var D = P.rows.map(function (r, i) {
       var o = adj[i];
       return r.bubbles.map(function (b) {
@@ -300,15 +261,12 @@
         return Math.max(0, 1 - s / Math.max(1, wsum));
       });
     });
-    // 記号ごとの「塗っていない丸」の暗さ（印刷の文字・枠のぶん）＝ その記号の列の中央値
     var nch = lay.choices.length, base = [];
-    // （全部の行で同じ記号を塗ったときに備えて、全体の中央値より少し上で頭打ちにする）
     var all = [];
     D.forEach(function (d) { all = all.concat(d); });
     var gmed = median(all);
     for (var c = 0; c < nch; c++) base.push(Math.min(median(D.map(function (d) { return d[c]; })), gmed + 0.06));
     var F = D.map(function (d) { return d.map(function (v, c) { return Math.max(0, (v - base[c]) / Math.max(0.15, blk - base[c])); }); });
-    // しきい値は、この写真の「はっきり塗った丸」の濃さから決める
     var tops = F.map(function (f) { return Math.max.apply(null, f); });
     var strongs = tops.filter(function (t) { return t >= 0.3; });
     var m = strongs.length >= 3 ? median(strongs) : 0.7;
@@ -323,7 +281,6 @@
         if (t2 >= Math.max(STRONG * 0.75, 0.5 * t1)) flag = "double";
         else if (t1 < STRONG || t2 >= WEAK * 1.3) flag = "faint";
       }
-      // 正解表にない行（用紙には刷ってあるが、この試験では使わない行）は答えに入れない
       if (r.key && v) answers[r.key] = v;
       if (r.key && flag) flags[r.key] = flag;
       rows.push({key: r.key, label: r.label, q: r.q, v: v, flag: flag, f: f.map(function (x) { return Math.round(x * 100) / 100; }), shift: adj[i]});
@@ -331,7 +288,6 @@
     return {answers: answers, flags: flags, rows: rows, black: blk, base: base, strong: STRONG, weak: WEAK, typical: m};
   }
 
-  // 確かめ用：読んだ位置を写真に重ねる（緑＝読んだ答え・橙＝確かめてほしい所）
   function overlay(img, H, lay, page, res) {
     var P = lay.pages[page], k = Math.min(1, 1100 / Math.max(img.w, img.h));
     var c = document.createElement("canvas"); c.width = Math.round(img.w * k); c.height = Math.round(img.h * k);

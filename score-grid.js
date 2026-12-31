@@ -1,25 +1,10 @@
-/* 点数のマス目（行＝試験、列＝科目）。入れたマスをまとめて点数集計に送り、サイト内の平均・全国平均を見られる。
- *
- *   <link rel="stylesheet" href="score-grid.css">
- *   <script src="app-config.js"></script>        … window.surveyApi / SURVEY_API_URL（集計サーバーの場所）
- *   <script src="national-stats.js"></script>    … window.NATIONAL_STATS（全国平均。なくても動く）
- *   <script src="score-grid.js"></script>
- *   <div data-score-grid></div>                              … 表と科目を選べる全体のマス目
- *   <div data-score-grid data-books="honshi2025,tsuishi2025" data-subjects="chem"></div>   … 行・列を固定（選ぶ欄は出ない）
- *
- * 属性: data-books=問題集の id（カンマ区切り。行になる。予想問題集は第1回〜の行に展開）/ data-subjects=科目の id（列）/ data-avg="1"|"0"（平均の表示の初期値）
- * 解いた日・現役と浪人（2026-12-29 持ち主）：config に solvedDate / grades があるときだけ欄を出し、rows の month と grade を送る。まとめて直すのは kaita.js。
- * JS: ScoreGrid.mount(el, {books, subjects, avg}) / ScoreGrid.refresh()（この端末の「送った記録」を読み直して描き直す）
- * 大問ごと（2026-12-28 利用者の要望）：マスを押すと下に「大問ごとに入れる」が出る。大問の合計がマスに入り、送る行に sections が付く（quick-entry.js と同じ形）。
- * kakomon.html に依存しない。「はじめに」へのリンクは、このスクリプト自身の場所から見た kakomon.html?view=quick。
- */
+
 (function () {
   "use strict";
   var SRC = (document.currentScript && document.currentScript.src) || "";
   function near(path) { try { return new URL(path, SRC || location.href).href; } catch (e) { return path; } }
   var INTRO_URL = near("kakomon.html?view=quick");
   var RESULTS_URL = near("results.html#mine");
-  // 類題演習（2026-11-24 から数学ⅠAの図形だけ公開）。数学ⅠAの本試験の点数を送った人にだけ案内する
   var RUIDAI_URL = near("ruidai/index.html");
   function ruidaiLine() {
     var p = document.createElement("p"); p.className = "sg-note sg-ruidai";
@@ -30,17 +15,16 @@
 
   var CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   var CODE_RE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
-  var COOLDOWN = 31;       // 続けて送るときの間隔（秒）。サーバーの既定は30秒
-  var MIN_FILL_MS = 3500;  // サーバーは開いてすぐの送信を受け付けない
+  var COOLDOWN = 31;
+  var MIN_FILL_MS = 3500;
 
-  // ---- この端末の保存（quick-entry.js と同じキー）
   var P = "hoshitobu-survey:";
   var sget = function (k) { try { return localStorage.getItem(P + k); } catch (e) { return null; } };
   var sset = function (k, v) { try { localStorage.setItem(P + k, v); } catch (e) { /* 保存できなくても使える */ } };
   var lget = function (k) { try { return localStorage.getItem("hoshitobu-link:" + k); } catch (e) { return null; } };
   var lset = function (k, v) { try { localStorage.setItem("hoshitobu-link:" + k, v); } catch (e) { /* 保存できなくても使える */ } };
   var KAITA_URL = near("kakomon.html?view=quick#kaita");
-  function jstDay(t) { return new Date(t + 9 * 3600000).toISOString().slice(0, 10); }   // 日本時間の日付
+  function jstDay(t) { return new Date(t + 9 * 3600000).toISOString().slice(0, 10); }
   function minDay(cfg) { return cfg.limits && cfg.limits.minMonth ? cfg.limits.minMonth + "-01" : "2000-01-01"; }
   function dayOk(cfg, d) { return /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= minDay(cfg) && d <= jstDay(Date.now()); }
   function mineChanged() { try { window.dispatchEvent(new Event("hoshitobu-mine")); } catch (e) { /* 古いブラウザ */ } }
@@ -51,7 +35,6 @@
     return Array.prototype.map.call(a, function (x) { return CODE_CHARS[x % CODE_CHARS.length]; }).join("");
   }
 
-  // ---- 集計サーバー
   function apiGet(action) {
     if (window.surveyApi) return window.surveyApi.get(action);
     var url = window.SURVEY_API_URL || "/api";
@@ -65,7 +48,6 @@
   }
   var CFGP = null, STATSP = null;
   function getConfig() {
-    // 先に config.json（10分ごとに書き出している。速い）、無い・読めないときは集計サーバー
     if (!CFGP) CFGP = fetch(new URL("config.json", SRC || location.href).href, {cache: "no-cache"})
       .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
       .then(function (c) { return c && c.ok ? c : apiGet("config"); })
@@ -73,14 +55,12 @@
       .catch(function (e) { CFGP = null; throw e; });
     return CFGP;
   }
-  // 集計：送った直後（fresh）は集計サーバーから最新を。それ以外は先に stats.json（10分ごとに書き出している。速い）を読み、
-  // 無い・読めない・30分より古い（10分ごとの自動の更新が止まっている、またはしばらく新しい点数がない）・この端末がそのあとに点数を送っているときは集計サーバーへ
   function sentAtLocal() {
     var t = 0;
     ["hoshitobu-survey:mine", "hoshitobu-link:mine"].forEach(function (k) {
       try { JSON.parse(localStorage.getItem(k) || "[]").forEach(function (m) { t = Math.max(t, Date.parse(m && m.at) || 0); }); } catch (e) { /* 読めなくてもよい */ }
     });
-    try { t = Math.max(t, Number(localStorage.getItem("hoshitobu-survey:wdAt")) || 0); } catch (e) { /* 取り消した時刻。このあとは集計サーバーから最新を読む */ }
+    try { t = Math.max(t, Number(localStorage.getItem("hoshitobu-survey:wdAt")) || 0); } catch (e) {   }
     return t;
   }
   function getStats(fresh) {
@@ -95,10 +75,9 @@
     return STATSP;
   }
 
-  // ---- 科目・問題集の決まり（Code.gs と同じ）
   function maxOf(s, book) { return book && book.max && book.max[s.id] !== undefined ? book.max[s.id] : s.max; }
   function excluded(s, book, round) {
-    if (book && round && book.roundCount && (book.roundsBy || book.group === "予想問題パック") && round > ((book.roundsBy || {})[s.id] || book.roundCount)) return true;   // その科目に無い回
+    if (book && round && book.roundCount && (book.roundsBy || book.group === "予想問題パック") && round > ((book.roundsBy || {})[s.id] || book.roundCount)) return true;
     return !!(book && book.exclude && book.exclude.indexOf(s.id) >= 0);
   }
   var SHORT = {kokugo: "国語", eng_r: "英R", eng_l: "英L", math1a: "IA", math2bc: "IIBC", chem: "化学", bio: "生物", phys: "物理", earth: "地学",
@@ -106,18 +85,15 @@
     ethics: "倫理", polieco: "政経", chirekikou: "地歴公",
     chiri_b: "地理B", chiri_a: "地理A", nihonshi_b: "日本史B", nihonshi_a: "日本史A", sekaishi_b: "世界史B", sekaishi_a: "世界史A",
     gensha: "現社", rinri: "倫理", seikei: "政経", rinsei: "倫政"};
-  // 旧課程の社会（2024年までの共通テスト・センター試験）
   var OLD_SOCIAL = ["chiri_b", "chiri_a", "nihonshi_b", "nihonshi_a", "sekaishi_b", "sekaishi_a", "gensha", "rinri", "seikei", "rinsei"];
   var LABEL_SHORT = {"数学IIB": "IIB", "英語（筆記）": "英R", "英語（リスニング）": "英L"};
   function shortOf(s) { return s.short || SHORT[s.id] || s.name; }
-  function rowShort(s, book) {  // その試験だけ呼び名が違う科目（2024以前の数学IIB など）
+  function rowShort(s, book) {
     var l = book && book.labels && book.labels[s.id];
     return l ? (LABEL_SHORT[l] || l) : shortOf(s);
   }
   var PREF = ["kokugo", "eng_r", "eng_l", "math1a", "math2bc", "info1", "phys", "chem", "bio", "earth", "phys_basic", "chem_basic", "bio_basic",
     "earth_basic", "geo", "jhist", "whist", "ethics", "polieco", "chirekikou"].concat(OLD_SOCIAL);
-  // 「枠」の列（選んだ科目が入る列）：理科・社会・理科基礎の解答科目。列の id は "@" + 枠の id
-  // 社会は新課程の科目と、2024年までの旧課程の対応科目を1列にまとめる（行ごとに、その試験にある方を使う）
   var SOCIALS = [{id: "geo", old: "chiri_b"}, {id: "jhist", old: "nihonshi_b"}, {id: "whist", old: "sekaishi_b"},
     {id: "ethics", old: "rinri"}, {id: "polieco", old: "seikei"}, {id: "chirekikou", old: null}];
   var SOCIAL_IDS = SOCIALS.map(function (x) { return x.id; });
@@ -132,7 +108,6 @@
     bas2: {label: "理科基礎 第2", kind: "bas", pair: "bas1", def: "bio_basic", choices: BASIC},
   };
   function socialDef(id) { return SOCIALS.find(function (x) { return x.id === id; }) || SOCIALS[0]; }
-  // その行の試験で実際に使う科目（列がまとめ列なら、あるものの先頭）。なければ null
   function resolveSub(col, book, round) {
     if (col.merged) return col.merged.filter(Boolean).find(function (x) { return !excluded(x, book, round); }) || null;
     return excluded(col, book, round) ? null : col;
@@ -144,13 +119,11 @@
     {id: "old", name: "旧課程の社会（2024年まで）", ids: OLD_SOCIAL},
     {id: "custom", name: "自分で選ぶ"},
   ];
-  // 前の版で保存された組み合わせ → いまの組み合わせ（理系の理科の選びも引き継ぐ）
   var OLD_PRESETS = {sci2: {preset: "sci", slots: {sci1: "chem", sci2: "bio"}}, arts2: {preset: "arts"}};
   function slotIds(preset) {
     return (preset && preset.ids ? preset.ids : []).filter(function (id) { return id.charAt(0) === "@"; }).map(function (id) { return id.slice(1); });
   }
 
-  // ---- DOM の小道具
   function h(tag, attrs) {
     var el = document.createElement(tag);
     if (attrs) for (var k in attrs) {
@@ -171,7 +144,6 @@
   function option(value, text) { var o = document.createElement("option"); o.value = value; o.textContent = text; return o; }
   function fmt(x) { return String(Math.round(x * 10) / 10); }
 
-  // ---- 表（行の組）の一覧
   function roundRows(book, long) {
     var out = [];
     var most = book.roundCount || CFGROUND; for (var k in book.roundsBy || {}) most = Math.max(most, book.roundsBy[k]);
@@ -182,13 +154,12 @@
   function buildTables(cfg) {
     var out = [], groups = [];
     cfg.books.forEach(function (b) { if (b.group && b.group !== "予想問題集" && b.group !== "その他" && groups.indexOf(b.group) < 0) groups.push(b.group); });
-    // パックは、はじめに開く表（過去問）の次に出す
     var pi = groups.indexOf("予想問題パック");
     if (pi === 0 && groups.length > 1) { groups.splice(0, 1); groups.splice(1, 0, "予想問題パック"); }
     groups.forEach(function (g) {
       var rows = [];
       cfg.books.filter(function (b) { return b.group === g; }).forEach(function (b) {
-        if (b.roundCount && b.rounds !== "none") {   // 模試：回ごとに1行（河合 全統共通テスト模試 第1回 …）
+        if (b.roundCount && b.rounds !== "none") {
           var most = b.roundCount; for (var k in b.roundsBy || {}) most = Math.max(most, b.roundsBy[k]);
           for (var n = 1; n <= most; n++) rows.push({book: b, round: n, label: (b.short || b.name) + " 第" + n + "回"});
         } else {
@@ -213,7 +184,6 @@
     return rows;
   }
 
-  // ---- この端末の「送った記録」
   function readMine() { try { return JSON.parse(sget("mine") || "[]"); } catch (e) { return []; } }
   function mineKey(subjectName, bookName, round) { return subjectName + "|" + bookName + "|" + (round || ""); }
   function mineMap() {
@@ -227,7 +197,7 @@
     var mine = readMine(), at = new Date().toISOString();
     var keys = {};
     cells.forEach(function (c) { keys[mineKey(c.subject.name, c.book.name, c.round)] = true; });
-    mine = mine.filter(function (r) { return !(r && r.kind === "practice" && keys[mineKey(r.subject, r.book, r.round)]); });  // 上書きは1件にまとめる
+    mine = mine.filter(function (r) { return !(r && r.kind === "practice" && keys[mineKey(r.subject, r.book, r.round)]); });
     cells.forEach(function (c) {
       mine.push({kind: "practice", subject: c.subject.name, book: c.book.name, round: c.round === null ? null : c.round, score: c.score, at: at, sections: c.sections || null, code: code || undefined,
         solved: c.solved || undefined, grade: c.grade || undefined});
@@ -235,7 +205,6 @@
     sset("mine", JSON.stringify(mine.slice(-300)));
     mineChanged();
   }
-  // 取り消し：送った記録（この端末の控え）から、そのマスの分をすべて消す。取り消した時刻を残す（集計は取り消し後の最新を読むため）
   function findMine(subjectName, bookName, round) {
     var k = mineKey(subjectName, bookName, round), hit = null;
     readMine().forEach(function (r) { if (r && r.kind === "practice" && mineKey(r.subject, r.book, r.round) === k) hit = r; });
@@ -244,7 +213,6 @@
   function removeMine(subjectName, bookName, round) {
     var k = mineKey(subjectName, bookName, round);
     sset("mine", JSON.stringify(readMine().filter(function (r) { return !(r && r.kind === "practice" && mineKey(r.subject, r.book, r.round) === k); })));
-    // 解いた直後に送った分の控えからも消す（残ると、日付をまとめて入れる一覧に出る）
     try {
       var lk = JSON.parse(lget("mine") || "[]");
       lset("mine", JSON.stringify(lk.filter(function (r) { return !(r && r.kind === "practice" && mineKey(r.subject, r.book, r.round) === k); })));
@@ -266,11 +234,10 @@
       ".sg .sg-undo-msg{margin:8px 0 0;font-size:15px;color:var(--sg-warn)}" +
       ".sg .sg-undo-msg:empty{display:none}" +
       ".sg .sg-in.is-sent:not(:disabled){cursor:pointer}" +
-      "@media (max-width:760px){.sg .sg-undo{bottom:84px}}";   // 画面の下のタブ（記録・解く…）の上に出す
+      "@media (max-width:760px){.sg .sg-undo{bottom:84px}}";
     document.head.appendChild(st);
   }
 
-  // ---- 集計の平均
   function statsCell(stats, subjectName, bookName, round) {
     return (stats.practice || []).find(function (c) {
       return c.subject === subjectName && c.book === bookName && (c.round === null ? !round : c.round === round);
@@ -285,7 +252,6 @@
     var n = window.NATIONAL_STATS && window.NATIONAL_STATS[c.book.name] && window.NATIONAL_STATS[c.book.name][c.subject.name];
     return n && typeof n.mean === "number" ? n.mean : null;
   }
-  // 全国の平均点・標準偏差からの偏差値（本試験だけ）。60以上をお祝いする
   var GREAT = 60, SUPER = 70;
   function natDev(c, score) {
     var n = window.NATIONAL_STATS && window.NATIONAL_STATS[c.book.name] && window.NATIONAL_STATS[c.book.name][c.subject.name];
@@ -293,11 +259,8 @@
     return 50 + 10 * (+score - n.mean) / n.sd;
   }
 
-  // ---- 目標の得点率（%）・全国偏差値での色づけ（この端末の保存）
   function goalRead() { var n = parseFloat(sget("grid-goal")); return n > 0 && n <= 100 ? n : 0; }
-  // 全国偏差値を5段階に（0〜4）。全国の平均・標準偏差がない試験は null
   function devStep(dev) { return dev === null ? null : dev < 45 ? 0 : dev < 50 ? 1 : dev < 55 ? 2 : dev < 60 ? 3 : 4; }
-  // ---- 共通テスト過去問の「解く」リンク（kakomon.html のときだけ。KAKOMON_EXAMS が無ければ出さない）
   var EXAM_IDX = null;
   function examId(bookId, subjectId) {
     var L = window.KAKOMON_EXAMS;
@@ -311,9 +274,6 @@
     }
     return EXAM_IDX.m[bookId + "|" + subjectId] || null;
   }
-  // ---- 演習で記録した点数（2026-12-21 利用者の要望：「時間を計って解く」の点数を「点数を入れる」に反映してほしい）
-  // 過去問演習の記録 kakomon.<試験id>.history のうち、at がいちばん新しく complete のものの total。無ければ null
-  // 試験 id：過去問は examId、予想問題集（row.round あり）は wb-<問題集>-<科目コード>-<回>（seiseki.js の examInfo と同じ決まり）
   function practiceScore(row, s, mx) {
     var id = null;
     if (row.round || row.book.group === "予想問題パック") {
@@ -339,8 +299,6 @@
   }
   function solveHref(eid) { return near("kakomon.html?exam=" + encodeURIComponent(eid)); }
 
-  // ---- 得点調整のあった試験（kakomon/kakomon-adjust.js の window.KAKOMON_ADJUST。なければ何も出さない）
-  // 注記の文は項目ごと（各項目の text）。同じ文は1回だけ出す
   function adjTexts() {
     var A = window.KAKOMON_ADJUST, out = {};
     if (!A) return out;
@@ -373,7 +331,7 @@
     el.append(h("p", {class: "sg-note", text: "読み込み中…"}));
 
     function build(cfg) {
-      cfg.books.forEach(function (b) { if (b.id === "plearnsc" || b.id === "psundaiv") { b.group = "予想問題集"; b.roundsBy = b.roundsBy || {}; } });   // 直前演習とパックVは、何回分も解く本なので「予想問題集」の棚（roundsBy があると、回の数を roundCount で決める）
+      cfg.books.forEach(function (b) { if (b.id === "plearnsc" || b.id === "psundaiv") { b.group = "予想問題集"; b.roundsBy = b.roundsBy || {}; } });
       S.cfg = cfg; CFGROUND = cfg.roundMax || 6;
       S.tables = buildTables(cfg);
       var savedAvg = sget("grid-avg");
@@ -385,7 +343,7 @@
       try { saved = JSON.parse(sget("grid-slots") || "{}") || {}; } catch (e) { saved = {}; }
       if (typeof saved !== "object" || Array.isArray(saved)) saved = {};
       var oldP = OLD_PRESETS[pr];
-      if (oldP) {   // 前の版の組み合わせ：理系・文系にまとめ、理科の選びは引き継ぐ
+      if (oldP) {
         pr = oldP.preset; sset("grid-subjects", pr);
         if (oldP.slots && !saved.sci1 && !saved.sci2) saved = Object.assign({}, saved, oldP.slots);
       }
@@ -396,7 +354,7 @@
         var d = SLOTS[k], v = saved[k];
         S.slots[k] = d.choices.indexOf(v) >= 0 && S.cfg.subjects.some(function (x) { return x.id === v; }) ? v : d.def;
       });
-      Object.keys(SLOTS).forEach(function (k) {   // 組の2つが同じ科目なら、2つめを既定に戻す（それも同じなら別の科目に）
+      Object.keys(SLOTS).forEach(function (k) {
         var d = SLOTS[k];
         if (d.pair && k > d.pair && S.slots[k] === S.slots[d.pair]) {
           S.slots[k] = d.def !== S.slots[d.pair] ? d.def : d.choices.filter(function (c) { return c !== S.slots[d.pair]; })[0];
@@ -410,7 +368,6 @@
       loadStats();
     }
 
-    // ---- 列（科目）・行
     function subjectList() {
       var all = S.cfg.subjects, byId = function (id) { return all.find(function (s) { return s.id === id; }); };
       var ids;
@@ -421,7 +378,7 @@
         if (id.charAt(0) !== "@") return byId(id);
         var k = id.slice(1), d = SLOTS[k], nw = d && byId(S.slots[k]);
         if (!nw) return null;
-        if (d.kind !== "soc") return nw;   // 理科・理科基礎は、年が変わっても同じ科目の id
+        if (d.kind !== "soc") return nw;
         var sd = socialDef(nw.id), od = sd.old ? byId(sd.old) : null;
         return Object.assign({}, nw, {id: id, short: SHORT[nw.id], merged: [nw, od]});
       }).filter(Boolean);
@@ -429,7 +386,6 @@
     function presetSlots() {
       return fixedSubjects ? [] : slotIds(PRESETS.find(function (x) { return x.id === S.preset; }));
     }
-    // 選んだ科目の欄（いまの組み合わせにある枠だけ）。組の2つに同じ科目は選べない（選ぶと相手と入れ替わる）
     function renderSlots() {
       if (!ui.slots) return;
       var ids = presetSlots();
@@ -456,12 +412,10 @@
     function rowList() { return fixedBooks ? rowsForIds(S.cfg, fixedBooks) : S.table.rows; }
     function cellKey(row, s) { return row.book.id + "|" + (row.round || "") + "|" + s.id; }
 
-    // ---- 画面の骨組み
     function layout() {
       var ctl = h("div", {class: "sg-ctl"});
       if (!fixedBooks) {
         ui.table = h("select", {"aria-label": "表"});
-        // 過去問・予想問題集・パック・模試の棚に分ける
         var SHELF = {"g:共通テスト過去問": ["過去問", "共通テスト（本試験・追試験）"], "g:センター試験過去問": ["過去問", "センター試験（本試験・追試験）"], "g:予想問題パック": ["パック", "予想問題パック（青・緑・桃など）"]};
         var shelves = {};
         ["過去問", "予想問題集", "パック", "模試"].forEach(function (n) { shelves[n] = h("optgroup", {label: n}); });
@@ -484,7 +438,7 @@
         ui.subj.addEventListener("change", function () {
           var prev = PRESETS.find(function (p) { return p.id === S.preset; });
           S.preset = ui.subj.value; sset("grid-subjects", S.preset);
-          if (S.preset === "custom" && !S.custom.length && prev && prev.ids) {  // はじめて「自分で選ぶ」にしたときは、直前の組み合わせから始める
+          if (S.preset === "custom" && !S.custom.length && prev && prev.ids) {
             S.custom = prev.ids.map(function (id) { return id.charAt(0) === "@" ? S.slots[id.slice(1)] : id; })
               .filter(function (id) { return S.cfg.subjects.some(function (x) { return x.id === id; }); });
             sset("grid-custom", JSON.stringify(S.custom));
@@ -551,7 +505,7 @@
       ui.undoMsg = h("p", {class: "sg-undo-msg", role: "alert"});
       ui.undo = h("div", {class: "sg-undo", role: "group", "aria-label": "点数の取り消し", hidden: true}, ui.undoText, h("div", {class: "sg-undo-row"}, ui.undoGo, ui.undoNo), ui.undoMsg);
       el.append(ui.undo);
-      el.addEventListener("focusin", function (ev) {   // 送ったマスと取り消しの欄の外にフォーカスが移ったら、取り消しの欄をしまう
+      el.addEventListener("focusin", function (ev) {
         var t = ev.target;
         if (ui.undo.hidden || ui.undo.contains(t) || (t && t.classList && t.classList.contains("sg-in") && t.readOnly)) return;
         hideUndo(false);
@@ -562,7 +516,7 @@
       ui.status = h("div", {class: "sg-status", "aria-live": "polite"});
       ui.send = h("button", {type: "button", class: "sg-btn", on: {click: send}}, "入れたマスをまとめて送る");
       ui.date = null;
-      if (S.cfg.solvedDate) {   // この回に送るマスに付ける日付（任意）
+      if (S.cfg.solvedDate) {
         ui.date = h("input", {type: "date", min: minDay(S.cfg), max: jstDay(Date.now()), "aria-label": "解いた日（任意）"});
         el.append(h("div", {class: "sg-date"},
           h("label", {class: "sg-f"}, h("span", {text: "解いた日（任意）"}), ui.date),
@@ -578,7 +532,6 @@
       return h("label", {class: "sg-f"}, h("span", {text: label}), h("div", {class: "sg-sel"}, control));
     }
 
-    // ---- ニックネームとランキング：たたまず、マス目のすぐ上に出す（保存は profileBox の save で行う）
     function nickBox() {
       var cfg = S.cfg;
       var nick = sget("nickname"); if (nick === null) nick = lget("nickname") || "";
@@ -591,7 +544,6 @@
         h("label", {class: "sg-chk"}, ui.rank, h("span", {text: "得点率7割以上なら、ニックネームを集計ページのランキングに載せる"})));
     }
 
-    // ---- 送る人の情報（登録ずみならたたむ）
     function profileBox() {
       var cfg = S.cfg;
       var code = sget("code") || lget("code") || "";
@@ -605,13 +557,13 @@
       cfg.bands.forEach(function (b) { ui.band.append(option(b.id, b.label)); });
       ui.band.value = band;
       ui.grade = null;
-      if (cfg.grades && cfg.grades.length) {   // 現役・浪人（任意）。config に無いあいだは出さない
+      if (cfg.grades && cfg.grades.length) {
         ui.grade = h("select", {"aria-label": "現役・浪人"}, option("", "選んでください"));
         cfg.grades.forEach(function (g) { ui.grade.append(option(g.id, g.label)); });
         var gr = sget("grade"); if (gr === null) gr = lget("grade") || "";
         ui.grade.value = gr; if (ui.grade.selectedIndex < 0) ui.grade.value = "";
         ui.grade.addEventListener("change", function () { sset("grade", ui.grade.value); lset("grade", ui.grade.value); sumUp();
-          var q = document.getElementById("grade"); if (q) q.value = ui.grade.value;   // 詳しい入力の欄もそろえる
+          var q = document.getElementById("grade"); if (q) q.value = ui.grade.value;
           mineChanged();
         });
       }
@@ -666,7 +618,6 @@
       ui.sum.textContent = (ui.consent.checked && b ? "学力帯 " + b.label : "未設定") + (g ? "・" + g.label : "") + "・コード " + ui.code;
     }
 
-    // ---- マス目
     function renderGrid() {
       var left = ui.scroll.scrollLeft, top = ui.scroll.scrollTop;
       if (ui.undo && !S.undoing) { ui.undo.hidden = true; S.undoCell = null; }
@@ -696,14 +647,13 @@
               var dv = natDev({book: row.book, subject: s}, sent);
               if (dv !== null) devs.push(dv); else devAll = false;
             } else devAll = false;
-            // 送った点数が無く、まだ手で入れていないマスには、この端末の演習の記録の点数をあらかじめ入れる（送るのは本人。自動では送らない）
             var auto = sent === undefined && S.drafts[k] === undefined && !S.noAuto[k] ? practiceScore(row, s, mx) : null;
             var val = S.drafts[k] !== undefined ? S.drafts[k] : sent !== undefined ? String(sent) : auto !== null ? String(auto.total) : "";
             var tag = col.merged ? (s !== col.merged[0] ? h("span", {class: "sg-tag", text: shortOf(s)}) : null) : rowShort(s, row.book) !== shortOf(s) ? h("span", {class: "sg-tag", text: rowShort(s, row.book)}) : null;
             var input = h("input", {class: "sg-in", type: "number", min: 0, max: mx, step: 1, inputmode: "numeric",
               placeholder: String(mx), "aria-label": row.label + " " + s.name + "（" + mx + "点満点）", "data-k": k});
             input.value = val;
-            if (sent !== undefined) { input.readOnly = true; input.title = "送った点数（押すと取り消せます）"; }  // 集計は最初に送った点数だけを数えるので、送ったマスは書き換えない（まちがえたときは取り消してから入れ直す）
+            if (sent !== undefined) { input.readOnly = true; input.title = "送った点数（押すと取り消せます）"; }
             input._cell = {row: row, subject: s, key: k, sent: sent, goal: goal};
             var autoTag = null;
             if (auto !== null) {
@@ -713,11 +663,11 @@
             }
             input.addEventListener("input", function () {
               S.drafts[k] = input.value.trim(); mark(input); updateCount();
-              if (input._autoTag) input._autoTag.hidden = true;   // 書きかえたら、ふつうの下書き
+              if (input._autoTag) input._autoTag.hidden = true;
               if (S.secKey === k) secSum();
             });
             input.addEventListener("focus", function () { offerSec(this); });
-            if (sent !== undefined) {   // 送ったマスを押す（または Tab で入る）と、取り消しの欄を出す。Enter・Delete で取り消しのボタンへ
+            if (sent !== undefined) {
               input.addEventListener("focus", function () { showUndo(input); });
               input.addEventListener("click", function () { showUndo(input); });
               input.addEventListener("keydown", function (ev) {
@@ -763,13 +713,12 @@
       }
       ui.scroll.scrollLeft = left; ui.scroll.scrollTop = top;
       fillAvg(); updateCount();
-      if (S.secKey) {   // 表を切りかえて、そのマスが無くなった・送ったあとは、大問の欄をしまう
+      if (S.secKey) {
         var si = inputOf(S.secKey);
         if (!si || si.readOnly) closeSec();
       }
     }
 
-    // ---- 1枚の表（2026-12-31 利用者の要望）。いま選んでいる科目と試験のうち、点が入っている行だけを、スマホの幅に収まる小さい字で並べる。印刷から PDF にもできる
     function openSheet() {
       var subs = subjectList(), mine = mineMap(), body = h("tbody"), rowsN = 0, back = document.activeElement;
       rowList().forEach(function (row) {
@@ -808,7 +757,6 @@
       document.body.append(box); document.documentElement.classList.add("sg-sheeton"); document.addEventListener("keydown", esc); x.focus();
     }
 
-    // ---- 大問ごとの点数。配点の決まりは quick-entry.js の sectionTpl と同じ
     function inputOf(key) { return ui.scroll.querySelector('input[data-k="' + key.replace(/"/g, '\\"') + '"]'); }
     function sectionTpl(s, book) {
       if (!S.cfg.sections) return null;
@@ -816,7 +764,7 @@
       if ((S.cfg.sectionGroups || []).indexOf(book.group) < 0) return null;
       return S.cfg.sections[s.id] || null;
     }
-    function secList(key) {   // 点を入れた大問だけ。値は文字のまま
+    function secList(key) {
       var v = S.secs[key] || {};
       return Object.keys(v).filter(function (q) { return v[q].score !== ""; }).map(function (q) { return {q: Number(q), score: v[q].score, max: v[q].max}; });
     }
@@ -866,7 +814,6 @@
       secSum();
       if (move) { ui.sec.scrollIntoView({block: "nearest", behavior: "smooth"}); var f = grid.querySelector("input"); if (f) f.focus({preventScroll: true}); }
     }
-    // 大問の合計を、マスに入れる
     function secFill(key) {
       var input = inputOf(key); if (!input) return;
       var list = secList(key);
@@ -893,7 +840,6 @@
       var sum = list.reduce(function (a, x) { return a + +x.score; }, 0);
       return sum === Number(score) ? "" : "大問の合計（" + sum + "点）と、マスの点数（" + score + "点）が合いません";
     }
-    // ---- いまの実力（全体のマス目だけ）：進み具合の円グラフと、本番予想点数
     function donut(done, total) {
       var NS = "http://www.w3.org/2000/svg", R = 52, C = 2 * Math.PI * R;
       function se(tag, a) { var x = document.createElementNS(NS, tag); for (var k in a) x.setAttribute(k, a[k]); return x; }
@@ -908,7 +854,7 @@
       svg.append(tx);
       return svg;
     }
-    function natRef(s) {  // その科目の全国平均・標準偏差がある、いちばん新しい年の本試験
+    function natRef(s) {
       var ns = window.NATIONAL_STATS || {}, keys = Object.keys(ns).filter(function (k) { return /^\d{4}/.test(k); })
         .sort(function (a, b) { return parseInt(b, 10) - parseInt(a, 10); });
       for (var i = 0; i < keys.length; i++) {
@@ -917,7 +863,6 @@
       }
       return null;
     }
-    // 2026・2025・2024年の本試験の平均点・標準偏差で、それぞれ点数に戻す（2026-12-29 持ち主「2026,2025,2024で全て並列で予測点数を出せるように」）。その年に無い科目（2024年の情報Ⅰ）は null
     var PRED_YEARS = [2026, 2025, 2024];
     function yearPreds(s, dev) {
       var ns = window.NATIONAL_STATS || {}, vs = s.merged ? s.merged.filter(Boolean) : [s];
@@ -926,7 +871,6 @@
         return v ? Math.max(0, Math.min(s.max, Math.round(b[v.name].mean + b[v.name].sd * (dev - 50) / 10))) : null;
       });
     }
-    // 年ごとの合計：予想のある科目だけを足す。list は [{max, years}]
     function yearTotals(list) {
       return PRED_YEARS.map(function (y, i) {
         var has = list.filter(function (x) { return x.years[i] !== null; });
@@ -935,7 +879,7 @@
     }
     function predictFor(s, entries) {
       var ns = window.NATIONAL_STATS || {}, att = [], adjUsed = [];
-      var variants = s.merged ? s.merged.filter(Boolean) : [s];  // 社会の列は、新旧どちらの科目で解いた記録も合わせる
+      var variants = s.merged ? s.merged.filter(Boolean) : [s];
       entries.forEach(function (r) {
         var sub = variants.find(function (x) { return x.name === r.subject; });
         var n = sub && ns[r.book] && ns[r.book][sub.name];
@@ -954,7 +898,6 @@
       var pred = Math.round(ref.mean + ref.sd * (dev - 50) / 10);
       return {dev: dev, adj: adjUsed, n: att.length, ref: ref, years: yearPreds(s, dev), score: Math.max(0, Math.min(s.max, pred))};
     }
-    // 次に解く1回：予想偏差値がいちばん低い科目（まだ解いていない科目があればそちら）の、未提出の本試験でいちばん新しい年
     function nextPick(subs, preds, mine) {
       var books = S.cfg.books.filter(function (b) { return /^honshi\d{4}$/.test(b.id); })
         .sort(function (a, b) { return parseInt(b.id.slice(6), 10) - parseInt(a.id.slice(6), 10); });
@@ -970,7 +913,7 @@
         }
       });
       if (!cands.length) return null;
-      cands.sort(function (a, b) { return a.dev - b.dev; });  // まだ解いていない科目（-1）が先頭。同じなら列の順
+      cands.sort(function (a, b) { return a.dev - b.dev; });
       return cands[0];
     }
     function renderPower(subs, rows, mine) {
@@ -1016,7 +959,6 @@
         pred.append(h("p", {class: "sg-note", text: "過去問（本試験）の全国偏差値から、2026・2025・2024年の本試験と同じ平均点・散らばりだった場合の点数を出しています。合計は、予想が出ている" + any.length + "科目を足した点です。2024年には情報Ⅰがありません。"}));
         var predAdj = []; any.forEach(function (x) { x.p.adj.forEach(function (t) { addText(predAdj, t); }); });
         adjNoteEls(predAdj).forEach(function (el) { pred.append(el); });
-        // 2026-12-19 本人の文（一字も変えない）。seiseki.html の予想得点の下と同じ
         pred.append(h("p", {class: "sg-note", text: "この予想得点はあくまで現在での伸びを反映した値です。今までやってきた知識、技術、思考力が結晶化し、ブーストがかかればもっと伸びる可能性があります。あきらめずにがんばってください。"}),
           h("p", {class: "sg-note"}, h("a", {href: near("seiseki.html"), text: "科目ごとの点数と偏差値の推移を見る →"})));
       } else {
@@ -1053,13 +995,11 @@
         var c = input._cell, cc = {subject: c.subject, book: c.row.book, round: c.row.round};
         var site = siteText(S.stats, cc), nat = natMean(cc);
         box.textContent = "";
-        // パックの平均点は、その科目の点数を送った人にだけ出す（集計ページと同じ。2026-12-29）
         if (cc.book.group === "予想問題パック" && c.sent === undefined && !S.zenbu) { box.append(h("span", {text: "送ると平均が出ます"})); return; }
         box.append(h("span", {text: "サイト " + (!S.stats ? "…" : site.mean !== null ? fmt(site.mean) : "まだ少ない")}),
           h("span", {text: "全国 " + (nat !== null ? fmt(nat) : "—")}));
       });
     }
-    // 運営のコードの機種では、送っていないパックの平均も出す（zenbu.js）
     function zenbu() {
       var go = function () { window.HSZENBU().then(function (v) { if (v !== !!S.zenbu) { S.zenbu = v; if (S.avgOn) renderGrid(); } }); };
       if (window.HSZENBU) { go(); return; }
@@ -1081,7 +1021,6 @@
     }
     function clearResult() { ui.result.hidden = true; ui.result.textContent = ""; ui.msg.textContent = ""; }
 
-    // ---- 送信
     function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     function countdown(sec, text) {
       return new Promise(function (res) {
@@ -1093,7 +1032,6 @@
         }, 1000);
       });
     }
-    // 入力ミスは、その欄をシェイク（左右に揺らす）して知らせる（sitemap-nav.js の hsFx。無いページでは揺らさない）
     function problem(text, focus) {
       ui.msg.textContent = text; if (focus) focus.focus();
       var fx = window.hsFx, el = focus && (focus.type === "checkbox" ? focus.closest("label") : focus);
@@ -1118,7 +1056,7 @@
         var list = sectionTpl(c.subject, c.row.book) ? secList(c.key) : [], why = secProblem(list, v);
         if (why) { if (!bad) bad = {i: i, why: why, c: c}; return; }
         var solved = "";
-        if (cfg.solvedDate) {   // 演習の記録から入ったままのマスは、その記録の日
+        if (cfg.solvedDate) {
           if (i._auto !== undefined && S.drafts[c.key] === undefined && v === String(i._auto)) { var ad = jstDay(i._autoAt); solved = dayOk(cfg, ad) ? ad : ""; }
           else solved = day;
         }
@@ -1157,7 +1095,7 @@
             })});
             res = await apiPost(body);
             var m = !res.ok && /(\d+)秒/.exec(res.error || "");
-            if (m && /空けて/.test(res.error) && tries < 2 && +m[1] <= 60) {  // 前の送信から間もないときは、あけてから自動でもう一度
+            if (m && /空けて/.test(res.error) && tries < 2 && +m[1] <= 60) {
               tries++;
               await countdown(+m[1] + 1, function (n) { return "あと" + n + "秒で続きを送ります"; });
               continue;
@@ -1181,9 +1119,9 @@
         S.busy = false; ui.send.disabled = false; ui.status.textContent = "";
       }
       if (sentAll.length) {
-        if (ui.date && sentAll.length === cells.length) ui.date.value = "";   // 次に送る分に、同じ日が気づかず付かないように
+        if (ui.date && sentAll.length === cells.length) ui.date.value = "";
         renderGrid();
-        if (window.hsFx) window.hsFx.toast(sentAll.length + "件の点数を送りました", false, true);   // 結果の表は下に出るので、送れたことを先に短く知らせる
+        if (window.hsFx) window.hsFx.toast(sentAll.length + "件の点数を送りました", false, true);
         showResult(sentAll, null);
         var stats = await loadStats(true);
         showResult(sentAll, stats || false);
@@ -1191,7 +1129,6 @@
       }
     }
 
-    // ---- 送った点数の取り消し：集計から外れ、そのマスにもう一度入れられる（Code.gs の withdrawPost_）
     function showUndo(input) {
       var c = input._cell; if (!c || c.sent === undefined || S.busy || S.quiet) return;
       S.undoCell = {input: input, row: c.row, subject: c.subject, score: c.sent};
@@ -1201,7 +1138,7 @@
     }
     function hideUndo(back) {
       var u = S.undoCell; S.undoCell = null; ui.undo.hidden = true; ui.undoMsg.textContent = "";
-      if (back && u && u.input && u.input.isConnected) { S.quiet = true; u.input.focus(); S.quiet = false; }   // 戻すだけ（また開かない）
+      if (back && u && u.input && u.input.isConnected) { S.quiet = true; u.input.focus(); S.quiet = false; }
     }
     function doUndo() {
       var u = S.undoCell; if (!u || S.busy) return;
@@ -1214,7 +1151,7 @@
         if (!res || !res.ok) { ui.undoMsg.textContent = (res && res.error) || "取り消せませんでした。時間をおいてもう一度押してください"; return; }
         removeMine(s.name, row.book.name, row.round);
         delete S.drafts[u.input._cell.key];
-        S.noAuto[u.input._cell.key] = true;   // 取り消したマスに、演習の点数をまた入れない
+        S.noAuto[u.input._cell.key] = true;
         S.undoing = false; S.busy = false;
         renderGrid();
         var again = ui.scroll.querySelector('input[data-k="' + u.input._cell.key.replace(/"/g, '\\"') + '"]');
@@ -1231,7 +1168,6 @@
       });
     }
 
-    // ---- 送ったあと：自分の点数・サイト内の平均・全国平均
     function showResult(sent, stats) {
       var r = ui.result;
       r.hidden = false; r.textContent = "";

@@ -1,17 +1,9 @@
-// ナビの動き（全ページで読まれる）：ヘッダーの「検索・地図」ボタンで、検索の欄と木の形の地図が1つの箱で開く。
-// 子の行（ヘッダーのすぐ下）とフッターの地図は、生成した HTML にあればそれを使い、無いページ（手で書いたページ・別の生成元のページ）にはここで足す。
 // ナビの定義は site-nav.js（_横断/サイト_入口ページ/site_header.py が書き出す window.SITE_NAV）。同じものを下の EMBED（SITE_NAV の印の間）にも書きこむ（site_header.write_site_nav_js）。
-// 検索の索引は search-index.json（build_pages.py が作る。箱を初めて開いたときに読む）。
-// 2026-12-03 本人「この形で入れる」：ヘッダーは「今日／解く／記録／知識／動画」の5つ。HTML に古い形のヘッダー・子の行・フッターがあるページ
-// （ほかの生成元のページ・前に書き出したページ）は、ここで新しい定義に作り直す（nav の data-nav が定義の rev と同じなら、そのまま使う）。
-// いま全ページの一番上に出していた「みんなで解こう」の大きな告知は、ヘッダーのすぐ下の「時期の1行」に置きかえた（mountSeason）。
 (function () {
   var me = document.currentScript;
   var src = me ? me.src : "";
   var base = src.replace(/sitemap-nav\.js(\?.*)?$/, "");
   var ver = (src.match(/\?(v=[^&#]*)/) || [, ""])[1];
-  // サイトの色（2026-12-21 利用者の要望：サイトのテーマカラーを変えられるように）：選んだ色は localStorage "hs-theme"。読みこまれたらすぐ <html data-theme> に付ける（style.css の html[data-theme="…"]）。
-  // "default"（いつもの色）は data-theme なし。知らない名前は無視する
   var THEME_KEY = "hs-theme", THEME_FB = [["default", "いつもの色"], ["sakura", "桜"], ["wakaba", "若葉"], ["yuuyake", "夕焼け"], ["umi", "海"], ["sumire", "すみれ"]];
   try {
     var th0 = localStorage.getItem(THEME_KEY);
@@ -20,14 +12,12 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-  // 記録の自動の引き継ぎ（2026-12-19）：合言葉を持つ機種でだけ sync.js を読む。持たない人には何も読みこまない（通信もしない）。
   try {
     if (localStorage.getItem("hoshitobu-sync:key") && !window.HoshitobuSync) {
       var loadJs = function (f, done) { var s = document.createElement("script"); s.src = base + f + ver.replace(/^v=/, "?v="); s.async = true; s.onload = s.onerror = done || function () {}; document.head.appendChild(s); };
       var go = function () { loadJs("sync.js"); };
       if (window.HOSHITOBU_FIREBASE || window.HOSHITOBU_SYNC_URL) go(); else loadJs("firebase-config.js", go);
     }
-    // 回答者コードで点を取り寄せた機種では、30分おきに表の新しい点を取り寄せる（tori.js。2026-12-29）。ほかの機種では読みこまない
     if (localStorage.getItem("hoshitobu-survey:tori") === "1" && Date.now() - (+localStorage.getItem("hoshitobu-tori:at") || 0) > 18e5) {
       window.addEventListener("load", function () {
         var add = function (f, done) { var s = document.createElement("script"); s.src = base + f + "?v=20261229a"; s.async = true; s.onload = done || null; document.head.appendChild(s); };
@@ -39,18 +29,11 @@
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
 
-  // ホーム画面に置ける形（PWA。2026-12-02 本人「PWAだな」）：全ページに manifest と iPhone 用の印を足し、sw.js（電波がなくても開ける）を登録する。
-  // 手で書いたページにも、生成したページにも、ここ1か所で入る。案内は app.html
-  // アプリとして入れた印（2026-12-03 本人「アプリ版を使っているか、それを既に実行したことが分かるところでは表示しないでほしい」）：
-  //   localStorage の hoshitobu-app:installed に、入れたとき（appinstalled）と、ホーム画面のアプリとして開いたときに印を残す。
-  //   トップの「アプリで使う」は、この印があるとき・アプリとして開いているときは出さない。
-  //   iPhone は、Safari とホーム画面のアプリで記録（localStorage）が別なので、Safari で開いたときには、入れたかどうか分からないことがある（仕方ない）。
   var APP_KEY = "hoshitobu-app:installed";
   function isStandalone() { return !!((window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true); }
   function markApp() { try { localStorage.setItem(APP_KEY, new Date().toISOString()); } catch (e) { /* 保存できない機種 */ } }
   if (isStandalone()) markApp();
   window.addEventListener("appinstalled", markApp);
-  // 入れたことが分かるか：done(true)＝分かる（アプリで開いている・印がある）。Android の Chrome などは getInstalledRelatedApps でも確かめる
   window.hsAppKnown = function (done) {
     var known = isStandalone();
     try { known = known || !!localStorage.getItem(APP_KEY); } catch (e) { /* 読めない機種 */ }
@@ -72,14 +55,12 @@
       window.addEventListener("load", function () { navigator.serviceWorker.register(base + "sw.js", {scope: base}).catch(function () {}); });
     }
   })();
-  // 勉強時間のタイマー（右下の札。中身は study-timer.js）
   (function mountStudy() {
     if (!base || window.HSStudy || $('script[src*="study-timer.js"]')) return;
     var s = document.createElement("script"); s.src = base + "study-timer.js" + (ver ? "?" + ver : ""); s.defer = true;
     document.head.appendChild(s);
   })();
 
-  // いまいる所：[親の鍵, 子の鍵]（鍵は site_header.py の nav() と同じ。2026-12-03 の5つ：today_p・solve・record・seiri・videos）
   function where() {
     var bp = base.replace(/^[a-z]+:\/\/[^/]*/i, "");
     var rel = decodeURIComponent(location.pathname);
@@ -132,7 +113,6 @@
         drop = '<div class="hd-drop" id="hd-drop-' + p[0] + '">' + kids.map(function (k) {
           return k[1] ? '<a href="' + base + k[1] + '">' + k[0] + "<small>" + k[2] + "</small></a>" : '<span class="soon">' + k[0] + "<small>" + k[2] + "</small></span>";
         }).join("") + "</div>";
-        // ∨ は名前のリンクとは別のボタン（押すと、その場で中身が開く。mountDrop）。site_header.py の header_html と同じ形
         cv = '<button type="button" class="hd-cv" aria-expanded="false" aria-controls="hd-drop-' + p[0] + '" aria-label="「' + p[1] + '」の中を開く"><i class="cv" aria-hidden="true"></i></button>';
       }
       return '<div class="hd-item' + (kids.length ? " has-kids" : "") + '"><a href="' + base + p[2] + '"' + (p[0] === W[0] ? ' aria-current="true"' : "") + ">" + (N.short && N.short[p[0]] ? '<span class="nl">' + p[1] + '</span><span class="ns" aria-hidden="true" style="display:none">' + N.short[p[0]] + "</span>" : p[1]) +
@@ -150,7 +130,6 @@
     }
     return "";
   }
-  // サイトの地図（木の形）：ヘッダーと同じ並びの列（今日・解く・記録・知識）＋「このサイト」。site_header.py の tree_html と同じ形
   function treeHtml() {
     var here = W[1] || W[0], B = N.boxes || {};
     function cur(k) { return k && k === here ? ' aria-current="page"' : ""; }
@@ -170,7 +149,6 @@
     }).join("") + "</ul>" + themeRowHtml() + "</li>");
     return '<ul class="tree" data-nav="' + N.rev + '">' + lis.join("") + "</ul>";
   }
-  // 「サイトの色」の丸い見本の行（site_header.py の theme_row_html と同じ形）
   function themeList() { return (N && N.themes) || THEME_FB; }
   function curTheme() { return document.documentElement.getAttribute("data-theme") || "default"; }
   function themeRowHtml() {
@@ -190,7 +168,7 @@
     var L = themeList(), hit = L.filter(function (x) { return x[0] === k; })[0];
     if (!hit) return;
     if (k === "default") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", k);
-    try { localStorage.setItem(THEME_KEY, k); } catch (e) { /* 保存できない機種では、このページを開いている間だけ */ }
+    try { localStorage.setItem(THEME_KEY, k); } catch (e) {   }
     syncThemeRows();
     if (window.hsFx) window.hsFx.toast("サイトの色を「" + hit[1] + "」にしました");
   }
@@ -201,7 +179,6 @@
   var I_FIND = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.8 12.8L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
   var I_MAP = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5l5-2 6 2 5-2v12l-5 2-6-2-5 2z M7 3v12 M13 5v12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
 
-  // ---------- 検索 ----------
   var INDEX = null, loading = false, closeFdRef = null;
   function loadIndex(done) {
     if (INDEX) return done();
@@ -211,7 +188,6 @@
       .catch(function () { INDEX = []; loading = false; done(); });
   }
   function crumb(u) {
-    // ヘッダーの名前（今日・解く・記録・知識・動画、2026-12-03）と、練習の箱の名前（早押し｜類題演習｜流れをつかむ｜辞書、2026-11-25）にそろえる
     if (/^muki\/card/.test(u)) return "知識 › 無機化学 › 粒で見る";
     if (/^muki\//.test(u)) return "知識 › 無機化学 › 辞書";
     if (/^seiri\/zukei/.test(u)) return "知識 › 図形の性質 › 辞書";
@@ -246,7 +222,7 @@
     }
     var hd = $("body > header"), q = $("input", fd), res = $(".fd-res", fd), map = $(".fd-map", fd), tryBox = $(".fd-try", fd), opener = null;
     var btns = $$(".hd-find");
-    if (!btns.length && hd) {   // 古い形のヘッダー：ボタンを足す
+    if (!btns.length && hd) {
       var nv = $("nav", hd), b = document.createElement("button");
       b.type = "button"; b.className = "hd-find"; b.dataset.focus = "1"; b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-controls", "fd");
       b.innerHTML = I_FIND + "<span>検索・地図</span>"; if (nv) nv.appendChild(b); btns = [b];
@@ -274,7 +250,7 @@
 
     function search() {
       var raw = q.value.trim(), ft = $(".fd-toc", fd);
-      if (ft) ft.hidden = !!raw;   // 探しているあいだは、このページの目次を隠す
+      if (ft) ft.hidden = !!raw;
       if (!raw) { res.innerHTML = ""; map.hidden = false; tryBox.hidden = false; return; }
       if (!INDEX) { loadIndex(search); return; }
       var words = raw.split(/[\s　]+/).filter(Boolean), nw = words.map(norm), out = [];
@@ -302,15 +278,11 @@
     $$("button", tryBox).forEach(function (b) { b.addEventListener("click", function () { q.value = b.textContent; search(); q.focus(); }); });
   }
 
-  // ページに書かれたメニューの版が、この部品の版より古いときだけ作り直す（2026-12-20）。
-  // 部品だけ古い写しが残っている機種（ブラウザは最大10分とっておく）で、新しいページのメニューを古い形に戻さないため。版は「20261220b」のような日付＋文字なので、文字の順で比べられる
   function older(v) { return !v || v < N.rev; }
 
   function mount() {
     var hd = $("body > header");
     if (!hd) return;
-    // 古い形のヘッダー（nav の data-nav が定義の rev でない）は、新しい定義で作り直す（ほかの生成元のページ・前に書き出したページ）。
-    // style.css が、作り直すまで古いメニューを隠している（ちらつかないように。JS が動かなくても 1.2 秒で出る）
     var nv = $("nav.hd-nav", hd) || $("nav", hd);
     if (nv && older(nv.getAttribute("data-nav"))) {
       nv.className = "hd-nav"; nv.setAttribute("aria-label", "サイトのメニュー");
@@ -318,20 +290,19 @@
       nv.setAttribute("data-nav", N.rev);
       if (!hd.classList.contains("hd")) hd.classList.add("hd", "hd-a");
     }
-    // 点数を入れる画面（kakomon.html?view=quick）では、ナビの現在地を「記録」にする（HTML は過去問演習＝解く で書いてある）
     if (W[0] === "record" && W[1] === "quick") {
       $$(".hd-item > a[aria-current]", hd).forEach(function (a) { a.removeAttribute("aria-current"); });
-      var li = $$(".hd-item > a", hd).filter(function (a) { var c = a.parentNode.querySelector(".hd-cv"); return c && c.getAttribute("aria-controls") === "hd-drop-record"; })[0];   // 「記録」の名前（リンク先は分析のページ）
+      var li = $$(".hd-item > a", hd).filter(function (a) { var c = a.parentNode.querySelector(".hd-cv"); return c && c.getAttribute("aria-controls") === "hd-drop-record"; })[0];
       if (li) li.setAttribute("aria-current", "true");
     }
     var s = $("nav.sub");
-    if (s && (older(s.getAttribute("data-nav")) || (W[0] === "record" && W[1] === "quick"))) {   // 古い形の子の行、または点数を入れる画面
+    if (s && (older(s.getAttribute("data-nav")) || (W[0] === "record" && W[1] === "quick"))) {
       var h0 = subHtml();
       if (h0) { s.insertAdjacentHTML("afterend", h0); s.parentNode.removeChild(s); s = $("nav.sub"); }
     }
     if (!s && W[0]) { var h = subHtml(); if (h) hd.insertAdjacentHTML("afterend", h); }
     var ft = $("footer.ft"), tr = ft && $(".tree", ft);
-    if (tr && older(tr.getAttribute("data-nav"))) {   // 古い形のフッターの地図
+    if (tr && older(tr.getAttribute("data-nav"))) {
       tr.outerHTML = treeHtml();
       $$(".ft-hk", ft).forEach(function (x) { x.parentNode.removeChild(x); });
     }
@@ -352,8 +323,6 @@
     mountBnav();
   }
 
-  // ---------- 右上の歯車（2026-12-29 本人「設定の歯車を作って、そこで引継ぎとかできるように。画面右上」） ----------
-  // 中身は5つまで：つなぐ・取り寄せる・回答者コード・サイトの色・勉強時間の札。全部のページで同じ。増やすときは、どれかをまとめる
   var ST_OFF = "hs-st-off";
   function lsGet(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
   function setFuda() { document.documentElement.classList.toggle("hs-st-off", lsGet(ST_OFF) === "1"); }
@@ -395,10 +364,6 @@
     addEventListener("resize", function () { if (!sd.hidden) place(); }); addEventListener("scroll", function () { if (!sd.hidden) place(); }, {passive: true});
   }
 
-  // ---------- 上のメニューの「∨」（2026-12-21 利用者の要望：「∨」を押すと、同じページの下に中身が開くように） ----------
-  // ∨ は名前のリンクとは別のボタン（.hd-cv）。押すと .hd-item に .open が付いて、その下に中身（.hd-drop）が開く。ほかの .open は閉じる。
-  // もう一度押す・外を押す・Esc・フォーカスが外へ出る、で閉じる。マウスを乗せて開く今の動きは残す（style.css）。
-  // 乗せて開いているときに ∨ を押すと、開いたまま固定する（.open）。もう一度押すと閉じ、マウスを離すまで開き直さないよう .is-shut を付ける。
   function mountDrop() {
     if (mountDrop.done) return;
     mountDrop.done = true;
@@ -412,7 +377,6 @@
       var b = e.target.closest && e.target.closest(".hd-cv");
       if (b) {
         var it = itemOf(b);
-        // 押して開いた印（.open）で決める。乗せて開いているだけのときに押すと、閉じずに開いたまま固定する（押したのに閉じると、押す前と逆になって迷うため）
         if (it.classList.contains("open")) { it.classList.remove("open"); it.classList.add("is-shut"); }
         else { closeOpen(it); it.classList.remove("is-shut"); it.classList.add("open"); }
         sync(it);
@@ -441,18 +405,13 @@
       open.classList.remove("open"); open.classList.add("is-shut"); sync(open);
       if (inside) { var b = $(".hd-cv", open); if (b) b.focus(); }
     });
-    if (window.matchMedia) {   // 狭い画面（下の帯）に変わったら、開いているものは閉じる
+    if (window.matchMedia) {
       var mq = window.matchMedia("(max-width: 760px)");
       var off = function () { if (mq.matches) closeOpen(null); };
       if (mq.addEventListener) mq.addEventListener("change", off);
     }
   }
 
-  // ---------- 横の目次（2026-12-21 利用者の要望：サイドに見出しの目次を常時表示してほしい） ----------
-  // 見出し：main の中の見えている h2（section.card > h2 など）と、過去問演習の各カードの見出し（.kk-card .kk-eyebrow h3）。4つ以上あるページだけ。
-  // 広い画面（本文の左に 200px ほどの余白）：左の余白に固定（html.hs-toc-wide）。いま見ている見出しを目立たせ、押すとなめらかに移る（ヘッダーの高さ分ずらす）。
-  // 狭い画面：「検索・地図」の窓（#fd）のいちばん上に出す（新しく浮かぶボタンは作らない。下の帯・演習の時計の帯とぶつかるため）。
-  // 見出しが後から増える（過去問演習は中身をスクリプトで作る）・表示が変わるので、MutationObserver で見直す（間引く）。kyotsu/toc.js の目次（.toc）があるページには作らない。
   var TOC = {sig: null, heads: [], nav: null, io: null, timer: 0, on: -1};
   var TOC_MIN = 4, TOC_W = 160, TOC_GAP = 12;
   function hdrH() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hdr-h")) || 56; }
@@ -462,7 +421,7 @@
     var out = [];
     $$("main h2, .kk-card .kk-eyebrow h3").forEach(function (h) {
       if (h.closest(".hs-toc, .fd, .fd-toc, .hs-bn-sheet, .hs-next, [role=dialog], .yt-dlg, footer")) return;
-      if (!h.getClientRects().length || !tocLabel(h)) return;   // 見えていない見出しは除く
+      if (!h.getClientRects().length || !tocLabel(h)) return;
       out.push(h);
     });
     return out.length >= TOC_MIN ? out : [];
@@ -491,7 +450,7 @@
       TOC.nav = document.createElement("nav"); TOC.nav.className = "hs-toc"; TOC.nav.setAttribute("aria-label", "このページの目次");
     }
     var mainEl = $("main");
-    if (TOC.nav.parentNode !== mainEl) mainEl.appendChild(TOC.nav);   // 本文の横の帯に置く（上のお知らせ・下の地図に重ねない）
+    if (TOC.nav.parentNode !== mainEl) mainEl.appendChild(TOC.nav);
     TOC.nav.innerHTML = '<div class="hs-toc-in"><p class="hs-toc-h">このページ</p><ol>' + lis + "</ol></div>";
     if (fd) {
       if (!box) { box = document.createElement("div"); box.className = "fd-toc"; fd.insertBefore(box, fd.firstChild); }
@@ -500,7 +459,6 @@
       box.innerHTML = "<p>このページの目次</p><ol>" + lis + "</ol>";
     }
     if ("IntersectionObserver" in window) {
-      // 画面の上から 45% の線を越えた見出しのうち、いちばん下のものが「いま見ている見出し」
       TOC.io = new IntersectionObserver(function () { tocActive(); }, {rootMargin: "0px 0px -55% 0px", threshold: [0, 1]});
       hs.forEach(function (h) { TOC.io.observe(h); });
     }
@@ -510,10 +468,10 @@
   function tocLayout() {
     var html = document.documentElement, main = $("main"), on = false;
     if (TOC.nav && main && window.innerWidth >= 1000) {
-      var left = Math.round(main.getBoundingClientRect().left + 16 - TOC_GAP - TOC_W);   // 本文の左端から、すきまと目次の幅を引いた位置
+      var left = Math.round(main.getBoundingClientRect().left + 16 - TOC_GAP - TOC_W);
       if (left >= 12) {
         on = true;
-        var v = Math.round(left - main.getBoundingClientRect().left - main.clientLeft) + "px";   // main の左端から測る
+        var v = Math.round(left - main.getBoundingClientRect().left - main.clientLeft) + "px";
         if (html.style.getPropertyValue("--hs-toc-left") !== v) html.style.setProperty("--hs-toc-left", v);
       }
     }
@@ -533,7 +491,7 @@
       if (on) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current");
     });
     var a = TOC.nav && $(".hs-toc a.is-on");
-    if (a) {   // 目次が長いときは、目次の中だけ送って、いまの項目を見える所へ
+    if (a) {
       var bx = $(".hs-toc-in", TOC.nav), nr = bx.getBoundingClientRect(), ar = a.getBoundingClientRect();
       if (ar.top < nr.top + 24) bx.scrollTop -= nr.top + 24 - ar.top;
       else if (ar.bottom > nr.bottom - 8) bx.scrollTop += ar.bottom - nr.bottom + 8;
@@ -545,7 +503,7 @@
     var y = h.getBoundingClientRect().top + window.pageYOffset - hdrH() - 16;
     var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({top: Math.max(0, y), behavior: calm ? "auto" : "smooth"});
-    if (history.replaceState) { try { history.replaceState(null, "", "#" + id); } catch (e) { /* file:// など */ } }
+    if (history.replaceState) { try { history.replaceState(null, "", "#" + id); } catch (e) {   } }
   }
   function mountToc() {
     if (mountToc.done || !document.body) return;
@@ -556,7 +514,7 @@
       if (!a) return;
       e.preventDefault();
       tocGo(a.getAttribute("data-toc"));
-      if (a.closest(".fd-toc") && closeFdRef) closeFdRef();   // 窓の中から選んだら、窓を閉じる
+      if (a.closest(".fd-toc") && closeFdRef) closeFdRef();
     });
     function later() {
       if (TOC.timer) return;
@@ -575,9 +533,6 @@
     }
   }
 
-  // ---------- 更新のお知らせ（2026-12-21 利用者の要望：更新した内容があればサイト内で分かるように） ----------
-  // いちばん新しい更新の日付（N.news.date。更新情報のページ koushin.html の先頭と同じ）が、見た人の既読（localStorage "hs-news-seen"）より新しいとき、
-  // ヘッダーのすぐ下に細い1行を出す。× で閉じる・更新情報のページを開く、で既読。過去問演習で時間を計っている最中は出さない（style.css の html.kk-running）。
   var NEWS_KEY = "hs-news-seen";
   function newsSeen(v) { try { localStorage.setItem(NEWS_KEY, v); } catch (e) { /* 保存できない機種 */ } }
   function mountNews() {
@@ -585,12 +540,11 @@
     if (!n || !n.date || $(".hs-news")) return;
     var seen = "";
     try { seen = localStorage.getItem(NEWS_KEY) || ""; } catch (e) { /* 読めない機種 */ }
-    if (W[1] === "koushin") {   // 更新情報を開いたら既読
+    if (W[1] === "koushin") {
       var meta = $("[data-news]"), d = meta && meta.getAttribute("data-news");
       newsSeen(d && d > n.date ? d : n.date);
       return;
     }
-    // 行き先（href）が決まっているお知らせは、押すとそのページが直接開く。そのページを開いたら既読（2026-12-27 本人「すべてのページにばらまいていいよ」）
     if (n.href && location.pathname.slice(-n.href.length - 1) === "/" + n.href) { if (seen < n.date) newsSeen(n.date); return; }
     var hd = $("body > header");
     if (!hd || seen >= n.date) return;
@@ -602,11 +556,7 @@
     hd.insertAdjacentElement("afterend", el);
   }
 
-  // ---------- スマホの下の入口の帯（2026-12-03 本人「この形で入れる」。幅760px以下だけ。見た目は style.css の .hs-bn） ----------
   // 上はサイト名だけの細い帯にし、「予定・解く・記録・知識・動画」を画面の下に浮かせる。押すと帯のすぐ上に、同じ幅の箱で子の項目（SITE_NAV と同じもの）。
-  // 下に固定の帯があるあいだは、入口の帯を下へ隠す：過去問演習の時計（.kk-dock）・類題演習の時計（.rd-dock）・自己採点の入力（.js-pad）・無機化学の操作の行（.fs-ctl）と、時間を計っている最中（html.kk-running）。
-  // 過去問演習の時計の帯の「メニュー」（data-hs-menu）を押すと、時計の帯の上に出す（もう一度押すと隠す）。ruidai/ と jikosaiten の部品には手を入れず、ここで見えているかを見る。
-  // 勉強時間の札（study-timer.js）は window.hsBnLift() で帯の上に上がる（帯が動くと "hs-bn" のイベントを出す）。
   var BN_ICON = {
     today_p: '<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M8.5 15l2.2 2.2 4.6-4.6"/>',
     solve: '<path d="M15.2 5.2l3.6 3.6L9 18.6l-4.4.8.8-4.4z"/><path d="M13 7.4l3.6 3.6"/><path d="M14 20h6"/>',
@@ -619,7 +569,6 @@
   function mountBnav() {
     var html = document.documentElement;
     if (!N || !N.nav || $(".hs-bn") || !document.body) return;
-    // style.css に帯の見た目があるときだけ出す（古い style.css が残っていると、見た目のない帯になるため）。まだ読みこみ中なら、読み終わってからもう一度見る
     if (getComputedStyle(html).getPropertyValue("--hs-bn-css").trim() !== "1") {
       if (document.readyState !== "complete" && !mountBnav.wait) { mountBnav.wait = 1; window.addEventListener("load", mountBnav); }
       return;
@@ -678,14 +627,13 @@
       var b = $('.hs-bn-i[data-k="' + openK + '"]', nav); closeSheet(); if (b) b.focus();
     });
 
-    // 下に固定の帯の高さ（見えていなければ 0）
     function dockH() {
       var h = 0, vh = window.innerHeight;
       $$(".kk-dock, .rd-dock").forEach(function (d) {
         var cs = getComputedStyle(d);
         if (cs.position === "fixed" && cs.display !== "none" && cs.visibility !== "hidden") h = Math.max(h, d.getBoundingClientRect().height);
       });
-      $$(".js-pad, .fs-ctl").forEach(function (d) {   // 下に貼りつく部品：自己採点の入力（入力している間だけ出る）・無機化学の「流れをつかむ」の操作の行
+      $$(".js-pad, .fs-ctl").forEach(function (d) {
         if (d.hidden || getComputedStyle(d).display === "none") return;
         var r = d.getBoundingClientRect();
         if (r.height && r.top < vh && r.bottom > vh - 4) h = Math.max(h, vh - r.top);
@@ -711,11 +659,9 @@
     }
     var raf = 0;
     function later() { if (!raf) raf = requestAnimationFrame(sync); }
-    // 時計の帯の「メニュー」：入口の帯を出す・隠す
     document.addEventListener("click", function (e) {
       var m = e.target.closest && e.target.closest("[data-hs-menu]");
       if (m) { forced = !forced; if (!forced) closeSheet(); sync(); return; }
-      // 時計の帯の上に出しているときは、帯と箱の外を押すと隠す
       if (forced && !away && !nav.contains(e.target) && !sheet.contains(e.target) && !scrim.contains(e.target)) { forced = false; sync(); }
     });
     addEventListener("scroll", later, {passive: true});
@@ -725,14 +671,8 @@
     sync();
   }
 
-  // ---------- 時期の1行（ヘッダーのすぐ下。2026-12-03 本人「この形で入れる」） ----------
-  // 出すのは2つの時期だけ：
-  //   1. 「みんなで解こう」の当日（kaijo-data.js の window.KAIJO_ROUNDS の date）。会場（kaijo.html?r=<回の id>）へ
-  //   2. 共通テストの本番の 2027-01-16 の夜と 17。点数を入れる（honban.html）へ。1/18〜31 は otsukare.html へ
-  // ほかの日は何も出さない。解いている最中（html.kk-running）は style.css で隠す。
-  // 前の大きな告知（MINNAS）の回はどれも終わったか KAIJO_ROUNDS にある（11/29・12/6）ので、回の表をここで読みなおす形にした。
   var HONBAN = {"2027-01-16": "1日目", "2027-01-17": "2日目"};
-  var SEASON_END = "2027-01-31";   // 1/18 からは「おつかれさまでした」の1行。これより後は何も出さない
+  var SEASON_END = "2027-01-31";
   var AFTER = function (t) { return t >= "2027-01-18" && t <= SEASON_END; };
   function pad2(n) { return (n < 10 ? "0" : "") + n; }
   function ymdNow(d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
@@ -740,7 +680,7 @@
   function hm(s) { return String(s || "").replace(/^0/, ""); }
   function seasonLine() {
     var now = new Date(), t = ymdNow(now), mins = now.getHours() * 60 + now.getMinutes();
-    if (t === "2027-01-17" || t === "2027-01-16" && mins >= 18 * 60 + 20) return {k: "honban", h: "共通テスト", w: "本番の点数を", go: "入れる", href: "honban.html"};   // スマホ幅（375px）で1行に収まる長さ
+    if (t === "2027-01-17" || t === "2027-01-16" && mins >= 18 * 60 + 20) return {k: "honban", h: "共通テスト", w: "本番の点数を", go: "入れる", href: "honban.html"};
     if (HONBAN[t]) return null;
     if (AFTER(t)) return {k: "honban", h: "共通テスト", w: "おつかれさまでした", go: "次へ", href: "otsukare.html"};
     var R = (window.KAIJO_ROUNDS || []).filter(function (r) { return r.date === t; })[0];
@@ -767,7 +707,7 @@
   function mountSeason() {
     var t = ymdNow(new Date());
     if (t > SEASON_END) return;
-    setInterval(drawSeason, 5 * 60 * 1000);   // 開いたままでも、時刻が進めば文を変える
+    setInterval(drawSeason, 5 * 60 * 1000);
     if (HONBAN[t] || AFTER(t) || window.KAIJO_ROUNDS) { drawSeason(); return; }
     var s = document.createElement("script");
     s.src = base + "kaijo-data.js" + (ver ? "?" + ver : "");
@@ -775,10 +715,8 @@
     document.head.appendChild(s);
   }
 
-  // 小さな動き（style.css の .hs-*）：トースト通知と入力欄のシェイク。点数のマス目・演習アプリが使う
   var toastEl = null, toastT = 0;
   window.hsFx = {
-    // heart：点数を送れたときの「いいね」（ハートが弾む）。本人「点数を送ったら、いいねを出すのは良いと思う」
     toast: function (msg, warn, heart) {
       if (!toastEl) { toastEl = document.createElement("div"); toastEl.className = "hs-toast"; toastEl.setAttribute("role", "status"); toastEl.setAttribute("aria-live", "polite"); document.body.appendChild(toastEl); }
       toastEl.textContent = msg; toastEl.classList.toggle("is-warn", !!warn);
@@ -791,8 +729,6 @@
   };
   function replay(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(function () { el.classList.remove(cls); }, 400); }
 
-  // 応援（OFUSE）の欄：全ページのフッター（地図）の下に、小さく。外のスクリプト（OFUSE の widget.js）は読まず、ふつうのリンクにする。
-  // 文は本人の言葉（言いかえない）。時間を計って解いている最中（html.kk-running）は style.css で隠す
   function mountOfuse() {
     var f = $("footer.ft");
     if (!f || $(".ft-ofuse", f)) return;
@@ -803,11 +739,6 @@
     f.appendChild(d);
   }
 
-  // YouTube の動画はサイトの中の窓で再生する（本人 2026-12-01「YouTube に遷移しないように」）。
-  // 動画へのリンク（watch?v=・youtu.be・shorts・live）の押下をページ全体で受けて、埋め込みの窓を開く。&t= の時刻から始める。
-  // Ctrl/⌘/Shift・中ボタンの押下と、チャンネルへのリンクは今までどおり YouTube へ。窓の中の「YouTubeで開く」も YouTube へ。
-  // 埋め込みは youtube-nocookie.com（プライバシー強化モード。広告は非パーソナライズになる。再生前に何も残さないとは言い切れない）。
-  // 埋め込みで見ても再生回数に数えられ、広告の収益は動画の持ち主に入る（本人 2026-12-01、ふつうの youtube.com には切りかえない）。
   var YT_CSS = ".yt-dlg{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,10,20,.78)}"
     + ".yt-dlg[hidden]{display:none}"
     + ".yt-box{width:min(960px,100%);display:flex;flex-direction:column;gap:8px}"
@@ -837,7 +768,7 @@
   var ytDlg = null, ytBack = null;
   function ytClose() {
     if (!ytDlg || ytDlg.hidden) return;
-    ytDlg.hidden = true; $(".yt-frame", ytDlg).innerHTML = "";   // 窓を閉じたら止める（iframe を外す）
+    ytDlg.hidden = true; $(".yt-frame", ytDlg).innerHTML = "";
     document.documentElement.classList.remove("yt-open");
     if (ytBack && ytBack.focus) ytBack.focus();
   }
@@ -870,9 +801,6 @@
     ytOpen(v, a);
   });
 
-  // 訪問数の解析（Cloudflare Web Analytics、2026-12-27）。全ページがこの JS を読むので、入れるのはここだけ。
-  // 公開版の住所でだけ数える（手元の下見・枠の中・つながっていないときは読まない）。引きつぎのページは、住所に合言葉や記録が入ることがあるので外す。
-  // spa は切る：タブを替えて # が変わるたびに1回と数えられ、# の中身（点数など）も送られるため。
   var CF_TOKEN = "7d6a0efc4137468fb7925e2237e0e369";
   function cfBeacon() {
     if (location.hostname !== "hoshitobu.github.io" || window.top !== window.self || navigator.onLine === false) return;
@@ -885,7 +813,6 @@
     document.head.appendChild(s);
   }
   cfBeacon();
-  // フッターの「名前やメールアドレスは聞きません」の行に、解析を使っていることを足す
   function cfNote() {
     var p = document.querySelector("footer .ft-src");
     if (!p || p.querySelector(".ft-cf")) return;
@@ -893,10 +820,12 @@
     n.className = "ft-cf"; n.style.display = "block";
     n.textContent = "訪問数を数えるために、Cloudflare Web Analytics を使っています。";
     p.appendChild(n);
+    var k = document.createElement("a");
+    k.href = base + "sankou.html"; k.style.cssText = "display:inline-block;margin-top:6px"; k.textContent = "このサイトを参考にしたい方へ・AI 向けの決まり";
+    p.appendChild(k);
   }
 
   function start() {
-    // 書きこんだ定義（EMBED）と site-nav.js の新しいほう。どちらもなければ site-nav.js を読む
     N = window.SITE_NAV && window.SITE_NAV.rev && (!EMBED || window.SITE_NAV.rev >= EMBED.rev) ? window.SITE_NAV : EMBED;
     if (N && N.rev) { mount(); cfNote(); return; }
     var s = document.createElement("script");

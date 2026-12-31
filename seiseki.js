@@ -1,14 +1,8 @@
-// 成績の推移（2026-12-19 持ち主「個人の中での成績推移（点数と、偏差値）があってもいいかもなぁ」「予想得点も作ったらいいよ」）
-// この機種の localStorage を読むだけ（書きこまない）：
-//   ・過去問演習の記録   kakomon.<試験id>.history（kakomon.html の saveRecord が書く）
-//   ・送った点数の控え   hoshitobu-survey:mine ／ hoshitobu-link:mine（{kind:"practice", subject, book, round, score, at}）
-// 全国の平均・標準偏差は national-stats.js（window.NATIONAL_STATS）、試験の情報は kakomon/kakomon-data.js、得点調整は kakomon/kakomon-adjust.js。
 (function () {
   "use strict";
 
   var OWNER_TEXT = "この予想得点はあくまで現在での伸びを反映した値です。今までやってきた知識、技術、思考力が結晶化し、ブーストがかかればもっと伸びる可能性があります。あきらめずにがんばってください。";
 
-  // 社会：2025年から新しい科目名。旧課程の科目の記録も、同じ列にまとめる（score-grid.js の SOCIALS と同じ対応）
   var OLD2NEW = {"地理B": "地理総合・地理探究", "日本史B": "歴史総合・日本史探究", "世界史B": "歴史総合・世界史探究", "倫理": "公共・倫理", "政治・経済": "公共・政治経済"};
   var NEW2OLD = {}; Object.keys(OLD2NEW).forEach(function (o) { NEW2OLD[OLD2NEW[o]] = o; });
   var ORDER = ["国語", "英語R", "英語L", "数学IA", "数学IIBC", "情報I", "物理", "化学", "生物", "地学", "物理基礎", "化学基礎", "生物基礎", "地学基礎",
@@ -32,10 +26,9 @@
   function dayOf(ts) { var d = new Date(ts); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
   function md(ts) { var d = new Date(ts); return (d.getMonth() + 1) + "/" + d.getDate(); }
   function ymd(ts) { var d = new Date(ts); return d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate(); }
-  function dshort(ts) { return new Date(ts).getFullYear() === new Date().getFullYear() ? md(ts) : ymd(ts); }   // 表の日付：今年は月/日だけ
+  function dshort(ts) { return new Date(ts).getFullYear() === new Date().getFullYear() ? md(ts) : ymd(ts); }
   function fmt1(x) { return (Math.round(x * 10) / 10).toFixed(1); }
 
-  // ---- 全国の値（score-grid.js と同じ式） -------------------------------------------------
   function natOf(book, subject) {
     var ns = window.NATIONAL_STATS || {}, n = ns[book] && ns[book][subject];
     return n && typeof n.mean === "number" && n.sd > 0 ? n : null;
@@ -44,7 +37,6 @@
     var n = natOf(book, subject);
     return n && typeof score === "number" && !isNaN(score) ? 50 + 10 * (score - n.mean) / n.sd : null;
   }
-  // 得点調整の注記（kakomon-adjust.js。score-grid.js の adjText と同じ文。そちらは id、ここは名前で突き合わせる）
   function adjText(book, subject) {
     var A = window.KAKOMON_ADJUST || {}, hit = null;
     Object.keys(A).forEach(function (k) { var a = A[k]; if (a && a.text && a.bookName === book && a.subjectName === subject) hit = a.text; });
@@ -52,9 +44,7 @@
   }
   function addText(list, t) { if (t && list.indexOf(t) < 0) list.push(t); }
 
-  // 以下の natRef と predictFor は score-grid.js（predictFor・natRef、680〜712行あたり）の写し。
-  // 違いは、科目 s を {name, max, merged} の素のオブジェクトにしたことと、S.cfg.books の代わりに記録の book 名をそのまま使うことだけ。
-  function natRef(s) {  // その科目の全国平均・標準偏差がある、いちばん新しい年の本試験
+  function natRef(s) {
     var ns = window.NATIONAL_STATS || {}, keys = Object.keys(ns).filter(function (k) { return /^\d{4}/.test(k); })
       .sort(function (a, b) { return parseInt(b, 10) - parseInt(a, 10); });
     for (var i = 0; i < keys.length; i++) {
@@ -63,7 +53,6 @@
     }
     return null;
   }
-  // 2026・2025・2024年の本試験の平均点・標準偏差で、それぞれ点数に戻す（2026-12-29 持ち主「2026,2025,2024で全て並列で予測点数を出せるように」）。その年に無い科目（2024年の情報Ⅰ）は null
   var PRED_YEARS = [2026, 2025, 2024];
   function yearPreds(s, dev) {
     var ns = window.NATIONAL_STATS || {}, vs = s.merged ? s.merged.filter(Boolean) : [s];
@@ -72,7 +61,6 @@
       return v ? Math.max(0, Math.min(s.max, Math.round(b[v.name].mean + b[v.name].sd * (dev - 50) / 10))) : null;
     });
   }
-  // 年ごとの合計：予想のある科目だけを足す。list は [{max, years}]
   function yearTotals(list) {
     return PRED_YEARS.map(function (y, i) {
       var has = list.filter(function (x) { return x.years[i] !== null; });
@@ -81,7 +69,7 @@
   }
   function predictFor(s, entries) {
     var ns = window.NATIONAL_STATS || {}, att = [], adjUsed = [];
-    var variants = s.merged ? s.merged.filter(Boolean) : [s];  // 社会の列は、新旧どちらの科目で解いた記録も合わせる
+    var variants = s.merged ? s.merged.filter(Boolean) : [s];
     entries.forEach(function (r) {
       var sub = variants.find(function (x) { return x.name === r.subject; });
       var n = sub && ns[r.book] && ns[r.book][sub.name];
@@ -99,9 +87,8 @@
     var pred = Math.round(ref.mean + ref.sd * (dev - 50) / 10);
     return {dev: dev, adj: adjUsed, n: att.length, ref: ref, years: yearPreds(s, dev), score: Math.max(0, Math.min(s.max, pred))};
   }
-  window.SEISEKI_PREDICT = predictFor;   // 確かめ用（score-grid.js と同じ値になるかを、同じ入力で比べる）
+  window.SEISEKI_PREDICT = predictFor;
 
-  // ---- 記録を集める --------------------------------------------------------------------
   var heurMax = function (name) { return /国語/.test(name) ? 200 : /基礎/.test(name) ? 50 : 100; };
   function maxFor(book, subject) {
     var n = (window.NATIONAL_STATS || {})[book], m = n && n[subject] && n[subject].max;
@@ -112,7 +99,6 @@
     for (var i = 0; i < ks.length; i++) if (ns[ks[i]][subject] && ns[ks[i]][subject].max) return ns[ks[i]][subject].max;
     return heurMax(subject);
   }
-  // 過去問演習の試験の情報（kakomon-core.js の workbookExam と同じ決まり：id は wb-問題集-科目-回）
   function examInfo(id) {
     var ex = (window.KAKOMON_EXAMS || []).find(function (e) { return e.id === id; });
     if (ex) {
@@ -141,20 +127,18 @@
           out.push({src: "kakomon", at: r.at, ts: ts, subject: info.subject, book: info.book, round: info.round, score: sc, max: info.max});
         });
       }
-    } catch (e) { /* 読めない分は、そのまま */ }
+    } catch (e) {   }
     ["hoshitobu-survey:mine", "hoshitobu-link:mine"].forEach(function (key) {
       var arr = jget(key);
       if (!Array.isArray(arr)) return;
       arr.forEach(function (r) {
         if (!r || r.kind !== "practice" || typeof r.score !== "number" || !isFinite(r.score) || !r.subject || !r.book) return;
-        // 「解いた日」を入れて送った分は、送った日でなく、その日に置く（時刻は分からないので昼の12時）
         var sent = Date.parse(r.at), day = /^\d{4}-\d{2}-\d{2}$/.test(r.solved || "") ? Date.parse(r.solved + "T12:00:00") : NaN;
         var ts = isFinite(day) ? day : sent;
         if (!isFinite(ts)) return;
         out.push({src: "sent", at: isFinite(day) ? new Date(day).toISOString() : r.at, ts: ts, was: sent, subject: r.subject, book: r.book, round: r.round == null ? null : r.round, score: r.score, max: maxFor(r.book, r.subject)});
       });
     });
-    // 二重に数えない：同じ「科目×問題集（試験）×回×日」は1件に。過去問演習の記録を先に残し、同じ側ならあとの時刻を残す
     var best = {};
     out.forEach(function (r) {
       var key = [r.subject, r.book, r.round == null ? "" : r.round, dayOf(r.ts)].join("|"), o = best[key];
@@ -183,7 +167,7 @@
     return names.map(function (name) {
       var rs = by[name], newest = rs[rs.length - 1];
       var mx = 0; rs.forEach(function (r) { mx = Math.max(mx, r.max || 0); });
-      var smax = maxFor("", name);   // その科目の満点（本試験の値）
+      var smax = maxFor("", name);
       var variants = [{name: name}]; if (NEW2OLD[name]) variants.push({name: NEW2OLD[name]});
       var s = {name: name, max: smax || mx, merged: variants};
       var pred = predictFor(s, rs.map(function (r) { return {subject: r.subject, book: r.book, score: r.score, at: r.at}; }));
@@ -191,7 +175,6 @@
     });
   }
 
-  // ---- 画面 ------------------------------------------------------------------------------
   var state = {data: null, subs: [], cur: null, xmode: "date"};
 
   function render() {
@@ -200,7 +183,7 @@
     var has = state.subs.length > 0;
     $("sjEmpty").hidden = has; $("sjMain").hidden = !has;
     if (!has) return;
-    if (!state.cur) { var want = new URLSearchParams(location.search).get("s"); want = OLD2NEW[want] || want; if (state.subs.some(function (s) { return s.name === want; })) state.cur = want; }   // ほかのページから、科目を持って飛んでくる
+    if (!state.cur) { var want = new URLSearchParams(location.search).get("s"); want = OLD2NEW[want] || want; if (state.subs.some(function (s) { return s.name === want; })) state.cur = want; }
     if (!state.cur || !state.subs.some(function (s) { return s.name === state.cur; })) {
       var top = state.subs.slice().sort(function (a, b) { return b.recs.length - a.recs.length; })[0];
       state.cur = top.name;
@@ -214,9 +197,8 @@
     $("sjMerged").textContent = m ? "同じ日に同じ試験で記録した分は、1回にまとめています（" + m + "件）。" : "";
   }
 
-  // サイトの中の値（site-ichi.js）。読みこむ前と、送った人が少ない回は null
   function uchi(r) { return window.HSSITE ? window.HSSITE(r.subject, r.book, r.round, r.score) : null; }
-  function devTd(r, adj) {   // 全国の偏差値の下に、サイト内の偏差値
+  function devTd(r, adj) {
     var u = uchi(r);
     return el("td", {title: r.label}, [r.dev === null ? "—" : fmt1(r.dev) + (adj ? "（目安）" : ""), el("small", {"class": "sj-uchi", text: "サイト内 " + (u && u.dev !== null ? fmt1(u.dev) : "—")})]);
   }
@@ -266,7 +248,6 @@
     p.adj.forEach(function (t) { box.appendChild(el("p", {"class": "sj-small", text: t})); });
   }
 
-  // 全科目の一覧
   function drawOverview() {
     if (window.KATA_UI) window.KATA_UI.draw(state.subs);
     var body = $("sjAll"); body.textContent = "";
@@ -295,7 +276,6 @@
     adj.forEach(function (t) { an.appendChild(el("p", {"class": "sj-small", text: t})); });
   }
 
-  // 記録の表（新しい順）
   function drawTable(s) {
     var body = $("sjRows"); body.textContent = "";
     var adj = [];
@@ -312,7 +292,6 @@
     adj.forEach(function (t) { an.appendChild(el("p", {"class": "sj-small", text: t})); });
   }
 
-  // ---- グラフ（SVG を自前で描く。上が点数（得点率）、下が全国偏差値。目盛りの違う2つなので、重ねずに縦に2つ並べる） ----
   function niceRange(vals, padv, step, minSpan, hard) {
     var lo = Math.min.apply(null, vals) - padv, hi = Math.max.apply(null, vals) + padv;
     lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
@@ -326,7 +305,6 @@
     var W = Math.max(260, host.clientWidth || 600), L = 38, R = 14, TOP = 24, PH = 118, GAP = 46, BOT = 30;
     var H = TOP + PH + GAP + PH + BOT;
     var y1a = TOP, y2a = TOP + PH + GAP;
-    // 横：日付どおり／回の順
     var t0 = recs[0].ts, t1 = recs[n - 1].ts, spanT = t1 - t0, DAY = 86400000;
     if (spanT < DAY) { t0 -= DAY * 0.5; t1 += DAY * 0.5; spanT = t1 - t0; }
     var inner = 12;
@@ -337,7 +315,7 @@
     var rates = recs.map(function (r) { return 100 * r.score / r.max; });
     var devs = recs.map(function (r) { return r.dev; });
     var dv = devs.filter(function (d) { return d !== null; });
-    var gl = window.NERAI_UI ? window.NERAI_UI.goal(s) : null;   // 次の段階（7割など）の線
+    var gl = window.NERAI_UI ? window.NERAI_UI.goal(s) : null;
     var r1 = niceRange(gl ? rates.concat([gl.rate]) : rates, 5, 10, 30, [0, 100]);
     var r2 = dv.length ? niceRange(dv.concat([50]), 3, 5, 20) : [30, 70];
     function Y1(v) { return y1a + PH * (1 - (v - r1[0]) / (r1[1] - r1[0])); }
@@ -345,7 +323,6 @@
 
     var svg = NS("svg", {width: W, height: H, viewBox: "0 0 " + W + " " + H, "class": "sj-svg", tabindex: "0", role: "img",
       "aria-label": s.label + "の推移。" + n + "回。最新 " + recs[n - 1].score + "点" + (recs[n - 1].dev === null ? "" : "、偏差値 " + fmt1(recs[n - 1].dev)) + "。左右の矢印キーで1回ずつ読めます。詳しい数字は下の表にあります。"});
-    // 目盛りと格子
     function ticks(lo, hi, want) { var span = hi - lo, st = span / want >= 20 ? 20 : span / want >= 10 ? 10 : 5, a = []; for (var v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) a.push(v); return a; }
     function panel(title, lo, hi, Y, ya, unit) {
       svg.appendChild(NS("text", {x: L, y: ya - 10, "class": "sj-pt"}, title));
@@ -362,7 +339,6 @@
     panel("全国偏差値", r2[0], r2[1], Y2, y2a, "");
     svg.appendChild(NS("line", {x1: L, x2: W - R, y1: Y2(50), y2: Y2(50), "class": "sj-ref"}));
     svg.appendChild(NS("text", {x: W - R, y: Y2(50) - 4, "text-anchor": "end", "class": "sj-tick"}, "平均（50）"));
-    // 横軸
     var xt = [];
     if (state.xmode === "order") {
       var stp = Math.max(1, Math.ceil(n / 5));
@@ -377,14 +353,12 @@
     xt.forEach(function (o, i) {
       svg.appendChild(NS("text", {x: o.x, y: y2a + PH + 20, "text-anchor": i === 0 && o.x < L + 16 ? "start" : (o.x > W - R - 20 ? "end" : "middle"), "class": "sj-tick"}, o.t));
     });
-    // 線と点（値のある点だけをつなぐ）
     function series(cls, vals, Y) {
       var pts = [];
       vals.forEach(function (v, i) { if (v !== null) pts.push([X(i), Y(v)]); });
       if (pts.length > 1) svg.appendChild(NS("polyline", {points: pts.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" "), "class": "sj-line " + cls}));
       var dots = [];
       vals.forEach(function (v, i) { if (v !== null) { var c = NS("circle", {cx: X(i).toFixed(1), cy: Y(v).toFixed(1), r: 4.5, "class": "sj-dot " + cls, "data-i": i}); svg.appendChild(c); dots[i] = c; } });
-      // 最新の値を直接書く
       for (var j = vals.length - 1; j >= 0; j--) if (vals[j] !== null) {
         var x = X(j), right = x > W * 0.55;
         svg.appendChild(NS("text", {x: right ? x - 8 : x + 8, y: Y(vals[j]) - 9, "text-anchor": right ? "end" : "start", "class": "sj-last"}, cls === "s1" ? recs[j].score + "点" : fmt1(vals[j])));
@@ -394,7 +368,6 @@
     }
     var d1 = series("s1", rates, Y1), d2 = series("s2", devs, Y2);
     if (!dv.length) svg.appendChild(NS("text", {x: (L + W - R) / 2, y: y2a + PH / 2, "text-anchor": "middle", "class": "sj-tick"}, "この科目は、全国の値がある試験の記録がありません"));
-    // 十字線と読み出し
     var cross = NS("line", {y1: y1a, y2: y2a + PH, "class": "sj-cross", visibility: "hidden"}); svg.appendChild(cross);
     var tip = el("div", {"class": "sj-tip", hidden: ""});
     var cur = -1;
@@ -436,12 +409,10 @@
     host._show = show; host._hide = hide;
   }
 
-  // ---- つなぐ ---------------------------------------------------------------------------
-  // 分析のページ（bunseki.js）が、同じ計算を呼ぶための出口
   window.SEISEKI_LIB = {PRED_YEARS: PRED_YEARS, OWNER_TEXT: OWNER_TEXT, collect: collect, subjectsOf: subjectsOf, latestDev: latestDev, devTd: devTd, junTd: junTd, natOf: natOf, devOf: devOf,
     OLD2NEW: OLD2NEW, fmt1: fmt1, ymd: ymd, dshort: dshort, addText: addText};
   document.addEventListener("DOMContentLoaded", function () {
-    if (!$("sjSubject")) return;   // 分析のページなど、推移のページでない所では動かさない
+    if (!$("sjSubject")) return;
     $("sjSubject").addEventListener("change", function () { state.cur = this.value; drawAll(); });
     Array.prototype.forEach.call(document.querySelectorAll(".sj-seg button"), function (b) {
       b.addEventListener("click", function () {
@@ -454,7 +425,7 @@
     window.addEventListener("resize", function () { cancelAnimationFrame(rz); rz = requestAnimationFrame(function () { if (state.subs.length && cur()) drawChart(cur()); }); });
     window.addEventListener("storage", render);
     render();
-    if (window.HSSITE) window.HSSITE.load().then(function () { if (state.subs.length) drawAll(); });   // サイト内の順位・偏差値は、届いてから足す
-    if (/^#(nerai|yosou|zenkamoku|setsumei)$/.test(location.hash) && state.subs.length) $(location.hash.slice(1)).scrollIntoView({behavior: "instant"});   // 欄は render のあとに出るので、ここで送る
+    if (window.HSSITE) window.HSSITE.load().then(function () { if (state.subs.length) drawAll(); });
+    if (/^#(nerai|yosou|zenkamoku|setsumei)$/.test(location.hash) && state.subs.length) $(location.hash.slice(1)).scrollIntoView({behavior: "instant"});
   });
 })();

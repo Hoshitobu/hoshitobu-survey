@@ -19,7 +19,6 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="sitemap-nav.js?v=20261222b" defer></script>
 <style>
-/* 会場のページだけの見た目（ほかは style.css の .card・.note・button.primary/secondary・.okbox/.warnbox） */
 .kj-parts { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 12px; }
 .kj-parts button { border: 1px solid var(--line-strong); background: transparent; color: var(--ink); border-radius: var(--radius);
   min-height: 44px; padding: 6px 14px; font-size: 15px; cursor: pointer; text-align: left; line-height: 1.4; }
@@ -97,7 +96,6 @@
   .kj-ex li { gap: 2px 16px; }
   .kj-ex li b { flex: 1 1 100%; min-width: 0; }
 }
-/* 会場で解く：過去問演習の「解く画面」を、会場の上に全面で開く（2026-12-29） */
 .kj-here { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 16px; } .kj-here button { width: auto; margin: 0; } .kj-here .note { margin: 0; flex: 1 1 16em; }
 .kj-ex li button { width: auto; margin: 0; min-height: 38px; padding: 0 16px; font-size: 15px; }
 .kj-dlg { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: var(--bg); } .kj-dlg[hidden] { display: none; }
@@ -163,15 +161,6 @@
 <div class="card" id="kjSolve" hidden>
   <h2>解く</h2>
   <div id="kjSolveBody"></div>
-  <!-- 解答欄の差しこみ口（2026-12-02）。
-       本番のマークシート風の入力と採点は、別の担当が jikosaiten.html に作っている。できたら、このページでその部品を読みこみ、
-       次の約束の関数で入れる（このページは、読みこまれていれば呼ぶだけ）：
-         window.KaijoSheet.mount(el, {round, exams})
-           el    … この div（#kaijoSheet）
-           round … kaijo-data.js の KAIJO_ROUNDS の1件
-           exams … この回の試験（kakomon-data.js の KAKOMON_EXAMS の行。パック・逃した回は空の配列）
-       採点がすんだら window.HSKaijo.setScore(sid, total, sections) を呼ぶと、下の「点数を送る」の欄に点が入る
-       （sections は大問ごとの点の配列、入れていない大問は null。送るのは本人が確かめてから）。 -->
   <div id="kaijoSheet"></div>
 </div>
 
@@ -224,14 +213,6 @@
 <script src="jikosaiten/jikosaiten-config.js?v=20261228a"></script>
 <script src="jikosaiten/jiko-core.js?v=20261231a"></script>
 <script>
-// 「みんなで解こう 共通テスト」の会場（2026-12-02）。
-// 本人「人とのつながりが、こういうサービスには最も重要だと思っていて」「会場ページを作って、そこで解かせるのはいかがでしょう。Youtube と連携可能だし」
-// 芯は「同じ時刻に、同じ問題を、同じように解いている人がいると分かること」。
-// - 上：サイトの中の時計。その回の時間割と日本時間の今から出す（だれが開いても同じ）。「自分の時刻で始める」は localStorage に残す。下へずらすと右下に小さく残る
-// - YouTube は使わない（2026-12-22）。?now=2026-12-22T13:10 で日本時間の今を仮に決められる（確かめ用）。人数は2人以上のときだけ出す
-// - 参加する・いま解いている人（social.js の window.HSSocial。集計サーバーが古いときは部品ごと出さない）
-// - 解く（問題の PDF と過去問演習への入口。マークシート風の解答欄は #kaijoSheet に、あとから入る）
-// - 点数を送る → この回の分布と自分の位置／ひとこと・スタンプ／次の回を予定に入れる
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
@@ -244,7 +225,6 @@
   var SO = window.HSSocial || null;
   var WD = ["日", "月", "火", "水", "木", "金", "土"];
 
-  // ---- 日付と時刻（日本時間。端末のタイムゾーンに関わらず同じ。?now= で確かめ用に今を決められる）
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   var OFF = 0;
   (function () {
@@ -253,7 +233,7 @@
     if (m) { var t = Date.parse(m[1] + "T" + m[2] + (m[3] || ":00") + "+09:00"); if (!isNaN(t)) OFF = t - Date.now(); }
   })();
   function nowMs() { return Date.now() + OFF; }
-  function jst(ms) { return new Date(ms + 9 * 3600 * 1000); }   // getUTC* で日本時間の値が読める
+  function jst(ms) { return new Date(ms + 9 * 3600 * 1000); }
   function today() { return jst(nowMs()).toISOString().slice(0, 10); }
   function secOfDay(ms) { var d = jst(ms); return d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds(); }
   function mdw(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); var d = new Date(+m[1], +m[2] - 1, +m[3]); return (d.getMonth() + 1) + "/" + d.getDate() + "（" + WD[d.getDay()] + "）"; }
@@ -261,7 +241,6 @@
   function mmss(sec) { sec = Math.max(0, Math.floor(sec)); var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return (h ? h + ":" + pad(m) : String(m)) + ":" + pad(s); }
   function stamp(iso) { var d = iso ? new Date(iso) : new Date(nowMs()); if (isNaN(d)) d = new Date(nowMs()); var j = jst(d.getTime()); return (j.getUTCMonth() + 1) + "/" + j.getUTCDate() + " " + j.getUTCHours() + ":" + pad(j.getUTCMinutes()) + " 時点"; }
 
-  // ---- 会場の一覧（どのページでも下に出す）
   var rid = new URLSearchParams(location.search).get("r") || "";
   var R = ROUNDS.filter(function (x) { return x.id === rid; })[0] || null;
   (function drawList() {
@@ -277,7 +256,6 @@
     return;
   }
 
-  // ---- この回の試験
   var SLOTS = TIMES[R.course] || TIMES["new"] || {};
   var REXAMS = R.kind === "pack" || R.kind === "free" ? [] : EXAMS.filter(function (e) { return e.year === R.year && e.kind === R.kind; });
   var ORDER = [];
@@ -290,7 +268,6 @@
     "。同じ時刻に、同じ過去問を、このページの時計で解きます。" + (past ? "この回は終わりましたが、「自分の時刻で始める」で解き、点数を送れます。" : "") + (R.note ? R.note : "");
   $("kjRoom").hidden = false;
 
-  // ---- 解く科目の組の切りかえ（1日目の科目・2日目の科目）
   var part = 1, partManual = false;
   function autoPart() {
     var p1 = SLOTS[1] || [];
@@ -308,7 +285,6 @@
     part = +b.dataset.part; partManual = true; drawParts(); lastKey = ""; tick();
   });
 
-  // ---- 時計：その回の時間割と日本時間の今から出す。「自分の時刻で始める」は押した時刻から同じ時間割で数える
   var SELF_KEY = function () { return "hs-kaijo-self:" + R.id + ":" + part; };
   function getSelf() { try { var v = Number(localStorage.getItem(SELF_KEY())); return v > 0 ? v : 0; } catch (e) { return 0; } }
   function setSelf(v) { try { if (v) localStorage.setItem(SELF_KEY(), String(v)); else localStorage.removeItem(SELF_KEY()); } catch (e) {} }
@@ -403,10 +379,9 @@
     miniText = mini; $("kjMiniT").textContent = mini;
     $("kjMini").hidden = !(miniShow && miniText);
   }
-  // ---- 会場で解く：過去問演習の「解く画面」（kakomon.html?open=1）を、会場の上に全面で開く。閉じると会場にもどる
   var HERE = null, hereKey = "";
-  function canHere(e) { var p = PDF[e.id]; return !!(p && (p.mself || p.mondai && (p.host === "self" || p.host === "dnc"))) && e.sid !== "kokugo" && "inert" in HTMLElement.prototype; }   // kakomon-core.js の canView と同じ決まり
-  function drawHere(slots, w) {   // 時計の下のボタン：いまの枠か、次の枠の科目
+  function canHere(e) { var p = PDF[e.id]; return !!(p && (p.mself || p.mondai && (p.host === "self" || p.host === "dnc"))) && e.sid !== "kokugo" && "inert" in HTMLElement.prototype; }
+  function drawHere(slots, w) {
     var s = w && slots[w.i], ex = s ? REXAMS.filter(function (e) { return s.sids.indexOf(e.sid) >= 0; }) : [], k = part + ":" + (s ? w.i : "") + ":" + (w && w.mode), b = $("kjHere");
     if (k === hereKey) return; hereKey = k; b.textContent = ""; b.hidden = !ex.length; if (!ex.length) return;
     var one = ex.length === 1 && canHere(ex[0]), n = s.name.replace(/（.*?）/, ""), go = document.createElement("button"), p = document.createElement("p"); go.type = "button"; go.className = "primary"; p.className = "note";
@@ -414,7 +389,6 @@
     else { go.textContent = ex.length > 1 ? n + "の科目を選んで解く" : n + "の問題を開く"; go.dataset.to = w.i; p.textContent = ex.length > 1 ? "下の「解く」から、科目を選びます。" : "国語の問題は、大学入試センターの PDF を開いて解きます。"; }
     b.append(go, p); if (one && (w.mode === "exam" || w.left < 5400)) setTimeout(function () { warm(ex[0].id); }, 1500);
   }
-  // 当日は、いまの枠と次の枠の部品を先に読んでおく（押してから待たせない）。版の番号は、読んだファイルの中から取る
   var warmed = {};
   function warm(id) {
     var get = function (u) { if (warmed[u]) return Promise.resolve(""); warmed[u] = 1; return fetch(u).then(function (r) { return r.ok ? r.text() : ""; }).catch(function () { return ""; }); };
@@ -426,7 +400,7 @@
     if (P.mself) get(K + P.mself);
   }
   function hereDoc() { try { return HERE && HERE.f.contentDocument; } catch (e) { return null; } }
-  function hereStart(s) {   // 開始の時刻になったら、開いてある画面の時計を動かす（リスニングは音声があるので、本人が押す）
+  function hereStart(s) {
     if (!HERE || s.sids.indexOf(HERE.sid) < 0) return; var d = hereDoc(), b = d && d.querySelector(".kkv .kkv-run"); if (!b) return;
     if (HERE.sid === "eng_l") { toast("リスニングが始まりました。「開始」を押すと、音声が流れます"); return; }
     if (b.textContent.trim() === "開始") b.click();
@@ -438,7 +412,7 @@
     var P = PDF[id] || {}, slow = false; $("kjDlg").classList.add("is-load");
     $("kjWait").innerHTML = "<b>問題を読みこんでいます</b><p>電波によっては、30秒ほどかかります。</p>";
     $("kjDlg").append(f); $("kjDlg").hidden = false; document.documentElement.style.overflow = "hidden"; $("kjDback").focus();
-    HERE.tm = setInterval(function () {   // 中の「閉じる」や端末の「戻る」で解く画面が閉じたら、会場にもどる
+    HERE.tm = setInterval(function () {
       var d = hereDoc(), v = d && d.querySelector(".kkv"); if (v) { HERE.seen = true; $("kjDlg").classList.remove("is-load"); } else if (HERE.seen) closeHere();
       else if (!slow && Date.now() - HERE.at > 12000) { slow = true; $("kjWait").innerHTML += '<p>待てないときは、こちらから開けます。</p><p><a href="kakomon.html?exam=' + encodeURIComponent(id) + '&open=1">会場を閉じて、解く画面を開く</a>' + (P.mondai ? '<a href="' + esc(/^https?:/.test(P.mondai) ? P.mondai : "kakomon/" + P.mondai) + '" target="_blank" rel="noopener">問題（PDF）だけ開く ↗</a>' : "") + "</p>"; }
     }, 300);
@@ -446,7 +420,6 @@
   function closeHere() {
     if (!HERE) return; var x = HERE; HERE = null; clearInterval(x.tm); x.f.remove(); $("kjDlg").hidden = true; document.documentElement.style.overflow = ""; if (x.back && x.back.isConnected) x.back.focus({preventScroll: true});
     if (!x.seen) return;
-    // 採点して記録した点を、下の「点数を送る」の欄に入れておく（送るのは本人が確かめてから）
     var a = null; try { a = JSON.parse(localStorage.getItem("kakomon." + x.id + ".history") || "[]"); } catch (e) {}
     var r = (a || []).filter(function (h) { return h && Date.parse(h.at) >= x.at && isFinite(+h.total); }).sort(function (p, q) { return Date.parse(q.at) - Date.parse(p.at); })[0];
     if (r && window.HSKaijo && window.HSKaijo.setScore) { try { window.HSKaijo.setScore(x.sid, +r.total, (r.per || []).map(function (q) { return q && q.done === q.all ? q.got : null; })); toast("点数を「点数を送る」の欄に入れました。確かめてから送ってください"); } catch (e) {} }
@@ -457,7 +430,6 @@
     var q = document.querySelector('.kj-slot[data-slot="' + part + "-" + b.dataset.to + '"]') || document.querySelector('.kj-slot[data-slot="' + part + "-" + (b.dataset.to - 1) + '"]') || $("kjSolve"); q.scrollIntoView({block: "start"});
   });
 
-  // 下へずらすと、右下に小さく残す（× でしまうと、上に戻るまで出さない）
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(function (es) {
       var out = !es[0].isIntersecting && es[0].boundingClientRect.top < 0;
@@ -470,7 +442,6 @@
   autoPart(); drawParts(); tick();
   setInterval(tick, 1000);
 
-  // ---- 解く：問題の PDF と過去問演習への入口
   (function drawSolve() {
     var h = "";
     var pdfUrl = function (u) { return !u ? "" : /^https?:/.test(u) ? u : "kakomon/" + u; };
@@ -484,7 +455,6 @@
       h = '<p class="note">「ここで解く」を押すと、問題・解答欄・時計がこの会場の上に開きます。解き終えたら、その場で採点できます。紙で解く人は、問題の PDF を開いてください。</p>';
       [1, 2].forEach(function (p) {
         (SLOTS[p] || []).forEach(function (s, i, arr) {
-          // 第1・第2解答科目の枠は、科目の一覧を1回だけ出す
           if (i > 0 && arr[i - 1].sids.join() === s.sids.join() && s.sids.length) return;
           var two = i + 1 < arr.length && arr[i + 1].sids.join() === s.sids.join() && s.sids.length;
           var name = two ? s.name.replace(/（.*?）/, "") : s.name, time = two ? s.from + "〜" + arr[i + 1].to : s.from + "〜" + s.to;
@@ -501,7 +471,7 @@
               (P.audio ? '<a href="oto.html?id=' + encodeURIComponent(e.id) + '">音声</a>' : "") +
               '<a href="kakomon.html?exam=' + encodeURIComponent(e.id) + '">過去問演習で解く</a></li>';
           }).join("") + "</ul>";
-          var NO = window.KAKOMON_NO_MONDAI;   // 自主的に置かない問題（2021〜2023 の国語）
+          var NO = window.KAKOMON_NO_MONDAI;
           if (NO && ex.some(function (e) { return NO.ids.indexOf(e.id) >= 0; })) h += '<p class="note">' + esc(NO.text) + "</p>";
           h += "</div>";
         });
@@ -509,13 +479,11 @@
     }
     $("kjSolveBody").innerHTML = h;
     $("kjSolve").hidden = false;
-    // マークシート風の解答欄（別の担当が作る。読みこまれていれば入れる）
     if (window.KaijoSheet && typeof window.KaijoSheet.mount === "function") {
       try { window.KaijoSheet.mount($("kaijoSheet"), {round: R, exams: REXAMS}); } catch (e) { /* 解答欄が出なくても会場は動かす */ }
     }
   })();
 
-  // ---- 次の回（予定に入れる：plan-store.js の HSPlan があるときだけ）
   (function drawNext() {
     var t = today(), base = R.date > t ? R.date : t;
     var nx = ROUNDS.filter(function (x) { return x.id !== R.id && x.date > base; })[0] || ROUNDS.filter(function (x) { return x.id !== R.id && x.date >= t; })[0];
@@ -538,29 +506,25 @@
     });
   })();
 
-  // ================================================================ つながり（集計サーバーが使えるときだけ）
   if (!SO) return;
   var TGT = {round: R.id}, KEY = "r:" + R.id, SUM = null;
 
-  // 点数の欄の科目
   var SUBJ = REXAMS.length ? REXAMS.map(function (e) { return {sid: e.sid, name: e.label || e.subject, full: e.full, exam: e}; })
     : R.kind === "pack" ? (window.KAIJO_PACK_SUBJECTS || []).map(function (s) { return {sid: s.sid, name: s.name, full: s.full, exam: null}; }) : [];
 
   SO.summary().then(function (s) {
-    if (!s) return;   // 古いサーバー・つながらない：部品ごと出さない
+    if (!s) return;
     SUM = s;
     $("kjPeople").hidden = false;
     drawPeople();
     if (SUBJ.length) { setupScore(); $("kjScore").hidden = false; }
     if (s.tableOk) { $("kjSay").hidden = false; drawSay(); }
     SO.ping(TGT).then(drawNow);
-    // 開いているあいだは10分ごとに知らせる（サーバーは同じ端末を90分のあいだ二重に数えない）
     setInterval(function () { if (document.visibilityState === "visible") SO.ping(TGT).then(drawNow); }, 10 * 60 * 1000);
     setInterval(function () { if (document.visibilityState === "visible") refresh(); }, 2 * 60 * 1000);
   });
   function refresh() { return SO.summary(true).then(function (s) { if (s) { SUM = s; NOW_N = (s.now && s.now[KEY]) || NOW_N; drawPeople(); drawSay(); drawDist(); } }); }
 
-  // ---- 参加する・いま解いている人・送られた点数（2人以上のときだけ出す）
   var NOW_N = 0;
   function drawPeople() {
     var joined = !!SO.mine()["join:" + R.id], n = (SUM.join && SUM.join[KEY]) || 0;
@@ -573,7 +537,7 @@
   function drawNow(r) {
     if (r && r.ok) NOW_N = r.n;
     $("kjNowN").innerHTML = NOW_N >= 2 ? "この90分に <b>" + NOW_N + "</b>人が、この会場を開きました" : "";
-    $("kjJoinN").hidden = NOW_N >= 2;   // 出す数は1つだけ（12/29 本人「開いた人数だけ」）。開いた人がいない日は、参加する人の数
+    $("kjJoinN").hidden = NOW_N >= 2;
   }
   $("kjJoin").addEventListener("click", function () {
     var b = $("kjJoin"); b.disabled = true;
@@ -584,7 +548,6 @@
     });
   });
 
-  // ---- 点数を送る
   var lastSid = null;
   try { lastSid = localStorage.getItem("hoshitobu-social:kaijo-sid"); } catch (e) {}
   function cur() { return SUBJ.filter(function (s) { return s.sid === $("kjSid").value; })[0] || SUBJ[0]; }
@@ -611,7 +574,6 @@
         '<input type="number" id="kjSec' + k + '" data-k="' + k + '" data-max="' + q[2] + '" inputmode="numeric" min="0" max="' + q[2] + '" step="1" value="' + esc(v) + '"></div>';
     }).join("");
   }
-  // 大問を入れたら、合計を自動で出す
   $("kjSecs").addEventListener("input", function () {
     var sum = 0, any = false;
     Array.prototype.forEach.call($("kjSecs").querySelectorAll("input"), function (i) { if (i.value !== "") { any = true; sum += Number(i.value) || 0; } });
@@ -681,7 +643,6 @@
     $("kjDist").innerHTML = h;
   }
 
-  // ---- ひとこと・スタンプ（決まった表から選ぶだけ。自由な文字は打たない）
   function drawSay() {
     if (!SUM || !SUM.tableOk) return;
     var mineAll = SO.mine(), my = mineAll["say:" + KEY];
@@ -716,7 +677,6 @@
     });
   });
 
-  // 解答欄（jikosaiten の部品）から点数を入れるための約束の関数
   window.HSKaijo = {
     round: R,
     setScore: function (sid, total, sections) {

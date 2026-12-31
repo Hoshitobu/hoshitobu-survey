@@ -1,7 +1,3 @@
-// 分析のページ（2026-12-21 利用者の要望：「記録して全体の点数感を見られるページを大きく」「そこでは点数を足せないように」）
-// 読むだけ。この機種の localStorage を読み、何も書かない。点数を入れる欄・送るボタンは置かない。
-// 全体の計算（記録の集め方・偏差値・予想得点）は seiseki.js の SEISEKI_LIB を呼ぶ（成績の推移のページと同じ値になる）。
-// 小問・単元の考え方は shindan.html と同じ：過去問演習の各試験のいちばん新しい記録を、センター公表の大問平均 qs[3]・設問の正答率 items[3] と比べる。
 (function () {
   "use strict";
   var L = window.SEISEKI_LIB;
@@ -18,7 +14,6 @@
   var EX = window.KAKOMON_EXAMS || [];
   var state = {subs: [], cur: null};
 
-  // ---- 過去問演習の記録（試験ごとに、いちばん新しい1つ） ----------------------------------
   function latestOf(id) {
     var h = jget("kakomon." + id + ".history");
     if (!Array.isArray(h) || !h.length) return null;
@@ -44,12 +39,10 @@
   function examName(E) { return E.year + " " + (E.kind || ""); }
   function reasons(w) { return Array.isArray(w) ? w.filter(Boolean) : (w ? [w] : []); }
 
-  // 重なる機能は、本家へ飛ばす（2026-12-29 持ち主「ちゃんとリンクを貼ってそっちに飛ぶだけにする」）。予想得点＝成績の推移、分野・落とした設問・理由＝つまずき診断。科目を ?s= で持っていく
   function goS(page, s, hash) { return page + ".html?s=" + encodeURIComponent(s.name) + (hash || ""); }
   function predText(s) { var v = s.pred ? s.pred.years.filter(function (x) { return x !== null; }) : []; if (!v.length) return "—"; var a = Math.min.apply(null, v), b = Math.max.apply(null, v); return a === b ? a + "点" : a + "〜" + b + "点"; }
 
-  // ---- 1 全体 -----------------------------------------------------------------------------
-  function natDiff(s) {   // 全国の平均点がある、いちばん新しい記録の「点数 − 平均点」
+  function natDiff(s) {
     for (var i = s.recs.length - 1; i >= 0; i--) {
       var r = s.recs[i], n = L.natOf(r.book, r.subject);
       if (n) return {diff: r.score - n.mean, rec: r};
@@ -82,12 +75,10 @@
     adj.forEach(function (t) { an.appendChild(el("p", {"class": "bs-small", text: t})); });
   }
 
-  // ---- 点数の一覧（読むだけの表。横＝年度・回、縦＝科目） ----------------------------------
   var MAIN_BOOK = /^(20\d\d)(本試|追試|第1日程|第2日程)$/;
   var KIND_ORDER = {"本試": 0, "第1日程": 0, "追試": 1, "第2日程": 1};
   function colKey(r) { return r.book + "|" + (r.round == null ? "" : r.round); }
-  function cellOf(list) {   // 同じ科目・同じ回の記録（古い順）→ 1マス
-    // 演習の点をあとの日に「点数を入れる」から送ると2件になるので、同じ点の送った控えは回数に数えない
+  function cellOf(list) {
     var seen = {}, own = [];
     list.forEach(function (r) {
       if (r.src === "kakomon") seen[r.subject + "|" + r.score] = true;
@@ -109,7 +100,7 @@
       return el("th", {scope: "col"}, c.head.map(function (t) { return el("span", {text: t}); }));
     })));
     var body = el("tbody");
-    state.subs.forEach(function (s) {   // 科目の順は「1 全体」と同じ
+    state.subs.forEach(function (s) {
       if (!cols.some(function (c) { return c.by[s.name]; })) return;
       body.appendChild(el("tr", null, [el("th", {"class": "bs-rh", scope: "row", text: s.name})].concat(cols.map(function (c) {
         return c.by[s.name] ? cellOf(c.by[s.name]) : el("td", {"class": "bs-none", text: "—"});
@@ -119,7 +110,7 @@
   }
   function drawScores(recs) {
     var main = {}, other = {};
-    recs.forEach(function (r) {   // recs は古い順
+    recs.forEach(function (r) {
       var m = MAIN_BOOK.exec(r.book), isMain = !!m && +m[1] >= 2021;
       var set = isMain ? main : other, k = isMain ? r.book : colKey(r);
       var c = set[k] || (set[k] = {by: {}, book: r.book, round: r.round, year: isMain ? +m[1] : 0, kind: isMain ? m[2] : "",
@@ -140,7 +131,6 @@
     adj.forEach(function (t) { an.appendChild(el("p", {"class": "bs-small", text: t})); });
   }
 
-  // ---- 2 科目別 ---------------------------------------------------------------------------
   function cur() { return state.subs.filter(function (s) { return s.name === state.cur; })[0]; }
   function bar(rate, nat) {
     var b = el("div", {"class": "bs-bar"}, [el("i", {style: "width:" + Math.max(0, Math.min(100, rate)).toFixed(1) + "%"})]);
@@ -156,7 +146,6 @@
     k("最高の点数", best.score + "点", best.label);
     k("予想得点", predText(s), s.pred ? "2026・2025・2024年の難しさで計算" : "まだ出せません");
     $("bsToSj").href = goS("seiseki", s);
-    // 年度・回ごとの点（新しい順）
     var ul = $("bsTrend"); ul.textContent = "";
     s.recs.slice().reverse().forEach(function (r) {
       var n = L.natOf(r.book, r.subject), rate = 100 * r.score / r.max;
@@ -203,7 +192,6 @@
     box.appendChild(el("p", {"class": "bs-leg", text: "棒は自分の得点率、黒い線は全国の大問平均です。全国の大問平均は2023年以降の本試験にあります。"}));
   }
 
-  // ---- 3 小問・単元別 ---------------------------------------------------------------------
   function drawItems(s) {
     var list = examsOf(s.name);
     $("bsItemsHead").textContent = "「" + s.label + "」の記録から、落としやすい所を出します。";
@@ -230,7 +218,6 @@
         if (m && String(m).trim()) memos.push({E: E, it: it, mark: marks[i], memo: String(m), rs: rs});
       });
     });
-    // 単元・落とした設問・理由：数だけ出して、一覧はつまずき診断で見る
     function jump(id, text, none, hash) {
       var b = $(id); b.textContent = "";
       if (none) { b.appendChild(el("p", {"class": "note", text: none})); return; }
@@ -242,7 +229,6 @@
     jump("bsMiss", "全国の正答率が70％以上で×だった設問が、" + misses.length + "問あります。", misses.length ? "" : "全国の正答率が70％以上で×だった設問は、ありません。", "#toreta");
     var nw = Object.keys(why).reduce(function (a, k) { return a + why[k]; }, 0);
     jump("bsWhy", "理由を選んだ記録が、" + nw + "件あります。", nw ? "" : "まだありません。過去問演習で×を付けるとき、理由を選ぶと数えます。", "#riyuu");
-    // まぐれ
     var lb = $("bsLuck"); lb.textContent = "";
     if (!lucks.length) lb.appendChild(el("p", {"class": "note", text: "まぐれの印を付けた設問は、ありません。"}));
     else {
@@ -250,8 +236,6 @@
       if (lucks.length > 15) lb.appendChild(el("p", {"class": "note", text: "ほかに " + (lucks.length - 15) + " 問あります。"}));
       lb.appendChild(el("p", {"class": "bs-leg", text: "当たった○でも、理由があいまいな所です。解き直すと確かになります。"}));
     }
-    // メモ（記録にあるときだけ）
-    // 過去問ごとのメモ（kakomon.<試験id>.memo。解く画面と過去問演習の「メモ」で書いたもの。記録がまだの過去問も出す）
     var pm = $("bsPm"), np = 0; pm.textContent = "";
     EX.filter(function (E) { return groupOf(E) === s.name; }).sort(function (a, b) { return b.year - a.year || (a.kind < b.kind ? -1 : 1); }).forEach(function (E) {
       var m = jget("kakomon." + E.id + ".memo"); if (!m) return;
@@ -282,7 +266,6 @@
     return el("div", {"class": "bs-item"}, kids);
   }
 
-  // ---- 全体を描く ---------------------------------------------------------------------------
   function render() {
     if (!L) return;
     var data = L.collect();
@@ -304,7 +287,7 @@
     $("bsSel").addEventListener("change", function () { state.cur = this.value; drawSubject(); });
     window.addEventListener("storage", render);
     render();
-    if (window.HSSITE) window.HSSITE.load().then(function () { if (state.subs.length) drawAll(); });   // サイト内の順位・偏差値は、届いてから足す
+    if (window.HSSITE) window.HSSITE.load().then(function () { if (state.subs.length) drawAll(); });
     if (/^#bs(Subj|Items)$/.test(location.hash) && state.subs.length) $(location.hash.slice(1)).scrollIntoView({behavior: "instant"});
   });
 })();

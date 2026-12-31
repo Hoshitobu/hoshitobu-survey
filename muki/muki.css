@@ -1,14 +1,10 @@
-/* 無機化学のページ（muki/）だけの見た目。色・書体・段組みは ../style.css と ../kyotsu/kyotsu.css の変数を使う。
- * 札：酸化還元＝藍青の塗り、酸塩基＝藍青の枠、覚える＝灰色の枠。 */
 
-/* ---------- 化学式 ---------- */
 .muki sub, .muki sup { font-size: .72em; line-height: 0; position: relative; vertical-align: baseline; }
 .muki sub { top: .28em; }
 .muki sup { top: -.5em; }
 .muki .f { white-space: nowrap; }
 .muki .f-w { white-space: normal; }
 
-/* ---------- 札 ---------- */
 .tag { display: inline-block; font-size: 13px; font-weight: 700; line-height: 1; padding: 6px 10px; border-radius: 4px;
        border: 1.5px solid; white-space: nowrap; letter-spacing: .02em; vertical-align: baseline; }
 .tag-rd { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
@@ -16,7 +12,6 @@
 .tag-mem { background: transparent; border-color: var(--faint); color: var(--sub); }
 .tag-in { font-size: 12px; padding: 3px 7px; margin: 0 2px; position: relative; top: -1px; }
 
-/* ---------- 反応1つの行：左に札と名前、右に式と説明 ---------- */
 .rx { display: grid; grid-template-columns: 188px minmax(0, 1fr); gap: 0 24px; padding: 22px 0; border-top: 1px solid var(--line); }
 .card > h2 + .rx { border-top: 0; padding-top: 0; }
 .card > .rx { grid-column: 2; }
@@ -27,7 +22,6 @@
 .rx-r > p { margin: 0 0 10px; }
 .rx-r > p:last-child { margin-bottom: 0; }
 
-/* ---------- 式：半反応式は小さめ・灰色、イオン反応式は標準、化学反応式は濃く大きく ---------- */
 .eqs { margin: 6px 0 14px; padding: 10px 16px; background: var(--accent-soft); border-radius: 6px; }
 .eq { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 16px; padding: 3px 0; }
 .eqf { min-width: 0; overflow-x: auto; overflow-y: hidden; }
@@ -38,7 +32,6 @@
 .eq-chem .eqk { color: var(--sub); }
 .eqs + p, .eqs + .eqs { margin-top: 6px; }
 
-/* ---------- 本文 ---------- */
 .muki .card > ol, .muki .card > ul { margin: 0 0 14px; padding-left: 1.5em; }
 .muki .card li { margin: 4px 0; }
 .muki .card table { white-space: normal; }
@@ -53,7 +46,6 @@
 .pagelist dt a:hover { border-bottom-color: var(--ink); }
 .pagelist dd { margin: 0; color: var(--sub); font-size: 16px; line-height: 1.7; }
 
-/* ---------- 写真 ---------- */
 .photos { display: flex; flex-wrap: wrap; gap: 16px; margin: 8px 0 16px; }
 .photo { margin: 0; flex: 1 1 200px; max-width: 320px; min-width: 0; }
 .photo img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px; background: var(--surface-2); }
@@ -63,7 +55,6 @@
 .credits ul { margin: 0; padding-left: 1.3em; font-size: 14px; color: var(--sub); line-height: 1.7; }
 .related .chips { margin-top: 8px !important; }
 
-/* ---------- 過去問の表 ---------- */
 .kk-wrap { margin-top: 6px; }
 .kk { font-size: 15px; }
 .kk th { white-space: nowrap; }
@@ -84,7 +75,6 @@
 .kk .yr-row .ex { margin-left: 4px; font-weight: 400; }
 .kk tr.yr-row + tr td { padding-top: 14px; }
 
-/* ---------- 狭い画面 ---------- */
 @media (max-width: 760px) {
   .rx { grid-template-columns: minmax(0, 1fr); gap: 10px 0; padding: 20px 0; }
   .card > h2 + .rx { padding-top: 4px; }
@@ -100,7 +90,6 @@
   .muki .card table { white-space: normal; }
 }
 
-/* 過去問の表：幅が足りないときは1設問を1まとまりに */
 @media (max-width: 720px) {
   .kk-wrap { overflow: visible; }
   .kk, .kk tbody, .kk tr, .kk td, .kk th { display: block; }
@@ -127,7 +116,6 @@
   .kk .yr-row th { display: block; padding: 20px 0 6px; }
 }
 
-/* ---------- 進む向きのリンク・同じ型の反応 ---------- */
 .kata { display: flex; flex-direction: column; gap: 2px; }
 .kata a { font-size: 13px; line-height: 1.5; color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); align-self: flex-start; }
 .kata a:hover { border-bottom-style: solid; }
@@ -136,7 +124,6 @@
 .katalist li { margin: 0 0 6px; break-inside: avoid; font-size: 16px; line-height: 1.6; }
 .rx:target { box-shadow: -14px 0 0 -11px var(--accent); }
 
-/* ---------- 手順（STEP 1, 2, …） ---------- */
 .steps { margin: 4px 0 18px; }
 .steps-t { font-weight: 700; margin: 0 0 10px !important; }
 .steps-sum { border: 1.5px solid var(--accent); border-radius: 8px; padding: 12px 18px 12px 12px; margin: 0 0 20px; }
@@ -153,7 +140,6 @@
 .step-b > p { margin: 0 0 10px; }
 .step-b > :last-child { margin-bottom: 0; }
 
-/* ---------- 疑問 ---------- */
 .faq { margin: 4px 0 14px; }
 .qa { padding: 18px 0; border-top: 1px solid var(--line); }
 .qa:first-child { border-top: 0; padding-top: 4px; }
@@ -177,7 +163,6 @@
   .photo { flex: 1 1 calc(50% - 8px); }
 }
 
-/* ---------- 図（SVG・写真）。SVG の色はクラスだけ。原子の色は分子・構造の図だけ ---------- */
 :root { --atom-o: #cf5b45; --atom-h: #6c717c; --atom-cl: #2f9a58; --atom-s: #b8941a; --atom-n: #3c6fcb; --atom-c: #454a55; --atom-ag: #8a909c; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { --atom-o: #e8917d; --atom-h: #a3a8b3; --atom-cl: #6cc58b; --atom-s: #dcc25c; --atom-n: #86a8ef; --atom-c: #b4b9c4; --atom-ag: #b4b9c4; }
@@ -197,7 +182,6 @@
 .fig-svg .a-n-f.s-ink { opacity: 1; fill: color-mix(in srgb, var(--atom-n) 40%, var(--bg)); }
 .fig-svg .a-o-f.s-ink { opacity: 1; }
 
-/* ---------- たたむ部品：疑問・補足 ---------- */
 details.qa, details.more { border-top: 1px solid var(--line); padding: 0; }
 details.qa:first-child { border-top: 0; }
 details.qa > summary, details.more > summary { cursor: pointer; list-style: none; display: flex; gap: 12px; align-items: baseline; padding: 14px 0; font-weight: 700; font-size: 17px; line-height: 1.6; }
@@ -212,7 +196,6 @@ details.more > summary { padding: 12px 16px; font-size: 16px; }
 details.qa .qa-a { margin: 0 0 14px calc(2em + 12px); }
 @media (max-width: 760px) { details.qa .qa-a { margin-left: 0; } }
 
-/* ---------- このページの反応 ---------- */
 .rxl td, .rxl th { vertical-align: top; }
 .rxl .rl-n { font-weight: 700; }
 .rxl .rl-n a { text-decoration: none; border-bottom: 1px solid var(--line-strong); color: var(--ink); }
@@ -229,7 +212,6 @@ details.qa .qa-a { margin: 0 0 14px calc(2em + 12px); }
   .rxl .rl-k a { display: inline-block; margin-right: 12px; }
 }
 
-/* ---------- 反応名のあとの札・進む向き ---------- */
 .rx-l { gap: 6px; }
 .rx-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .rx-meta .tag-in { margin: 0; top: 0; }
@@ -238,7 +220,6 @@ details.qa .qa-a { margin: 0 0 14px calc(2em + 12px); }
 .tool-note { margin: 0 0 14px !important; font-size: 15px; color: var(--sub); }
 .tool-note .tag-in { top: -1px; }
 
-/* ---------- ページ上部の目次（節と、その節の反応） ---------- */
 .toc2 { margin: 0 0 8px; padding: 0 0 20px; }
 .toc2-h { margin: 0 0 8px; font-size: 13px; font-weight: 700; letter-spacing: .08em; color: var(--faint); }
 .toc2 ul { list-style: none; margin: 0; padding: 0; }
@@ -255,10 +236,8 @@ details.qa .qa-a { margin: 0 0 14px calc(2em + 12px); }
 @media (max-width: 760px) {
   .toc2 li { grid-template-columns: minmax(0, 1fr); padding: 8px 0; }
 }
-/* 広い画面は左の固定の目次、それ以外は上の目次だけにする（js の丸い目次は隠す） */
 @media (max-width: 1199px) { body.has-toc .toc { display: none; } }
 
-/* ---------- 導き方のたたみ ---------- */
 details.fold { margin: 6px 0 12px; }
 details.fold > summary { cursor: pointer; font-size: 14px; color: var(--accent); padding: 4px 0; list-style: none; }
 details.fold > summary::before { content: "＋ "; }
@@ -266,7 +245,6 @@ details.fold[open] > summary::before { content: "－ "; }
 details.fold > summary::-webkit-details-marker { display: none; }
 details.fold .eqs { margin-top: 4px; }
 
-/* ---------- 学ぶ順番（道すじ） ---------- */
 .roadmap { margin: 8px 0 14px; }
 .rm-stage { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 0 16px; align-items: start; }
 .rm-t { margin: 8px 0 0 !important; font-size: 13px; font-weight: 700; letter-spacing: .04em; color: var(--faint); line-height: 1.5; }
@@ -289,13 +267,11 @@ details.fold .eqs { margin-top: 4px; }
   .rm-down { margin-left: 12px; }
 }
 
-/* ======== 見せ方の整理（2026-11-23）======== */
 /* 札は節の見出しの横に1回 */
 .h2-tags { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 8px; }
 .h2-tags .tag { font-size: 12px; padding: 4px 8px; }
 .card > h2 .h2-tags { font-weight: 400; }
 
-/* 地図の下の1行・先に要るもの・次に読むページ */
 .toc1-box { margin: 0 0 4px; padding: 14px 0 18px; border-top: 1px solid var(--line); }
 .toc1 { margin: 0 0 6px; font-size: 15px; line-height: 1.9; color: var(--faint); }
 .toc1 a { color: var(--sub); text-decoration: none; border-bottom: 1px solid var(--line-strong); }
@@ -304,7 +280,6 @@ details.fold .eqs { margin-top: 4px; }
 .next { margin-top: 8px; padding: 12px 0 0; border-top: 1px solid var(--line); }
 .pre a, .next a { color: var(--accent); }
 
-/* 式の出し方（たたむ） */
 details.how { margin: 8px 0 4px; border-top: 1px dashed var(--line-strong); }
 details.how > summary { cursor: pointer; list-style: none; font-size: 14px; color: var(--accent); padding: 8px 0 4px; }
 details.how > summary::-webkit-details-marker { display: none; }
@@ -313,7 +288,6 @@ details.how[open] > summary::before { content: "－ "; }
 .how-b { padding-top: 4px; }
 .how-b > :last-child { margin-bottom: 0; }
 
-/* 過去問：古い年度はたたむ */
 details.kk-old { margin-top: 14px; border-top: 1px solid var(--line); }
 details.kk-old > summary { cursor: pointer; list-style: none; padding: 12px 0 4px; font-size: 15px; font-weight: 700; color: var(--accent); }
 details.kk-old > summary::-webkit-details-marker { display: none; }
@@ -325,7 +299,6 @@ details.kk-old[open] > summary::before { content: "－ "; }
 .thumb img { width: 84px; height: 64px; object-fit: cover; border-radius: 4px; background: var(--surface-2); display: block; }
 .thumb:hover img { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-/* 学ぶ順番：左に段の名前、右に「問い → 答えられなければ、このページ」 */
 .roadmap { margin: 8px 0 12px; }
 .rm-stage { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 0 16px; align-items: start; padding: 4px 0; }
 .rm-t { margin: 3px 0 0 !important; font-size: 13px; font-weight: 700; letter-spacing: .04em; color: var(--faint); line-height: 1.5; }
@@ -374,7 +347,6 @@ details.rm-ans[open] > summary::before { content: "－ "; }
   .has-wide .fig-w svg { max-width: 780px; }
 }
 
-/* ---------- 気体の表（rxtable）：行を開くと式と説明が出る ---------- */
 .card > .rxt { grid-column: 2; }
 .rxt { margin: 6px 0 14px; border-top: 1px solid var(--line-strong); }
 .rxt-head, .rxt-row > summary { display: grid; grid-template-columns: 4.6em minmax(0, 1fr) 3.4em 3.4em 1.6em; gap: 0 10px; align-items: baseline; }
@@ -401,13 +373,11 @@ details.rm-ans[open] > summary::before { content: "－ "; }
   .rxt-row > summary { padding: 12px 0; }
 }
 
-/* ---------- 理論とのつながりのリンク（灰色の細い枠＋下線） ---------- */
 .rl { display: inline-block; font-size: 13px; line-height: 1.5; color: var(--sub); text-decoration: underline; text-underline-offset: 2px; border: 1px solid var(--line-strong); border-radius: 6px; padding: 1px 7px; }
 .rl:hover { color: var(--accent); border-color: var(--accent); }
 .h2-riron { display: inline-flex; flex-wrap: wrap; gap: 4px 6px; margin: 8px 0 0 10px; font-weight: 400; vertical-align: middle; }
 .card > h2 .h2-tags + .h2-riron { margin-left: 6px; }
 
-/* ---------- 地図の点・矢印は押せる／飛んだ先を示す ---------- */
 .fig-svg a { cursor: pointer; outline: none; }
 .fig-svg a:hover rect, .fig-svg a:focus-visible rect { stroke: var(--accent); stroke-width: 4; }
 .fig-svg a:focus-visible line, .fig-svg a:focus-visible polyline { opacity: .7; }
@@ -420,7 +390,6 @@ details.rm-ans[open] > summary::before { content: "－ "; }
 .maplinks { font-size: 14px; line-height: 1.8; color: var(--sub); margin: -6px 0 18px; }
 .maplinks a { color: var(--accent); }
 
-/* h2 の外に出した札・理論リンク（目次に字が混ざらないように） */
 .h2-meta { grid-column: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: -6px 0 12px; font-weight: 400; }
 .h2-meta .h2-tags, .h2-meta .h2-riron { margin: 0; display: inline-flex; flex-wrap: wrap; gap: 4px 6px; }
 .card > h2 + .h2-meta + .rx { border-top: 0; padding-top: 0; }
@@ -428,19 +397,16 @@ details.rm-ans[open] > summary::before { content: "－ "; }
 
 @media (min-width: 1200px) { body.has-toc .toc1 { display: none; } }
 
-/* 過去問の表の「分野」は問うたことの下に小さく */
 .kk .c-sum .c-field { display: block; margin-top: 4px; font-size: 13px; color: var(--faint); line-height: 1.5; }
 .kk .c-sum .c-field a { color: var(--sub); }
 @media (max-width: 720px) { .kk .c-field::before { content: none; } }
 
-/* スマホで表の短い列が1字ずつ折れない：見出しは折らず、各列に2字ぶんの幅を保つ */
 @media (min-width: 561px) and (max-width: 720px) {
   .muki .card table th { white-space: nowrap; }
   .muki .card table th, .muki .card table td { min-width: 2.4em; }
 }
 @media (min-width: 561px) and (max-width: 720px) { .muki .card table td { word-break: keep-all; overflow-wrap: break-word; } }
 
-/* スマホ（560px 以下）：ふつうの表は「1行＝1まとまり」。各セルの前に列の見出しを小さく出す */
 @media (max-width: 560px) {
   .tablewrap { overflow: visible; }
   .tablewrap table:not(.kk) { display: block; width: 100%; white-space: normal; }
@@ -454,7 +420,6 @@ details.rm-ans[open] > summary::before { content: "－ "; }
   .tablewrap table:not(.kk) img, .tablewrap table:not(.kk) .thumb img { max-width: 140px; height: auto; }
 }
 
-/* ---------- 無機化学の目次（15ページ）：パンくずの下 ---------- */
 .mk-nav { margin: 0 0 20px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.5; }
 .mk-groups { padding: 0 0 10px; }
 .mk-g { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 0 8px; padding: 6px 0; align-items: baseline; }
@@ -472,7 +437,6 @@ details.rm-ans[open] > summary::before { content: "－ "; }
   .mk-g a[aria-current="page"] { padding-left: 0; }
 }
 
-/* 目次の開閉ボタン（JS があるときだけ。最初はどれも開いていない） */
 .mk-bar, .mk-abar { display: flex; gap: 4px; }
 .mk-bar[hidden], .mk-abar[hidden] { display: none; }
 .mk-bar button, .mk-abar button { flex: 1 1 0; font: inherit; font-weight: 700; font-size: 14px; padding: 10px 4px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--sub); cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
@@ -486,13 +450,11 @@ details.rm-ans[open] > summary::before { content: "－ "; }
 .mk-nav.mk-js .mk-g { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 761px) { .mk-bar button { flex: 0 0 auto; padding: 8px 20px; min-height: 0; } }
 
-/* 前のページ・次のページ */
 .related.pn { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
 .pn a { display: flex; flex-direction: column; gap: 2px; flex: 1 1 140px; min-width: 0; padding: 12px 16px; border: 1px solid var(--line-strong); border-radius: 8px; text-decoration: none; color: var(--ink); font-weight: 700; }
 .pn a span { font-size: 12px; font-weight: 400; color: var(--sub); }
 .pn .pn-next { text-align: right; }
 
-/* ---------- 右の枠（広い画面だけ）：分類／よく出る ---------- */
 main.muki { position: relative; }
 .mk-aside { display: none; }
 @media (min-width: 1200px) {
@@ -524,7 +486,6 @@ main.muki { position: relative; }
   .mk-cap { margin: 4px 0 6px; font-size: 12px; color: var(--sub); }
 }
 
-/* ---------- 段ごとに濃くなる図（.fs）：渡すもの（H⁺・e⁻）だけ強調色。JS が無いときは全部濃いまま ---------- */
 .f-hot { fill: var(--accent-fill); } .s-hot { stroke: var(--accent-fill); } .t-on { fill: var(--on-accent); }
 .fs .fig-n svg { max-width: 380px; }
 .fs-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 10px 0 0; padding: 8px 0; position: sticky; bottom: 0; background: var(--bg); z-index: 2; }

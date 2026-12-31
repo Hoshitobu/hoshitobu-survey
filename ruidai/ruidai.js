@@ -1,13 +1,4 @@
-/* 類題演習：端末の中だけで動く。送信なし。外部の読みこみなし（問題の束はこのサイトの pool-<テーマ>.json だけ）。
- * ・過去問の解禁：過去問演習の記録 localStorage["kakomon.<試験id>.history"]（JSON の配列。点数 total のある記録が1つ以上）、または
- *   点数のマス目・「点数だけ入れる」で送った記録 localStorage["hoshitobu-survey:mine"]（{kind, subject, book, round, score}）に、
- *   その試験と同じ subject・book（round があれば round も）の点数があれば、解いたとみなす。試験ごとの subject・book・round は、
- *   ページに埋めこんだ window.RUIDAI_EXAMS（kakomon-data.js の survey）。読むだけで、送信はしない。
- * ・結果（○／×）：localStorage["ruidai.<テーマid>.<問題>"] = "ok" | "ok+t"（目標時間内）| "again"（最新の結果）
- * ・回ごとの記録：localStorage["ruidai.<テーマid>.@log.<問題id>"] = [{sec: 秒（時計を使わなければ null）, ok: true|false, date: "YYYY-MM-DD"}…]（1回目・2回目…）。「同じ形でもう1問」は数だけ数え、この記録には入れない
- * ・解いた数：localStorage["ruidai.<テーマid>.@cnt"] = {"n": できたを押した数, "t": そのうち1問の目標時間内（A の問題だけ数える）}
- * ・同じ形でもう1問：localStorage["ruidai.<テーマid>.@seen.<グループ>"] = 出した問題の id の配列（一巡したら空にもどす）
- */
+
 (function () {
   "use strict";
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -19,7 +10,6 @@
   var main = document.querySelector("main.ruidai[data-theme]");
   var TID = main ? main.dataset.theme : "";
 
-  // ---------------------------------------------------------------- 過去問の解禁
   function mineList() {
     var v = lsJson("hoshitobu-survey:mine", []);
     return Array.isArray(v) ? v : [];
@@ -64,7 +54,6 @@
     });
   }
 
-  // 熟考の台詞：開いているものを先に、閉じているものは「ほかに n 件：…年を過去問演習で解くと開きます。」の1行にまとめる
   function summarize() {
     [].forEach.call(document.querySelectorAll(".jk-group"), function (g) {
       var more = g.querySelector(".jk-more"); if (!more) return;
@@ -90,7 +79,6 @@
     });
   }
 
-  // ---------------------------------------------------------------- 解いた数（テーマごと。○ をつけた数と、そのうち目標時間内の数）
   function cntKey(tid) { return "ruidai." + tid + ".@cnt"; }
   function getCnt(tid) {
     var c = lsJson(cntKey(tid), null);
@@ -109,10 +97,6 @@
     });
   }
 
-  // ---------------------------------------------------------------- いつも見える時計
-  // ・いまの問題 ＝ 開いている問題（qfold）。別の問題を開くと切りかわり、時計は 0 から。動いていたら、そのまま動かしつづける。
-  // ・「自分の答えを書いた」「答え合わせ」を押した時点で時計が止まり、その時間がその回の時間になる。
-  // ・目標（秒）は、問題が入っている節の data-per（A の節だけ）。
   var T = { running: false, acc: 0, t0: 0, cur: null, wasRun: false, iv: null };
   function pad2(n) { return ("0" + n).slice(-2); }
   function fmt(sec) { return typeof sec === "number" ? Math.floor(sec / 60) + ":" + pad2(sec % 60) : "－"; }
@@ -137,7 +121,7 @@
     T.cur = li; T.wasRun = false; tstop(); T.acc = 0;
     if (li && go) tstart(); else tdraw();
   }
-  function fixTime(li) {          // 答えを書いた時点の時間を、この回の時間にして、時計を止める
+  function fixTime(li) {
     var mine = li === T.cur, goal = goalOf(li), sec = mine && (T.running || T.acc > 0) ? secNow() : null;
     li._fix = { sec: sec, within: mine && T.running && goal > 0 && sec <= goal };
     if (mine) { T.wasRun = T.running; tstop(); }
@@ -148,12 +132,11 @@
     var d = document.querySelector("details.qfold[open]");
     setCurrent(d ? d.closest(".qitem") : null);
     var wrap = document.querySelector(".rd-wrap"), dock = document.querySelector(".rd-dock");
-    if (wrap && dock && "IntersectionObserver" in window) {      // 帯は、時計のある節が見えているあいだだけ
+    if (wrap && dock && "IntersectionObserver" in window) {
       new IntersectionObserver(function (es) { dock.classList.toggle("is-off", !es[0].isIntersecting); }).observe(wrap);
     }
   }
 
-  // ---------------------------------------------------------------- 1回目・2回目の記録
   function logKey(qid) { return "ruidai." + TID + ".@log." + qid; }
   function getLog(qid) { var v = lsJson(logKey(qid), []); return Array.isArray(v) ? v : []; }
   function today() { var d = new Date(); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
@@ -171,9 +154,6 @@
     s.innerHTML = out.join("");
   }
 
-  // ---------------------------------------------------------------- 結果（○／×）
-  // box.dataset.cur : "" | "ok" | "ok+t" | "again"（いま画面に出ている問題の最新の結果）
-  // box.dataset.persist : "1" のとき（もとの問題）だけ localStorage に残す。「もう1問」で出した問題は残さない（数だけ数える）
   function paint(box) {
     var cur = box.dataset.cur || "", isOk = cur.indexOf("ok") === 0;
     [].forEach.call(box.querySelectorAll(".mk"), function (b) {
@@ -182,7 +162,7 @@
     var li = box.closest(".qitem");
     if (li) { li.classList.toggle("is-ok", isOk); li.classList.toggle("is-again", cur === "again"); }
   }
-  function setMark(box, want, within) {            // want: "" | "ok" | "again"
+  function setMark(box, want, within) {
     var prev = box.dataset.cur || "", next = want;
     if (want === "ok" && within) next = "ok+t";
     var dn = (next.indexOf("ok") === 0 ? 1 : 0) - (prev.indexOf("ok") === 0 ? 1 : 0);
@@ -203,7 +183,7 @@
     li.classList.add("is-done");
     renderLog(li);
   }
-  function retry(li) {          // もう一度解く：新しい回
+  function retry(li) {
     each2(li, "details.fold[open]", function (d) { d.open = false; });
     li.classList.remove("is-ok", "is-again");
     setupSolve(li);
@@ -235,7 +215,6 @@
     });
   }
 
-  // ---------------------------------------------------------------- 道具カード（問題の中は、開いたとき一覧から写す）
   function fillCards(d) {
     each2(d, ".cslot", function (s) {
       if (s.firstChild) return;
@@ -247,7 +226,6 @@
     });
   }
 
-  // ---------------------------------------------------------------- 同じ形でもう1問
   var poolP = null;
   function loadPool() {
     if (poolP) return poolP;
@@ -280,11 +258,11 @@
     if (help) help.innerHTML = it.help != null ? it.help : li._orig.help;
     if (it.marks && Object.keys(it.marks).length) { li.dataset.marks = JSON.stringify(it.marks); li.dataset.choice = JSON.stringify(it.choice || {}); }
     else { li.dataset.marks = ""; li.dataset.choice = ""; }
-    if (it.tags) {                                     // 組み合わせ：解き方の型の札を、この問題のものに
+    if (it.tags) {
       [].forEach.call(head.querySelectorAll(".tag"), function (x) { x.remove(); });
       head.querySelector(".q-n").insertAdjacentHTML("afterend", it.tags);
     }
-    [].forEach.call(head.querySelectorAll(".q-pool, .q-sum"), function (x) { x.remove(); });   // 見出しの1文はもとの問題のものなので外す（もどすと戻る）
+    [].forEach.call(head.querySelectorAll(".q-pool, .q-sum"), function (x) { x.remove(); });
     head.insertAdjacentHTML("beforeend", "<span class=\"q-pool\">同じ形のもう1問</span>");
     box.dataset.persist = "0"; box.dataset.cur = ""; paint(box);
     li.querySelector(".t-back").hidden = false;
@@ -317,7 +295,7 @@
       var seen = lsJson(seenKey(g), []), cur = li.dataset.poolCur;
       var left = list.filter(function (x) { return seen.indexOf(x.id) < 0; });
       var wrapped = false;
-      if (!left.length) {                                // 一巡した：最初から
+      if (!left.length) {
         seen = []; wrapped = true;
         left = list.filter(function (x) { return list.length < 2 || x.id !== cur; });
       }
@@ -341,10 +319,6 @@
     });
   }
 
-  // ---------------------------------------------------------------- 解く：マーク式の解答欄、なければ「自分の答えを書いた」
-  // li.dataset.marks ＝ {空欄の文字: 正解の1文字}、li.dataset.choice ＝ {解答群の空欄の文字: 選べる番号の並び}
-  // 各カタカナに「−・0〜9」（解答群の問いは番号）を押して選び、「答え合わせ」で空欄ごとに〇×、全部合っていれば ○、ほかは × が回の記録になる。
-  // 化学は、空欄が解答番号（1つの四角に 16 など。data-whole）で、どの空欄も番号（①〜⑨、数字の空欄は ①〜⑨ と ⓪）を選ぶ。
   function h(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
   function parseJ(v) { try { return JSON.parse(v || "{}") || {}; } catch (e) { return {}; } }
   function bodyBoxes(li) {
@@ -352,7 +326,7 @@
   }
   function showVal(li, sel, res) {
     bodyBoxes(li).forEach(function (b) {
-      var ks = b.dataset.k || "", whole = !!b.dataset.whole;          // whole：化学の解答番号（1つの四角に番号全体）
+      var ks = b.dataset.k || "", whole = !!b.dataset.whole;
       [].forEach.call(b.querySelectorAll("i, .mbk"), function (it, n) {
         var k = whole ? ks : ks.charAt(n), v = sel[k];
         it.textContent = v ? (v === "-" ? "−" : v) : k;
@@ -454,7 +428,6 @@
     return true;
   }
 
-  // ---------------------------------------------------------------- 問題のトグル・ページ内リンク
   function initToggles() {
     document.addEventListener("toggle", function (ev) {
       var d = ev.target;
@@ -462,7 +435,7 @@
       if (d.classList.contains("qfold")) {
         var li = d.closest(".qitem");
         if (d.open) {
-          setCurrent(li);        // 先に切りかえてから、ほかを閉じる（動いていた時計を続けるため）
+          setCurrent(li);
           each("details.qfold[open]", function (x) { if (x !== d) x.open = false; });
         } else if (T.cur === li) {
           setTimeout(function () { if (T.cur === li && !d.open) { T.wasRun = false; T.cur = null; tstop(); T.acc = 0; tdraw(); } }, 80);
@@ -474,7 +447,6 @@
       }
     }, true);
   }
-  // #c3・#d2（問題）や #card-T03（一覧のカード）のリンクで来たとき・押したときは、それを開いて、そこへ移る
   function openHash() {
     var id = ""; try { id = decodeURIComponent((location.hash || "").slice(1)); } catch (e) { return; }
     if (!id) return;
@@ -496,7 +468,7 @@
     openHash();
   }
 
-  window.ruidaiSolved = solved;          // 確かめ用（読むだけ）
+  window.ruidaiSolved = solved;
   function init() {
     unlock(); summarize();
     if (main) {
@@ -507,8 +479,6 @@
     }
     drawSolved();
   }
-  // 段送りの図（電気透析の解説など。2026-11-24）：「次へ」で段を1つ進め、その段までの絵を本来の濃さに。「はじめから」で段0（全体を薄く）。
-  // 束の問い（あとから差しこむ HTML）にも効くように、document で受ける。
   function stepTo(box, k) {
     var n = +box.getAttribute("data-n") || 0;
     k = Math.max(0, Math.min(n, k));

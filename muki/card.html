@@ -164,7 +164,6 @@ function el(t,a,h){var e=document.createElement(t);if(a)for(var k in a)e.setAttr
 function sv(t,a,txt){var e=document.createElementNS(NS,t);if(a)for(var k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e}
 function go(id){location.hash=id?('#'+id):'#';}
 window.addEventListener('hashchange',function(){location.reload()});
-/* ---------- 一覧 ---------- */
 function list(){
  var h=D.site?'':'<h1>粒で見る：無機化学</h1><p class="lead">反応を「何が移動するか」で5つに分けます。1枚ごとに、生成物を予想してから粒の動きを見て、反応式につなげます。</p>';
  D.groups.forEach(function(g){
@@ -177,7 +176,6 @@ function list(){
  h+='<p class="bsrc">正答率の出典：大学入試センター（<a href="https://www.dnc.ac.jp/" rel="noopener">dnc.ac.jp</a>）。問題文は学習用に要約しており、実際の出題表記とは異なります。</p>';
  app.innerHTML=h;
 }
-/* ---------- カード ---------- */
 function card(c){
  var k=0,n=c.stages.length;
  var h='<a class="back" href="#">← 一覧</a>'+

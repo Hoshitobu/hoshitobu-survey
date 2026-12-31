@@ -1,6 +1,4 @@
-/* パックや予想問題集の点を、本試験の難しさの点に直す（2026-12-29）。画面は kansan.html。
-   HSKAN(科目, 問題集, 回, 点) → {ten:本試験2021〜2026の難しさにそろえた点, nen:[[年,点],…]}。直せない回は null
-   直し方：全国の中での位置（上から何％か）が同じになる点を、年ごとに探して平均する。もとの分布は zenkoku.js（公表）か honban-yosou.js＋bunpu.js（予想） */
+
 (function () {
   "use strict";
   var OLD = {"地理総合・地理探究": "地理B", "歴史総合・日本史探究": "日本史B", "歴史総合・世界史探究": "世界史B", "公共・倫理": "倫理", "公共・政治経済": "政治・経済", "数学IIBC": "数学IIB"}, NEW = {};
@@ -45,7 +43,6 @@
     var r = ((HON[$("knHon").value] || {})[$("knKa").value] || []).slice().sort(function (a, b) { return a - b; }), s = $("knKai"); s.textContent = ""; r.forEach(function (x) { s.append(opt(x, kaiName(x) || "—")); }); if (want && r.indexOf(want) >= 0) s.value = want;
     $("knKaiW").hidden = r.length < 2 && r[0] === ""; var m = K.full($("knKa").value); $("knMax").textContent = "／" + m; $("knTen").max = m; $("knForm").classList.toggle("is-kai", !$("knKaiW").hidden);
   }
-  // 1人の点なので、幅は広く取る。同じ人の本試験の点とくらべて、3回に2回が入った幅（2026-12-29）
   function haba(n, m) { return m * (n === "英語L" || m === 50 ? .15 : n === "国語" ? .1 : .11); }
   function kaku() {
     var b = $("knHon").value, n = $("knKa").value, r = $("knKai").value, m = K.full(n), v = $("knTen").value.trim(), s = v === "" ? NaN : Number(v), bad = v !== "" && (!isFinite(s) || s < 0 || s > m || s % 1);
@@ -59,7 +56,6 @@
     var pred = !/^\d{4}(本試|第1日程)$/.test(b); $("knSuku").hidden = !pred || !!(sh && sh.n >= 10); $("knSuku").textContent = "この回は、計算のもとになった点がまだ" + (sh ? sh.n + "人分" : "少しだけ") + "です。点が増えると、換算が数点動くことがあります。";
     $("knOkuru").hidden = !pred; $("knOkuruT").textContent = /パック/.test(b) ? "点を送ると、このパックの平均点と、点の分布を見られます。送った点は、換算を正確にするためにも使います。" : "送った点は、換算を正確にするために使います。";
   }
-  // ---- 画像：主役は「○点は、本番の○点」。自分の順位や名前は入れない ----
   function e() {
     var c = document.createElement("canvas"), g = c.getContext("2d"), W = c.width = 1200, H = c.height = 900, F = '"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif', q = 7;
     var gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#0b1030"); gr.addColorStop(1, "#1d2358"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
@@ -69,7 +65,7 @@
     g.font = "700 250px " + F; var a = g.measureText(String(N.t)).width; g.font = "700 90px " + F; var b = g.measureText("点くらい").width, L = (W - a - b - 24) / 2; g.textAlign = "left"; g.fillStyle = "#ffd84d"; g.font = "700 250px " + F; g.fillText(String(N.t), L, 590); g.fillStyle = "#fff"; g.font = "700 90px " + F; g.fillText("点くらい", L + a + 24, 590);
     ji("1人の点なので、" + N.lo + "〜" + N.hi + "点くらいの幅があります", 680, 40, 400, "#dfe4ff"); ji("2021〜2026年の本試験の難しさにそろえた目安。出版社や大学入試センターの公表値ではありません", 778, 26, 400, "#b9c0ea"); ji("星飛ぶの勉強部屋　hoshitobu.github.io/hoshitobu-survey/kansan.html", 836, 28, 700, "#ffffff"); return c;
   }
-  var link = function () { return URL_ + "?k=" + encodeURIComponent($("knHon").value) + "&s=" + encodeURIComponent($("knKa").value) + ($("knKai").value ? "&r=" + encodeURIComponent($("knKai").value) : ""); };   // 点は入れない
+  var link = function () { return URL_ + "?k=" + encodeURIComponent($("knHon").value) + "&s=" + encodeURIComponent($("knKa").value) + ($("knKai").value ? "&r=" + encodeURIComponent($("knKai").value) : ""); };
   $("knGazou").onclick = async function () {
     if (!NOW) return; try { await document.fonts.load("700 50px 'Noto Sans JP'", NOW.na + NOW.ka); } catch (_) { /* 無ければ端末の字 */ }
     var c = e(), im = $("knImg"), na = "本番なら何点_" + NOW.ka + ".png"; im.src = c.toDataURL("image/png"); im.alt = NOW.na + " " + NOW.ka + "の" + NOW.s + "点は、本番なら" + NOW.t + "点くらい"; $("knDlg").showModal();

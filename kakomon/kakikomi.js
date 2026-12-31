@@ -1,11 +1,4 @@
-/* 問題用紙への書き込み（解く画面の左。2026-12-29 本人「問題用紙pdfに書き込めるようにした方がいい」）
- * - 「書き込む」を押すと、ペン・指・マウスで、問題の上に線が引ける。ペンでさわったときは、押さなくても書ける
- * - ペンで書いたことがある端末では、指は紙を動かす役にする（「指で書く」で変えられる）。2本指はいつも、拡大と移動
- * - 線は、ページの横幅を 1000 とした座標で持つ。拡大しても、見開きにしても、同じ所に出る
- * - 残すのはこの端末の中（IndexedDB、ノートと同じ箱）だけ。送らない。端末どうしの同期にも入れない
- *   キー kaki:試験id … {vk: 回の印, k: {ページ（白紙は "s番号"）: [線…]}, at}　／　kaki:試験id@前 … 1つ前の回（新しい回を始めると、ここへ移す）
- *   線 = {c: 色の番号, w: 太さ, p: [x, y, 筆圧, …]}
- */
+
 const COLORS = ["#17191f", "#c8283c", "#1f56c4", "#ffe14d"], NAMES = ["黒のペン", "赤のペン", "青のペン", "マーカー"], PEN = 2.6, MARK = 24, MAXPX = 5e6;
 const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const ls = {get: k => { try { return localStorage.getItem("hoshitobu-kaki." + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem("hoshitobu-kaki." + k, v); } catch (e) {} }};
@@ -14,7 +7,7 @@ const tx = (mode, f) => open().then(db => new Promise((ok, ng) => { let out; con
 const get = key => tx("readonly", (s, done) => { const q = s.get(key); q.onsuccess = () => done(q.result); });
 const has = D => !!D && Object.values(D.k || {}).some(L => L.length);
 
-function line(g, l, from) {             // from 番目の点から描き足す
+function line(g, l, from) {
   const p = l.p, n = p.length / 3, m = l.c === 3; g.strokeStyle = g.fillStyle = COLORS[l.c] || COLORS[0]; g.lineCap = g.lineJoin = "round";
   if (n === 1) { g.beginPath(); g.arc(p[0], p[1], l.w * (m ? .5 : .6), 0, 7); g.fill(); return; }
   for (let i = Math.max(1, from); i < n; i++) {
@@ -26,7 +19,6 @@ function line(g, l, from) {             // from 番目の点から描き足す
   }
 }
 
-/* o = {id, vk(): いまの回の印, say(文, 注意か), onMode(): 入・切が変わったとき} */
 export function mountKaki(o) {
   const touchy = navigator.maxTouchPoints > 0; let D = {vk: "", k: {}}, prev = null, old = false, loaded = false, alive = true, on = false, hand = false, tool = Math.min(3, +ls.get("tool") || 0), erase = false, pen = ls.get("pen") === "1", finger = ls.get("finger") === null ? !pen : ls.get("finger") === "1", dirty = false, tm = 0, pane = null, cur = null;
   const undo = [], redo = [], KEY = "kaki:" + o.id, touches = new Set();
@@ -45,7 +37,6 @@ export function mountKaki(o) {
     ub.disabled = old || !undo.length; rb.disabled = old || !redo.length; fb.hidden = !touchy; fb.setAttribute("aria-pressed", String(finger)); pb.hidden = !has(prev); pb.setAttribute("aria-pressed", String(old)); pb.textContent = old ? "いまの回にもどる" : "前の回を見る";
     if (pane) { pane.scroll.classList.toggle("is-kaki", on && !old); if (pane.look) pane.look(); }
   }
-  // ---- 1ページぶんの、すき通った紙
   function paint(p) {
     const L = lines(p.n); if (!p.canvas || (!L.length && !(cur && cur.p === p))) { if (p.ink) { p.ink.width = 0; p.ink.remove(); p.ink = p.ig = null; } return; }
     const k = Math.min(1, Math.sqrt(MAXPX / (p.canvas.width * p.canvas.height))), w = Math.round(p.canvas.width * k), hh = Math.round(p.canvas.height * k);
@@ -54,17 +45,15 @@ export function mountKaki(o) {
     p.ig = p.ink.getContext("2d"); p.ig.setTransform(w / 1000, 0, 0, w / 1000, 0, 0); L.forEach(l => line(p.ig, l, 0));
   }
   const paintAll = () => pane && pane.pages.forEach(paint), sheet = n => pane && pane.pages.find(p => p.n === n);
-  // ---- 残す
   function touch() { dirty = true; clearTimeout(tm); tm = setTimeout(save, 700); }
   function save() { clearTimeout(tm); if (!dirty) return Promise.resolve(); dirty = false; D.at = Date.now(); const v = JSON.parse(JSON.stringify(D)); return tx("readwrite", s => { if (has(v)) s.put(v, KEY); else s.delete(KEY); }).then(() => { st.textContent = ""; }, () => { dirty = true; st.textContent = "この端末に残せませんでした"; }); }
-  async function load() {               // 回の印がちがうときは、前の回のものとして分けておく
+  async function load() {
     const vk = o.vk(); let a = null, b = null; try { a = await get(KEY); b = await get(KEY + "@前"); } catch (e) { st.textContent = "この端末には残せません"; }
     if (!alive) return; prev = b || null;
     if (a && a.vk === vk) D = a; else { D = {vk, k: {}}; if (has(a)) { prev = a; tx("readwrite", s => { s.put(a, KEY + "@前"); s.delete(KEY); }).catch(() => {}); } }
     loaded = true; if (pane && pane.arrange) pane.arrange(); paintAll(); draw();
   }
   async function round() { await save(); undo.length = redo.length = 0; old = false; loaded = false; await load(); }
-  // ---- 書く・消す
   const pt = (p, e) => { const r = p.el.getBoundingClientRect(), k = 1000 / r.width; return [Math.round((e.clientX - r.left) * k * 10) / 10, Math.round((e.clientY - r.top) * k * 10) / 10]; };
   const press = e => e.pointerType === "pen" ? Math.round(Math.min(1, Math.max(.05, e.pressure || .5)) * 100) : 50;
   function cut(p, x, y) {
@@ -85,7 +74,7 @@ export function mountKaki(o) {
     else if (back) x.gone.slice().reverse().forEach(([i, l]) => L.splice(i, 0, l)); else x.gone.forEach(([, l]) => { const i = L.indexOf(l); if (i >= 0) L.splice(i, 1); });
     to.push(x); const p = sheet(x.n); if (p) paint(p); touch(); draw();
   }
-  function drop() { if (cur && cur.l) { const L = D.k[cur.p.n], i = L.indexOf(cur.l), p = cur.p; if (i >= 0) L.splice(i, 1); cur = null; paint(p); } cur = null; }   // 書きかけの線を捨てる
+  function drop() { if (cur && cur.l) { const L = D.k[cur.p.n], i = L.indexOf(cur.l), p = cur.p; if (i >= 0) L.splice(i, 1); cur = null; paint(p); } cur = null; }
   const down = e => {
     if (e.pointerType === "touch") { if (e.isPrimary) touches.clear(); touches.add(e.pointerId); if (cur && !cur.touch) return; if (touches.size > 1) { drop(); return; } }
     const ispen = e.pointerType === "pen"; if (!loaded || old || (on && hand) || pane.scroll.classList.contains("is-grab") && on || (!on && !ispen) || (e.pointerType === "mouse" && e.button) || (e.pointerType === "touch" && !finger)) return;
@@ -100,7 +89,7 @@ export function mountKaki(o) {
   };
   const move = e => {
     if (!cur || cur.id !== e.pointerId) return; const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [], q = cur.l && cur.l.p, from = q ? q.length / 3 : 0, min = 1.4 * 1000 / cur.p.el.offsetWidth;
-    for (const v of evs.length ? evs : [e]) { const [x, y] = pt(cur.p, v); if (!q) { const [a, b] = cur.at, m = Math.max(1, Math.ceil(Math.hypot(x - a, y - b) / 10)); for (let i = 1; i <= m; i++) cut(cur.p, a + (x - a) * i / m, b + (y - b) * i / m); cur.at = [x, y]; continue; }   // 速く動かしても、間の線を消す
+    for (const v of evs.length ? evs : [e]) { const [x, y] = pt(cur.p, v); if (!q) { const [a, b] = cur.at, m = Math.max(1, Math.ceil(Math.hypot(x - a, y - b) / 10)); for (let i = 1; i <= m; i++) cut(cur.p, a + (x - a) * i / m, b + (y - b) * i / m); cur.at = [x, y]; continue; }
       const n = q.length; if (Math.hypot(x - q[n - 3], y - q[n - 2]) >= min) q.push(x, y, press(v)); }
     if (q && q.length / 3 > from && cur.p.ig) line(cur.p.ig, cur.l, from);
   };
@@ -108,7 +97,7 @@ export function mountKaki(o) {
     touches.delete(e.pointerId); if (!cur || cur.id !== e.pointerId) return;
     if (cur.l) { undo.push({t: "add", n: cur.p.n, l: cur.l}); if (undo.length > 200) undo.shift(); redo.length = 0; touch(); draw(); } cur = null;
   };
-  const hold = e => { if (on && hand) return; if (cur || (e.changedTouches[0] && e.changedTouches[0].touchType === "stylus")) e.preventDefault(); };   // 書いている間は、紙を動かさない（iPad のペンも）
+  const hold = e => { if (on && hand) return; if (cur || (e.changedTouches[0] && e.changedTouches[0].touchType === "stylus")) e.preventDefault(); };
   function mode(v) { on = v; if (!on) { drop(); old = hand = false; paintAll(); save(); } draw(); o.onMode(on); }
   const key = e => { if (!on || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z" || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; e.preventDefault(); if (e.shiftKey) { if (!rb.disabled) rb.click(); } else if (!ub.disabled) ub.click(); };
   const hide = () => { if (document.visibilityState === "hidden") save(); };

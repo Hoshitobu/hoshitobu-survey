@@ -19,7 +19,6 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="sitemap-nav.js?v=20261222b" defer></script>
 <style>
-/* 引き継ぎのページだけの見た目（ほかは style.css の .card・button.primary/secondary・.okbox/.warnbox） */
 .hk-sum { margin: 0 0 4px; padding: 0; list-style: none; }
 .hk-sum li { font-size: 16px; line-height: 1.8; }
 .hk-sum b { font-variant-numeric: tabular-nums; }
@@ -181,18 +180,13 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
 <script src="app-config.js?v=20261229a"></script>
 <script src="tori.js?v=20261229a"></script>
 <script>
-// 記録の引き継ぎ（2026-12-02、視聴者のコメント「別の機種での使用でデータを反映することって出来ますか？」→ 本人「引き継ぎコードで作る」）。
-// サーバーには何も送らない。記録をまとめて圧縮し、URL の # の後ろ（サーバーに届かない）かコードの文字列にして、別の機種で読みこむ。
-// iPhone → パソコン：共有メニュー（LINE・メール・メモ・AirDrop）でリンクを自分に送る。パソコン → iPhone：QR をカメラで読む。
-// 読みこみは「合わせる」：配列は和（同じものは1つ）、数は大きいほう、オブジェクトは中身ごとに合わせる。上書きの前に今の値を控え、1回だけ戻せる。
 (function () {
   "use strict";
-  // 引き継ぐ記録の鍵（このサイトの記録だけ。同じ hoshitobu.github.io の別のアプリの記録は運ばない）
   var PREFIXES = ["kakomon.", "ruidai.", "hoshitobu-survey:", "hoshitobu-link:", "hoshitobu-hayaoshi:", "hoshitobu-study:", "hoshitobu-plan:", "hoshitobu-jikosaiten:", "hansha_zukei_", "keiryo_card_"];
   var EXACT = ["hoshitobu-books-pub", "sendScheduler"];
   var BACKUP = "hoshitobu-hikitsugi:backup";
-  var QR_MAX = 2300;      // QR に入れるリンクの長さの上限（これより長いと、カメラで読みにくい）
-  var LINE_MAX = 9000;    // LINE の1通に入る長さの目安（これより長いと、切れることがある）
+  var QR_MAX = 2300;
+  var LINE_MAX = 9000;
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]; }); };
   var ours = function (k) { return !!k && k !== BACKUP && k !== "hoshitobu-study:run" && (EXACT.indexOf(k) >= 0 || PREFIXES.some(function (p) { return k.indexOf(p) === 0; })); };
@@ -204,7 +198,6 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
   }
   function parse(v) { try { return JSON.parse(v); } catch (e) { return undefined; } }
 
-  // 中身の数え方（人に見せる要約）
   function summary(d) {
     var kako = 0, kakoExams = 0, rui = 0, sent = 0, wrong = 0, other = 0, study = 0, plan = 0;
     Object.keys(d).forEach(function (k) {
@@ -229,7 +222,6 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
   }
   function sumHtml(rows) { return rows.map(function (r) { return "<li>" + esc(r[0]) + "：<b>" + esc(r[1]) + "</b></li>"; }).join(""); }
 
-  // 文字列 ⇄ コード（H1. は deflate-raw で圧縮、H0. は圧縮なし。どちらも URL に入る base64url）
   function b64(bytes) { var s = ""; for (var i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
   function unb64(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var bin = atob(s), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
   function pipe(bytes, stream) { return new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer().then(function (b) { return new Uint8Array(b); }); }
@@ -257,7 +249,6 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
     }).catch(function (e) { throw new Error("コードが途中で切れているか、形がちがいます。前の機種で、もう一度送り直してください。"); });
   }
 
-  // 合わせ方：配列は和（同じものは1つ、時刻があれば古い順）、数は大きいほう、オブジェクトは鍵ごとに合わせる、文字はふつう読みこむほう
   function mergeAny(a, b) {
     if (a === undefined || a === null) return b;
     if (b === undefined || b === null) return a;
@@ -274,14 +265,14 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
       Object.keys(b).forEach(function (k) { o[k] = mergeAny(a[k], b[k]); });
       return o;
     }
-    if (typeof a === "string" && typeof b === "string" && a.length > b.length && a.indexOf(b) === 0) return a;   // 類題の "ok+t" を "ok" で下げない
+    if (typeof a === "string" && typeof b === "string" && a.length > b.length && a.indexOf(b) === 0) return a;
     return b;
   }
   function mergeRaw(cur, inc) {
     if (cur === null || cur === undefined) return inc;
     if (cur === inc) return cur;
     var a = parse(cur), b = parse(inc);
-    if (a === undefined || b === undefined) return cur.length > inc.length && cur.indexOf(inc) === 0 ? cur : inc;   // JSON でない文字（類題の "ok+t" など）
+    if (a === undefined || b === undefined) return cur.length > inc.length && cur.indexOf(inc) === 0 ? cur : inc;
     return JSON.stringify(mergeAny(a, b));
   }
 
@@ -289,7 +280,7 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
     var before = {}, n = 0;
     try {
       Object.keys(o.d).forEach(function (k) {
-        if (!ours(k)) return;   // このサイトの記録だけを書く
+        if (!ours(k)) return;
         var cur = localStorage.getItem(k), next = mergeRaw(cur, String(o.d[k]));
         if (next !== cur) { before[k] = cur; localStorage.setItem(k, next); n++; }
       });
@@ -320,7 +311,6 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
     }).catch(function (e) { showIn(esc(e.message), true); if (window.hsFx) window.hsFx.shake($("hkPaste")); });
   }
 
-  // 書き出し
   var LINK = "", CODE = "";
   function linkOf(code) { return location.href.split("#")[0].split("?")[0] + "#c=" + code; }
   function refreshOut() {
@@ -346,7 +336,7 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
       box.innerHTML = qr.createSvgTag({cellSize: 4, margin: 2, scalable: true}) +
         '<p class="note">パソコンからスマホへ移すときは、スマホのカメラでこの QR コードを読みます。出てきたリンクを開くと、読みこむ画面になります。</p>';
       box.hidden = false;
-    }).catch(function () { /* QR が出せなくても、リンクとファイルで送れる */ });
+    }).catch(function () {   });
   }
   var qrP = null;
   function loadQrLib() {
@@ -384,7 +374,6 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   });
 
-  // 読みこみ（貼る・ファイル・リンク）
   $("hkPasteGo").addEventListener("click", function () { tryImport($("hkPaste").value.trim()); });
   $("hkFileBtn").addEventListener("click", function () { $("hkFile").click(); });
   $("hkFile").addEventListener("change", function () {
@@ -395,7 +384,7 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
   (function fromHash() {
     var m = /[#&]c=(H[01]\.[A-Za-z0-9_-]+)/.exec(location.hash);
     if (!m) return;
-    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}   // 記録の入ったリンクを、履歴とアドレス欄に残さない
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
     decode(m[1]).then(function (o) {
       var rows = summary(o.d);
       if (!rows.length) { showIn("このリンクには、記録が入っていませんでした。", true); return; }
@@ -410,7 +399,6 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
     try { doImport(pending); pending = null; } catch (e) { showIn(esc(e.message), true); }
   });
 
-  // 戻す（読みこむ前の値を1回分だけ控えている）
   function showUndo() {
     var b = parse(localStorage.getItem(BACKUP) || "null");
     if (!b || !b.d || !Object.keys(b.d).length) { $("hkUndoCard").hidden = true; return; }
@@ -431,7 +419,6 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
 
   try { showUndo(); } catch (e) {}
 
-  // ---------- 自動の引き継ぎ（sync.js）----------
   var SY = window.HoshitobuSync, SYLINK = "";
   function syLink(key) { return location.href.split("#")[0].split("?")[0] + "#s=" + key; }
   function amsg(html, warn) { $("hkAutoMsg").innerHTML = html ? '<p class="' + (warn ? "warnbox" : "okbox") + '">' + html + "</p>" : ""; }
@@ -523,7 +510,7 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
   (function fromSyncHash() {
     var m = /[#&]s=([A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/.exec(location.hash);
     if (!m || !SY) return;
-    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}   // 合言葉の入ったリンクを、アドレス欄に残さない
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
     askConnect(m[1]);
   })();
   renderAuto();
@@ -532,7 +519,6 @@ details.hk-more summary { cursor: pointer; color: var(--sub); font-size: 15px; }
 })();
 </script>
 <script>
-// 右上の設定から #hkTori で来たとき：この欄はあとから出るので、出たら移る（2026-12-29）
 (function () { var c = document.getElementById("hkTori"); if (location.hash !== "#hkTori" || !c) return; var go = function () { if (c.hidden) return false; c.style.scrollMarginTop = "calc(var(--hdr-h, 56px) + 12px)"; c.scrollIntoView({behavior: "instant", block: "start"}); return true; }; if (go()) return; var m = new MutationObserver(function () { if (go()) m.disconnect(); }); m.observe(c, {attributes: true, attributeFilter: ["hidden"]}); })();
 </script>
 </body>

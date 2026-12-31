@@ -1,4 +1,3 @@
-/* 年度・科目ページ用。色・書体・段組みは ../style.css の変数と .card をそのまま使う */
 .crumbs { font-size: 14px; color: var(--faint); padding: 20px 0 0; }
 .crumbs a { color: var(--sub); text-decoration: none; }
 .crumbs a:hover { color: var(--ink); }
@@ -36,7 +35,6 @@ details.seitou summary:hover { color: var(--accent-ink); }
   .faint { display: block; margin-left: 0; }
 }
 
-/* ---------- 読みやすさ：文字を一段大きく、薄い灰色を濃く、押すところを大きく ---------- */
 body { font-size: 18px; line-height: 1.8; }
 main .note { font-size: 17px; color: var(--sub); }
 .note.small, .faint { font-size: 15px; color: var(--faint); }
@@ -48,7 +46,6 @@ th { font-size: 15px; color: var(--sub); font-weight: 700; }
 .card { padding: 32px 0; }
 .k-title h1 { font-size: 34px; }
 
-/* PDF・時間を計って解く：ボタンにする */
 .links li { padding: 12px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .links .k { min-width: 4.5em; margin: 0; }
 .links .sep { display: none; }
@@ -57,7 +54,6 @@ th { font-size: 15px; color: var(--sub); font-weight: 700; }
 .links a:hover { border-color: var(--accent); }
 .links .faint { margin: 0; flex-basis: 100%; padding-left: calc(4.5em + 10px); }
 
-/* 年度・科目の切り替え：押しやすい丸い札 */
 .chips { gap: 8px !important; }
 .chips a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--line-strong);
            border-radius: 999px; color: var(--ink); font-size: 16px; }
@@ -73,12 +69,10 @@ details.seitou summary { font-size: 17px; font-weight: 700; padding: 10px 0 12px
   .card > h2 { margin-bottom: 8px; }
   .links .faint { padding-left: 0; }
 }
-/* 320px 前後：「本試験」と2つのボタンが1行に収まらず、2つ目だけが下の左端に落ちるので、「本試験」を上の1行にして、ボタンを並べる */
 @media (max-width: 359px) {
   .links .k { flex-basis: 100%; }
 }
 
-/* 得点を入れる（1科目だけのマス目）：表を横いっぱいに伸ばさず、マスを大きく */
 main .sg[data-score-grid] .sg-table { min-width: 0; font-size: 17px; }
 main .sg[data-score-grid] .sg-table th, main .sg[data-score-grid] .sg-table td { padding: 8px 14px; }
 main .sg[data-score-grid] .sg-table thead th { font-size: 15px; }
@@ -101,7 +95,6 @@ main .sg[data-score-grid] .sg-in { height: 48px; font-size: 22px; font-weight: 7
 .dev.is-super .dev-v { color: var(--accent); }
 .dev.is-super .dev-out { padding-left: 14px; border-left: 3px solid var(--accent); }
 
-/* ---------- 解説動画：サムネイル ---------- */
 .vthumb { display: inline-flex; flex-direction: column; gap: 4px; max-width: 320px; text-decoration: none; color: var(--ink); }
 .vthumb img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; background: var(--surface-2); }
 .vthumb .vt-l { font-size: 15px; font-weight: 700; line-height: 1.5; }
@@ -121,13 +114,11 @@ main .sg[data-score-grid] .sg-in { height: 48px; font-size: 22px; font-weight: 7
 .vtable td.vt-none { color: var(--faint); text-align: center; vertical-align: middle; }
 #video .vthumb { margin-bottom: 12px; }
 
-/* 年度×科目の一覧：表を左の見出しの下まで広げ、全科目を1画面に */
 #matrix > .tablewrap { grid-column: 1 / -1; margin-top: 8px; }
 .matrix th, .matrix td { padding: 10px 7px; font-size: 15px; }
 .matrix thead th { font-size: 13px; }
 #matrix-old > .tablewrap { grid-column: 1 / -1; margin-top: 8px; }
 
-/* ---------- トップ ---------- */
 .home-sec { padding: 40px 0 8px; border-top: 1px solid var(--line); margin-top: 32px; }
 .home-sec > h2 { font-size: 22px; margin: 0 0 8px; }
 .pick-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 12px; }
@@ -144,9 +135,7 @@ main .sg[data-score-grid] .sg-in { height: 48px; font-size: 22px; font-weight: 7
 .feat:hover .feat-t, .feat:hover .feat-go { color: var(--accent); }
 .feat:hover .feat-ill { outline: 2px solid var(--accent); outline-offset: 2px; }
 .home .vgrid { margin-top: 12px; }
-/* トップの先頭（絵・見出し・ボタン・机）は home.css */
 
-/* 平均点の表：得点率で背景色（高い＝緑、低い＝橙。得点を入れる表の藍とは分ける） */
 :root { --r-hi: #cbc0e8; --r-n: #c3e8cc; --r-mid: #fbe99c; --r-lo: #efa094; --r-ink: #15171c; }
 @media (prefers-color-scheme: dark) { :root { --r-hi: #51407b; --r-n: #1d4c36; --r-mid: #6d5c1c; --r-lo: #7e2c29; --r-ink: #f1f2f6; } }
 .matrix td.r-hi { background: var(--r-hi); }
@@ -169,17 +158,13 @@ main .sg[data-score-grid] .sg-in { height: 48px; font-size: 22px; font-weight: 7
 .rate-legend .lg.r-mid { background: var(--r-mid); border-color: transparent; }
 .rate-legend .lg.r-lo { background: var(--r-lo); border-color: transparent; }
 
-/* 解説動画の一覧：まだのマスは「Coming soon」（サムネと同じ大きさの枠） */
 .vtable td.vt-none { vertical-align: top; }
 .vt-soon { display: flex; align-items: center; justify-content: center; width: 208px; aspect-ratio: 16 / 9; border: 1px dashed var(--line-strong);
            border-radius: 8px; background: var(--surface-2); }
 .vt-soon span { font-size: 14px; font-weight: 700; letter-spacing: .06em; color: var(--faint); font-family: var(--sans); }
 
-/* 表は幅いっぱいを超えたら表の中だけ横に動かす（ページ全体を広げない） */
 .card > .tablewrap, .tablewrap { min-width: 0; max-width: 100%; }
 
-/* ---------- 入口とナビの組み直し（2026-11-24） ---------- */
-/* ================= 年度×科目のページ（案B）：4つのタブ ================= */
 .facts { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 15px; color: var(--sub); }
 .facts b { font-size: 18px; color: var(--ink); margin: 0 2px 0 6px; font-variant-numeric: tabular-nums; }
 .tabs4 { display: flex; gap: 0; margin: 20px 0 0; border-bottom: 1px solid var(--line-strong); }
@@ -196,7 +181,6 @@ main .sg[data-score-grid] .sg-in { height: 48px; font-size: 22px; font-weight: 7
 details.mx > summary { cursor: pointer; font-weight: 700; color: var(--accent); min-height: 44px; display: flex; align-items: center; }
 
 
-/* 解説動画のチャプター：大問（数学IAは中問）ごとに、その始まりへ飛ぶ。時刻・大問・分野を1行に */
 .chs { list-style: none; margin: 8px 0 12px; padding: 0; max-width: 40em; }
 .chs li { border-bottom: 1px solid var(--line); }
 .chs li:last-child { border-bottom: 0; }
@@ -211,5 +195,4 @@ details.mx > summary { cursor: pointer; font-weight: 700; color: var(--accent); 
   .chs .ch-n { grid-column: 2; font-size: 15px; }
 }
 
-/* 解説の文字版（中問ごとのページ）へのリンク。build_pages.py の年度ページ「解説」 */
 .kz-sec{display:inline-block;margin:0 .8em .2em 0}

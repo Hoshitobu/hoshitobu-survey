@@ -1,4 +1,3 @@
-/* 解いた日をまとめて入れる（kaita.js）。色と部品は score-grid.css の .sg をそのまま使う */
 .sg.kt { margin-top: 32px; border-top: 1px solid var(--sg-line); border-bottom: 1px solid var(--sg-line); scroll-margin-top: 16px; }
 .sg.kt > summary { list-style: none; cursor: pointer; position: relative; min-height: 44px; display: flex; align-items: center; padding: 6px 28px 6px 0; font-weight: 700; }
 .sg.kt > summary::-webkit-details-marker { display: none; }
@@ -38,7 +37,7 @@
 .sg .kt-send .sg-btn { min-height: 44px; }
 .sg .kt-send .sg-msg { margin-top: 6px; }
 @media (max-width: 760px) {
-  .sg .kt-send { bottom: 128px; }   /* 画面の下のタブと「今日 ○分」の上に出す */
+  .sg .kt-send { bottom: 128px; }
   .sg .kt-ctl { width: 100%; gap: 6px; }
   .sg .kt-ctl input[type="date"] { width: 9.8em; }
   .sg .kt-ctl .kt-small { padding: 0 8px; }

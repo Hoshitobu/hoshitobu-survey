@@ -33,7 +33,6 @@
 <link rel="preload" as="image" href="img/home-lake-m.webp" media="(max-width: 760px)">
 <script src="sitemap-nav.js?v=20261222b" defer></script>
 <meta name="google-site-verification" content="FhTG6UnXGEFf9rV8DYRvQ5E9GSjMbBuQYl2MiEfjOA4">
-<!-- 昔のリンク（動画の概要欄など。#つき）から来た人を、点数を入れるページへ送る -->
 <script>if (location.hash && location.hash.length > 1) { location.replace("kakomon.html?view=quick" + location.hash); }</script>
 <script src="pick-data.js?v=20261230c" defer></script>
 <script src="pick.js?v=20261230c" defer></script>
@@ -93,7 +92,6 @@
   <p class="hm-more"><a href="yotei.html">予定の全部を見る →</a></p>
 </section>
 <script>
-// 今日やることのカード（2026-12-03。手本 home-mihon.html）。今日の予定（過去問・解き直し・そのほか）から2つまで＋早押し5分。今日の予定が空の日は「予定を入れる」の1枚だけ
 (function () {
   "use strict";
   var has = false;
@@ -115,7 +113,6 @@
     var n = P.daysLeft();
     document.getElementById("hmCount").innerHTML = n > 0 ? "共通テストまであと<b>" + n + "</b>日" : n === 0 ? "今日が共通テストです" : "今日やること";
     var todo = P.todayTodo(), cards = [], t = P.today();
-    // やっていない過ぎた解き直し（日を決めるのは予定のページ。2026-12-28）
     var redo = document.getElementById("hmRedo"), late = P.lateReviews ? P.lateReviews().length : 0;
     redo.hidden = !late;
     if (late) redo.innerHTML = '<a href="yotei.html">まだの解き直しが ' + late + ' 件あります。日を決める →</a>';
@@ -126,7 +123,6 @@
     if (rv) { var labs = P.itemLabels(rv); cards.push(card(rv.how === "auto" && rv.q != null ? "解き直し" : "復習", "review", rv.title, labs.length ? "× だった所：" + labs.join("、") : "前回 × だった所を解き直す", P.hrefOf(rv), rv.id)); }
     if (ot && cards.length < 2) cards.push(card(ot.type === "nijii" ? "二次の対策" : "そのほか", "plan", ot.title, "今日の予定", "yotei.html", ot.id));
     if (!cards.length) {
-      // 今日の予定が空の日は、入口の1枚だけ（空の表は見せない）
       var fin = P.onDate(t).some(function (x) { return x.state === "done"; });
       cards.push(card("予定", "plan", fin ? "今日の予定は終わりました" : "今日の予定はまだありません", fin ? "おつかれさまでした。明日の分は予定のページで" : "何を・いつ解くかを、自分で決めて入れる", fin ? "yotei.html" : "yotei.html#ytSetupCard"));
       document.getElementById("hmCards").innerHTML = cards.join("");
@@ -144,7 +140,7 @@
     draw();
   });
   var left = 2;
-  function loaded() { if (--left) return; draw(); }   // 遅れた予定は自動で動かさない（2026-12-03）
+  function loaded() { if (--left) return; draw(); }
   ["kakomon/kakomon-data.js?v=20261228a", "plan-store.js?v=20261229a"].forEach(function (src) {
     var s = document.createElement("script"); s.src = src; s.async = false; s.onload = loaded; s.onerror = loaded; document.body.appendChild(s);
   });
@@ -193,7 +189,6 @@
   <p class="hm-sync-go"><a class="hm-sync-btn" href="hikitsugi.html" id="hmSyncBtn">別の機種とつなぐ</a></p>
 </section>
 <script>
-// 別の機種とつなぐ（2026-12-19 本人「ホーム画面に違う機種に連動を入れたほうがいい」）。つないだ機種では、つながっていることだけを出す
 (function () {
   var on = false;
   try { on = !!localStorage.getItem("hoshitobu-sync:key"); } catch (e) { /* 読めない機種 */ }
@@ -243,7 +238,6 @@
 </div></footer>
 </div>
 <script>
-// 下へ送りはじめたら、ヘッダーを夜色にし、湖面の文を消す
 (function () {
   var hd = document.querySelector("header"), b = document.body, sh = document.querySelector(".sheet");
   function f() {

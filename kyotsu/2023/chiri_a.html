@@ -172,8 +172,6 @@
 (function () {
   var tabs = [].slice.call(document.querySelectorAll(".tabs4 a")), JP = {"解く": "solve", "点数を入れる": "score", "平均点・正答率": "mean", "解説": "video", "解説動画": "video", "問題集": "books"};
   function pane(k) { return document.getElementById("p-" + k); }
-  // #鍵（solve・score・mean・video、日本語の名前、#p-鍵）ならそのタブだけを選ぶ（ページの上の題とタブが見えたまま）。
-  // それ以外の #id（#dev・#seitou など）は、その節のあるタブを選んで、節まで送る。
   function fromHash() {
     var h = decodeURIComponent(location.hash.slice(1)); if (JP[h]) h = JP[h]; h = h.replace(/^p-/, "");
     if (pane(h)) return {k: h, el: null};

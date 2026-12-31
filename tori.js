@@ -1,7 +1,3 @@
-// 送った点の取り寄せ（2026-12-29 本人「点数がつながって見えない。スマホとパソコン合わせたのよ」）
-// 回答者コードで送った点は集計の表に残っている。コードを入れた機種へ、表からその点を取り寄せて、この機種の「送った記録」に足す。
-// 別のコードで送った点がこの機種にあるときは、聞いてから、表の側を1つのコードに書きかえる（Code.gs の toriPost_）。
-// 使う側：HSTORI.mount(要素)／HSTORI.set(コード) でコードを使い始める。1度取り寄せた機種は、30分おきに自動で取り寄せる（sitemap-nav.js が読みこむ）。
 (function () {
   if (window.HSTORI) return;
   var SV = "hoshitobu-survey:", LK = "hoshitobu-link:", RE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
@@ -19,7 +15,6 @@
   var ready = null;
   function can() { return ready || (ready = window.surveyApi.get("config").then(function (c) { return !!(c && c.matome); }).catch(function () { ready = null; return false; })); }
 
-  // 送った記録のうち、別のコードで送ったもの：{コード: 件数}
   function others(to) {
     var n = {}, now = {}; now[SV] = get(SV + "code") || get(LK + "code"); now[LK] = get(LK + "code") || now[SV];
     var seen = {};
@@ -29,7 +24,6 @@
     }); });
     return n;
   }
-  // コードを入れかえる前に、コードの書いていない記録へ、送ったときのコードを書いておく
   function stamp() {
     var c = {}; c[SV] = get(SV + "code") || get(LK + "code"); c[LK] = get(LK + "code") || c[SV];
     [SV, LK].forEach(function (p) { var a = list(p + "mine"), hit = false; a.forEach(function (r) { if (own(r) && !r.code && c[p]) { r.code = c[p]; hit = true; } }); if (hit) put(p + "mine", JSON.stringify(a)); });
@@ -40,7 +34,6 @@
     try { window.dispatchEvent(new StorageEvent("storage", {key: null})); } catch (e) {}
     try { var a = document.activeElement; if (window.ScoreGrid && !(a && a.classList.contains("sg-in") && !a.readOnly)) window.ScoreGrid.refresh(); } catch (e) {}
   }
-  // 表の点を、この機種の控えに合わせる。返り値：{add, fix, del}
   function merge(got, c) {
     var mine = list(SV + "mine"), at = {}, o = {add: 0, fix: 0, del: 0};
     mine.forEach(function (r, i) { if (own(r)) at[key(r)] = i; });
@@ -48,10 +41,10 @@
       var i = at[key(r)], x = {kind: "practice", subject: r.subject, book: r.book, round: r.round, score: r.score, at: r.at || new Date(0).toISOString(), sections: r.sections || null, code: c, solved: r.solved};
       if (i === undefined) { at[key(r)] = mine.push(x) - 1; o.add++; return; }
       var m = mine[i], d = (Date.parse(r.at) || 0) - (Date.parse(m.at) || 0);
-      if (m.score !== r.score && d > 3e5) { mine[i] = x; o.fix++; }          // ほかの機種で、あとから入れ直した点
+      if (m.score !== r.score && d > 3e5) { mine[i] = x; o.fix++; }
       else if (m.score === r.score && !m.solved && r.solved) { m.solved = r.solved; o.fix++; }
     });
-    var gone = {}; (got.gone || []).forEach(function (r) { gone[key(r)] = Date.parse(r.at) || 0; });   // ほかの機種で取り消した点
+    var gone = {}; (got.gone || []).forEach(function (r) { gone[key(r)] = Date.parse(r.at) || 0; });
     function cut(a) { return a.filter(function (r) { return !(own(r) && gone[key(r)] && gone[key(r)] > (Date.parse(r.at) || 0)); }); }
     var left = cut(mine), lk = list(LK + "mine"), lk2 = cut(lk); o.del = mine.length - left.length;
     left.sort(function (a, b) { return (Date.parse(a && a.at) || 0) - (Date.parse(b && b.at) || 0); });
@@ -64,7 +57,6 @@
     var c = code(); if (!RE.test(c)) return Promise.reject(new Error("この機種には、まだ回答者コードがありません"));
     return ask({action: "mine", code: c}).then(function (got) { var o = merge(got, c); o.all = got.rows.length; put(SV + "tori", "1"); put("hoshitobu-tori:at", String(Date.now())); return o; });
   }
-  // 表の側を1つのコードにまとめ、控えのコードも書きかえる
   function matome(to) {
     stamp();
     return Object.keys(others(to)).reduce(function (p, from) {
@@ -102,7 +94,6 @@
   }
   window.HSTORI = {mount: mount, tori: tori, can: can, others: others};
   document.querySelectorAll("[data-tori]").forEach(function (b) { b.hidden = true; mount(b); });
-  // 1度取り寄せた機種では、30分おきに自動で取り寄せる（本番の点数が集まる夜は休む）
   if (get(SV + "tori") === "1" && RE.test(code()) && Date.now() - (+get("hoshitobu-tori:at") || 0) > 18e5 && !(Date.now() > Date.parse("2027-01-16T18:00:00+09:00") && Date.now() < Date.parse("2027-01-19T00:00:00+09:00"))) {
     put("hoshitobu-tori:at", String(Date.now()));
     can().then(function (y) { if (y) tori().catch(function () {}); });

@@ -18,7 +18,6 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="sitemap-nav.js?v=20261222b" defer></script>
 <style>
-/* 分析のページだけの見た目（線・棒の色は style.css の変数。明るい・暗いは変数が替える） */
 .bs-sel { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 14px; }
 .bs-sel select { width: auto; max-width: 100%; min-width: 12em; margin: 0; }
 .bs-kpi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
@@ -35,7 +34,6 @@
 .bs-wrap { overflow-x: auto; }
 .bs-pick { border: 0; background: none; padding: 0; margin: 0; width: auto; min-height: 0; font: inherit; font-weight: 700; color: var(--accent-ink); text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .bs-pos { color: var(--ok); } .bs-neg { color: var(--warn); }
-/* 点数の一覧（書きかえできない表）。平均との差は ＋＝青系、−＝赤系 */
 :root { --bs-plus: #1d55bd; --bs-minus: #b3261e; }
 @media (prefers-color-scheme: dark) { :root { --bs-plus: #86b6ff; --bs-minus: #ff9b93; } }
 .bs-gwrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }

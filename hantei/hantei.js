@@ -1,5 +1,3 @@
-// 志望校の判定（hantei.html）。計算は hantei/core.js、数字は hantei/data.json。
-// 点数も志望校も、この端末の外へは送らない。志望校は localStorage の hantei.shibou に置く（端末の引き継ぎ・同期の対象にもしない）。
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); }, H = window.HANTEI, X = null, KEY = "hantei.shibou";
@@ -8,14 +6,13 @@
   var f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, ""); }, sgn = function (v) { return (Math.abs(v) < .05 ? "±" : v < 0 ? "−" : "＋") + f1(Math.abs(v)); };
   var OLD2NEW = {"地理B": "地理総合・地理探究", "日本史B": "歴史総合・日本史探究", "世界史B": "歴史総合・世界史探究", "倫理": "公共・倫理", "政治・経済": "公共・政治経済", "数学IIB": "数学IIBC"}, NEW2OLD = {}, TKEY = "hantei.ten";
   Object.keys(OLD2NEW).forEach(function (o) { NEW2OLD[OLD2NEW[o]] = o; });
-  OLD2NEW["倫理，政治・経済"] = "公共・倫理";   // 2024年までの1科目。もどすときの名前には使わない
+  OLD2NEW["倫理，政治・経済"] = "公共・倫理";
   var RIKA = ["物理", "化学", "生物", "地学", "物理基礎", "化学基礎", "生物基礎", "地学基礎"], SHAKAI = ["地理総合・地理探究", "歴史総合・日本史探究", "歴史総合・世界史探究", "公共・倫理", "公共・政治経済", "地理総合・歴史総合・公共"];
   var NAME = {"英語R": "英語リーディング", "英語L": "英語リスニング", "数学IA": "数学ⅠA", "数学IIBC": "数学ⅡBC", "情報I": "情報Ⅰ"}, nm = function (s) { return NAME[s] || s; };
   var FIELDS = [["英語R"], ["英語L"], ["数学IA"], ["数学IIBC"], ["国語"], ["情報I"], ["理科1", RIKA, "理科"], ["理科2", RIKA, "理科（2つめ）"], ["社会1", SHAKAI, "地歴・公民"], ["社会2", SHAKAI, "地歴・公民（2つめ）"]];
   var full = function (s) { return s === "国語" ? 200 : /基礎$/.test(s) ? 50 : 100; };
   var S = {rounds: [], all: [], te: {}, junban: "kai", round: null, ten: {}, sel: {}, kari: null, picks: [], cur: null, up: {}, zen: 0};
 
-  // ---- 記録を、1回分ずつに集める（seiseki.js の collect と同じ読み方） ----
   function examInfo(id) {
     var ex = (window.KAKOMON_EXAMS || []).find(function (e) { return e.id === id; }), sv = ex && ex.survey;
     if (ex) return sv ? {subject: sv.subject, book: sv.book, round: sv.round == null ? null : sv.round} : null;
@@ -37,10 +34,10 @@
     out.sort(function (a, b) { return a.ts - b.ts; });
     var by = {}, one = {}; packs().forEach(function (b) { if (b.one) one[b.name] = 1; });
     out.forEach(function (r) {
-      if (!/^202[1-6](本試|追試|第[12]日程)$/.test(r.book)) return;   // 本試験と追試験だけ。センターは科目の組が今とちがい、パック・予想問題集・模試は人数が足りない
-      if (one[r.book]) r.round = null;                           // 1回分だけのパックは、回を付けない
+      if (!/^202[1-6](本試|追試|第[12]日程)$/.test(r.book)) return;
+      if (one[r.book]) r.round = null;
       var k = r.book + "|" + (r.round === null ? "" : r.round), o = by[k] = by[k] || {k: k, book: r.book, round: r.round, ten: {}, moto: {}, ts: 0, order: []}, n = OLD2NEW[r.subject] || r.subject;
-      if (n in o.ten) return;                                    // 同じ回を解き直した点は使わない（はじめて解いた点だけ）
+      if (n in o.ten) return;
       o.ten[n] = r.score; o.moto[n] = r.subject; o.order.push(n); o.ts = Math.max(o.ts, r.ts);
     });
     return Object.keys(by).map(function (k) {
@@ -53,7 +50,6 @@
     o.nendo = m ? +m[1] : 0; o.shu = !m ? "予想" : /本試|第1/.test(m[2]) ? "本試" : "追試"; o.gun = m ? (o.shu === "本試" ? "本試験" : "追試験") : packs().some(function (b) { return b.name === o.book; }) ? "パック" : "予想問題集・模試"; return o;
   }
   function packs() { return ((window.KAKOMON_WB || {}).books || []).filter(function (b) { return "one" in b; }); }
-  // 選べる回：2021〜2026年の本試験・追試験だけ。パックは記録した人が増えたら足す（2026-12-29 本人「人数が足りないから」。足すときは git の 12/29 より前の allRounds と collect を戻す）
   function allRounds() {
     var L = [], by = {}, put = function (book, round) { var k = book + "|" + (round === null ? "" : round); L.push(by[k] || na({k: k, book: book, round: round, ten: {}, moto: {}, ts: 0, order: []})); delete by[k]; };
     S.rounds.forEach(function (r) { by[r.k] = r; });
@@ -61,29 +57,25 @@
     [2026, 2025, 2024, 2023, 2022].forEach(function (y) { put(y + "追試", null); }); put("2021第2日程", null);
     return L;
   }
-  // 記録に、このページで入れた点（記録の無い科目だけ）を足した1回分
   function view(r) {
     var a = S.te[r.k]; if (!a) return r; var o = {}, k; for (k in r) o[k] = r[k]; o.ten = {}; o.order = r.order.slice(); for (k in r.ten) o.ten[k] = r.ten[k];
     Object.keys(a).forEach(function (n) { if (n in o.ten || typeof a[n] !== "number") return; o.ten[n] = a[n]; o.order.push(n); }); return o;
   }
-  function teSave() { try { localStorage.setItem(TKEY, JSON.stringify(S.te)); } catch (e) { /* 入らないときは、この画面の間だけ持つ */ } }
-  function te(n, v) {   // このページで入れた点を、回ごとに残す（記録のある科目は残さない）
+  function teSave() { try { localStorage.setItem(TKEY, JSON.stringify(S.te)); } catch (e) {   } }
+  function te(n, v) {
     var r = S.round; if (!r || !n || n in r.ten) return; var a = S.te[r.k] = S.te[r.k] || {}; if (typeof v === "number") a[n] = v; else delete a[n]; if (!Object.keys(a).length) delete S.te[r.k]; teSave();
     var p = $("hnRound").selectedOptions[0], c = view(r).order.length; if (p && p.value === r.k) p.textContent = r.label + (c ? "（" + c + "科目）" : "");
   }
-  // 2024年までの試験には情報Ⅰが無い。いちばん新しい情報Ⅰの点を借り、それも無ければ、ほかの科目の得点率と同じと置く
   function joho(r) {
     if ("情報I" in r.ten || !Object.keys(r.ten).length) return null;
     var q = S.rounds.filter(function (x) { return "情報I" in x.ten; })[0]; if (q) return {v: q.ten["情報I"], text: q.label + "の点"};
     var a = 0, b = 0; Object.keys(r.ten).forEach(function (k) { a += r.ten[k]; b += full(k); }); return {v: Math.round(100 * a / b), text: "ほかの科目と同じ得点率"};
   }
-  function kaiOf(r) {   // 記録の1回分 → 計算に渡す形
+  function kaiOf(r) {
     var t = {}, j = joho(r); r.order.forEach(function (k) { t[k] = r.ten[k]; }); if (j && r.order.length >= 5) t["情報I"] = j.v; return {nendo: r.nendo, shu: r.shu, ten: t, jun: r.order.slice()};
   }
 
-  // ---- 点の入力 ----
   function setRound(r0) {
-    // 回を選ぶ前に入れた点は、まだ点の無い回を選んだら、その回の点にする
     if (r0 && !S.round && !view(r0).order.length) { var mae = kai().ten, q = Object.keys(mae); if (q.length) { S.te[r0.k] = {}; q.forEach(function (n) { S.te[r0.k][n] = mae[n]; }); teSave(); } }
     S.round = r0; S.ten = {}; S.sel = {}; S.kari = null; S.jnone = false; S.up = {}; S.zen = 0; var r = r0 && view(r0);
     if (r) {
@@ -92,7 +84,7 @@
     }
     kariJoho(); drawForm(); drawAll();
   }
-  function kariJoho() {   // 5科目そろったら、情報Ⅰの仮の点を入れる。消したら入れ直さない
+  function kariJoho() {
     if (!S.round || S.jnone || (typeof S.ten["情報I"] === "number" && !S.kari)) return false;
     var k = kai().ten; delete k["情報I"]; if (Object.keys(k).length < 5) { if (S.kari) { delete S.ten["情報I"]; S.kari = null; return true; } return false; }
     var j = joho({ten: k}); if (!j || S.kari === j.text && S.ten["情報I"] === j.v) return false; S.ten["情報I"] = j.v; S.kari = j.text; return true;
@@ -122,29 +114,27 @@
     showKari();
   }
 
-  // ---- 分布（難しさをそろえるとき・段階） ----
   var CUM = [4, 11, 23, 40, 60, 77, 89, 96];
   function koukai(y, n) { var z = (window.ZENKOKU || {})[y + "本試"] || {}, o = z[n] || z[NEW2OLD[n]] || z[OLD2NEW[n]]; if (y === 2021) { z = (window.ZENKOKU || {})["2021第1日程"] || {}; o = z[n] || z[NEW2OLD[n]]; } return o && o.c.length === full(n) + 1 ? o : null; }
-  function ofRound(r, n) {   // その回の、全国の分布。本試は公表、ほかは予想
+  function ofRound(r, n) {
     if (!r) return null; if (r.shu === "本試") { var z = koukai(r.nendo, r.moto[n] || n) || koukai(r.nendo, n); if (z) return z; }
     var c = (window.HONBAN_YOSOU || {cells: {}}).cells, m = r.moto[n] || (r.nendo && r.nendo < 2025 && SHAKAI.indexOf(n) >= 0 && NEW2OLD[n]) || n, y = c[m + "|" + r.book + "|" + (r.round === null ? "" : r.round)]; if (!y || !window.HS_BUNPU) return null;
     var a = window.HS_BUNPU(m, Math.min(.99, Math.max(.01, y[0] / full(n))), full(n)); if (!a) return null;
     var t = 0, b = 0, d = CUM.map(function () { return null; }); a.forEach(function (v) { t += v; }); a.forEach(function (v, i) { CUM.forEach(function (q, j) { if (d[j] === null && 100 * b / t >= q) d[j] = i; }); b += v; });
     return {c: a, d: d, pred: 1, pm: y[1] || 0};
   }
-  function sorou(k, y, r) {   // 難しさを、y 年の本試にそろえた点（r＝その点の回）
+  function sorou(k, y, r) {
     return H.honban(k, function (n) { var a = ofRound(r, n), b = koukai(y, n); return a && b ? {moto: a.c, saki: b.c} : null; });
   }
 
-  // ---- 志望校 ----
   var uid = function (U) { return [U.u, U.g, U.d, U.q, U.z].join("|"); }, gname = function (u, g) { return u === "東京科学大学" && /学院$/.test(g) ? "理工学系 " + g : g; }, uname = function (U) { return [gname(U.u, U.g), U.d === U.g ? "" : U.d, U.q].filter(Boolean).join(" "); };
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S.picks)); } catch (e) { /* 入らないときは、この画面の間だけ持つ */ } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S.picks)); } catch (e) {   } }
   function add(U) { var k = uid(U); if (S.picks.indexOf(k) < 0) S.picks.push(k); S.cur = k; save(); drawAll(); }
   function fill(sel, list, head) { sel.textContent = ""; sel.append(el("option", {value: "", text: head})); list.forEach(function (v) { sel.append(el("option", {value: v[0], text: v[1]})); }); }
   function uniq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
   function drawPick(step) {
     var u = $("hnU"), g = $("hnG"), d = $("hnD");
-    if (step < 1) {   // 国立と公立に分けて、北から順（順は data.json の dai のとおり）
+    if (step < 1) {
       fill(u, [], "大学を選ぶ"); [["国立", 0], ["公立", 1]].forEach(function (c) { var L = Object.keys(X.dai).filter(function (x) { return !!(X.kou || {})[x] === !!c[1]; }); if (!L.length) return; var o = el("optgroup", {label: c[0]}); L.forEach(function (x) { o.append(el("option", {value: x, text: x})); }); u.append(o); });
     }
     if (step < 2) { var L = X.units.filter(function (q) { return q.u === u.value; }); fill(g, uniq(L.map(function (q) { return q.g; })).map(function (x) { return [x, gname(u.value, x) || "（学部の区分なし）"]; }).sort(function (a, b) { var p = /^理工学系/.test(a[1]) ? 1 : 0, q = /^理工学系/.test(b[1]) ? 1 : 0; return q - p; }), "学部を選ぶ"); g.disabled = !u.value; if (g.options.length === 2) g.selectedIndex = 1; }
@@ -152,16 +142,12 @@
     fill(d, M.map(function (q) { return [q.i, (q.d + " " + q.q).trim() + (q.d || q.q ? "　" : "") + q.z + (q.hantei ? "" : q.niji ? "（二次の最低点だけ）" : "（判定できない）")]; }), "学科・日程を選ぶ"); d.disabled = !M.length; $("hnAdd").disabled = true;
   }
 
-  // ---- 判定の表示 ----
   var KIND = {A: "", B: "共通テストの分の線は、見積もりです。大学が、共通テストだけの平均点を公表していないためです。", C: "合格最低点も見積もりです。大学が公表しているのは平均点だけなので、似た条件の募集単位の「平均と最低の差」から出しました。"};
-  // 遊び（2026-12-30 本人）：全科目0点は S（Sleep）判定、全科目満点は C（Cheat）判定。5科目以上入れたときだけ。本当の判定も、すぐ下に書く
   function asobi() {
     var a = 0, b = 0, c = 0; FIELDS.forEach(function (f) { var k = f[1] ? S.sel[f[0]] : f[0], v = S.ten[f[0]]; if (!k || typeof v !== "number") return; a += v; b += full(k); c++; });
     return c < 5 ? null : a === 0 ? {d: "S", t: "Sleep。まず起きてください。", a: a, b: b} : a === b ? {d: "C", t: "Cheat。正直に話してください。", a: a, b: b} : null;
   }
-  // 足切りをする所か（「行わない」「なし」「記載なし」は出さない）
   function ashiAri(t) { return !!t && !/^(2段階選抜は)?(行わない|実施しない|なし)|記載なし|足切りはなし/.test(t); }
-  // S判定・C判定の投稿用の画像。画像はこの端末の中で作る。投稿の文と URL に、大学名と点は入れない（大学名は画像の中だけ）
   function tokoE(U, o, as) {
     var c = document.createElement("canvas"), g = c.getContext("2d"), W = c.width = 1200, H2 = c.height = 675, F = '"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif', q = as.d === "S" ? 7 : 11, i, x, y;
     var gr = g.createLinearGradient(0, 0, 0, H2); gr.addColorStop(0, "#0b1030"); gr.addColorStop(1, "#1d2358"); g.fillStyle = gr; g.fillRect(0, 0, W, H2);
@@ -195,9 +181,8 @@
     var W = 14, h = o.haba, w = [["E", W - h[1]], ["D", h[1] - h[0]], ["C", 2 * h[0]], ["B", h[1] - h[0]], ["A", W - h[1]]], p = Math.max(1, Math.min(99, 50 + 50 * o.sap / W));
     return el("div", {"class": "hn-bar", role: "img", "aria-label": "判定は" + o.dan + "。C の真ん中から" + sgn(o.sa) + "点"}, w.map(function (x) { return el("i", {"class": "l-" + x[0], style: "flex:" + x[1], text: x[0]}); }).concat([el("b", {style: "left:" + p + "%"})]));
   }
-  function sen100(o, v) { return Math.round(v * 1000 / o.man); }   // 圧縮した点を、1000点満点の目安に直す
+  function sen100(o, v) { return Math.round(v * 1000 / o.man); }
   function phi(z) { var t = 1 / (1 + .2316419 * Math.abs(z)), p = .39894228 * Math.exp(-z * z / 2) * t * (.31938153 + t * (-.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429)))); return z > 0 ? 1 - p : p; }
-  // 難しさをそろえた判定。{q:判定, h:そろえた点, onaji:同じ年なのでそのまま}。もとになる分布が無ければ null
   function soroeta(U, o, k, r) {
     if (!r || !o.dan) return null; if (r.shu === "本試" && r.nendo === o.nendo) return {q: o, onaji: 1};
     var h = sorou(k, o.nendo, r); if (!h.kaeta.length) return null; var q = H.hitotsu(X, U, h.kai); return q.dan ? {q: q, h: h} : null;
@@ -211,7 +196,7 @@
     return el("div", {"class": "hn-so"}, [el("p", {"class": "hn-so-t"}, [big(q.dan, 1), el("span", null, [el("b", {text: "難しさを" + o.nendo + "年にそろえると " + q.dan}), el("br"), el("span", {"class": "hn-n", text: "合計 " + f1(q.ten) + "点（そのままの点から " + sgn(sa) + "点）・線から " + sgn(q.sa) + "点"})])]),
       el("p", {"class": "hn-sub", text: "全国の中で同じ順位になる" + o.nendo + "年の点に、科目ごとに直した判定です。" + (pr !== null ? "この回の難しさは予想です。予想が外れても判定が " + q.dan + " のままの見込みは、約" + Math.max(1, Math.min(99, pr)) + "%です。" : "この回の難しさは、公表の分布で確かめたものです。") + (nk.length ? nk.map(nm).join("・") + "は、難しさがわからないので、そのままの点です。" : "")})]);
   }
-  function agaru(U, k, o) {   // 全科目を同じだけ（100点満点で n 点）上げると、いつ上の判定になるか
+  function agaru(U, k, o) {
     var r = [], c = o.dan; for (var n = 1; n <= 40 && c !== "A"; n++) { var q = H.hitotsu(X, U, H.nobasu(k, tasu(k, n))); if (q.dan && q.dan < c) { c = q.dan; r.push(c + " まで各" + n + "点"); } } return r;
   }
   function tasu(k, n) { var t = {}; Object.keys(k.ten).forEach(function (s) { t[s] = n * full(s) / 100; }); return t; }
@@ -223,7 +208,7 @@
   function cardOf(U, k) {
     var o = H.hitotsu(X, U, k), c = el("article", {"class": "hn-c"}), key = uid(U);
     c.append(el("div", {"class": "hn-h"}, [el("h3", null, [U.u + " ", el("span", {text: uname(U) + "　" + U.z})]), el("button", {type: "button", "class": "link", text: "外す", onclick: function () { S.picks = S.picks.filter(function (x) { return x !== key; }); if (S.cur === key) S.cur = S.picks[0] || null; save(); drawAll(); }})]));
-    if (U.niji) {   // 共通テストの点が合計に入らない所：二次だけの合格最低点を出す（2026-12-29）
+    if (U.niji) {
       var ys = Object.keys(U.niji).sort().reverse(), mm = U.niji[ys[0]].m;
       c.append(el("p", {"class": "hn-none"}, [el("b", {text: "共通テストの点は、合否の合計に入りません。"}), "二次試験（" + mm + "点満点）と調査書で決まるので、A〜Eの判定は出しません。二次の合格最低点は、次のとおりです。"]),
         el("dl", {"class": "hn-ni"}, ys.map(function (v) { var q = U.niji[v]; return el("div", null, [el("dt", {text: v + "年"}), el("dd", null, [el("b", {text: f1(q.mt)}), "／" + q.m + "点（" + Math.round(100 * q.mt / q.m) + "%）"])]); })),
@@ -245,9 +230,8 @@
     return c;
   }
 
-  // ---- 伸びしろ ----
   var LV = null;
-  function levels() {   // 大学の学部ごとに、線の共テの得点率のまん中。二次の割合が大きい所と、最低点が見積もりの所は入れない
+  function levels() {
     if (LV) return LV; var g = {};
     X.units.forEach(function (U) { var e = U.sen["2026"]; if (/医|歯|薬|看護/.test(U.g) || U.z !== "前期" || !U.hantei || !e || e.no || e.kind === "C" || e.K / e.T < .35) return; (g[U.u.replace(/大学$/, "大") + " " + U.g] = g[U.u.replace(/大学$/, "大") + " " + U.g] || []).push(e.lc / e.K); });
     return (LV = Object.keys(g).map(function (k) { var a = g[k].sort(function (x, y) { return x - y; }); return {n: k, r: a[Math.floor(a.length / 2)], u: k.split(" ")[0]}; }));
@@ -269,7 +253,6 @@
     b.append(big(q.dan, 1), t ? "上げたあとの合計は " + f1(q.ten) + "点（" + sgn(q.ten - o.ten) + "点）です。" + (q.dan === o.dan ? "判定は " + q.dan + " のままです。" : "判定は " + o.dan + " から " + q.dan + " に上がります。") : "上の欄か、つまみで点を足すと、合計と判定が変わります。"); $("hnZenOut").textContent = "各 " + S.zen + "点";
   }
 
-  // ---- 回ごとの判定（試験の順／解いた順） ----
   function sen(v) { return el("small", null, ["線から ", el("span", {"class": "hn-nw", text: sgn(v) + "点"})]); }
   function drawPath() {
     var U = X.units.find(function (q) { return uid(q) === S.cur; }), b = $("hnPath"), kaiJun = S.junban === "kai"; b.textContent = "";
@@ -289,7 +272,6 @@
     $("hnPathNote").textContent = t;
   }
 
-  // ---- ほかの大学 ----
   function drawList() {
     var k = kai(), box = $("hnList"), q = $("hnQ").value.trim().split(/\s+/).filter(Boolean), z = $("hnZ").value, d = $("hnL").value; box.textContent = "";
     var R = H.hantei(X, k, function (U) { return U.hantei && (!z || U.z === z) && (!q.length || q.every(function (w) { return (U.u + " " + uname(U)).indexOf(w) >= 0; })); }).filter(function (o) { return o.dan; }), n = {}; R.forEach(function (o) { n[o.dan] = (n[o.dan] || 0) + 1; });
@@ -298,7 +280,6 @@
     V.slice(0, S.more).forEach(function (o) { var has = S.picks.indexOf(uid(o.U)) >= 0; box.append(el("li", null, [big(o.dan, 1), el("span", null, [el("b", {text: o.U.u}), " " + uname(o.U) + "　" + o.U.z, el("small", {text: "線から " + sgn(o.sa) + "点（満点 " + f1(o.man) + "点）"})]), el("button", {type: "button", "class": "link", disabled: has ? "" : null, text: has ? "追加ずみ" : "志望校に足す", onclick: function () { add(o.U); }})])); });
     $("hnMore").hidden = V.length <= S.more;
   }
-  // 入れた点の合計（12/29 本人「合計点もでかく出したらいいよ」）。圧縮する前の、そのままの点
   function drawGk() {
     var a = 0, b = 0, c = 0, p = $("hnGk"); FIELDS.forEach(function (f) { var k = f[1] ? S.sel[f[0]] : f[0], v = S.ten[f[0]]; if (!k || typeof v !== "number") return; a += v; b += full(k); c++; });
     p.hidden = !c; p.textContent = ""; if (!c) return;
@@ -324,7 +305,6 @@
     ["kai", "hi"].forEach(function (n) { $("hnJun-" + n).onclick = function () { S.junban = n; drawPath(); }; });
     $("hnZen").oninput = function () { S.zen = +this.value; var k = kai(), t = tasu(k, S.zen); S.up = {}; Object.keys(t).forEach(function (n) { S.up[n] = Math.min(full(n) - k.ten[n], Math.round(t[n])); }); document.querySelectorAll("#hnUp input").forEach(function (i) { i.value = S.up[i.dataset.n] || 0; }); drawSum(X.units.find(function (q) { return uid(q) === S.cur; }), k); };
     $("hnQ").oninput = $("hnZ").onchange = $("hnL").onchange = function () { S.more = 30; drawList(); }; $("hnMore").onclick = function () { S.more += 50; drawList(); };
-    // はじめに選んでおく回：?k=問題集&r=回 があればそれ。無ければ、科目がいちばんそろった回のうち新しいもの
     var p = new URLSearchParams(location.search), w = p.get("k") ? p.get("k") + "|" + (p.get("r") || "") : null, best = S.all.find(function (r) { return r.k === w; }) || S.all.filter(function (r) { return view(r).order.length; }).map(function (r) { return {r: r, order: view(r).order, ts: r.ts}; }).sort(function (a, b) { return Math.min(8, b.order.length) - Math.min(8, a.order.length) || b.ts - a.ts; })[0];
     setRound(best ? best.r || best : null);
   }).catch(function () { $("hnWait").textContent = "判定の数字を読みこめませんでした。通信を確かめて、開き直してください。"; });

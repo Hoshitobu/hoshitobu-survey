@@ -159,7 +159,6 @@
 .hy .setrow button small{white-space:normal}
 @media (max-width:480px){ .hy .setrow button{flex:1 1 40%} }
 .hy #hy-errbox{margin:12px 0;padding:10px;border:2px solid var(--bad);border-radius:8px;white-space:pre-wrap;font-size:13px}
-/* 式（MathML）：選択肢のボタンは、分数・根号があっても高さがそろうように（行の高さを固定して縦に中央）。解説は1手1行 */
 .hy .orow{min-height:58px}
 .hy .orow .otxt{display:block;min-height:2.6em;overflow-x:auto;overflow-y:hidden;line-height:2.6em}
 .hy .orow .otxt math{font-size:1.12em}
@@ -168,7 +167,6 @@
 .hy .fb .why{margin:8px 0}
 .hy .fb .adoc .akey{font-size:16px}
 .hy .fb .ln{font-size:16px}
-/* 人どうしの対戦（部屋）：入口のページの対戦タブ・待合・対戦中 */
 .hy .night h3{font-size:18px;margin:14px 0 4px}
 .hy .night h4.orh{font-size:15px;margin:12px 0 2px;color:var(--sub)}
 .hy .orsec{margin:4px 0 16px;padding-bottom:12px;border-bottom:1px solid var(--line)}

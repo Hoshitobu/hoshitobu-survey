@@ -38,7 +38,6 @@
 .sd-miss { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
 .sd-miss small { grid-column: 1 / -1; color: var(--sub); font-size: 13px; }
 .sd-miss em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
-/* 取り返しやすい問題を予定に入れるボタン（2026-12-03） */
 .sd-miss .sd-plan { grid-column: 1 / -1; justify-self: start; margin: 4px 0 0; width: auto; min-height: 36px; padding: 0 14px; font-size: 14px; }
 .sd-empty { font-size: 16px; line-height: 1.9; }
 .sd-tabs { display: flex; gap: 0; margin: 8px 0 0; border-bottom: 1px solid var(--line-strong); }
@@ -130,7 +129,6 @@
   </ul>
 </div>
 
-<!-- ページの終わりの「次に」：1つだけ大きく、ほかは小さなリンク（2026-12-03 ナビの組み直し、本人「この形で入れる」） -->
 <section class="hs-next" aria-label="次に">
   <h2>次に</h2>
   <a class="hs-next-go" href="yotei.html">今日やること<small>予定に入れた解き直しも、ここに並びます</small></a>
@@ -141,15 +139,10 @@
 <script src="kakomon/kakomon-data.js"></script>
 <script src="plan-store.js?v=20261229a"></script>
 <script>
-// つまずき診断（2026-12-02 本人「AIみたいなものを搭載するか。他の人と比較したときに、躓きが見られる分野を提示する」）。
-// AI は使わず、計算で出す：過去問演習の記録（localStorage kakomon.<試験id>.history のいちばん新しいもの）を、
-// センター公表の大問ごとの全国平均点（qs[3]）・設問ごとの正答率（items[3]）と比べる。
-// 分野の名前は、解説動画の章（chapters）→ 大問の名前（qs[1]）→「第n問」の順に使う。同じ科目・同じ名前の分野は年度をまたいで足す。
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); };
-  // ?s=科目 で来たら、その科目だけを出す（分析のページなどから飛んでくる。旧課程の社会は新しい名前の列に入れる）
   var O2N = {"地理B": "地理総合・地理探究", "日本史B": "歴史総合・日本史探究", "世界史B": "歴史総合・世界史探究", "倫理": "公共・倫理", "政治・経済": "公共・政治経済"};
   var gr = function (x) { return O2N[x] || x; }, ONLY = gr(new URLSearchParams(location.search).get("s") || "");
   var EX = window.KAKOMON_EXAMS || [];
@@ -165,7 +158,6 @@
   }
   function subjLabel(E) { return E.subject || E.label || E.sid; }
 
-  // 「点数だけ入れる」で送った記録（大問ごとの点数 sections があるもの）も使う（本人「解いたことがあるはずなのに、出ていない」2026-12-02）
   function mineAll() {
     var out = [], seen = {};
     ["hoshitobu-survey:mine", "hoshitobu-link:mine"].forEach(function (k) {
@@ -180,7 +172,7 @@
     if (!E) { cnt.other++; return; }
     if (!m.sections || !m.sections.length) { cnt.noSec++; return; }
     var cur = byExam[E.id];
-    if (cur && Date.parse(cur.at || 0) >= Date.parse(m.at || 0)) return;   // 過去問演習の記録のほうが新しければ、そちらを使う
+    if (cur && Date.parse(cur.at || 0) >= Date.parse(m.at || 0)) return;
     byExam[E.id] = {E: E, at: m.at, src: "mine", marks: {}, why: {},
       per: m.sections.map(function (s) { return {q: +s.q, got: +s.score, max: +s.max, done: 1, all: 1}; })};
   });
@@ -190,10 +182,9 @@
     var A = byExam[id], E = A.E, r = A;
     var touched = false;
     if (!(E.qs || []).some(function (x) { return x[3] != null; }) && !(E.items || []).some(function (it) { return it[3] != null; })) { cnt.noNat++; return; }
-    // 大問ごと：全国の平均点と比べる
     (r.per || []).forEach(function (p) {
       var qs = (E.qs || []).filter(function (x) { return x[0] === p.q; })[0];
-      if (!qs || qs[3] == null || !qs[2] || !p.max || !p.done || p.done < p.all) return;   // 全部に ○× を付けた大問だけ（途中までだと点が低く出る）
+      if (!qs || qs[3] == null || !qs[2] || !p.max || !p.done || p.done < p.all) return;
       var nat = qs[3] / qs[2], you = p.got / p.max, nm = fieldName(E, p.q) || ("第" + p.q + "問");
       var key = E.sid + "|" + (fieldName(E, p.q) ? nm : E.id + "|" + p.q);
       var f = fields[key] || (fields[key] = {sid: E.sid, subj: subjLabel(E), name: nm, max: 0, got: 0, nat: 0, n: 0, latest: null});
@@ -202,7 +193,6 @@
       if (!f.latest || E.year > f.latest.year) f.latest = {year: E.year, id: E.id, kind: E.kind, q: p.q, video: link};
       touched = true;
     });
-    // 設問ごと：全国の正答率 70％以上なのに ×
     Object.keys(r.marks || {}).forEach(function (i) {
       var it = E.items && E.items[+i]; if (!it) return;
       if (r.marks[i] === "x" && it[3] != null && it[3] >= 70) misses.push({E: E, it: it, i: +i, rate: it[3], why: r.why && r.why[i]});
@@ -212,7 +202,6 @@
     if (touched) { used++; cnt[r.src]++; }
   });
 
-  // 使った記録・使えなかった記録を書く（出ないときに理由が分かるように）
   var useTxt = [];
   if (cnt.kako) useTxt.push("過去問演習の記録 " + cnt.kako + "回分");
   if (cnt.mine) useTxt.push("「点数を入れる」で送った記録 " + cnt.mine + "回分");
@@ -228,7 +217,6 @@
   writeUsed(0);
 
   var list = Object.keys(fields).map(function (k) { var f = fields[k]; f.gap = f.nat - f.got; f.youR = f.got / f.max; f.natR = f.nat / f.max; return f; });
-  // 合計点で比べる（大問ごとの点数がない記録・予想問題集も使える）：過去問は全国平均（E.mean）、予想問題集はサイトの集計（stats.json）の同じ回の平均
   var totals = [];
   Object.keys(byExam).forEach(function (id) {
     var A = byExam[id], E = A.E, got = (A.per || []).reduce(function (s, p) { return s + (+p.got || 0); }, 0);
@@ -241,7 +229,7 @@
     mineAll().forEach(function (m) {
       if (typeof m.score !== "number") return;
       var E = EX.filter(function (e) { return e.survey && e.survey.subject === m.subject && e.survey.book === m.book && (e.survey.round || null) === (m.round == null ? null : m.round); })[0];
-      if (E && E.mean != null) {   // 過去問の合計点だけの記録：全国平均と比べる（上でまだ入れていなければ）
+      if (E && E.mean != null) {
         var key = subjLabel(E) + "|" + E.year + " " + (E.kind || "");
         if (!doneTotals[key]) { doneTotals[key] = 1; totals.push({subj: subjLabel(E), name: E.year + " " + (E.kind || ""), you: m.score, ref: E.mean, max: E.full || 100, refKind: "全国"}); }
         return;
@@ -266,7 +254,6 @@
     $("sdSubj").hidden = false;
     return true;
   }
-  // タブ：1回分ごと（合計点）と大問・分野ごと（本人「大問単位と、過去問単位でやるものを分けたほうがよくねぇか」）
   function tab(which) {
     var f = which === "F";
     $("tabT").setAttribute("aria-selected", String(!f)); $("tabF").setAttribute("aria-selected", String(f));
@@ -286,7 +273,6 @@
   });
   if (!list.length && !misses.length) { $("sdEmpty").hidden = false; return; }
 
-  // 同じ試験・大問の、まだの解き直しの予定に、この設問が入っているか
   function planned(exam, q, i) {
     var P = window.HSPlan; if (!P) return false;
     return P.all().some(function (x) { return x.type === "review" && x.state === "todo" && x.exam === exam && x.q === q && (!x.items || x.items.indexOf(i) >= 0); });

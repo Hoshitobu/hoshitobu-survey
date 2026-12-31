@@ -1,13 +1,3 @@
-// 勉強時間のタイマー（2026-12-02 本人「問題を解いたり、その復習をしている間にタイマーを動かしておいて、動かしていたら勉強時間がたまるタイマー」）。
-// 全ページの右下に小さな札を出す（sitemap-nav.js が読みこむ）。押すと、開始・止める・今日と今週の合計・記録のページ（kiroku.html）への入口が出る。
-// 記録はこの機種のブラウザだけ（送らない）：
-//   hoshitobu-study:log  [[開始ms, 終了ms], ...]  終わった区間（引き継ぎでは和をとるので、2台で同じ区間が重なって数えられない）
-//   hoshitobu-study:run  {s: 開始ms, seen: 最後に画面を見ていたms, auto: 過去問演習の時計で自動に始めたか, t: 何の勉強か}  動いている区間（引き継がない）
-//   hoshitobu-study:cur  いま選んでいる「何の勉強か」  hoshitobu-study:books  自分で足した参考書の名前の配列
-//   何の勉強か（log の3つめ）："kakomon"（過去問演習）／"pack:<出版社>:<科目>"（予想問題集。書影は出版社の了承ずみの img/books）／"own:<名前>"（自分で足した参考書）
-//   本人「使っている参考書もこのタイマーで記録できるようにしたい」（2026-12-02）。みんなで登録できる参考書の一覧は、まだ（集計サーバーの作り直しと出版社の了承が要る）
-// 過去問演習で時間を計り始める（html.kk-running）と自動で動き、終わると自動で止まる（自分で始めていたときは止めない）。
-// 画面を閉じていた・スマホを伏せていた時間が30分を超えたら、次に開いたときに「その間も勉強していたか」を聞く（紙で解いている間も数えられるように）。
 (function () {
   "use strict";
   if (window.HSStudy) return;
@@ -22,7 +12,6 @@
   function log() { var l = rd(LOG, []); return Array.isArray(l) ? l.filter(function (x) { return Array.isArray(x) && x[1] > x[0]; }) : []; }
   function run() { var r = rd(RUN, null); return r && r.s ? r : null; }
 
-  // 日ごとの秒数（日をまたぐ区間は分ける。日はこの機種の時刻で）
   function dayKey(t) { var d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function byDay(now) {
     var out = {}, list = log().slice(), r = run();
@@ -42,21 +31,18 @@
     now = now || Date.now();
     var m = byDay(now), today = m[dayKey(now)] || 0, week = 0, total = 0, ws = weekStart(now);
     Object.keys(m).forEach(function (k) { total += m[k]; var p = k.split("-"); if (new Date(+p[0], p[1] - 1, +p[2]).getTime() >= ws) week += m[k]; });
-    // 続けて勉強した日（2026-12-02、国外の調べ：条件は軽く、切れても立て直せる形）：
-    //   1分でもタイマーを動かした日・予定を「できた」にした日・過去問を記録した日は「勉強した日」。
-    //   お休み券：週（月曜から）に1枚、勉強しなかった日を1日だけ自動で埋める。共通テストの前日・当日（1/15〜1/17）は休みでも切れない
     var did = {};
     Object.keys(m).forEach(function (k) { if (m[k] >= 60) did[k] = 1; });
     try { (JSON.parse(localStorage.getItem("hoshitobu-plan:items") || "[]") || []).forEach(function (x) { if (x && x.state === "done" && x.doneAt) did[dayKey(Date.parse(x.doneAt))] = 1; }); } catch (e) {}
     try { for (var i = 0; i < localStorage.length; i++) { var lk = localStorage.key(i); if (/^kakomon\..+\.history$/.test(lk)) (JSON.parse(localStorage.getItem(lk) || "[]") || []).forEach(function (r) { if (r && r.at) did[dayKey(Date.parse(r.at))] = 1; }); } } catch (e) {}
     var rest = function (k) { return /-01-1[567]$/.test(k); };
     var streak = 0, used = {}, d = new Date(now); d.setHours(12, 0, 0, 0);
-    if (!did[dayKey(d.getTime())]) d.setDate(d.getDate() - 1);   // 今日まだなら、きのうまでの連続を数える
+    if (!did[dayKey(d.getTime())]) d.setDate(d.getDate() - 1);
     for (var guard = 0; guard < 400; guard++) {
       var k = dayKey(d.getTime()), wk = dayKey(weekStart(d.getTime()));
       if (did[k]) streak++;
       else if (rest(k)) { /* 本番の前後は数えずに通す */ }
-      else if (!used[wk] && streak > 0) used[wk] = k;   // その週のお休み券を使う
+      else if (!used[wk] && streak > 0) used[wk] = k;
       else break;
       d.setDate(d.getDate() - 1);
     }
@@ -70,7 +56,6 @@
 
   function cur() { var c = rd(CUR, ""); return typeof c === "string" ? c : ""; }
   function start(auto) { if (run()) return; var t = Date.now(), tag = auto ? "kakomon" : cur(); var r = {s: t, seen: t, auto: !!auto}; if (tag) r.t = tag; wr(RUN, r); draw(); }
-  // 何の勉強かを変えたら、動いている区間をそこで区切って、新しいほうで数え直す
   function setTag(tag) { wr(CUR, tag || null); var r = run(); if (r && !r.auto && (r.t || "") !== (tag || "")) { stop(); start(false); } draw(); }
   function books() {
     var b = window.HOSHITOBU_BOOKS || {}, out = [];
@@ -92,7 +77,6 @@
     if (window.HOSHITOBU_BOOKS) return Promise.resolve();
     return booksP || (booksP = new Promise(function (ok) { var s = document.createElement("script"); s.src = base + "books-data.js"; s.onload = s.onerror = function () { ok(); }; document.head.appendChild(s); }));
   }
-  // 何の勉強かごとの秒数（from より後だけ）
   function byTag(from) {
     var out = {}, list = log().slice(), r = run(); if (r) list.push([r.s, Date.now(), r.t]);
     list.forEach(function (x) { var a = Math.max(x[0], from || 0); if (x[1] > a) out[x[2] || ""] = (out[x[2] || ""] || 0) + (x[1] - a) / 1000; });
@@ -105,7 +89,6 @@
     wr(RUN, null); draw();
   }
 
-  // 札と箱
   var css = '.hs-st{position:fixed;right:12px;bottom:calc(max(12px, env(safe-area-inset-bottom,0px)) + var(--hs-st-lift,0px));z-index:58;font-family:var(--sans,sans-serif)}' +
     '.hs-st-pill{display:flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line-strong,#cfd3da);background:var(--surface,#fff);color:var(--ink,#15171c);font:700 14px/1 var(--sans,sans-serif);font-variant-numeric:tabular-nums;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12)}' +
     '.hs-st-pill:hover{border-color:var(--ink,#15171c)}' +
@@ -195,9 +178,6 @@
       root.querySelector('[data-k="streak"]').textContent = s.streak + "日" + (s.ticket ? "（お休み券 1枚）" : "");
     }
   }
-  // 過去問演習・類題演習の下の帯（スマホ）と重ならないよう、帯の高さだけ上げる。
-  // スマホの下の入口の帯（sitemap-nav.js）が出ているときは、そのすぐ上・右に（window.hsBnLift が帯の高さ＋すき間を返す）。
-  // 過去問演習で時間を計っている最中（html.kk-running）は、時計の帯の中の置き場（.kk-dock-st）に札を入れる（2026-12-03 本人の決定）
   function lift() {
     if (!root) return;
     place();
@@ -215,12 +195,11 @@
     if (root.parentNode !== to) to.appendChild(root);
     root.classList.toggle("in-dock", inDock);
   }
-  // 画面を見ているあいだ、最後に見ていた時刻を残す（閉じていた時間を聞くため）
   function seen() { var r = run(); if (r && document.visibilityState === "visible") { r.seen = Date.now(); wr(RUN, r); } }
   function check() {
     var r = run(); if (!r) return;
     var now = Date.now();
-    if (now - r.s > MAX_RUN) { stop(r.seen || r.s); return; }   // 16時間を超えたら、最後に見ていた時刻で止める
+    if (now - r.s > MAX_RUN) { stop(r.seen || r.s); return; }
     if (now - (r.seen || r.s) > ASK_GAP) {
       var gap = Math.round((now - r.seen) / 60000);
       var keep = window.confirm("勉強時間のタイマーが動いたまま、" + (gap >= 60 ? Math.floor(gap / 60) + "時間" + (gap % 60) + "分" : gap + "分") + "たっています。\nその間も勉強していましたか？\n\n「OK」…その時間も数える\n「キャンセル」…画面を閉じたときに止めたことにする");
@@ -230,11 +209,10 @@
   }
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") check(); else seen(); });
   window.addEventListener("pagehide", seen);
-  window.addEventListener("storage", function (e) { if (e.key === LOG || e.key === RUN) draw(); });   // ほかのタブで始めた・止めた
+  window.addEventListener("storage", function (e) { if (e.key === LOG || e.key === RUN) draw(); });
   window.addEventListener("resize", lift);
-  window.addEventListener("hs-bn", lift);   // 下の入口の帯が出た・隠れた
+  window.addEventListener("hs-bn", lift);
 
-  // 過去問演習の時計と連動（html.kk-running が付いたら始め、外れたら、自動で始めた区間だけ止める）
   function watchKk() {
     var html = document.documentElement, was = html.classList.contains("kk-running");
     if (was) start(true);

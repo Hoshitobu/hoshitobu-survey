@@ -1,15 +1,9 @@
-// 予想問題集（駿台・河合塾・Z会）の紹介リンク。正本は _横断/サイト_紹介リンク/books.js（build_books.py が公開フォルダへ写す）。
-// books-data.js（links.json から build_books.py が作る）を先に読み込む。
-// 案A：「偏差値を出す」に点数を入れた直後、その帯に合う1〜2冊。平均に届かない帯は本を出さず、過去問を勧める。
-// タブ「問題集」：3社を役割つきで並べる。タブと空の欄は build_pages.py が 2024〜2026 の数学・理科のページにだけ書く。
-// 出さないところ：1/17（本番の2日め）以降。2021〜2023の数学・理科（センターの許諾で問題PDFを自前で載せているページ）。
 (function () {
   var UNTIL = new Date("2027-01-17T00:00:00+09:00");
   var NOTICE = "リンクはAmazonの商品ページに移ります（紹介リンクです）。<br>Amazonのアソシエイトとして、星飛ぶは適格販売により収入を得ています。";
   var SIDS = ["math1a", "math2bc", "phys", "phys_basic", "chem", "chem_basic", "bio", "bio_basic", "earth", "earth_basic"];
   var YEARS = [2024, 2025, 2026];
   var ALL = '<p class="bk-all"><a href="../../books.html">全科目そろえるなら（パック・出版社ごと）→ 予想問題集の選び方</a></p>';
-  // 出版社の目安は過去問の点数で決める（本人 2026-11-26「過去問で，ね。」）。予想問題集どうしでは比べない
   var MEYASU = "どの出版社にするかの目安：2025年の過去問を基準として、7〜8割取れたら駿台（青本）、8割に乗ったらZ会（緑本）。";
   var PUB = {
     sundai: { name: "駿台（青本）", why: "本番に近い難しさで、解説が丁寧です。落とした所を直すのに使いやすい本です。" },
@@ -38,13 +32,11 @@
     + ".bk-compact .bk-pub{display:inline;margin:0;min-width:7.5em}"
     + ".bk-list.bk-compact .bk-go{display:inline-block;margin:0}"
     + ".tabs4.has5 a{padding:0 4px;font-size:clamp(12px,3.3vw,17px)}"
-    // 表紙（各出版社の了承を得て、出版社のサイトの書影を縮めただけで載せる。切り抜き・文字入れ・色の変更はしない）
     + ".bk-th{flex:none;height:104px;width:auto;border:1px solid var(--line);border-radius:3px;background:#fff}"
     + ".bk-list li.has-th{display:flex;gap:14px;align-items:flex-start}"
     + ".bk-rec{display:flex;gap:12px;align-items:center}"
     + ".bk-rec .bk-th{height:88px}";
 
-  // 表紙の画像の置き場所は、books.js と同じ所からの相対（img/books/…）。年度のページ（kyotsu/年/科目.html）からも同じ画像を指す
   var BASE = (function () { var c = document.currentScript; return c && c.src ? c.src.replace(/[?#].*$/, "").replace(/[^\/]*$/, "") : ""; })();
   function imgUrl(p) { return /^(https?:)?\//.test(p) ? p : BASE + p; }
   function thumb(b, cls) { return b && b.img ? '<img class="' + cls + '" src="' + esc(imgUrl(b.img)) + '" alt="" loading="lazy" decoding="async">' : ""; }
@@ -65,8 +57,6 @@
     var st = document.createElement("style"); st.id = "bk-css"; st.textContent = css; document.head.appendChild(st);
   }
 
-  // 案A：点数ごとの中身。平均点に届かない（偏差値50未満）なら過去問。届いたら得点率で分ける：
-  // 8割に乗ったら Z会、それより下は駿台（本人 2026-11-26「2025年の過去問で7〜8割なら駿台、8割に乗ったらZ会」）
   function nextHtml(dev, rate, set) {
     if (dev < 50) {
       var chips = document.querySelector("#related .chips");
@@ -75,7 +65,7 @@
         + "<p>平均点に届かないうちは、予想問題集より先に、ほかの年度の本試験・追試験を解いて、落とした所を直すほうが点につながります。</p>"
         + (other ? '<p class="chips">' + other + "</p>" : "");
     }
-    if (rate < 0.8 || !set.zkai) {   // Z会の本がない科目（物理基礎・地学基礎）は、上の帯も駿台
+    if (rate < 0.8 || !set.zkai) {
       if (!set.sundai) return "";
       return '<p class="bk-h">次に解くなら：' + PUB.sundai.name + "</p><p>" + PUB.sundai.why + '</p><p class="bk-rec">' + thumb(set.sundai, "bk-th") + "<span>" + link(set.sundai) + "</span></p>"
         + '<p class="note">' + MEYASU + "</p>" + ALL + '<p class="bk-notice">' + NOTICE + "</p>";
@@ -104,7 +94,7 @@
     return out;
   }
 
-  var ORDER = ["kawai", "sundai", "zkai"];   // 河合（つかむ）→ 過去問で7〜8割なら駿台 → 8割に乗ったら Z会
+  var ORDER = ["kawai", "sundai", "zkai"];
   var LEAD = "過去問を解き終えたあと、初見の通しの練習に使えます。平均点に届かないうちは、先に過去問を解き直すほうが点につながります。";
   var OFF = "2027年用の本の紹介は、本番が終わったので外しました。2028年用の本が出たら差しかえます。";
 
@@ -118,8 +108,6 @@
     return "<h2>予想問題集</h2>" + '<p class="note">' + LEAD + "</p>" + '<p class="note">' + MEYASU + "</p>" + listHtml(set, true) + ALL + '<p class="bk-notice">' + NOTICE + "</p>";
   }
 
-  // 5つめのタブ「問題集」：タブと空の欄はページ（build_pages.py）が書き、中身はここで入れる。
-  // 本が1冊もない科目・1/17 以降は、タブごと隠す（#books で来た人には外した理由を出す）。
   function mountTab(w, now) {
     var sec = document.querySelector("[data-books-tab]"), tab = document.getElementById("t-books");
     if (!sec) return;
@@ -131,9 +119,6 @@
     return sec;
   }
 
-  // 「予想問題集の選び方」のページ（books.html、build_pages.py が枠を書く）：
-  //   [data-bl-packs]：全科目1回分のパックを、表紙のタイルで横に3つ（img があれば表紙、なければ色の帯と書名）
-  //   [data-bl-subjects]：出版社を切りかえると、科目ごとに1冊（「ほかの出版社」でその科目の残り）。選んだ出版社はこのブラウザに覚える（送らない）
   var PACK = { kawai: ["桃パック", "河合塾", "#d97a93"], sundai: ["青パック", "駿台", "#3d6fb8"], zkai: ["緑パック", "Z会", "#3a9468"] };
   var PACKNOTE = {
     kawai: "星飛ぶの企画「みんなで解こう 共通テスト」で、1/6（水）に桃パックをみんなで解きます。",
@@ -186,7 +171,6 @@
   function go(u) { return '<a class="bk-go bl-go" href="' + esc(u) + '" target="_blank" rel="sponsored noopener" referrerpolicy="origin">Amazonで見る ↗</a>'; }
   function short(k) { return PUB[k].name.replace(/（.*/, ""); }
 
-  // みんなの記録の数（shuukei/data/books.json。split_stats.py が3人以上の回だけを足す）。読めなければ何も出さない
   var KZ = null;
   function kirokuSubj(sid, pub) {
     var b = KZ && KZ.books[pub], n = b && b.s[sid]; if (!n) return "";
@@ -246,7 +230,6 @@
       var m = ev.target.closest(".bl-more");
       if (m) { var open = m.getAttribute("aria-expanded") !== "true"; m.setAttribute("aria-expanded", String(open)); document.getElementById(m.getAttribute("aria-controls")).hidden = !open; }
     });
-    // みんなの集計から ?pub=sundai#subjects で来たときは、その出版社を選んだ形で、この場所を出す
     var q = /[?&]pub=(sundai|kawai|zkai)(&|$)/.exec(location.search); if (q) setPub(q[1]);
     draw();
     fetch("shuukei/data/books.json", {cache: "no-cache"}).then(function (r) { return r.json(); }).then(function (d) {
@@ -261,11 +244,10 @@
     if (q && location.hash === "#subjects") {
       var sec = document.getElementById("subjects"), moved = false, go2 = function () { if (sec && !moved) sec.scrollIntoView({behavior: "instant", block: "start"}); };
       ["wheel", "touchstart", "keydown"].forEach(function (e) { addEventListener(e, function () { moved = true; }, {passive: true, once: true}); });
-      [60, 500, 1200].forEach(function (ms) { setTimeout(go2, ms); });   // 上の表紙の画像があとから入って、場所がずれるため
+      [60, 500, 1200].forEach(function (ms) { setTimeout(go2, ms); });
     }
   }
 
-  // mode: "A"（点数を入れたあと）・"T"（タブ）の組み合わせ。ページは "AT" で呼ぶ。now は見本で日付を変えて確かめるため。
   window.HoshitobuBooks = {
     mount: function (mode, opt, now) {
       var w = where(opt); addCss();

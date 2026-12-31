@@ -1,6 +1,4 @@
-/* このサイトの中の順位と偏差値（2026-12-29 本人「全国偏差値とサイト内偏差値出そうぜ」「全国順位とサイト内順位」）
-   HSSITE.load() で shuukei/data/ten.json（回ごとの、点と人数。3人以上の回だけ）を読む。
-   HSSITE(科目, 問題集, 回, 点) → {n:人数, rank:順位, dev:偏差値（10人未満は null）}。無い回は null */
+
 (function () {
   "use strict";
   var D = null, P = null, MIN = 10, ME = document.currentScript.src;
@@ -12,7 +10,6 @@
   };
   f.load = function () { return P || (P = fetch(new URL("shuukei/data/ten.json", ME), {cache: "no-cache"}).then(function (r) { return r.json(); }).then(function (j) { D = j.cells || null; }).catch(function () { D = null; })); };
   var ka = function (x) { return x.toLocaleString("ja-JP"); };
-  /* 順位の文：{big:"28,314位", sub:"47.2万人中・上位6%"}。全国の人数が無い回は、上位の割合だけ */
   f.zen = function (sub, book, round, score, max) {
     var z = window.HSICHI && window.HSICHI(sub, book, round, score, max); if (!z) return null;
     if (!z.rank) return {big: "上位" + z.text, sub: "予想"};

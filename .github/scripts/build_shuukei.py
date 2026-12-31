@@ -1,6 +1,3 @@
-# 「みんなの集計」の科目ごとのページ（shuukei/<page>.html）を作る。手で動かす：python -X utf8 .github/scripts/build_shuukei.py
-# ヘッダー・ナビ・フッターは results.html から取り、相対パスを ../ に直す。results.html を直したら、もう一度動かす。
-# あわせて、results.html の科目の目次（<!-- mokuji:start --> と <!-- mokuji:end --> の間）、shuukei/pages.js、sitemap.xml も書く。
 import html
 import json
 import pathlib
@@ -10,7 +7,7 @@ import urllib.parse
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from split_stats import PAGES  # noqa: E402
+from split_stats import PAGES
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SITE = "https://hoshitobu.github.io/hoshitobu-survey/"
@@ -30,7 +27,7 @@ def write(name, text, crlf=False):
         path.write_bytes(data)
 
 
-def up(block):   # 相対の href・src に ../ を足す
+def up(block):
     return re.sub(r'\b(href|src)="(?!https?:|//|#|/|mailto:|data:|\.\./)([^"]*)"', r'\1="../\2"', block)
 
 
